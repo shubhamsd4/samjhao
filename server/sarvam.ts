@@ -1,0 +1,177 @@
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { PDFDocument } from 'pdf-lib';
+import { DATA, env } from './env.ts';
+import { guard, record } from './budget.ts';
+import { language } from '../shared/languages.ts';
+import type { Block, Box, Page } from '../shared/types.ts';
+
+const BASE = 'https://api.sarvam.ai';
+export const sarvamKey = () => env('SARVAM_API_KEY');
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** `patience` is how long to wait for a reply to start. Live answers use a short one and try again. */
+async function call(url: string, init: RequestInit, tries = 4, patience = 90_000): Promise<Response> {
+  for (let n = 1; ; n++) {
+    let res: Response | undefined, failure: unknown;
+    try {
+      res = await fetch(BASE + url, { ...init, headers: { 'api-subscription-key': sarvamKey(), ...init.headers }, signal: AbortSignal.timeout(patience) });
+      if (res.ok) return res;
+    } catch (e) { failure = e; }
+    const retry = !res || res.status === 429 || res.status >= 500;
+    if (!retry || n >= tries) {
+      if (res) throw new Error(`Sarvam ${url} answered ${res.status}: ${(await res.text()).slice(0, 300)}`);
+      throw failure;
+    }
+    await res?.body?.cancel();
+    console.warn(`Sarvam ${url}: ${res?.status ?? 'no answer'}, trying again`);
+    await wait(res?.status === 429 ? 1500 * n : 300 * 2 ** n);
+  }
+}
+
+const json = (body: unknown): RequestInit => ({ method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+
+export interface Ask { system: string; user: string; schema: object; maxTokens?: number; model?: string; label?: string; temperature?: number }
+
+/**
+ * Asks Sarvam 105B for JSON that follows a schema.
+ * Thinking stays off: with a schema it returns placeholders ("...") or runs on until max_tokens.
+ */
+export async function chat<T>(a: Ask): Promise<T> {
+  const model = a.model ?? 'sarvam-105b';
+  let last = '';
+  for (let n = 0; n < 3; n++) {
+    guard();
+    const res = await call('/v2/chat/completions', json({
+      model, max_tokens: a.maxTokens ?? 4000, temperature: (a.temperature ?? 0.3) + n * 0.2,
+      reasoning_effort: 'none',
+      response_format: { type: 'json_schema', json_schema: { name: 'reply', strict: true, schema: a.schema } },
+      messages: [{ role: 'system', content: a.system }, { role: 'user', content: a.user }],
+    }));
+    const out = await res.json() as any;
+    const u = out.usage ?? {}, cached = u.prompt_tokens_details?.cached_tokens ?? 0;
+    record(`sarvam:${a.label ?? 'chat'}`, { inr: ((u.prompt_tokens - cached) * 10 + cached * 0.25 + u.completion_tokens * 25) / 1e6 });
+    last = out.choices?.[0]?.message?.content ?? '';
+    try { return JSON.parse(last) as T; } catch { /* cut off or malformed: ask again */ }
+  }
+  throw new Error(`Sarvam did not return usable JSON (${a.label}): ${last.slice(0, 120)}`);
+}
+
+/** Streams a plain-text reply, one finished line at a time. Quicker and steadier than a schema for live answers. */
+export async function lines(a: Omit<Ask, 'schema'>, onLine: (line: string) => void): Promise<void> {
+  guard();
+  const res = await call('/v2/chat/completions', json({
+    model: 'sarvam-105b', max_tokens: a.maxTokens ?? 600, temperature: a.temperature ?? 0.2, reasoning_effort: 'none', stream: true, stream_options: { include_usage: true },
+    messages: [{ role: 'system', content: a.system }, { role: 'user', content: a.user }],
+  }), 3, 20_000);
+  const text = new TextDecoder();
+  let wire = '', row = '', got = 0, usage: any;
+  for await (const chunk of res.body as unknown as AsyncIterable<Uint8Array>) {
+    wire += text.decode(chunk, { stream: true });
+    const events = wire.split('\n');
+    wire = events.pop()!;
+    for (const e of events) {
+      if (!e.startsWith('data:') || e.includes('[DONE]')) continue;
+      const d = JSON.parse(e.slice(5));
+      usage = d.usage ?? usage;
+      const piece = d.choices?.[0]?.delta?.content ?? '';
+      got += piece.length;
+      row += piece;
+      const rows = row.split('\n');
+      row = rows.pop()!;
+      rows.forEach((r) => r.trim() && onLine(r.trim()));
+    }
+  }
+  if (row.trim()) onLine(row.trim());
+  const inTokens = usage?.prompt_tokens ?? (a.system.length + a.user.length) / 3, outTokens = usage?.completion_tokens ?? got / 2;
+  record(`sarvam:${a.label ?? 'lines'}`, { inr: (inTokens * 10 + outTokens * 25) / 1e6 });
+}
+
+/** Speech for one line, saved on disk so the same line is only paid for once. Speed is changed in the browser. */
+export async function speech(text: string, lang: string): Promise<Buffer> {
+  const l = language(lang);
+  const key = createHash('sha256').update([l.voice, l.tts, text].join('|')).digest('hex').slice(0, 32);
+  const dir = path.join(DATA, 'speech'), file = path.join(dir, key + '.mp3');
+  if (fs.existsSync(file)) return fs.promises.readFile(file);
+  guard();
+  const res = await call('/text-to-speech', json({
+    model: 'bulbul:v4-flash', text: text.slice(0, 2400), language_code: l.tts, speaker: l.voice, pace: 0.95,
+    speech_sample_rate: 24000, output_audio_codec: 'mp3', enable_preprocessing: true,
+  }));
+  const audio = Buffer.from(((await res.json()) as any).audios[0], 'base64');
+  record('sarvam:speech', { inr: (text.length / 1000) * 2 });
+  await fs.promises.mkdir(dir, { recursive: true });
+  await fs.promises.writeFile(file + '.part' + process.pid, audio);
+  await fs.promises.rename(file + '.part' + process.pid, file);
+  return audio;
+}
+
+export type Question = { type: 'noul'; instructions: string } | { type: 'choice'; instructions: string; criteria: Record<string, string> };
+/** Quick decisions about a text, with a probability for each: yes/no questions, or one choice out of several. */
+export async function prism(state: string, questions: Record<string, Question>): Promise<Record<string, any>> {
+  guard();
+  const res = await call('/v2/systemone', json({ model: 'sarvam-prism', state, questions }), 3, 6000);
+  const out = await res.json() as any;
+  record('sarvam:prism', { inr: (out.usage.input_tokens * 4) / 1e6 });
+  return out.answers;
+}
+
+const DONE = new Set(['completed', 'partially_completed', 'failed', 'rejected']);
+const MAX_PER_JOB = 20;
+
+async function parseChunk(bytes: Uint8Array, lang: string): Promise<any[]> {
+  guard(0.15);
+  const form = new FormData();
+  form.append('file', new Blob([bytes as BlobPart], { type: 'application/pdf' }), 'part.pdf');
+  if (lang) form.append('language', lang);
+  form.append('output_format', 'json');
+  const job = await (await call('/doc-ai/v1/job/parse', { method: 'POST', body: form })).json() as any;
+  const until = Date.now() + 240_000;
+  let st: any;
+  do {
+    if (Date.now() > until) throw new Error('Reading this PDF took too long. Try a shorter one.');
+    await wait(900);
+    st = await (await call(`/doc-ai/v1/job/${job.job_id}/status`, {})).json();
+  } while (!DONE.has(st.status));
+  record('sarvam:parse', { inr: 0.5 * (st.usage?.pages_processed ?? 0) });
+  if (st.status === 'failed' || st.status === 'rejected') throw new Error('Sarvam could not read this PDF.');
+  const res = await (await call(`/doc-ai/v1/job/${job.job_id}/results`, {})).json() as any;
+  return res.documents?.[0]?.pages ?? [];
+}
+
+const plain = (s: string) => s.replace(/<\/t[dh]>\s*<t[dh][^>]*>/g, ' | ').replace(/<\/tr>/g, ' ; ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+const HIDDEN = new Set(['page-number', 'header', 'footer', 'folio', 'advertisement']);
+
+export async function readPdf(bytes: Uint8Array, sourceId: string, maxPages: number): Promise<{ pages: Page[]; total: number }> {
+  const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
+  const total = doc.getPageCount(), take = Math.min(total, maxPages);
+  const starts = Array.from({ length: Math.ceil(take / MAX_PER_JOB) }, (_, i) => i * MAX_PER_JOB);
+  const parts = await Promise.all(starts.map(async (from) => {
+    const to = Math.min(from + MAX_PER_JOB, take);
+    let chunk = bytes;
+    if (from > 0 || to < total) {
+      const part = await PDFDocument.create();
+      for (const p of await part.copyPages(doc, Array.from({ length: to - from }, (_, i) => from + i))) part.addPage(p);
+      chunk = await part.save();
+    }
+    return (await parseChunk(chunk, '')).map((p) => ({ ...p, page_num: p.page_num + from }));
+  }));
+  const all = parts.flat().sort((a, b) => a.page_num - b.page_num).map((p): Page => {
+    const blocks = [...(p.blocks ?? [])].sort((a: any, b: any) => a.reading_order - b.reading_order);
+    const printed = blocks.find((b: any) => b.layout_tag === 'page-number' && /^\s*\d{1,4}\s*$/.test(b.text));
+    return {
+      num: p.page_num, label: printed ? printed.text.trim() : '', ratio: p.image_height / p.image_width || 1.414,
+      blocks: blocks.filter((b: any) => !HIDDEN.has(b.layout_tag) && b.text?.trim() && b.bbox_norm)
+        .map((b: any, i: number): Block => ({ id: `${sourceId}p${p.page_num}b${i + 1}`, tag: b.layout_tag, text: plain(b.text), box: b.bbox_norm as Box })),
+    };
+  });
+  return { pages: labelPages(all), total };
+}
+
+/** Uses the page numbers printed in the book when they agree with each other, and the file's own count when they don't. */
+export function labelPages(pages: Page[]): Page[] {
+  const gaps = new Set(pages.filter((p) => p.label).map((p) => Number(p.label) - p.num));
+  const gap = gaps.size === 1 ? [...gaps][0] : 0;
+  return pages.map((p) => ({ ...p, label: String(p.num + Math.max(gap, 0)) }));
+}

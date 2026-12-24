@@ -1,0 +1,1164 @@
+{
+ "id": "f10a4cee-633",
+ "title": "Light ka mudna",
+ "lang": "hinglish",
+ "kind": "pdf",
+ "sources": [
+  {
+   "id": "s1",
+   "kind": "pdf",
+   "name": "light-and-refraction.pdf",
+   "moments": [],
+   "pages": [
+    {
+     "num": 1,
+     "label": "41",
+     "ratio": 1.4150867285195643,
+     "blocks": [
+      {
+       "id": "s1p1b1",
+       "tag": "section-title",
+       "text": "Chapter 4: Light and refraction",
+       "box": [
+        0.10044372730939895,
+        0.06841505131128849,
+        0.7131908027430416,
+        0.09863169897377423
+       ]
+      },
+      {
+       "id": "s1p1b2",
+       "tag": "paragraph",
+       "text": "Light travels in a straight line as long as the material around it stays the same. Trouble starts at a boundary. When light crosses from one clear material into another at an angle, its path bends. This bending is called refraction.",
+       "box": [
+        0.09883017345703912,
+        0.10974914481185861,
+        0.8987494957644211,
+        0.16961231470923605
+       ]
+      },
+      {
+       "id": "s1p1b3",
+       "tag": "section-title",
+       "text": "4.1 Light has a different speed in each material",
+       "box": [
+        0.09963695038321904,
+        0.19241733181299886,
+        0.7107704719645018,
+        0.21408209806157355
+       ]
+      },
+      {
+       "id": "s1p1b4",
+       "tag": "paragraph",
+       "text": "In empty space light covers about 3,00,000 kilometres every second. Air slows it so little that we use the same number. Glass slows light to about 2,00,000 kilometres per second, and water to about 2,25,000 kilometres per second.",
+       "box": [
+        0.10044372730939895,
+        0.2243443557582668,
+        0.8834207341670028,
+        0.28335233751425315
+       ]
+      },
+      {
+       "id": "s1p1b5",
+       "tag": "table",
+       "text": "Material | Speed of light (km/s) | Refractive index ; Air | 3,00,000 | 1.00 ; Water | 2,25,000 | 1.33 ; Glass | 2,00,000 | 1.50 ;",
+       "box": [
+        0.10407422347720856,
+        0.29389965792474343,
+        0.8955223880597015,
+        0.39851767388825543
+       ]
+      },
+      {
+       "id": "s1p1b6",
+       "tag": "paragraph",
+       "text": "The refractive index of a material tells us how many times slower light is in it than in empty space. A larger refractive index means slower light. For glass, 3,00,000 divided by 2,00,000 gives 1.5.",
+       "box": [
+        0.09923356192012908,
+        0.41248574686431017,
+        0.872932634126664,
+        0.47206385404789053
+       ]
+      },
+      {
+       "id": "s1p1b7",
+       "tag": "section-title",
+       "text": "4.2 Why the path bends",
+       "box": [
+        0.10084711577248891,
+        0.4945838084378563,
+        0.4114562323517547,
+        0.516248574686431
+       ]
+      },
+      {
+       "id": "s1p1b8",
+       "tag": "paragraph",
+       "text": "Think of a ray meeting the glass at an angle. The change in speed at the surface changes the direction of the ray. If the ray meets the surface head on, along the normal, it slows down but does not bend at all.",
+       "box": [
+        0.100040338846309,
+        0.5262257696693272,
+        0.8801936264622832,
+        0.5860889395667047
+       ]
+      }
+     ]
+    },
+    {
+     "num": 2,
+     "label": "42",
+     "ratio": 1.4150867285195643,
+     "blocks": [
+      {
+       "id": "s1p2b1",
+       "tag": "section-title",
+       "text": "4.3 Refraction at a glass surface",
+       "box": [
+        0.100040338846309,
+        0.09150513112884835,
+        0.5199677289229528,
+        0.11259977194982897
+       ]
+      },
+      {
+       "id": "s1p2b2",
+       "tag": "paragraph",
+       "text": "The normal is an imaginary line drawn at 90 degrees to the surface at the point where the ray lands. We measure every angle from the normal, never from the surface.",
+       "box": [
+        0.09883017345703912,
+        0.1225769669327252,
+        0.8834207341670028,
+        0.1619156214367161
+       ]
+      },
+      {
+       "id": "s1p2b3",
+       "tag": "paragraph",
+       "text": "As light enters the glass from air, the ray bends towards the normal. When light leaves the glass and returns to air, it bends away from the normal.",
+       "box": [
+        0.09883017345703912,
+        0.17388825541619157,
+        0.8567970956030657,
+        0.2129418472063854
+       ]
+      },
+      {
+       "id": "s1p2b4",
+       "tag": "image",
+       "text": "The image is a schematic diagram illustrating the principles of refraction at the interface between two media: Air and Glass. The diagram is divided into two distinct regions. The upper region, labeled \"Air,\" is depicted as a white area. The lower region, labeled \"Glass,\" is shown as a light blue area. A horizontal black line separates these two regions, representing the boundary between them. A vertical dashed line, labeled \"Normal,\" is drawn perpendicular to this boundary, serving as a reference axis. A red ray, representing a beam of light, enters the diagram from the Air region at an angle. This angle of incidence is marked with the Greek letter \"i\" (i). The ray refracts (bends) as it enters the Glass region, and the angle of refraction is marked with the Greek letter \"r\" (r).",
+       "box": [
+        0.1674062121823316,
+        0.23831242873432154,
+        0.8317870108914885,
+        0.515678449258837
+       ]
+      },
+      {
+       "id": "s1p2b5",
+       "tag": "image-caption",
+       "text": "Figure 4.1 A ray bends towards the normal as it enters glass. Here i is the angle of incidence and r is the angle of refraction.",
+       "box": [
+        0.10286405808793868,
+        0.5233751425313569,
+        0.8955223880597015,
+        0.55672748004561
+       ]
+      },
+      {
+       "id": "s1p2b6",
+       "tag": "section-title",
+       "text": "4.4 Snell's law",
+       "box": [
+        0.100040338846309,
+        0.5815279361459521,
+        0.2936668011294877,
+        0.6037628278221209
+       ]
+      },
+      {
+       "id": "s1p2b7",
+       "tag": "paragraph",
+       "text": "How much the ray bends is given by Snell's law. It links the two angles to the refractive index of each material.",
+       "box": [
+        0.100040338846309,
+        0.6140250855188142,
+        0.8801936264622832,
+        0.6516533637400228
+       ]
+      },
+      {
+       "id": "s1p2b8",
+       "tag": "formula",
+       "text": "$$ n_1 \\sin i = n_2 \\sin r $$",
+       "box": [
+        0.390480032271077,
+        0.6681870011402509,
+        0.609116579265833,
+        0.6927023945267959
+       ]
+      },
+      {
+       "id": "s1p2b9",
+       "tag": "paragraph",
+       "text": "Here n₁ belongs to the material the light is leaving and n₂ to the material it is entering. For light going from air into glass at 30 degrees, r = 0.5 / 1.5, so r is about 19.5 degrees.",
+       "box": [
+        0.09842678499394918,
+        0.7132269099201825,
+        0.8616377571601452,
+        0.7571265678449259
+       ]
+      }
+     ]
+    },
+    {
+     "num": 3,
+     "label": "43",
+     "ratio": 1.4150867285195643,
+     "blocks": [
+      {
+       "id": "s1p3b1",
+       "tag": "section-title",
+       "text": "4.5 Refraction around us",
+       "box": [
+        0.10044372730939895,
+        0.09150513112884835,
+        0.43162565550625254,
+        0.11259977194982897
+       ]
+      },
+      {
+       "id": "s1p3b2",
+       "tag": "paragraph",
+       "text": "A pencil standing in a glass of water looks broken at the surface. The pencil is straight. Light from the part under water bends as it leaves the water, so our eyes place that part in the wrong spot.",
+       "box": [
+        0.09883017345703912,
+        0.1225769669327252,
+        0.8931020572811618,
+        0.18215507411630558
+       ]
+      },
+      {
+       "id": "s1p3b3",
+       "tag": "paragraph",
+       "text": "For the same reason a swimming pool looks shallower than it is. A pool that is 2 metres deep looks only about 1.5 metres deep when seen from directly above.",
+       "box": [
+        0.09883017345703912,
+        0.193557582668187,
+        0.8761597418313837,
+        0.234036488027366
+       ]
+      },
+      {
+       "id": "s1p3b4",
+       "tag": "section-title",
+       "text": "4.6 Total internal reflection",
+       "box": [
+        0.10044372730939895,
+        0.25655644241733183,
+        0.46752722872125857,
+        0.27793614595210947
+       ]
+      },
+      {
+       "id": "s1p3b5",
+       "tag": "paragraph",
+       "text": "Light leaving glass for air bends away from the normal. Tilt the ray more and more, and at one special angle the refracted ray runs along the surface. This is called the critical angle. For glass and air it is about 42 degrees. Beyond the critical angle no light escapes. All of it reflects back into the glass. This is total internal reflection.",
+       "box": [
+        0.09923356192012908,
+        0.28876852907639683,
+        0.8898749495764421,
+        0.3694412770809578
+       ]
+      },
+      {
+       "id": "s1p3b6",
+       "tag": "image",
+       "text": "The image contains a diagram with three lines. The first line is horizontal, and the other two lines are angled. The diagram is labeled with three descriptions: \"below critical,\" \"at critical angle,\" and \"beyond: reflects.\"",
+       "box": [
+        0.17022993142396128,
+        0.3848346636259977,
+        0.8285599031867689,
+        0.5860889395667047
+       ]
+      },
+      {
+       "id": "s1p3b7",
+       "tag": "image-caption",
+       "text": "Figure 4.2 The same glass surface at three angles.",
+       "box": [
+        0.3170633319887051,
+        0.5917901938426454,
+        0.6805163372327552,
+        0.6071835803876853
+       ]
+      },
+      {
+       "id": "s1p3b8",
+       "tag": "paragraph",
+       "text": "Optical fibres use this idea. Light enters a thin glass thread and keeps reflecting from the walls, so it can carry internet data across oceans with very little loss.",
+       "box": [
+        0.100040338846309,
+        0.6220068415051311,
+        0.8955223880597015,
+        0.661345496009122
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "id": "i1",
+   "idea": "Har material mein light ki speed",
+   "slide": {
+    "id": "s1",
+    "kind": "page",
+    "title": "Har material mein light ki speed",
+    "lines": [
+     {
+      "say": "Empty space में light सबसे तेज़ चलती है, एक second में करीब तीन लाख kilometre।",
+      "caption": "Empty space mein light sabse tez chalti hai, ek second mein kareeb teen lakh kilometre.",
+      "focus": [
+       "s1p1b4"
+      ]
+     },
+     {
+      "say": "Glass या water के अंदर वही light slow हो जाती है, क्योंकि speed material पर depend करती है।",
+      "caption": "Glass ya water ke andar wahi light slow ho jaati hai, kyunki speed material par depend karti hai.",
+      "focus": [
+       "s1p1b4"
+      ]
+     },
+     {
+      "say": "Table में नीचे जाओ: speed घटती है, और refractive index बढ़ता है।",
+      "caption": "Table mein neeche jao: speed ghatti hai, aur refractive index badhta hai.",
+      "focus": [
+       "s1p1b5"
+      ]
+     },
+     {
+      "say": "Refractive index बस इतना बताता है कि light empty space से कितने गुना slow है।",
+      "caption": "Refractive index bas itna batata hai ki light empty space se kitne guna slow hai.",
+      "focus": [
+       "s1p1b6"
+      ]
+     },
+     {
+      "say": "Glass में तीन लाख को दो लाख से divide करो, तो one point five मिलता है।",
+      "caption": "Glass mein teen lakh ko do lakh se divide karo, toh one point five milta hai.",
+      "focus": [
+       "s1p1b6"
+      ]
+     }
+    ],
+    "cite": {
+     "sourceId": "s1",
+     "name": "light-and-refraction.pdf",
+     "page": 1,
+     "label": "41",
+     "blocks": [
+      "s1p1b4",
+      "s1p1b5",
+      "s1p1b6"
+     ]
+    }
+   },
+   "quiz": {
+    "ask": "Ek naye clear material ka refractive index 2 hai. Usme light ki speed kitni hogi?",
+    "say": "एक नए clear material का refractive index 2 है। उसमें light की speed कितनी होगी?",
+    "options": [
+     "6,00,000 kilometre per second",
+     "1,50,000 kilometre per second",
+     "3,00,000 kilometre per second"
+    ],
+    "answer": 1,
+    "right": {
+     "say": "Index 2 मतलब light दो गुना slow है, इसलिए तीन लाख को 2 से divide करके डेढ़ लाख मिलता है।",
+     "caption": "Index 2 matlab light do guna slow hai, isliye teen lakh ko 2 se divide karke dedh lakh milta hai.",
+     "focus": []
+    },
+    "wrong": {
+     "say": "शायद तुमने index से multiply किया या speed को हर जगह same मान लिया, जबकि यहाँ divide करना है।",
+     "caption": "Shayad tumne index se multiply kiya ya speed ko har jagah same maan liya, jabki yahan divide karna hai.",
+     "focus": []
+    }
+   },
+   "again": {
+    "id": "a1",
+    "kind": "made",
+    "title": "Khaali road aur bheed wala bazaar",
+    "visual": {
+     "type": "compare",
+     "unit": "km/s",
+     "items": [
+      {
+       "label": "Empty space",
+       "value": 300000,
+       "display": "3,00,000"
+      },
+      {
+       "label": "Water",
+       "value": 225000,
+       "display": "2,25,000"
+      },
+      {
+       "label": "Glass",
+       "value": 200000,
+       "display": "2,00,000"
+      }
+     ]
+    },
+    "lines": [
+     {
+      "say": "Empty space खाली highway जैसा है, जहाँ light अपनी पूरी speed से चलती है।",
+      "caption": "Empty space khaali highway jaisa hai, jahan light apni poori speed se chalti hai.",
+      "focus": [
+       "1"
+      ]
+     },
+     {
+      "say": "Water हल्की भीड़ वाली road जैसा है, इसलिए वहाँ light थोड़ी slow हो जाती है।",
+      "caption": "Water halki bheed wali road jaisa hai, isliye wahan light thodi slow ho jaati hai.",
+      "focus": [
+       "2"
+      ]
+     },
+     {
+      "say": "Glass भरे बाज़ार जैसा है, तो इन तीनों में light यहाँ सबसे slow है।",
+      "caption": "Glass bhare bazaar jaisa hai, toh in teeno mein light yahan sabse slow hai.",
+      "focus": [
+       "3"
+      ]
+     },
+     {
+      "say": "Highway की speed को बाज़ार की speed से divide करो: one point five, यही glass का refractive index है।",
+      "caption": "Highway ki speed ko bazaar ki speed se divide karo: one point five, yahi glass ka refractive index hai.",
+      "focus": [
+       "1",
+       "3"
+      ]
+     }
+    ]
+   },
+   "explain": {
+    "ask": {
+     "say": "अपने शब्दों में बताओ, glass का refractive index 1.5 होने का मतलब क्या है?",
+     "caption": "Apne shabdon mein batao, glass ka refractive index 1.5 hone ka matlab kya hai?",
+     "focus": []
+    },
+    "mustSay": [
+     "Light is slower in glass than in empty space",
+     "It is 1.5 times slower"
+    ]
+   },
+   "state": "full",
+   "where": ""
+  },
+  {
+   "id": "i2",
+   "idea": "Light boundary par kyon mudti hai",
+   "slide": {
+    "id": "s2",
+    "kind": "page",
+    "title": "Light boundary par kyon mudti hai",
+    "lines": [
+     {
+      "say": "अब सवाल यह है कि speed बदलने से light का रास्ता क्यों मुड़ता है।",
+      "caption": "Ab sawal yeh hai ki speed badalne se light ka rasta kyon mudta hai.",
+      "focus": [
+       "s1p1b7"
+      ]
+     },
+     {
+      "say": "सोचो, light की एक चौड़ी beam glass पर तिरछी आ रही है।",
+      "caption": "Socho, light ki ek chaudi beam glass par tirchhi aa rahi hai.",
+      "focus": [
+       "s1p1b8"
+      ]
+     },
+     {
+      "say": "उसका एक किनारा glass को पहले छूता है, इसलिए वही पहले slow होता है।",
+      "caption": "Uska ek kinara glass ko pehle chhoota hai, isliye wahi pehle slow hota hai.",
+      "focus": [
+       "s1p1b8"
+      ]
+     },
+     {
+      "say": "दूसरा किनारा अभी air में तेज़ चल रहा है, इसलिए पूरी beam घूम जाती है।",
+      "caption": "Doosra kinara abhi air mein tez chal raha hai, isliye poori beam ghoom jaati hai.",
+      "focus": [
+       "s1p1b8"
+      ]
+     },
+     {
+      "say": "Normal पर सीधी आए, तो दोनों किनारे साथ slow होते हैं, इसलिए direction नहीं बदलती।",
+      "caption": "Normal par seedhi aaye, to dono kinare saath slow hote hain, isliye direction nahi badalti.",
+      "focus": [
+       "s1p1b8"
+      ]
+     }
+    ],
+    "cite": {
+     "sourceId": "s1",
+     "name": "light-and-refraction.pdf",
+     "page": 1,
+     "label": "41",
+     "blocks": [
+      "s1p1b7",
+      "s1p1b8"
+     ]
+    }
+   },
+   "quiz": {
+    "ask": "Ek torch ki ray paani ki shaant satah par bilkul seedhi, normal ke along girti hai. Paani mein uska kya hoga?",
+    "say": "एक torch की ray पानी की शांत सतह पर बिल्कुल सीधी, normal के along गिरती है। पानी में उसका क्या होगा?",
+    "options": [
+     "Slow hogi, par seedhi jayegi",
+     "Slow hogi aur mud bhi jayegi",
+     "Speed wahi rahegi, isliye seedhi jayegi"
+    ],
+    "answer": 0,
+    "right": {
+     "say": "पानी में light slow होती है, पर normal के along आने पर पूरी beam साथ slow होती है, इसलिए direction नहीं बदलती।",
+     "caption": "Paani mein light slow hoti hai, par normal ke along aane par poori beam saath slow hoti hai, isliye direction nahi badalti.",
+     "focus": []
+    },
+    "wrong": {
+     "say": "शायद speed बदलना और मुड़ना एक ही बात लग गई, जबकि मुड़ने के लिए ray का तिरछा आना भी ज़रूरी है।",
+     "caption": "Shayad speed badalna aur mudna ek hi baat lag gayi, jabki mudne ke liye ray ka tirchha aana bhi zaroori hai.",
+     "focus": []
+    }
+   },
+   "again": {
+    "id": "a2",
+    "kind": "made",
+    "title": "Sadak se ret mein jaati car",
+    "visual": {
+     "type": "diagram",
+     "brief": "Top view. Upper half is grey road, lower half is yellow sand, with a straight horizontal boundary between them. On the left, a car travels down and to the right at an angle to the boundary. Its front wheel on the lower-left side touches the sand first; mark this wheel as slow. Show its path as an arrow that bends at the boundary and becomes steeper in the sand, closer to a dashed vertical normal line. On the right, a second car travels straight down, perpendicular to the boundary, with both front wheels touching the sand together. Its path arrow stays perfectly straight, with shorter spacing between motion marks in the sand to show it is slower.",
+     "labels": [
+      "Sadak",
+      "Ret",
+      "Pehla pahiya slow",
+      "Tirchi car mudi",
+      "Seedhi car nahi mudi"
+     ]
+    },
+    "lines": [
+     {
+      "say": "सोचो, एक car पक्की सड़क से रेत में तिरछी जा रही है।",
+      "caption": "Socho, ek car pakki sadak se ret mein tirchhi ja rahi hai.",
+      "focus": [
+       "1"
+      ]
+     },
+     {
+      "say": "एक अगला पहिया रेत में पहले पहुँचकर slow हो जाता है।",
+      "caption": "Ek agla pahiya ret mein pehle pahunchkar slow ho jata hai.",
+      "focus": [
+       "2"
+      ]
+     },
+     {
+      "say": "दूसरा पहिया अभी सड़क पर तेज़ है, इसलिए car घूम जाती है।",
+      "caption": "Doosra pahiya abhi sadak par tez hai, isliye car ghoom jaati hai.",
+      "focus": [
+       "3"
+      ]
+     },
+     {
+      "say": "सीधी आने वाली car के दोनों पहिये साथ slow होते हैं, इसलिए वह नहीं मुड़ती।",
+      "caption": "Seedhi aane wali car ke dono pahiye saath slow hote hain, isliye woh nahi mudti.",
+      "focus": [
+       "4"
+      ]
+     }
+    ]
+   },
+   "explain": {
+    "ask": {
+     "say": "अपने शब्दों में बताओ, glass में जाते समय तिरछी ray क्यों मुड़ती है, पर normal वाली क्यों नहीं?",
+     "caption": "Apne shabdon mein batao, glass mein jaate samay tirchhi ray kyon mudti hai, par normal wali kyon nahi?",
+     "focus": []
+    },
+    "mustSay": [
+     "Light changes speed (slows down) at the glass surface",
+     "At an angle, the speed change turns the ray, e.g. one side slows first",
+     "Along the normal, it slows evenly or together, so direction stays the same"
+    ]
+   },
+   "state": "full",
+   "where": ""
+  },
+  {
+   "id": "i3",
+   "idea": "Normal ki taraf ya usse door",
+   "slide": {
+    "id": "s3",
+    "kind": "page",
+    "title": "Normal ki taraf ya usse door",
+    "lines": [
+     {
+      "say": "Ray जहाँ surface को छूती है, वहाँ surface से 90 degree पर एक imaginary line सोचो, यही normal है।",
+      "caption": "Ray jahan surface ko chhooti hai, wahan surface se 90 degree par ek imaginary line socho, yahi normal hai.",
+      "focus": [
+       "s1p2b2"
+      ]
+     },
+     {
+      "say": "हर angle इसी normal से नापो, surface से नहीं, वरना angle की value गलत आएगी।",
+      "caption": "Har angle isi normal se naapo, surface se nahi, varna angle ki value galat aayegi.",
+      "focus": [
+       "s1p2b2"
+      ]
+     },
+     {
+      "say": "Glass में light slow होती है, इसलिए air से आती तिरछी ray normal की तरफ मुड़ती है।",
+      "caption": "Glass mein light slow hoti hai, isliye air se aati tirchhi ray normal ki taraf mudti hai.",
+      "focus": [
+       "s1p2b3"
+      ]
+     },
+     {
+      "say": "Picture में dashed line देखो: glass वाला angle r, air वाले angle i से छोटा है।",
+      "caption": "Picture mein dashed line dekho: glass wala angle r, air wale angle i se chhota hai.",
+      "focus": [
+       "s1p2b4",
+       "s1p2b5"
+      ]
+     },
+     {
+      "say": "वापस air में light fast हो जाती है, इसलिए ray normal से दूर मुड़ती है।",
+      "caption": "Wapas air mein light fast ho jaati hai, isliye ray normal se door mudti hai.",
+      "focus": [
+       "s1p2b3"
+      ]
+     }
+    ],
+    "cite": {
+     "sourceId": "s1",
+     "name": "light-and-refraction.pdf",
+     "page": 2,
+     "label": "42",
+     "blocks": [
+      "s1p2b2",
+      "s1p2b3",
+      "s1p2b4",
+      "s1p2b5"
+     ]
+    }
+   },
+   "quiz": {
+    "ask": "Glass ke andar ek ray normal se 20 degree par hai. Air mein nikalne par normal se uska angle kaisa hoga?",
+    "say": "Glass के अंदर एक ray normal से 20 degree पर है। Air में निकलने पर normal से उसका angle कैसा होगा?",
+    "options": [
+     "20 degree se kam",
+     "Thik 20 degree hi",
+     "20 degree se zyada"
+    ],
+    "answer": 2,
+    "right": {
+     "say": "Glass से air में जाते समय light fast होती है और normal से दूर मुड़ती है, इसलिए angle बढ़ता है।",
+     "caption": "Glass se air mein jaate samay light fast hoti hai aur normal se door mudti hai, isliye angle badhta hai.",
+     "focus": []
+    },
+    "wrong": {
+     "say": "शायद air से glass में जाने वाला case याद आ गया, या लगा कि तिरछी ray सीधी निकल जाएगी।",
+     "caption": "Shayad air se glass mein jaane wala case yaad aa gaya, ya laga ki tirchhi ray seedhi nikal jayegi.",
+     "focus": []
+    }
+   },
+   "again": {
+    "id": "a3",
+    "kind": "made",
+    "title": "Sadak se ret mein jaati gaadi",
+    "visual": {
+     "type": "diagram",
+     "brief": "Top view. A horizontal boundary line divides the picture: upper half is grey road labelled 'सड़क = air', lower half is yellow sand labelled 'रेत = glass'. A vertical dashed line labelled 'Normal' crosses the boundary at its centre. A small car comes from the upper left, moving down and to the right, and reaches the boundary at the centre. Its path on the road makes a 45 degree angle with the normal. The car's front wheel on its right-hand side (the lower-left front corner in the picture) touches the sand first; mark it 'पहला slow पहिया'. In the sand the path continues down and to the right but steeper, only 28 degrees from the normal, to the right of the dashed line. Draw the whole path as a red arrow labelled 'गाड़ी का रास्ता'.",
+     "labels": [
+      "Sadak = air",
+      "Ret = glass",
+      "Normal",
+      "Pehla slow pahiya",
+      "Gaadi ka raasta"
+     ]
+    },
+    "lines": [
+     {
+      "say": "सोचो, गाड़ी पक्की सड़क से तिरछी होकर रेत में घुस रही है।",
+      "caption": "Socho, gaadi pakki sadak se tirchhi hokar ret mein ghus rahi hai.",
+      "focus": [
+       "1"
+      ]
+     },
+     {
+      "say": "जो पहिया रेत को पहले छूता है, वह पहले slow होता है, इसलिए गाड़ी घूम जाती है।",
+      "caption": "Jo pahiya ret ko pehle chhoota hai, vah pehle slow hota hai, isliye gaadi ghoom jaati hai.",
+      "focus": [
+       "2"
+      ]
+     },
+     {
+      "say": "अब उसका रास्ता normal के पास आ गया, जैसे glass में घुसती ray का।",
+      "caption": "Ab uska raasta normal ke paas aa gaya, jaise glass mein ghusti ray ka.",
+      "focus": [
+       "3"
+      ]
+     },
+     {
+      "say": "रेत से सड़क पर निकलते समय उल्टा होगा: पहला पहिया fast, और रास्ता normal से दूर।",
+      "caption": "Ret se sadak par nikalte samay ulta hoga: pehla pahiya fast, aur raasta normal se door.",
+      "focus": [
+       "4"
+      ]
+     }
+    ]
+   },
+   "explain": {
+    "ask": {
+     "say": "अपने शब्दों में बताओ: glass में घुसते और उससे निकलते समय ray normal के हिसाब से किधर मुड़ती है?",
+     "caption": "Apne shabdon mein batao: glass mein ghuste aur usse nikalte samay ray normal ke hisaab se kidhar mudti hai?",
+     "focus": []
+    },
+    "mustSay": [
+     "Entering glass from air: bends towards the normal",
+     "Leaving glass into air: bends away from the normal"
+    ]
+   },
+   "state": "full",
+   "where": ""
+  },
+  {
+   "id": "i4",
+   "idea": "Snell's law se angle nikalo",
+   "slide": {
+    "id": "s4",
+    "kind": "page",
+    "title": "Snell's law se angle nikalo",
+    "lines": [
+     {
+      "say": "Ray कितनी मुड़ेगी, ये दो चीज़ें तय करती हैं: आने का angle और दोनों materials का refractive index।",
+      "caption": "Ray kitni mudegi, ye do cheezein tay karti hain: aane ka angle aur dono materials ka refractive index.",
+      "focus": [
+       "s1p2b7"
+      ]
+     },
+     {
+      "say": "n one sine i और n two sine r हमेशा बराबर रहते हैं, इसलिए n बढ़े तो sine घटेगा।",
+      "caption": "n one sine i aur n two sine r hamesha barabar rahte hain, isliye n badhe to sine ghatega.",
+      "focus": [
+       "s1p2b8"
+      ]
+     },
+     {
+      "say": "Air का n one लगभग 1 है, और sine 30 degree होता है 0.5, तो left side बनी 0.5।",
+      "caption": "Air ka n one lagbhag 1 hai, aur sine 30 degree hota hai 0.5, to left side bani 0.5.",
+      "focus": [
+       "s1p2b9"
+      ]
+     },
+     {
+      "say": "Glass का n two 1.5 है, तो 0.5 divided by 1.5 करने पर sine r मिला, लगभग 0.33।",
+      "caption": "Glass ka n two 1.5 hai, to 0.5 divided by 1.5 karne par sine r mila, lagbhag 0.33.",
+      "focus": [
+       "s1p2b9"
+      ]
+     },
+     {
+      "say": "ध्यान दो, यहाँ r नहीं, sine r लिखना सही है; sine inverse लेने पर r लगभग 19.5 degree आता है।",
+      "caption": "Dhyan do, yahan r nahi, sine r likhna sahi hai; sine inverse lene par r lagbhag 19.5 degree aata hai.",
+      "focus": [
+       "s1p2b9"
+      ]
+     }
+    ],
+    "cite": {
+     "sourceId": "s1",
+     "name": "light-and-refraction.pdf",
+     "page": 2,
+     "label": "42",
+     "blocks": [
+      "s1p2b7",
+      "s1p2b8",
+      "s1p2b9"
+     ]
+    }
+   },
+   "quiz": {
+    "ask": "Ab light glass (n = 1.5) se air (n = 1) mein ja rahi hai, aur i 30 degree hai. r kaise niklega?",
+    "say": "अब light glass (n = 1.5) से air (n = 1) में जा रही है, और i 30 degree है। r कैसे निकलेगा?",
+    "options": [
+     "sin r = 0.5 / 1.5 = 0.33",
+     "sin r = 1.5 × 0.5 = 0.75",
+     "r = 1.5 × 30 = 45 degree"
+    ],
+    "answer": 1,
+    "right": {
+     "say": "Light glass को छोड़ रही है, इसलिए n one 1.5 है और sine r = 1.5 times 0.5 divided by 1, यानी 0.75।",
+     "caption": "Light glass ko chhod rahi hai, isliye n one 1.5 hai aur sine r = 1.5 times 0.5 divided by 1, yani 0.75.",
+     "focus": []
+    },
+    "wrong": {
+     "say": "शायद n one और n two आपस में बदल गए, या n को sine की जगह सीधे angle से multiply कर दिया।",
+     "caption": "Shayad n one aur n two aapas mein badal gaye, ya n ko sine ki jagah seedhe angle se multiply kar diya.",
+     "focus": []
+    }
+   },
+   "again": {
+    "id": "a4",
+    "kind": "made",
+    "title": "Sabziwale ka tarazu",
+    "visual": {
+     "type": "diagram",
+     "brief": "Draw a traditional Indian two-pan balance scale, perfectly level, with a central vertical stand and a horizontal beam. The left pan holds a white block labelled 'Air: 1 × 0.5'. The right pan, at the same height, holds a light blue block labelled 'Glass: 1.5 × 0.33'. Above the centre of the beam, place the label 'दोनों तरफ 0.5' with a small equals sign.",
+     "labels": [
+      "Air: 1 × 0.5",
+      "Glass: 1.5 × 0.33",
+      "Dono taraf 0.5"
+     ]
+    },
+    "lines": [
+     {
+      "say": "तराज़ू के left pan में air है: n one 1, times sine 30 degree, यानी 0.5।",
+      "caption": "Tarazu ke left pan mein air hai: n one 1, times sine 30 degree, yani 0.5.",
+      "focus": [
+       "1"
+      ]
+     },
+     {
+      "say": "Right pan में glass का n 1.5 है, जो बड़ा है, तो balance के लिए sine r छोटा चाहिए।",
+      "caption": "Right pan mein glass ka n 1.5 hai, jo bada hai, to balance ke liye sine r chhota chahiye.",
+      "focus": [
+       "2"
+      ]
+     },
+     {
+      "say": "1.5 को लगभग 0.33 से multiply करो, तो 0.5 बनता है और दोनों pan बराबर हो जाते हैं।",
+      "caption": "1.5 ko lagbhag 0.33 se multiply karo, to 0.5 banta hai aur dono pan barabar ho jaate hain.",
+      "focus": [
+       "3"
+      ]
+     },
+     {
+      "say": "0.33 angle नहीं, उसका sine है; sine inverse से r लगभग 19.5 degree मिलता है।",
+      "caption": "0.33 angle nahi, uska sine hai; sine inverse se r lagbhag 19.5 degree milta hai.",
+      "focus": [
+       "4"
+      ]
+     }
+    ]
+   },
+   "explain": {
+    "ask": {
+     "say": "i और दोनों refractive index पता हों, तो r कैसे निकालोगे? अपने शब्दों में बताओ।",
+     "caption": "i aur dono refractive index pata hon, to r kaise nikaloge? Apne shabdon mein batao.",
+     "focus": []
+    },
+    "mustSay": [
+     "Use n1 sin i = n2 sin r",
+     "Find sin r as n1 sin i divided by n2",
+     "Take inverse sine to get the angle r"
+    ]
+   },
+   "state": "full",
+   "where": ""
+  },
+  {
+   "id": "i5",
+   "idea": "Pencil tooti aur pool kam gahra",
+   "slide": {
+    "id": "s5",
+    "kind": "page",
+    "title": "Pencil tooti aur pool kam gahra",
+    "lines": [
+     {
+      "say": "Pencil बिल्कुल सीधी है, बस पानी की surface पर टूटी हुई लगती है।",
+      "caption": "Pencil bilkul seedhi hai, bas paani ki surface par tooti hui lagti hai.",
+      "focus": [
+       "s1p3b2"
+      ]
+     },
+     {
+      "say": "पानी वाले हिस्से से आई light, बाहर air में निकलते ही normal से दूर मुड़ती है।",
+      "caption": "Paani wale hisse se aayi light, bahar air mein nikalte hi normal se door mudti hai.",
+      "focus": [
+       "s1p3b2"
+      ]
+     },
+     {
+      "say": "हमारी आँखें मान लेती हैं कि light सीधी आई है, इसलिए वो हिस्सा गलत जगह दिखता है।",
+      "caption": "Hamari aankhein maan leti hain ki light seedhi aayi hai, isliye wo hissa galat jagah dikhta hai.",
+      "focus": [
+       "s1p3b2"
+      ]
+     },
+     {
+      "say": "Pool में भी यही होता है: तल से आई light मुड़ती है, तो तल ऊपर उठा दिखता है।",
+      "caption": "Pool mein bhi yahi hota hai: tal se aayi light mudti hai, to tal upar utha dikhta hai.",
+      "focus": [
+       "s1p3b3"
+      ]
+     },
+     {
+      "say": "इसलिए ठीक ऊपर से देखो, तो 2 metre गहरा pool करीब 1.5 metre का लगता है।",
+      "caption": "Isliye theek upar se dekho, to 2 metre gehra pool kareeb 1.5 metre ka lagta hai.",
+      "focus": [
+       "s1p3b3"
+      ]
+     }
+    ],
+    "cite": {
+     "sourceId": "s1",
+     "name": "light-and-refraction.pdf",
+     "page": 3,
+     "label": "43",
+     "blocks": [
+      "s1p3b2",
+      "s1p3b3"
+     ]
+    }
+   },
+   "quiz": {
+    "ask": "Talab ke kinare se tumhe paani mein ek machhli dikh rahi hai. Machhli asal mein kahan hai?",
+    "say": "तालाब के किनारे से तुम्हें पानी में एक मछली दिख रही है। मछली असल में कहाँ है?",
+    "options": [
+     "Jahan dikhti hai, usse zyada gehrai mein",
+     "Jahan dikhti hai, usse kam gehrai mein",
+     "Theek usi jagah, jahan dikhti hai"
+    ],
+    "answer": 0,
+    "right": {
+     "say": "मछली से आई light पानी से निकलते समय मुड़ती है, इसलिए मछली असली जगह से ऊपर दिखती है।",
+     "caption": "Machhli se aayi light paani se nikalte samay mudti hai, isliye machhli asli jagah se upar dikhti hai.",
+     "focus": []
+    },
+    "wrong": {
+     "say": "शायद दिखने वाली जगह और असली जगह mix हो गई: पानी के अंदर की चीज़ें ऊपर उठी दिखती हैं, असल में नीचे होती हैं।",
+     "caption": "Shayad dikhne wali jagah aur asli jagah mix ho gayi: paani ke andar ki cheezein upar uthi dikhti hain, asal mein neeche hoti hain.",
+     "focus": []
+    }
+   },
+   "again": {
+    "id": "a5",
+    "kind": "made",
+    "title": "Balti mein pada sikka",
+    "visual": {
+     "type": "diagram",
+     "brief": "Side view of a bucket filled with water, with a horizontal water surface near the top. An eye is in the air at the upper right. A solid coin lies on the bottom of the bucket, left of centre. A solid light ray goes from the coin up and right to the surface, then bends away from the vertical dashed normal and continues at a flatter angle up and right to the eye. A dashed straight line extends the air part of the ray backwards into the water, down and left. A faint coin sits on this dashed line directly above the real coin, higher than the bucket bottom.",
+     "labels": [
+      "Aankh",
+      "Paani ki surface",
+      "Asli sikka",
+      "Dikhne wala sikka"
+     ]
+    },
+    "lines": [
+     {
+      "say": "सोचो, पानी भरी बाल्टी के तल पर एक सिक्का पड़ा है।",
+      "caption": "Socho, paani bhari balti ke tal par ek sikka pada hai.",
+      "focus": [
+       "1"
+      ]
+     },
+     {
+      "say": "सिक्के से आई light, surface से बाहर निकलते ही मुड़कर आँख तक पहुँचती है।",
+      "caption": "Sikke se aayi light, surface se bahar nikalte hi mudkar aankh tak pahunchti hai.",
+      "focus": [
+       "2"
+      ]
+     },
+     {
+      "say": "आँख को ये मोड़ पता नहीं चलता, वो light को सीधी line में पीछे बढ़ा देती है।",
+      "caption": "Aankh ko ye mod pata nahi chalta, wo light ko seedhi line mein peeche badha deti hai.",
+      "focus": [
+       "3"
+      ]
+     },
+     {
+      "say": "इसलिए सिक्का ऊपर उठा दिखता है, और बाल्टी कम गहरी लगती है।",
+      "caption": "Isliye sikka upar utha dikhta hai, aur balti kam gehri lagti hai.",
+      "focus": [
+       "4"
+      ]
+     }
+    ]
+   },
+   "explain": {
+    "ask": {
+     "say": "अपने शब्दों में बताओ, pool असल से कम गहरा क्यों दिखता है?",
+     "caption": "Apne shabdon mein batao, pool asal se kam gehra kyon dikhta hai?",
+     "focus": []
+    },
+    "mustSay": [
+     "Light bends as it leaves the water",
+     "Our eyes place the bottom in the wrong spot, higher than it really is"
+    ]
+   },
+   "state": "full",
+   "where": ""
+  },
+  {
+   "id": "i6",
+   "idea": "Critical angle aur total internal reflection",
+   "slide": {
+    "id": "s6",
+    "kind": "page",
+    "title": "Critical angle aur total internal reflection",
+    "lines": [
+     {
+      "say": "Glass से air में light normal से दूर मुड़ती है, इसलिए बाहर वाला angle हमेशा बड़ा होता है।",
+      "caption": "Glass se air mein light normal se door mudti hai, isliye bahar wala angle hamesha bada hota hai.",
+      "focus": [
+       "s1p3b5"
+      ]
+     },
+     {
+      "say": "अंदर का angle 42 degree होते ही बाहर वाली ray surface से चिपककर चलती है।",
+      "caption": "Andar ka angle 42 degree hote hi bahar wali ray surface se chipakkar chalti hai.",
+      "focus": [
+       "s1p3b5"
+      ]
+     },
+     {
+      "say": "Picture में तीनों cases देखो: पहले ray बाहर जाती है, फिर surface पर चलती है, फिर वापस लौटती है।",
+      "caption": "Picture mein teeno cases dekho: pehle ray bahar jaati hai, phir surface par chalti hai, phir wapas lautti hai.",
+      "focus": [
+       "s1p3b6",
+       "s1p3b7"
+      ]
+     },
+     {
+      "say": "42 degree के बाद ray के और बाहर मुड़ने की जगह ही नहीं बचती, इसलिए पूरी light reflect होती है।",
+      "caption": "42 degree ke baad ray ke aur bahar mudne ki jagah hi nahi bachti, isliye poori light reflect hoti hai.",
+      "focus": [
+       "s1p3b6"
+      ]
+     },
+     {
+      "say": "Optical fibre में light दीवारों से यूँ ही टकराकर लौटती रहती है, इसलिए data बहुत कम loss में पहुँचता है।",
+      "caption": "Optical fibre mein light deewaron se yun hi takrakar lautti rehti hai, isliye data bahut kam loss mein pahunchta hai.",
+      "focus": [
+       "s1p3b8"
+      ]
+     }
+    ],
+    "cite": {
+     "sourceId": "s1",
+     "name": "light-and-refraction.pdf",
+     "page": 3,
+     "label": "43",
+     "blocks": [
+      "s1p3b5",
+      "s1p3b6",
+      "s1p3b7",
+      "s1p3b8"
+     ]
+    }
+   },
+   "quiz": {
+    "ask": "Glass block ke andar se ek ray surface par normal se 50 degree par takrati hai. Bahar air hai. Kya hoga?",
+    "say": "Glass block के अंदर से एक ray surface पर normal से 50 degree पर टकराती है। बाहर air है। क्या होगा?",
+    "options": [
+     "Light normal se door mudkar bahar nikalegi",
+     "Light theek surface ke saath-saath chalegi",
+     "Poori light glass mein wapas reflect hogi"
+    ],
+    "answer": 2,
+    "right": {
+     "say": "50 degree critical angle 42 degree से ज़्यादा है, इसलिए कोई light बाहर नहीं निकलती।",
+     "caption": "50 degree critical angle 42 degree se zyada hai, isliye koi light bahar nahi nikalti.",
+     "focus": []
+    },
+    "wrong": {
+     "say": "बाहर निकलना 42 degree से कम पर होता है, और surface पर चलना ठीक 42 degree पर।",
+     "caption": "Bahar nikalna 42 degree se kam par hota hai, aur surface par chalna theek 42 degree par.",
+     "focus": []
+    }
+   },
+   "again": {
+    "id": "a6",
+    "kind": "made",
+    "title": "Teen torch rays, teen natije",
+    "visual": {
+     "type": "diagram",
+     "brief": "Draw a horizontal glass-air surface across the middle, with glass below (light blue) and air above (white). Show three separate points on the surface, left, centre and right, each with a dashed vertical normal. At each point a ray comes from the lower left inside the glass up to the surface. Left: ray at 30 degrees from the normal, exits into air to the upper right, bent away from the normal at about 49 degrees from it. Centre: ray at 42 degrees from the normal, refracted ray runs right along the surface. Right: ray at 60 degrees from the normal, reflects back down to the lower right inside the glass at 60 degrees from the normal, with no ray in the air. Put labels 1, 2 and 3 beside the left, centre and right rays, and label 4 on a dashed normal.",
+     "labels": [
+      "30°: bahar nikli",
+      "42°: surface par chali",
+      "60°: wapas lauti",
+      "Normal"
+     ]
+    },
+    "lines": [
+     {
+      "say": "सोचो, glass के अंदर से torch मार रहे हो, और angle normal से नापते हो।",
+      "caption": "Socho, glass ke andar se torch maar rahe ho, aur angle normal se naapte ho.",
+      "focus": [
+       "1"
+      ]
+     },
+     {
+      "say": "30 degree पर light बाहर निकल जाती है, बस normal से दूर मुड़ती है।",
+      "caption": "30 degree par light bahar nikal jaati hai, bas normal se door mudti hai.",
+      "focus": [
+       "2"
+      ]
+     },
+     {
+      "say": "Torch को 42 degree तक झुकाओ, तो ray surface के साथ-साथ चलती है।",
+      "caption": "Torch ko 42 degree tak jhukao, toh ray surface ke saath-saath chalti hai.",
+      "focus": [
+       "3"
+      ]
+     },
+     {
+      "say": "60 degree पर 42 की limit पार हो गई, इसलिए पूरी light glass में वापस लौटती है।",
+      "caption": "60 degree par 42 ki limit paar ho gayi, isliye poori light glass mein wapas lautti hai.",
+      "focus": [
+       "4"
+      ]
+     }
+    ]
+   },
+   "explain": {
+    "ask": {
+     "say": "अपने शब्दों में बताओ, optical fibre के अंदर light दीवारों से बाहर क्यों नहीं निकलती?",
+     "caption": "Apne shabdon mein batao, optical fibre ke andar light deewaron se bahar kyon nahi nikalti?",
+     "focus": []
+    },
+    "mustSay": [
+     "Light hits the wall beyond the critical angle",
+     "All of it reflects back inside"
+    ]
+   },
+   "state": "full",
+   "where": ""
+  }
+ ],
+ "keyterms": [
+  "refraction",
+  "refractive index",
+  "speed of light",
+  "normal",
+  "boundary",
+  "angle of incidence",
+  "angle of refraction",
+  "Snell's law",
+  "sine",
+  "critical angle",
+  "total internal reflection",
+  "optical fibre",
+  "glass",
+  "water"
+ ],
+ "intro": [
+  {
+   "say": "यह lesson सीधे आपकी file से है।",
+   "caption": "Yeh lesson seedhe aapki file se hai.",
+   "focus": []
+  }
+ ]
+}

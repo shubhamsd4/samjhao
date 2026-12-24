@@ -1,0 +1,1271 @@
+{
+ "id": "b5d1bbd3-9df",
+ "title": "Why Light Bends",
+ "lang": "en",
+ "kind": "pdf",
+ "sources": [
+  {
+   "id": "s1",
+   "kind": "pdf",
+   "name": "light-and-refraction.pdf",
+   "moments": [],
+   "pages": [
+    {
+     "num": 1,
+     "label": "41",
+     "ratio": 1.4150867285195643,
+     "blocks": [
+      {
+       "id": "s1p1b1",
+       "tag": "section-title",
+       "text": "Chapter 4: Light and refraction",
+       "box": [
+        0.10044372730939895,
+        0.06841505131128849,
+        0.7131908027430416,
+        0.09863169897377423
+       ]
+      },
+      {
+       "id": "s1p1b2",
+       "tag": "paragraph",
+       "text": "Light travels in a straight line as long as the material around it stays the same. Trouble starts at a boundary. When light crosses from one clear material into another at an angle, its path bends. This bending is called refraction.",
+       "box": [
+        0.09883017345703912,
+        0.10974914481185861,
+        0.8987494957644211,
+        0.16961231470923605
+       ]
+      },
+      {
+       "id": "s1p1b3",
+       "tag": "section-title",
+       "text": "4.1 Light has a different speed in each material",
+       "box": [
+        0.09963695038321904,
+        0.19241733181299886,
+        0.7107704719645018,
+        0.21408209806157355
+       ]
+      },
+      {
+       "id": "s1p1b4",
+       "tag": "paragraph",
+       "text": "In empty space light covers about 3,00,000 kilometres every second. Air slows it so little that we use the same number. Glass slows light to about 2,00,000 kilometres per second, and water to about 2,25,000 kilometres per second.",
+       "box": [
+        0.10044372730939895,
+        0.2243443557582668,
+        0.8834207341670028,
+        0.28335233751425315
+       ]
+      },
+      {
+       "id": "s1p1b5",
+       "tag": "table",
+       "text": "Material | Speed of light (km/s) | Refractive index ; Air | 3,00,000 | 1.00 ; Water | 2,25,000 | 1.33 ; Glass | 2,00,000 | 1.50 ;",
+       "box": [
+        0.10407422347720856,
+        0.29389965792474343,
+        0.8955223880597015,
+        0.39851767388825543
+       ]
+      },
+      {
+       "id": "s1p1b6",
+       "tag": "paragraph",
+       "text": "The refractive index of a material tells us how many times slower light is in it than in empty space. A larger refractive index means slower light. For glass, 3,00,000 divided by 2,00,000 gives 1.5.",
+       "box": [
+        0.09923356192012908,
+        0.41248574686431017,
+        0.872932634126664,
+        0.47206385404789053
+       ]
+      },
+      {
+       "id": "s1p1b7",
+       "tag": "section-title",
+       "text": "4.2 Why the path bends",
+       "box": [
+        0.10084711577248891,
+        0.4945838084378563,
+        0.4114562323517547,
+        0.516248574686431
+       ]
+      },
+      {
+       "id": "s1p1b8",
+       "tag": "paragraph",
+       "text": "Think of a ray meeting the glass at an angle. The change in speed at the surface changes the direction of the ray. If the ray meets the surface head on, along the normal, it slows down but does not bend at all.",
+       "box": [
+        0.100040338846309,
+        0.5262257696693272,
+        0.8801936264622832,
+        0.5860889395667047
+       ]
+      }
+     ]
+    },
+    {
+     "num": 2,
+     "label": "42",
+     "ratio": 1.4150867285195643,
+     "blocks": [
+      {
+       "id": "s1p2b1",
+       "tag": "section-title",
+       "text": "4.3 Refraction at a glass surface",
+       "box": [
+        0.100040338846309,
+        0.09150513112884835,
+        0.5199677289229528,
+        0.11259977194982897
+       ]
+      },
+      {
+       "id": "s1p2b2",
+       "tag": "paragraph",
+       "text": "The normal is an imaginary line drawn at 90 degrees to the surface at the point where the ray lands. We measure every angle from the normal, never from the surface.",
+       "box": [
+        0.09883017345703912,
+        0.1225769669327252,
+        0.8834207341670028,
+        0.1619156214367161
+       ]
+      },
+      {
+       "id": "s1p2b3",
+       "tag": "paragraph",
+       "text": "As light enters the glass from air, the ray bends towards the normal. When light leaves the glass and returns to air, it bends away from the normal.",
+       "box": [
+        0.09883017345703912,
+        0.17388825541619157,
+        0.8567970956030657,
+        0.2129418472063854
+       ]
+      },
+      {
+       "id": "s1p2b4",
+       "tag": "image",
+       "text": "The image is a schematic diagram illustrating the principles of refraction at the interface between two media: Air and Glass. The diagram is divided horizontally into two distinct regions. The upper region, labeled \"Air,\" is depicted with a white background and a horizontal black line representing the air-glass interface. The lower region, labeled \"Glass,\" is shaded in light blue and also features a horizontal black line representing the glass-air interface. A vertical dashed line, labeled \"Normal,\" passes through the center of the interface. A red ray of light enters the diagram from the top, striking the interface at an angle. This angle of incidence is labeled \"i\" and is measured relative to the Normal. Upon entering the Glass region, the red ray bends towards the Normal, and the angle of refraction is labeled \"r\" and measured relative to the Normal.",
+       "box": [
+        0.1674062121823316,
+        0.23831242873432154,
+        0.8317870108914885,
+        0.515678449258837
+       ]
+      },
+      {
+       "id": "s1p2b5",
+       "tag": "image-caption",
+       "text": "Figure 4.1 A ray bends towards the normal as it enters glass. Here i is the angle of incidence and r is the angle of refraction.",
+       "box": [
+        0.10286405808793868,
+        0.5233751425313569,
+        0.8955223880597015,
+        0.55672748004561
+       ]
+      },
+      {
+       "id": "s1p2b6",
+       "tag": "section-title",
+       "text": "4.4 Snell's law",
+       "box": [
+        0.100040338846309,
+        0.5815279361459521,
+        0.2936668011294877,
+        0.6037628278221209
+       ]
+      },
+      {
+       "id": "s1p2b7",
+       "tag": "paragraph",
+       "text": "How much the ray bends is given by Snell's law. It links the two angles to the refractive index of each material.",
+       "box": [
+        0.100040338846309,
+        0.6140250855188142,
+        0.8801936264622832,
+        0.6516533637400228
+       ]
+      },
+      {
+       "id": "s1p2b8",
+       "tag": "formula",
+       "text": "$$ n_1 \\sin i = n_2 \\sin r $$",
+       "box": [
+        0.390480032271077,
+        0.6681870011402509,
+        0.609116579265833,
+        0.6927023945267959
+       ]
+      },
+      {
+       "id": "s1p2b9",
+       "tag": "paragraph",
+       "text": "Here n₁ belongs to the material the light is leaving and n₂ to the material it is entering. For light going from air into glass at 30 degrees, r = 0.5 / 1.5, so r is about 19.5 degrees.",
+       "box": [
+        0.09842678499394918,
+        0.7132269099201825,
+        0.8616377571601452,
+        0.7571265678449259
+       ]
+      }
+     ]
+    },
+    {
+     "num": 3,
+     "label": "43",
+     "ratio": 1.4150867285195643,
+     "blocks": [
+      {
+       "id": "s1p3b1",
+       "tag": "section-title",
+       "text": "4.5 Refraction around us",
+       "box": [
+        0.10044372730939895,
+        0.09150513112884835,
+        0.43162565550625254,
+        0.11259977194982897
+       ]
+      },
+      {
+       "id": "s1p3b2",
+       "tag": "paragraph",
+       "text": "A pencil standing in a glass of water looks broken at the surface. The pencil is straight. Light from the part under water bends as it leaves the water, so our eyes place that part in the wrong spot.",
+       "box": [
+        0.09883017345703912,
+        0.1225769669327252,
+        0.8931020572811618,
+        0.18215507411630558
+       ]
+      },
+      {
+       "id": "s1p3b3",
+       "tag": "paragraph",
+       "text": "For the same reason a swimming pool looks shallower than it is. A pool that is 2 metres deep looks only about 1.5 metres deep when seen from directly above.",
+       "box": [
+        0.09883017345703912,
+        0.193557582668187,
+        0.8761597418313837,
+        0.234036488027366
+       ]
+      },
+      {
+       "id": "s1p3b4",
+       "tag": "section-title",
+       "text": "4.6 Total internal reflection",
+       "box": [
+        0.10044372730939895,
+        0.25655644241733183,
+        0.46752722872125857,
+        0.27793614595210947
+       ]
+      },
+      {
+       "id": "s1p3b5",
+       "tag": "paragraph",
+       "text": "Light leaving glass for air bends away from the normal. Tilt the ray more and more, and at one special angle the refracted ray runs along the surface. This is called the critical angle. For glass and air it is about 42 degrees. Beyond the critical angle no light escapes. All of it reflects back into the glass. This is total internal reflection.",
+       "box": [
+        0.09923356192012908,
+        0.28876852907639683,
+        0.8898749495764421,
+        0.3694412770809578
+       ]
+      },
+      {
+       "id": "s1p3b6",
+       "tag": "image",
+       "text": "The image is a diagram illustrating the behavior of light rays as they interact with a horizontal boundary line, which represents a surface. There are three red lines originating from a common point below the boundary. The first line, labeled \"below critical,\" intersects the boundary at an angle less than the critical angle. The second line, labeled \"at critical angle,\" intersects the boundary at a right angle, indicating the minimum angle required for total internal reflection. The third line, labeled \"beyond: reflects,\" intersects the boundary at an angle greater than the critical angle, showing that the light is reflected back into the medium. The diagram is used to explain the concept of critical angle in optics.",
+       "box": [
+        0.17022993142396128,
+        0.3848346636259977,
+        0.8285599031867689,
+        0.5860889395667047
+       ]
+      },
+      {
+       "id": "s1p3b7",
+       "tag": "image-caption",
+       "text": "Figure 4.2 The same glass surface at three angles.",
+       "box": [
+        0.3170633319887051,
+        0.5917901938426454,
+        0.6805163372327552,
+        0.6071835803876853
+       ]
+      },
+      {
+       "id": "s1p3b8",
+       "tag": "paragraph",
+       "text": "Optical fibres use this idea. Light enters a thin glass thread and keeps reflecting from the walls, so it can carry internet data across oceans with very little loss.",
+       "box": [
+        0.100040338846309,
+        0.6220068415051311,
+        0.8955223880597015,
+        0.661345496009122
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "s2",
+   "kind": "pdf",
+   "name": "class-notes.pdf",
+   "moments": [],
+   "pages": [
+    {
+     "num": 1,
+     "label": "1",
+     "ratio": 1.4150867285195643,
+     "blocks": [
+      {
+       "id": "s2p1b1",
+       "tag": "section-title",
+       "text": "Class notes: refraction",
+       "box": [
+        0.10044372730939895,
+        0.06898517673888255,
+        0.47761194029850745,
+        0.0952109464082098
+       ]
+      },
+      {
+       "id": "s2p1b2",
+       "tag": "paragraph",
+       "text": "Ma'am's trick to remember: FAST. Fast to slow, light bends towards the normal. Slow to fast, it bends away.",
+       "box": [
+        0.09883017345703912,
+        0.1088939566704675,
+        0.8931020572811618,
+        0.15393386545039908
+       ]
+      },
+      {
+       "id": "s2p1b3",
+       "tag": "section-title",
+       "text": "Lawnmower idea",
+       "box": [
+        0.10084711577248891,
+        0.18044469783352338,
+        0.2928600242033078,
+        0.19811858608893956
+       ]
+      },
+      {
+       "id": "s2p1b4",
+       "tag": "paragraph",
+       "text": "Push a lawnmower from a road onto sand at an angle. The wheel that touches the sand first slows down, the other wheel keeps going, so the mower turns. Light turns for the same reason.",
+       "box": [
+        0.100040338846309,
+        0.21151653363740022,
+        0.864058087938685,
+        0.2807867730900798
+       ]
+      },
+      {
+       "id": "s2p1b5",
+       "tag": "section-title",
+       "text": "Numbers to learn",
+       "box": [
+        0.10084711577248891,
+        0.3081527936145952,
+        0.300121016538927,
+        0.3255416191562144
+       ]
+      },
+      {
+       "id": "s2p1b6",
+       "tag": "unordered-list",
+       "text": "• Refractive index of glass = 1.52 (textbook rounds to 1.5) • Refractive index of water = 1.33 • Diamond = 2.42, so it slows light the most and sparkles",
+       "box": [
+        0.12431222267043163,
+        0.3466847206385405,
+        0.7291891891891892,
+        0.42054446978335236
+       ]
+      },
+      {
+       "id": "s2p1b7",
+       "tag": "section-title",
+       "text": "Common mistakes in the test",
+       "box": [
+        0.10044372730939895,
+        0.4449828962371722,
+        0.4300121016538927,
+        0.46322690992018245
+       ]
+      },
+      {
+       "id": "s2p1b8",
+       "tag": "paragraph",
+       "text": "Measuring the angle from the surface. Always measure from the normal.",
+       "box": [
+        0.100040338846309,
+        0.475484606613455,
+        0.8293666801129488,
+        0.4951539338654504
+       ]
+      },
+      {
+       "id": "s2p1b9",
+       "tag": "paragraph",
+       "text": "saying that light bends when it hits the glass straight on. It only slows down, it does not bend.",
+       "box": [
+        0.100040338846309,
+        0.5111174458380844,
+        0.8842275110931828,
+        0.5521664766248575
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "steps": [
+  {
+   "id": "i1",
+   "idea": "Light slows down in materials",
+   "slide": {
+    "id": "s1",
+    "kind": "page",
+    "title": "Light slows down in materials",
+    "lines": [
+     {
+      "say": "Light is fastest in empty space, about 3 lakh kilometres every second, and air hardly slows it.",
+      "caption": "Light is fastest in empty space, about 3 lakh kilometres every second, and air hardly slows it.",
+      "focus": [
+       "s1p1b4"
+      ]
+     },
+     {
+      "say": "Inside water or glass, light has to pass through material, so it travels slower.",
+      "caption": "Inside water or glass, light has to pass through material, so it travels slower.",
+      "focus": [
+       "s1p1b4"
+      ]
+     },
+     {
+      "say": "Look down the table: as the speed falls, the refractive index rises.",
+      "caption": "Look down the table: as the speed falls, the refractive index rises.",
+      "focus": [
+       "s1p1b5"
+      ]
+     },
+     {
+      "say": "That is because the index compares speeds: speed in empty space divided by speed in the material.",
+      "caption": "That is because the index compares speeds: speed in empty space divided by speed in the material.",
+      "focus": [
+       "s1p1b6"
+      ]
+     },
+     {
+      "say": "For glass, 3 lakh divided by 2 lakh is 1.5, so light is 1.5 times slower there.",
+      "caption": "For glass, 3 lakh divided by 2 lakh is 1.5, so light is 1.5 times slower there.",
+      "focus": [
+       "s1p1b6"
+      ]
+     }
+    ],
+    "cite": {
+     "sourceId": "s1",
+     "name": "light-and-refraction.pdf",
+     "page": 1,
+     "label": "41",
+     "blocks": [
+      "s1p1b4",
+      "s1p1b5",
+      "s1p1b6"
+     ]
+    }
+   },
+   "quiz": {
+    "ask": "Light travels at 1,50,000 kilometres per second in a new clear material. What is its refractive index?",
+    "say": "Light travels at 1,50,000 kilometres per second in a new clear material. What is its refractive index?",
+    "options": [
+     "0.5, so it slows light less than glass",
+     "2, so it slows light more than glass",
+     "2, so it slows light less than glass"
+    ],
+    "answer": 1,
+    "right": {
+     "say": "3,00,000 divided by 1,50,000 is 2, and a larger index than glass's 1.5 means slower light.",
+     "caption": "3,00,000 divided by 1,50,000 is 2, and a larger index than glass's 1.5 means slower light.",
+     "focus": []
+    },
+    "wrong": {
+     "say": "You may have flipped the division, or read a bigger index as faster light.",
+     "caption": "You may have flipped the division, or read a bigger index as faster light.",
+     "focus": []
+    }
+   },
+   "again": {
+    "id": "a1",
+    "kind": "made",
+    "title": "Same road, different crowds",
+    "visual": {
+     "type": "compare",
+     "unit": "km/h",
+     "items": [
+      {
+       "label": "Empty road",
+       "value": 60,
+       "display": "60"
+      },
+      {
+       "label": "Some crowd",
+       "value": 45,
+       "display": "45"
+      },
+      {
+       "label": "Heavy crowd",
+       "value": 40,
+       "display": "40"
+      }
+     ]
+    },
+    "lines": [
+     {
+      "say": "Imagine your scooter does 60 on an empty road, like light in empty space.",
+      "caption": "Imagine your scooter does 60 on an empty road, like light in empty space.",
+      "focus": [
+       "1"
+      ]
+     },
+     {
+      "say": "In some crowd you do 45, and 60 divided by 45 is about 1.33, like water.",
+      "caption": "In some crowd you do 45, and 60 divided by 45 is about 1.33, like water.",
+      "focus": [
+       "2"
+      ]
+     },
+     {
+      "say": "In a heavy crowd you do only 40, and 60 divided by 40 is 1.5, like glass.",
+      "caption": "In a heavy crowd you do only 40, and 60 divided by 40 is 1.5, like glass.",
+      "focus": [
+       "3"
+      ]
+     },
+     {
+      "say": "The slowest ride gives the biggest number, so a bigger refractive index means slower light.",
+      "caption": "The slowest ride gives the biggest number, so a bigger refractive index means slower light.",
+      "focus": [
+       "3"
+      ]
+     }
+    ]
+   },
+   "explain": {
+    "ask": {
+     "say": "In your own words, what does glass having a refractive index of 1.5 tell you about light?",
+     "caption": "In your own words, what does glass having a refractive index of 1.5 tell you about light?",
+     "focus": []
+    },
+    "mustSay": [
+     "Light is slower in glass than in empty space",
+     "It is 1.5 times slower"
+    ]
+   },
+   "state": "full",
+   "where": ""
+  },
+  {
+   "id": "i2",
+   "idea": "Why a speed change bends light",
+   "slide": {
+    "id": "s2",
+    "kind": "page",
+    "title": "Why a speed change bends light",
+    "lines": [
+     {
+      "say": "Picture a mower rolling from road to sand at an angle, so one wheel touches the sand first.",
+      "caption": "Picture a mower rolling from road to sand at an angle, so one wheel touches the sand first.",
+      "focus": [
+       "s2p1b3"
+      ]
+     },
+     {
+      "say": "That wheel slows while the other stays fast, so the fast side swings around and the mower turns.",
+      "caption": "That wheel slows while the other stays fast, so the fast side swings around and the mower turns.",
+      "focus": [
+       "s2p1b4"
+      ]
+     },
+     {
+      "say": "A light beam also has two sides, and at an angle, one side slows down first.",
+      "caption": "A light beam also has two sides, and at an angle, one side slows down first.",
+      "focus": [
+       "s2p1b4"
+      ]
+     },
+     {
+      "say": "So going fast to slow, like air to glass, light turns towards the normal, the line at 90 degree to the surface.",
+      "caption": "So going fast to slow, like air to glass, light turns towards the normal, the line at 90 degree to the surface.",
+      "focus": [
+       "s2p1b2"
+      ]
+     },
+     {
+      "say": "Going slow to fast, one side speeds up first, so light turns the other way, away from the normal.",
+      "caption": "Going slow to fast, one side speeds up first, so light turns the other way, away from the normal.",
+      "focus": [
+       "s2p1b2"
+      ]
+     }
+    ],
+    "cite": {
+     "sourceId": "s2",
+     "name": "class-notes.pdf",
+     "page": 1,
+     "label": "1",
+     "blocks": [
+      "s2p1b2",
+      "s2p1b3",
+      "s2p1b4"
+     ]
+    }
+   },
+   "quiz": {
+    "ask": "A torch under water sends a ray up into air at an angle. What does the ray do?",
+    "say": "A torch under water sends a ray up into air at an angle. What does the ray do?",
+    "options": [
+     "Bends away from the normal",
+     "Bends towards the normal",
+     "Goes straight without bending"
+    ],
+    "answer": 0,
+    "right": {
+     "say": "Light moves faster in air than in water, so this is slow to fast, and it bends away.",
+     "caption": "Light moves faster in air than in water, so this is slow to fast, and it bends away.",
+     "focus": []
+    },
+    "wrong": {
+     "say": "You may be thinking of light entering water, or of a ray that meets the surface straight on.",
+     "caption": "You may be thinking of light entering water, or of a ray that meets the surface straight on.",
+     "focus": []
+    }
+   },
+   "again": {
+    "id": "a2",
+    "kind": "made",
+    "title": "Friends walking into water",
+    "visual": {
+     "type": "diagram",
+     "brief": "Top view. A horizontal line is the water's edge, with dry sand above and shallow water below. A vertical dashed line, the normal, crosses the edge at the centre. A row of four friends holding hands, drawn as dots in a line perpendicular to their path, walks from upper left down to the right, at about 45 degrees to the normal. The friend at the lower left end of the row reaches the water first and is marked as slowing. Below the edge, the row's path arrow continues down and to the right but is steeper, about 28 degrees from the normal, so it has turned towards the normal.",
+     "labels": [
+      "Dry sand: fast",
+      "Water: slow",
+      "First friend slows",
+      "Normal",
+      "New direction"
+     ]
+    },
+    "lines": [
+     {
+      "say": "Four friends hold hands in a row and walk across a beach towards the water at an angle.",
+      "caption": "Four friends hold hands in a row and walk across a beach towards the water at an angle.",
+      "focus": [
+       "1"
+      ]
+     },
+     {
+      "say": "The first friend to step into the water slows down, while the others still walk fast on sand.",
+      "caption": "The first friend to step into the water slows down, while the others still walk fast on sand.",
+      "focus": [
+       "2"
+      ]
+     },
+     {
+      "say": "So the whole row swings, and its new path is closer to the normal.",
+      "caption": "So the whole row swings, and its new path is closer to the normal.",
+      "focus": [
+       "3"
+      ]
+     },
+     {
+      "say": "If they walk in straight on, all slow together, so the row does not turn.",
+      "caption": "If they walk in straight on, all slow together, so the row does not turn.",
+      "focus": [
+       "4"
+      ]
+     }
+    ]
+   },
+   "explain": {
+    "ask": {
+     "say": "In your own words, why does light turn when it enters glass at an angle, and which way?",
+     "caption": "In your own words, why does light turn when it enters glass at an angle, and which way?",
+     "focus": []
+    },
+    "mustSay": [
+     "Light slows down in glass",
+     "One side of the beam slows before the other",
+     "It bends towards the normal"
+    ]
+   },
+   "state": "full",
+   "where": ""
+  },
+  {
+   "id": "i3",
+   "idea": "Measure angles from the normal",
+   "slide": {
+    "id": "s3",
+    "kind": "page",
+    "title": "Measure angles from the normal",
+    "lines": [
+     {
+      "say": "Imagine a line standing straight up from the glass, 90 degree to it, where the ray lands.",
+      "caption": "Imagine a line standing straight up from the glass, 90 degree to it, where the ray lands.",
+      "focus": [
+       "s1p2b2"
+      ]
+     },
+     {
+      "say": "We measure from this normal because a head-on ray then has angle zero, and zero bending.",
+      "caption": "We measure from this normal because a head-on ray then has angle zero, and zero bending.",
+      "focus": [
+       "s1p2b2"
+      ]
+     },
+     {
+      "say": "Your class notes have a trick, FAST: fast to slow, towards the normal; slow to fast, away.",
+      "caption": "Your class notes have a trick, FAST: fast to slow, towards the normal; slow to fast, away.",
+      "focus": [
+       "s1p2b3"
+      ]
+     },
+     {
+      "say": "See the red ray: inside the glass it hugs the dashed line more closely than in air.",
+      "caption": "See the red ray: inside the glass it hugs the dashed line more closely than in air.",
+      "focus": [
+       "s1p2b4"
+      ]
+     },
+     {
+      "say": "So r, the angle in glass, is smaller than i, the angle in air.",
+      "caption": "So r, the angle in glass, is smaller than i, the angle in air.",
+      "focus": [
+       "s1p2b5"
+      ]
+     }
+    ],
+    "cite": {
+     "sourceId": "s1",
+     "name": "light-and-refraction.pdf",
+     "page": 2,
+     "label": "42",
+     "blocks": [
+      "s1p2b2",
+      "s1p2b3",
+      "s1p2b4",
+      "s1p2b5"
+     ]
+    }
+   },
+   "quiz": {
+    "ask": "A ray in air makes 60 degree with the glass surface. What happens as it enters the glass?",
+    "say": "A ray in air makes 60 degree with the glass surface. What happens as it enters the glass?",
+    "options": [
+     "i is 60 degree; r is smaller",
+     "i is 30 degree; r is bigger",
+     "i is 30 degree; r is smaller"
+    ],
+    "answer": 2,
+    "right": {
+     "say": "The normal is 90 degree to the surface, so i is 90 minus 60, and entering glass bends the ray towards the normal.",
+     "caption": "The normal is 90 degree to the surface, so i is 90 minus 60, and entering glass bends the ray towards the normal.",
+     "focus": []
+    },
+    "wrong": {
+     "say": "You may have measured from the surface instead of the normal, or mixed up entering glass with leaving it.",
+     "caption": "You may have measured from the surface instead of the normal, or mixed up entering glass with leaving it.",
+     "focus": []
+    }
+   },
+   "again": {
+    "id": "a3",
+    "kind": "made",
+    "title": "Lawnmower going from road to sand",
+    "visual": {
+     "type": "diagram",
+     "brief": "Top view. A horizontal line divides the picture: road is the upper half, sand is the lower half. A vertical dashed line labelled Normal crosses the boundary at its centre, at 90 degrees. The mower path is an arrow starting at upper left on the road, going down and right to the centre point, making about 45 degrees with the normal. In the sand it continues down and right, but steeper, making about 28 degrees with the normal. Draw a small two-wheeled mower at the centre point, with its lower-left wheel just touching the sand and its other wheel still on the road.",
+     "labels": [
+      "Road (fast)",
+      "Sand (slow)",
+      "Normal",
+      "Mower path"
+     ]
+    },
+    "lines": [
+     {
+      "say": "Push a lawnmower from road onto sand at a slant; one wheel touches the sand first.",
+      "caption": "Push a lawnmower from road onto sand at a slant; one wheel touches the sand first.",
+      "focus": [
+       "1"
+      ]
+     },
+     {
+      "say": "That wheel slows while the other keeps going, so the mower's path turns.",
+      "caption": "That wheel slows while the other keeps going, so the mower's path turns.",
+      "focus": [
+       "2"
+      ]
+     },
+     {
+      "say": "The new path is closer to the dashed normal, just like light entering glass.",
+      "caption": "The new path is closer to the dashed normal, just like light entering glass.",
+      "focus": [
+       "3"
+      ]
+     },
+     {
+      "say": "Coming back onto the road, it speeds up and turns away from the normal.",
+      "caption": "Coming back onto the road, it speeds up and turns away from the normal.",
+      "focus": [
+       "4"
+      ]
+     }
+    ]
+   },
+   "explain": {
+    "ask": {
+     "say": "What is the normal, and how does a ray bend when entering and leaving glass?",
+     "caption": "What is the normal, and how does a ray bend when entering and leaving glass?",
+     "focus": []
+    },
+    "mustSay": [
+     "The normal is a line at 90 degree to the surface",
+     "Entering glass from air, the ray bends towards the normal",
+     "Leaving glass into air, the ray bends away from the normal"
+    ]
+   },
+   "state": "full",
+   "where": ""
+  },
+  {
+   "id": "i4",
+   "idea": "Snell's law gives the bend",
+   "slide": {
+    "id": "s4",
+    "kind": "page",
+    "title": "Snell's law gives the bend",
+    "lines": [
+     {
+      "say": "We know light bends towards the normal in glass. Snell's law tells us exactly how much.",
+      "caption": "We know light bends towards the normal in glass. Snell's law tells us exactly how much.",
+      "focus": [
+       "s1p2b7"
+      ]
+     },
+     {
+      "say": "Each side multiplies a material's index by the sine of its angle. Both sides must come out equal.",
+      "caption": "Each side multiplies a material's index by the sine of its angle. Both sides must come out equal.",
+      "focus": [
+       "s1p2b8"
+      ]
+     },
+     {
+      "say": "Glass has the bigger index, so its sine must be smaller. That is why the ray bends towards the normal.",
+      "caption": "Glass has the bigger index, so its sine must be smaller. That is why the ray bends towards the normal.",
+      "focus": [
+       "s1p2b8"
+      ]
+     },
+     {
+      "say": "Air is 1, and sine 30 degree is 0.5. So sine r is 0.5 divided by 1.5, about 0.333.",
+      "caption": "Air is 1, and sine 30 degree is 0.5. So sine r is 0.5 divided by 1.5, about 0.333.",
+      "focus": [
+       "s1p2b9"
+      ]
+     },
+     {
+      "say": "Careful, the page writes r here, but it should say sine r. Use sine inverse to get 19.5 degree.",
+      "caption": "Careful, the page writes r here, but it should say sine r. Use sine inverse to get 19.5 degree.",
+      "focus": [
+       "s1p2b9"
+      ]
+     }
+    ],
+    "cite": {
+     "sourceId": "s1",
+     "name": "light-and-refraction.pdf",
+     "page": 2,
+     "label": "42",
+     "blocks": [
+      "s1p2b7",
+      "s1p2b8",
+      "s1p2b9"
+     ]
+    }
+   },
+   "quiz": {
+    "ask": "Light goes from air into water at 30 degree from the normal. Water's index is 1.33. Which step is correct?",
+    "say": "Light goes from air into water at 30 degree from the normal. Water's index is 1.33. Which step is correct?",
+    "options": [
+     "r = 30 degree divided by 1.33",
+     "sine r = 0.5 divided by 1.33",
+     "sine r = 0.5 multiplied by 1.33"
+    ],
+    "answer": 1,
+    "right": {
+     "say": "One times sine 30 degree equals 1.33 times sine r, so we divide 0.5 by 1.33.",
+     "caption": "One times sine 30 degree equals 1.33 times sine r, so we divide 0.5 by 1.33.",
+     "focus": []
+    },
+    "wrong": {
+     "say": "You may have divided the angle instead of its sine, or multiplied by water's index instead of dividing.",
+     "caption": "You may have divided the angle instead of its sine, or multiplied by water's index instead of dividing.",
+     "focus": []
+    }
+   },
+   "again": {
+    "id": "a4",
+    "kind": "made",
+    "title": "Try it at 45 degree",
+    "visual": {
+     "type": "steps",
+     "items": [
+      "Air side: 1 × sin 45° = 0.707",
+      "Glass side: 1.5 × sin r",
+      "Divide: sin r = 0.707 / 1.5",
+      "Sine inverse: r ≈ 28°"
+     ]
+    },
+    "lines": [
+     {
+      "say": "Light enters glass from air at 45 degree. Work out the air side first: 1 times 0.707.",
+      "caption": "Light enters glass from air at 45 degree. Work out the air side first: 1 times 0.707.",
+      "focus": [
+       "1"
+      ]
+     },
+     {
+      "say": "The glass side must also equal 0.707. Think of two pans of a sabziwala's balance, always level.",
+      "caption": "The glass side must also equal 0.707. Think of two pans of a sabziwala's balance, always level.",
+      "focus": [
+       "2"
+      ]
+     },
+     {
+      "say": "Glass already brings 1.5, so its sine must be smaller. Divide 0.707 by 1.5 to get about 0.471.",
+      "caption": "Glass already brings 1.5, so its sine must be smaller. Divide 0.707 by 1.5 to get about 0.471.",
+      "focus": [
+       "3"
+      ]
+     },
+     {
+      "say": "That 0.471 is sine r, not the angle. Sine inverse gives about 28 degree, closer to the normal.",
+      "caption": "That 0.471 is sine r, not the angle. Sine inverse gives about 28 degree, closer to the normal.",
+      "focus": [
+       "4"
+      ]
+     }
+    ]
+   },
+   "explain": {
+    "ask": {
+     "say": "In your own words, how do you find r when light enters glass from air at 30 degree?",
+     "caption": "In your own words, how do you find r when light enters glass from air at 30 degree?",
+     "focus": []
+    },
+    "mustSay": [
+     "n one sine i equals n two sine r",
+     "sine r is 0.5 divided by 1.5",
+     "Take sine inverse to get r, about 19.5 degree"
+    ]
+   },
+   "state": "full",
+   "where": ""
+  },
+  {
+   "id": "i5",
+   "idea": "Two values, two common mistakes",
+   "slide": {
+    "id": "s5",
+    "kind": "page",
+    "title": "Two values, two common mistakes",
+    "lines": [
+     {
+      "say": "Your notes give glass as 1.52, but the textbook says 1.5. That is only rounding, not a clash.",
+      "caption": "Your notes give glass as 1.52, but the textbook says 1.5. That is only rounding, not a clash.",
+      "focus": [
+       "s2p1b6"
+      ]
+     },
+     {
+      "say": "A bigger number means slower light, so diamond at 2.42 slows light the most here.",
+      "caption": "A bigger number means slower light, so diamond at 2.42 slows light the most here.",
+      "focus": [
+       "s2p1b6"
+      ]
+     },
+     {
+      "say": "First mistake: taking the angle from the surface. Snell's law uses angles from the normal, so your answer goes wrong.",
+      "caption": "First mistake: taking the angle from the surface. Snell's law uses angles from the normal, so your answer goes wrong.",
+      "focus": [
+       "s2p1b8"
+      ]
+     },
+     {
+      "say": "Second mistake: saying a head-on ray bends. It slows down, but it keeps going straight.",
+      "caption": "Second mistake: saying a head-on ray bends. It slows down, but it keeps going straight.",
+      "focus": [
+       "s2p1b9"
+      ]
+     },
+     {
+      "say": "Why? The whole front of the light slows together, so no side gets ahead to turn it.",
+      "caption": "Why? The whole front of the light slows together, so no side gets ahead to turn it.",
+      "focus": [
+       "s2p1b9"
+      ]
+     }
+    ],
+    "cite": {
+     "sourceId": "s2",
+     "name": "class-notes.pdf",
+     "page": 1,
+     "label": "1",
+     "blocks": [
+      "s2p1b6",
+      "s2p1b8",
+      "s2p1b9"
+     ]
+    }
+   },
+   "quiz": {
+    "ask": "A torch beam in air hits still water straight down, along the normal. What happens as it enters?",
+    "say": "A torch beam in air hits still water straight down, along the normal. What happens as it enters?",
+    "options": [
+     "It slows down and goes straight",
+     "It slows down and bends",
+     "It goes straight at the same speed"
+    ],
+    "answer": 0,
+    "right": {
+     "say": "Water slows the light, but a ray along the normal has no tilt, so its direction stays the same.",
+     "caption": "Water slows the light, but a ray along the normal has no tilt, so its direction stays the same.",
+     "focus": []
+    },
+    "wrong": {
+     "say": "You may be mixing up slowing and bending: light always slows entering water from air, but bends only when it arrives at a tilt.",
+     "caption": "You may be mixing up slowing and bending: light always slows entering water from air, but bends only when it arrives at a tilt.",
+     "focus": []
+    }
+   },
+   "again": {
+    "id": "a5",
+    "kind": "made",
+    "title": "Pushing a mower onto sand",
+    "visual": {
+     "type": "diagram",
+     "brief": "Top view. Upper half is grey road, lower half is yellow sand, with a horizontal boundary between them. On the left, a two-wheeled lawnmower moves straight down, at 90 degrees to the boundary; both wheels touch the sand together and its path arrow continues straight down, with a shorter arrow in the sand to show slower speed. On the right, a second mower moves down and to the right at an angle to the boundary; its lower-left wheel touches the sand first, and its path arrow bends to become steeper in the sand, closer to a dashed vertical normal line drawn where it crosses.",
+     "labels": [
+      "Road",
+      "Sand",
+      "Straight on: no turn",
+      "At an angle: turns"
+     ]
+    },
+    "lines": [
+     {
+      "say": "Push a mower from the road straight onto sand. Both wheels reach the sand together.",
+      "caption": "Push a mower from the road straight onto sand. Both wheels reach the sand together.",
+      "focus": [
+       "1"
+      ]
+     },
+     {
+      "say": "Both wheels slow equally, so the mower gets slower but does not turn. A head-on ray does the same.",
+      "caption": "Both wheels slow equally, so the mower gets slower but does not turn. A head-on ray does the same.",
+      "focus": [
+       "2"
+      ]
+     },
+     {
+      "say": "Now push it at an angle. One wheel slows first, so the mower turns.",
+      "caption": "Now push it at an angle. One wheel slows first, so the mower turns.",
+      "focus": [
+       "3"
+      ]
+     }
+    ]
+   },
+   "explain": {
+    "ask": {
+     "say": "What happens to a ray that hits glass head-on, and why does it not bend?",
+     "caption": "What happens to a ray that hits glass head-on, and why does it not bend?",
+     "focus": []
+    },
+    "mustSay": [
+     "The ray slows down in the glass",
+     "It does not bend; it goes straight",
+     "It arrives along the normal, so all of it slows together"
+    ]
+   },
+   "state": "full",
+   "where": ""
+  },
+  {
+   "id": "i6",
+   "idea": "When light cannot escape glass",
+   "slide": {
+    "id": "s6",
+    "kind": "page",
+    "title": "When light cannot escape glass",
+    "lines": [
+     {
+      "say": "Going from glass to air, light speeds up, so it bends away from the normal.",
+      "caption": "Going from glass to air, light speeds up, so it bends away from the normal.",
+      "focus": [
+       "s1p3b5"
+      ]
+     },
+     {
+      "say": "So the ray in air reaches 90 degree first, when the glass angle is only about 42 degree.",
+      "caption": "So the ray in air reaches 90 degree first, when the glass angle is only about 42 degree.",
+      "focus": [
+       "s1p3b5"
+      ]
+     },
+     {
+      "say": "See the three rays: one escapes, one skims along the surface, and one turns back inside.",
+      "caption": "See the three rays: one escapes, one skims along the surface, and one turns back inside.",
+      "focus": [
+       "s1p3b6"
+      ]
+     },
+     {
+      "say": "The glass is the same each time; only the angle from the normal has changed.",
+      "caption": "The glass is the same each time; only the angle from the normal has changed.",
+      "focus": [
+       "s1p3b7"
+      ]
+     },
+     {
+      "say": "In a fibre, light hits the walls beyond the critical angle, so it stays trapped and travels far.",
+      "caption": "In a fibre, light hits the walls beyond the critical angle, so it stays trapped and travels far.",
+      "focus": [
+       "s1p3b8"
+      ]
+     }
+    ],
+    "cite": {
+     "sourceId": "s1",
+     "name": "light-and-refraction.pdf",
+     "page": 3,
+     "label": "43",
+     "blocks": [
+      "s1p3b5",
+      "s1p3b6",
+      "s1p3b7",
+      "s1p3b8"
+     ]
+    }
+   },
+   "quiz": {
+    "ask": "Inside a glass block, a ray hits the glass-air surface at 50 degree from the normal. What happens?",
+    "say": "Inside a glass block, a ray hits the glass-air surface at 50 degree from the normal. What happens?",
+    "options": [
+     "It escapes, bending away from the normal",
+     "It runs exactly along the glass surface",
+     "All of it reflects back into the glass"
+    ],
+    "answer": 2,
+    "right": {
+     "say": "50 degree is more than the critical angle of about 42 degree, so no light can escape.",
+     "caption": "50 degree is more than the critical angle of about 42 degree, so no light can escape.",
+     "focus": []
+    },
+    "wrong": {
+     "say": "You may be thinking of rays below or exactly at 42 degree, but this ray is beyond it.",
+     "caption": "You may be thinking of rays below or exactly at 42 degree, but this ray is beyond it.",
+     "focus": []
+    }
+   },
+   "again": {
+    "id": "a6",
+    "kind": "made",
+    "title": "Test three angles at the surface",
+    "visual": {
+     "type": "diagram",
+     "brief": "Draw a horizontal surface with air above and light blue glass below. Draw three separate side-by-side cases, each with a dashed vertical normal through the point where the ray meets the surface. In every case the ray starts in the glass at lower left and travels up and right to the surface. Left case: ray hits at 30 degrees from the normal and exits into air up and right, bent away from the normal at about 49 degrees from it. Middle case: ray hits at 42 degrees from the normal and the refracted ray runs right along the surface. Right case: ray hits at 60 degrees from the normal and reflects down and right into the glass at 60 degrees from the normal, with no ray in air. Label the normal and each case.",
+     "labels": [
+      "Normal",
+      "30 degree: escapes",
+      "42 degree: along surface",
+      "60 degree: reflects back"
+     ]
+    },
+    "lines": [
+     {
+      "say": "Shine a torch from inside glass at 30 degree from the normal; light gets out, bending away.",
+      "caption": "Shine a torch from inside glass at 30 degree from the normal; light gets out, bending away.",
+      "focus": [
+       "1"
+      ]
+     },
+     {
+      "say": "Tilt it to about 42 degree, and the outgoing ray just slides along the surface.",
+      "caption": "Tilt it to about 42 degree, and the outgoing ray just slides along the surface.",
+      "focus": [
+       "2"
+      ]
+     },
+     {
+      "say": "Tilt it to 60 degree, and there is no room left to bend further into air.",
+      "caption": "Tilt it to 60 degree, and there is no room left to bend further into air.",
+      "focus": [
+       "3"
+      ]
+     },
+     {
+      "say": "So all the light bounces back inside, like a carrom coin hitting the board's edge.",
+      "caption": "So all the light bounces back inside, like a carrom coin hitting the board's edge.",
+      "focus": [
+       "4"
+      ]
+     }
+    ]
+   },
+   "explain": {
+    "ask": {
+     "say": "In your own words, why does light stay trapped inside a glass optical fibre?",
+     "caption": "In your own words, why does light stay trapped inside a glass optical fibre?",
+     "focus": []
+    },
+    "mustSay": [
+     "Light hits the wall beyond the critical angle",
+     "All the light reflects back into the glass"
+    ]
+   },
+   "state": "full",
+   "where": ""
+  }
+ ],
+ "keyterms": [
+  "refraction",
+  "refractive index",
+  "speed of light",
+  "normal",
+  "angle of incidence",
+  "angle of refraction",
+  "Snell's law",
+  "critical angle",
+  "total internal reflection",
+  "optical fibre",
+  "glass",
+  "water",
+  "towards the normal",
+  "away from the normal"
+ ],
+ "intro": [
+  {
+   "say": "This lesson comes straight from your file.",
+   "caption": "This lesson comes straight from your file.",
+   "focus": []
+  }
+ ]
+}

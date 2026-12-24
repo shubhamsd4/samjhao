@@ -1,0 +1,739 @@
+{
+ "id": "1402a9df-03c",
+ "title": "Compound Interest ki samajh",
+ "lang": "hinglish",
+ "kind": "topic",
+ "sources": [],
+ "steps": [
+  {
+   "id": "i1",
+   "idea": "Interest yani paise ka kiraya",
+   "slide": {
+    "id": "s1",
+    "kind": "made",
+    "title": "Interest yaani paise ka kiraya",
+    "visual": {
+     "type": "formula",
+     "formula": "I = P × r × t",
+     "parts": [
+      "I: interest, paise ka kiraya",
+      "P: principal, shuruati rakam",
+      "r: rate, har saal ka percent",
+      "t: time, kitne saal"
+     ]
+    },
+    "lines": [
+     {
+      "say": "किसी और का पैसा use करने की कीमत को interest कहते हैं, जैसे घर का किराया।",
+      "caption": "kisi aur ka paisa use karne ki keemat ko interest kehte hain, jaise ghar ka kiraya.",
+      "focus": [
+       "1"
+      ]
+     },
+     {
+      "say": "मान लो तुमने 1000 रुपये उधार लिए, यही principal है।",
+      "caption": "maan lo tumne 1000 rupaye udhaar liye, yahi principal hai.",
+      "focus": [
+       "2"
+      ]
+     },
+     {
+      "say": "Rate 10 percent है, यानी हर 100 रुपये पर साल का 10 रुपये किराया।",
+      "caption": "Rate 10 percent hai, yaani har 100 rupaye par saal ka 10 rupaye kiraya.",
+      "focus": [
+       "3"
+      ]
+     },
+     {
+      "say": "1000 में दस बार 100 हैं, इसलिए एक साल का interest 100 रुपये बना।",
+      "caption": "1000 mein das baar 100 hain, isliye ek saal ka interest 100 rupaye bana.",
+      "focus": [
+       "1",
+       "4"
+      ]
+     }
+    ]
+   },
+   "quiz": {
+    "ask": "Ravi ne 2000 rupaye 10 percent saalana rate par ek saal ke liye udhaar liye. Interest kitna hoga?",
+    "say": "रवि ने 2000 रुपये 10 percent सालाना rate पर एक साल के लिए उधार लिए। Interest कितना होगा?",
+    "options": [
+     "10 rupaye",
+     "200 rupaye",
+     "2200 rupaye"
+    ],
+    "answer": 1,
+    "right": {
+     "say": "हर 100 रुपये पर 10 रुपये लगते हैं, और 2000 में बीस बार 100 हैं, इसलिए 200 रुपये।",
+     "caption": "Har 100 rupaye par 10 rupaye lagte hain, aur 2000 mein bees baar 100 hain, isliye 200 rupaye.",
+     "focus": []
+    },
+    "wrong": {
+     "say": "शायद percent को सीधे रुपये मान लिया, या interest में principal भी जोड़ दिया।",
+     "caption": "Shayad percent ko seedhe rupaye maan liya, ya interest mein principal bhi jod diya.",
+     "focus": []
+    }
+   },
+   "again": {
+    "id": "a1",
+    "kind": "made",
+    "title": "Kiraye ki cycle jaisa paisa",
+    "visual": {
+     "type": "compare",
+     "unit": "रुपये interest (10% सालाना)",
+     "items": [
+      {
+       "label": "1000 rupaye, 1 saal",
+       "value": 100,
+       "display": "100"
+      },
+      {
+       "label": "2000 rupaye, 1 saal",
+       "value": 200,
+       "display": "200"
+      },
+      {
+       "label": "1000 rupaye, aadha saal",
+       "value": 50,
+       "display": "50"
+      }
+     ]
+    },
+    "lines": [
+     {
+      "say": "साइकिल किराये पर लो, तो साइकिल लौटाते हो और किराया अलग देते हो।",
+      "caption": "Cycle kiraye par lo, toh cycle lautate ho aur kiraya alag dete ho.",
+      "focus": []
+     },
+     {
+      "say": "पैसा भी वैसा ही है: 1000 रुपये एक साल रखे, तो किराया 100 रुपये।",
+      "caption": "Paisa bhi waisa hi hai: 1000 rupaye ek saal rakhe, toh kiraya 100 rupaye.",
+      "focus": [
+       "1"
+      ]
+     },
+     {
+      "say": "दो साइकिल का किराया double होता है, वैसे ही 2000 रुपये पर interest 200 रुपये।",
+      "caption": "Do cycle ka kiraya double hota hai, waise hi 2000 rupaye par interest 200 rupaye.",
+      "focus": [
+       "2"
+      ]
+     },
+     {
+      "say": "कम समय रखो तो किराया कम, इसलिए आधे साल का सिर्फ 50 रुपये।",
+      "caption": "Kam samay rakho toh kiraya kam, isliye aadhe saal ka sirf 50 rupaye.",
+      "focus": [
+       "3"
+      ]
+     }
+    ]
+   },
+   "explain": {
+    "ask": {
+     "say": "अपने शब्दों में बताओ, interest क्या है और वह कितना होगा, यह किन चीज़ों से तय होता है?",
+     "caption": "Apne shabdon mein batao, interest kya hai aur vah kitna hoga, yeh kin cheezon se tay hota hai?",
+     "focus": []
+    },
+    "mustSay": [
+     "Interest is the cost of using someone's money",
+     "It depends on principal, rate and time"
+    ]
+   },
+   "state": "full",
+   "where": ""
+  },
+  {
+   "id": "i2",
+   "idea": "Interest par bhi interest",
+   "slide": {
+    "id": "s2",
+    "kind": "made",
+    "title": "Interest par bhi interest",
+    "visual": {
+     "type": "chart",
+     "xLabel": "",
+     "yLabel": "rupees",
+     "x": [
+      0,
+      1,
+      2
+     ],
+     "series": [
+      {
+       "name": "Simple interest",
+       "values": [
+        1000,
+        1100,
+        1200
+       ]
+      },
+      {
+       "name": "Compound interest",
+       "values": [
+        1000,
+        1100,
+        1210
+       ]
+      }
+     ]
+    },
+    "lines": [
+     {
+      "say": "1000 rupees को 10 percent पर रखो, तो पहले साल दोनों तरीकों में 1100 rupees बनते हैं।",
+      "caption": "1000 rupees ko 10 percent par rakho, toh pehle saal dono tariko mein 1100 rupees bante hain.",
+      "focus": [
+       "2"
+      ]
+     },
+     {
+      "say": "Simple interest हर साल सिर्फ original 1000 पर लगता है, इसलिए दूसरे साल फिर 100 rupees जुड़ते हैं।",
+      "caption": "Simple interest har saal sirf original 1000 par lagta hai, isliye dusre saal phir 100 rupees judte hain.",
+      "focus": []
+     },
+     {
+      "say": "Compound interest में पहले साल का 100 भी principal में जुड़ जाता है।",
+      "caption": "Compound interest mein pehle saal ka 100 bhi principal mein jud jaata hai.",
+      "focus": [
+       "2"
+      ]
+     },
+     {
+      "say": "अब 10 percent 1100 पर लगता है, यानी 110 rupees, इसलिए total 1200 नहीं, 1210 होता है।",
+      "caption": "Ab 10 percent 1100 par lagta hai, yaani 110 rupees, isliye total 1200 nahi, 1210 hota hai.",
+      "focus": []
+     }
+    ]
+   },
+   "quiz": {
+    "ask": "2000 rupees 10 percent saalana compound interest par rakhe. Do saal baad total kitna hoga?",
+    "say": "2000 rupees 10 percent सालाना compound interest पर रखे। दो साल बाद total कितना होगा?",
+    "options": [
+     "2420 rupees",
+     "2400 rupees",
+     "2200 rupees"
+    ],
+    "answer": 0,
+    "right": {
+     "say": "पहले साल 2200 बनते हैं, और दूसरे साल 2200 का 10 percent यानी 220 जुड़कर 2420 होता है।",
+     "caption": "Pehle saal 2200 bante hain, aur doosre saal 2200 ka 10 percent yaani 220 judkar 2420 hota hai.",
+     "focus": []
+    },
+    "wrong": {
+     "say": "शायद दूसरे साल का interest original 2000 पर लगा दिया, या सिर्फ एक साल का interest जोड़ा।",
+     "caption": "Shayad doosre saal ka interest original 2000 par laga diya, ya sirf ek saal ka interest joda.",
+     "focus": []
+    }
+   },
+   "again": {
+    "id": "a2",
+    "kind": "made",
+    "title": "Aam ke ped wala hisaab",
+    "visual": {
+     "type": "steps",
+     "items": [
+      "10 ped se shuruat",
+      "Pehle saal 1 naya ped",
+      "Ab 11 ped beej dete hain",
+      "Doosre saal badhat bhi zyada"
+     ]
+    },
+    "lines": [
+     {
+      "say": "सोचो, 10 आम के पेड़ हैं, और हर 10 पेड़ से साल में 1 नया पेड़ उगता है।",
+      "caption": "Socho, 10 aam ke ped hain, aur har 10 ped se saal mein 1 naya ped ugta hai.",
+      "focus": [
+       "1",
+       "2"
+      ]
+     },
+     {
+      "say": "अगर नए पेड़ से कुछ न उगे, तो बढ़त हर साल उतनी ही रहेगी, यही simple interest है।",
+      "caption": "Agar naye ped se kuch na uge, to badhat har saal utni hi rahegi, yahi simple interest hai.",
+      "focus": [
+       "2"
+      ]
+     },
+     {
+      "say": "Compound interest में नया पेड़ भी बीज देता है, इसलिए अब 11 पेड़ काम करते हैं।",
+      "caption": "Compound interest mein naya ped bhi beej deta hai, isliye ab 11 ped kaam karte hain.",
+      "focus": [
+       "3"
+      ]
+     },
+     {
+      "say": "वैसे ही 1100 rupees पर 110 का interest मिलता है, सिर्फ 100 का नहीं।",
+      "caption": "Waise hi 1100 rupees par 110 ka interest milta hai, sirf 100 ka nahi.",
+      "focus": [
+       "4"
+      ]
+     }
+    ]
+   },
+   "explain": {
+    "ask": {
+     "say": "दूसरे साल compound interest, simple interest से ज़्यादा क्यों होता है?",
+     "caption": "Doosre saal compound interest, simple interest se zyada kyon hota hai?",
+     "focus": []
+    },
+    "mustSay": [
+     "Simple interest is calculated only on the original principal",
+     "Compound interest adds earlier interest to the principal, so interest also earns interest"
+    ]
+   },
+   "state": "full",
+   "where": ""
+  },
+  {
+   "id": "i3",
+   "idea": "Formula kahan se aata hai",
+   "slide": {
+    "id": "s3",
+    "kind": "made",
+    "title": "Formula kahan se aata hai",
+    "visual": {
+     "type": "steps",
+     "items": [
+      "Start: P",
+      "1 year: P × (1 + r/100)",
+      "2 years: P × (1 + r/100)^2",
+      "n years: A = P(1 + r/100)^n",
+      "Compound interest = A − P"
+     ]
+    },
+    "lines": [
+     {
+      "say": "एक साल बाद पूरा P भी रहता है और r percent interest भी जुड़ता है, इसलिए multiplier one plus r by 100 है।",
+      "caption": "Ek saal baad poora P bhi rehta hai aur r percent interest bhi judta hai, isliye multiplier one plus r by 100 hai.",
+      "focus": [
+       "2"
+      ]
+     },
+     {
+      "say": "दूसरे साल interest नए amount पर लगता है, इसलिए उसी multiplier से फिर multiply करते हैं।",
+      "caption": "Doosre saal interest naye amount par lagta hai, isliye usi multiplier se phir multiply karte hain.",
+      "focus": [
+       "3"
+      ]
+     },
+     {
+      "say": "n साल में यह multiply n बार होता है, इसलिए power n आती है।",
+      "caption": "n saal mein yeh multiply n baar hota hai, isliye power n aati hai.",
+      "focus": [
+       "4"
+      ]
+     },
+     {
+      "say": "A में आपका अपना P भी शामिल है, तो सिर्फ interest चाहिए तो A minus P करो।",
+      "caption": "A mein aapka apna P bhi shaamil hai, toh sirf interest chahiye toh A minus P karo.",
+      "focus": [
+       "5"
+      ]
+     }
+    ]
+   },
+   "quiz": {
+    "ask": "Ek town ki population har saal 20 percent badhti hai. 2 saal baad population shuru ki kitni guna hogi?",
+    "say": "एक town की population हर साल 20 percent बढ़ती है। 2 साल बाद population शुरू की कितनी गुना होगी?",
+    "options": [
+     "1 + 0.2 + 0.2 = 1.40 guna",
+     "0.2 × 0.2 = 0.04 guna",
+     "1.2 × 1.2 = 1.44 guna"
+    ],
+    "answer": 2,
+    "right": {
+     "say": "हर साल population 1.2 से multiply होती है, इसलिए दो साल में 1.2 का square यानी 1.44 गुना।",
+     "caption": "Har saal population 1.2 se multiply hoti hai, isliye do saal mein 1.2 ka square yaani 1.44 guna.",
+     "focus": []
+    },
+    "wrong": {
+     "say": "शायद आपने percent सीधे जोड़ दिए, या multiplier में पहले से मौजूद population वाला 1 छूट गया।",
+     "caption": "Shayad aapne percent seedhe jod diye, ya multiplier mein pehle se maujood population wala 1 chhoot gaya.",
+     "focus": []
+    }
+   },
+   "again": {
+    "id": "a3",
+    "kind": "made",
+    "title": "₹1000 ko badhte dekho",
+    "visual": {
+     "type": "compare",
+     "unit": "₹",
+     "items": [
+      {
+       "label": "Start",
+       "value": 1000,
+       "display": "1,000"
+      },
+      {
+       "label": "1 saal baad",
+       "value": 1100,
+       "display": "1,100"
+      },
+      {
+       "label": "2 saal baad",
+       "value": 1210,
+       "display": "1,210"
+      },
+      {
+       "label": "3 saal baad",
+       "value": 1331,
+       "display": "1,331"
+      }
+     ]
+    },
+    "lines": [
+     {
+      "say": "मान लो 1000 रुपये की FD है, और हर साल 10 percent interest जुड़ता है।",
+      "caption": "Maan lo 1000 rupaye ki FD hai, aur har saal 10 percent interest judta hai.",
+      "focus": [
+       "1"
+      ]
+     },
+     {
+      "say": "100 रुपये जुड़कर 1100 हुए, यानी 1000 को 1.1 से multiply किया।",
+      "caption": "100 rupaye judkar 1100 hue, yaani 1000 ko 1.1 se multiply kiya.",
+      "focus": [
+       "2"
+      ]
+     },
+     {
+      "say": "अब 1100 को फिर 1.1 से multiply करो, तो 1210 रुपये बनते हैं।",
+      "caption": "Ab 1100 ko phir 1.1 se multiply karo, toh 1210 rupaye bante hain.",
+      "focus": [
+       "3"
+      ]
+     },
+     {
+      "say": "तीसरी बार multiply करके 1331 मिले, और 1000 घटाओ तो compound interest 331 रुपये है।",
+      "caption": "Teesri baar multiply karke 1331 mile, aur 1000 ghatao toh compound interest 331 rupaye hai.",
+      "focus": [
+       "4"
+      ]
+     }
+    ]
+   },
+   "explain": {
+    "ask": {
+     "say": "अपने शब्दों में बताओ, formula में one plus r by 100 पर power n क्यों लगती है?",
+     "caption": "Apne shabdon mein batao, formula mein one plus r by 100 par power n kyon lagti hai?",
+     "focus": []
+    },
+    "mustSay": [
+     "Growing by r percent means multiplying by (1 + r/100)",
+     "This multiplication repeats every year, n times in n years"
+    ]
+   },
+   "state": "full",
+   "where": ""
+  },
+  {
+   "id": "i4",
+   "idea": "Saal mein kai baar compounding",
+   "slide": {
+    "id": "s4",
+    "kind": "made",
+    "title": "Half-yearly compounding: 1000 se 1102.50",
+    "visual": {
+     "type": "steps",
+     "items": [
+      "Start: ₹1000, 10% per year",
+      "Half-year rate: 10 ÷ 2 = 5%",
+      "After 6 months: ₹1050",
+      "After 12 months: ₹1102.50"
+     ]
+    },
+    "lines": [
+     {
+      "say": "1000 rupees हैं, rate 10 percent सालाना, पर interest हर छह महीने में जुड़ता है।",
+      "caption": "1000 rupees hain, rate 10 percent saalana, par interest har chhah mahine mein judta hai.",
+      "focus": [
+       "1"
+      ]
+     },
+     {
+      "say": "छह महीने आधा साल है, इसलिए rate भी आधा, यानी 5 percent, और periods दो।",
+      "caption": "Chhah mahine aadha saal hai, isliye rate bhi aadha, yaani 5 percent, aur periods do.",
+      "focus": [
+       "2"
+      ]
+     },
+     {
+      "say": "पहले छह महीने में 50 rupees interest जुड़ा, तो amount 1050 हो गया।",
+      "caption": "Pahle chhah mahine mein 50 rupees interest juda, toh amount 1050 ho gaya.",
+      "focus": [
+       "3"
+      ]
+     },
+     {
+      "say": "अब 5 percent 1050 पर लगेगा, इसलिए 1102.50 बना, annual वाले 1100 से थोड़ा ज़्यादा।",
+      "caption": "Ab 5 percent 1050 par lagega, isliye 1102.50 bana, annual wale 1100 se thoda zyada.",
+      "focus": [
+       "4"
+      ]
+     }
+    ]
+   },
+   "quiz": {
+    "ask": "2000 rupees, 8 percent saalana, 3 saal, half-yearly compounding. Formula mein rate aur periods kya honge?",
+    "say": "2000 rupees, 8 percent सालाना, 3 साल, half-yearly compounding। Formula में rate और periods क्या होंगे?",
+    "options": [
+     "8 percent rate, 6 periods",
+     "4 percent rate, 6 periods",
+     "4 percent rate, 3 periods"
+    ],
+    "answer": 1,
+    "right": {
+     "say": "हर साल में दो half-years हैं, इसलिए rate 8 का आधा 4 percent और periods 3 के double 6 हैं।",
+     "caption": "Har saal mein do half-years hain, isliye rate 8 ka aadha 4 percent aur periods 3 ke double 6 hain.",
+     "focus": []
+    },
+    "wrong": {
+     "say": "शायद आपने rate और periods में से सिर्फ एक को बदला, जबकि दोनों साथ बदलते हैं।",
+     "caption": "Shayad aapne rate aur periods mein se sirf ek ko badla, jabki dono saath badalte hain.",
+     "focus": []
+    }
+   },
+   "again": {
+    "id": "a4",
+    "kind": "made",
+    "title": "Do bank, ek hi rate",
+    "visual": {
+     "type": "compare",
+     "unit": "₹",
+     "items": [
+      {
+       "label": "Bank A: saal mein ek baar",
+       "value": 1100,
+       "display": "1,100"
+      },
+      {
+       "label": "Bank B: har 6 mahine",
+       "value": 1102.5,
+       "display": "1,102.5"
+      }
+     ]
+    },
+    "lines": [
+     {
+      "say": "Bank A में 1000 rupees पर साल के अंत में एक बार 100 rupees interest जुड़ा।",
+      "caption": "Bank A mein 1000 rupees par saal ke ant mein ek baar 100 rupees interest juda.",
+      "focus": [
+       "1"
+      ]
+     },
+     {
+      "say": "Bank B वही 10 percent दो किश्तों में देता है, हर छह महीने 5 percent।",
+      "caption": "Bank B wahi 10 percent do kishton mein deta hai, har chhah mahine 5 percent.",
+      "focus": [
+       "2"
+      ]
+     },
+     {
+      "say": "उसकी पहली किश्त 50 rupees थी, जो account में ही रही।",
+      "caption": "Uski pahli kisht 50 rupees thi, jo account mein hi rahi.",
+      "focus": [
+       "2"
+      ]
+     },
+     {
+      "say": "अगले छह महीने में उस 50 पर भी 5 percent मिला, यानी 2.50 rupees extra।",
+      "caption": "Agle chhah mahine mein us 50 par bhi 5 percent mila, yaani 2.50 rupees extra.",
+      "focus": [
+       "2"
+      ]
+     }
+    ]
+   },
+   "explain": {
+    "ask": {
+     "say": "Half-yearly compounding में rate और periods का क्या होता है, और amount annual से ज़्यादा क्यों आता है?",
+     "caption": "Half-yearly compounding mein rate aur periods ka kya hota hai, aur amount annual se zyada kyon aata hai?",
+     "focus": []
+    },
+    "mustSay": [
+     "The annual rate is halved",
+     "The number of periods is doubled",
+     "First half-year's interest also earns interest in the second half"
+    ]
+   },
+   "state": "full",
+   "where": ""
+  },
+  {
+   "id": "i5",
+   "idea": "Time sabse bada khiladi",
+   "slide": {
+    "id": "s5",
+    "kind": "made",
+    "title": "Time sabse bada khiladi",
+    "visual": {
+     "type": "chart",
+     "xLabel": "",
+     "yLabel": "₹",
+     "x": [
+      0,
+      5,
+      10,
+      15,
+      20
+     ],
+     "series": [
+      {
+       "name": "Compound interest",
+       "values": [
+        1000,
+        1611,
+        2594,
+        4177,
+        6727
+       ]
+      },
+      {
+       "name": "Simple interest",
+       "values": [
+        1000,
+        1500,
+        2000,
+        2500,
+        3000
+       ]
+      }
+     ]
+    },
+    "lines": [
+     {
+      "say": "1000 रुपये, 10 percent सालाना compound पर, 10 साल में करीब 2594 रुपये बनते हैं।",
+      "caption": "1000 rupaye, 10 percent saalana compound par, 10 saal mein kareeb 2594 rupaye bante hain.",
+      "focus": []
+     },
+     {
+      "say": "20 साल में वही पैसा करीब 6727 रुपये हो जाता है, यानी double time में double से काफी ज़्यादा।",
+      "caption": "20 saal mein wahi paisa kareeb 6727 rupaye ho jata hai, yani double time mein double se kaafi zyada.",
+      "focus": []
+     },
+     {
+      "say": "वजह ये है कि हर साल 10 percent पहले से बड़े amount पर लगता है।",
+      "caption": "Wajah ye hai ki har saal 10 percent pehle se bade amount par lagta hai.",
+      "focus": []
+     },
+     {
+      "say": "Savings में ये आपके लिए काम करता है, पर unpaid loan भी इसी तरह तेज़ी से बढ़ता है।",
+      "caption": "Savings mein ye aapke liye kaam karta hai, par unpaid loan bhi isi tarah tezi se badhta hai.",
+      "focus": []
+     }
+    ]
+   },
+   "quiz": {
+    "ask": "Ravi aur Seema dono 5000 rupaye 10 percent compound par rakhte hain. Ravi 10 saal, Seema 20 saal. Seema ka interest kitna hoga?",
+    "say": "रवि और सीमा दोनों 5000 रुपये 10 percent compound पर रखते हैं। रवि 10 साल, सीमा 20 साल। सीमा का interest कितना होगा?",
+    "options": [
+     "Ravi ke interest ke dogune se zyada",
+     "Ravi ke interest ka theek doguna",
+     "Ravi ke interest ke bilkul barabar"
+    ],
+    "answer": 0,
+    "right": {
+     "say": "बाद के 10 सालों में interest बड़े amount पर लगता है, इसलिए वो पहले 10 सालों से ज़्यादा कमाता है।",
+     "caption": "Baad ke 10 saalon mein interest bade amount par lagta hai, isliye wo pehle 10 saalon se zyada kamata hai.",
+     "focus": []
+    },
+    "wrong": {
+     "say": "शायद आपने हर साल का interest बराबर मान लिया, या time का असर छोड़ दिया।",
+     "caption": "Shayad aapne har saal ka interest barabar maan liya, ya time ka asar chhod diya.",
+     "focus": []
+    }
+   },
+   "again": {
+    "id": "a5",
+    "kind": "made",
+    "title": "Ek saal ki kamai dekho",
+    "visual": {
+     "type": "compare",
+     "unit": "₹ interest",
+     "items": [
+      {
+       "label": "Pehla saal",
+       "value": 100,
+       "display": "100"
+      },
+      {
+       "label": "11va saal",
+       "value": 259,
+       "display": "259"
+      },
+      {
+       "label": "20va saal",
+       "value": 612,
+       "display": "612"
+      }
+     ]
+    },
+    "lines": [
+     {
+      "say": "1000 रुपये पर पहले साल 10 percent interest सिर्फ 100 रुपये है।",
+      "caption": "1000 rupaye par pehle saal 10 percent interest sirf 100 rupaye hai.",
+      "focus": [
+       "1"
+      ]
+     },
+     {
+      "say": "10 साल बाद amount 2594 है, तो अगले साल का interest करीब 259 रुपये है।",
+      "caption": "10 saal baad amount 2594 hai, to agle saal ka interest kareeb 259 rupaye hai.",
+      "focus": [
+       "2"
+      ]
+     },
+     {
+      "say": "20वें साल में अकेले एक साल का interest करीब 612 रुपये हो जाता है।",
+      "caption": "20ve saal mein akele ek saal ka interest kareeb 612 rupaye ho jata hai.",
+      "focus": [
+       "3"
+      ]
+     },
+     {
+      "say": "Rate वही है, बस amount बड़ा है; loan न चुकाओ तो उधार भी ऐसे ही बढ़ेगा।",
+      "caption": "Rate wahi hai, bas amount bada hai; loan na chukao to udhaar bhi aise hi badhega.",
+      "focus": [
+       "3"
+      ]
+     }
+    ]
+   },
+   "explain": {
+    "ask": {
+     "say": "अपने शब्दों में बताओ, compound interest में पैसा बाद के सालों में ज़्यादा तेज़ी से क्यों बढ़ता है?",
+     "caption": "Apne shabdon mein batao, compound interest mein paisa baad ke saalon mein zyada tezi se kyon badhta hai?",
+     "focus": []
+    },
+    "mustSay": [
+     "Interest gets added to the amount",
+     "Each later year's interest is calculated on a bigger amount, so growth is larger"
+    ]
+   },
+   "state": "full",
+   "where": ""
+  }
+ ],
+ "keyterms": [
+  "principal",
+  "interest",
+  "simple interest",
+  "compound interest",
+  "rate",
+  "time",
+  "amount",
+  "compounding",
+  "annually",
+  "half-yearly",
+  "quarterly",
+  "formula",
+  "power"
+ ],
+ "intro": [
+  {
+   "say": "इसके लिए कोई source नहीं है, तो यह slides मैंने खुद बनाई हैं।",
+   "caption": "Iske liye koi source nahi hai, toh yeh slides maine khud banayi hain.",
+   "focus": []
+  }
+ ]
+}

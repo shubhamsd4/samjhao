@@ -1,0 +1,1297 @@
+{
+ "id": "363e7d3f-3df",
+ "title": "Circle se Calculus tak",
+ "lang": "hinglish",
+ "kind": "video",
+ "sources": [
+  {
+   "id": "s1",
+   "kind": "video",
+   "name": "The essence of calculus",
+   "pages": [],
+   "moments": [
+    {
+     "id": "s1m1",
+     "start": 14.98,
+     "end": 23.6,
+     "text": "Hey everyone, Grant here. This is the first video in a series on the essence of calculus, and I'll be publishing the following videos once per day for the next 10 days."
+    },
+    {
+     "id": "s1m2",
+     "start": 24.3,
+     "end": 36.2,
+     "text": "The goal here, as the name suggests, is to really get the heart of the subject out in one binge-watchable set. But with a topic that's as broad as calculus, there's a lot of things that can mean, so here's what I have in mind specifically."
+    },
+    {
+     "id": "s1m3",
+     "start": 36.94,
+     "end": 52.46,
+     "text": "Calculus has a lot of rules and formulas which are often presented as things to be memorized. Lots of derivative formulas, the product rule, the chain rule, implicit differentiation, the fact that integrals and derivatives are opposite, Taylor series, just a lot of things like that."
+    },
+    {
+     "id": "s1m4",
+     "start": 52.96,
+     "end": 66,
+     "text": "And my goal is for you to come away feeling like you could have invented calculus yourself. That is, cover all those core ideas, but in a way that makes clear where they actually come from, and what they really mean, using an all-around visual approach."
+    },
+    {
+     "id": "s1m5",
+     "start": 66.92,
+     "end": 74.04,
+     "text": "Inventing math is no joke, and there is a difference between being told why something's true, and actually generating it from scratch."
+    },
+    {
+     "id": "s1m6",
+     "start": 74.68,
+     "end": 86.24,
+     "text": "But at all points, I want you to think to yourself, if you were an early mathematician, pondering these ideas and drawing out the right diagrams, does it feel reasonable that you could have stumbled across these truths yourself?"
+    },
+    {
+     "id": "s1m7",
+     "start": 86.82,
+     "end": 96.84,
+     "text": "In this initial video, I want to show how you might stumble into the core ideas of calculus by thinking very deeply about one specific bit of geometry, the area of a circle."
+    },
+    {
+     "id": "s1m8",
+     "start": 97.78,
+     "end": 104.46,
+     "text": "Maybe you know that this is pi times its radius squared, but why? Is there a nice way to think about where this formula comes from?"
+    },
+    {
+     "id": "s1m9",
+     "start": 105.42,
+     "end": 117.92,
+     "text": "Well, contemplating this problem and leaving yourself open to exploring the interesting thoughts that come about can actually lead you to a glimpse of three big ideas in calculus, integrals, derivatives, and the fact that they're opposites."
+    },
+    {
+     "id": "s1m10",
+     "start": 119.84,
+     "end": 136.852,
+     "text": "But the story starts more simply, just you and a circle, let's say with radius 3. You're trying to figure out its area, and after going through a lot of paper trying different ways to chop up and rearrange the pieces of that area, many of which might lead to their own interesting observations,"
+    },
+    {
+     "id": "s1m11",
+     "start": 136.852,
+     "end": 149.46,
+     "text": "maybe you try out the idea of slicing up the circle into many concentric rings. This should seem promising because it respects the symmetry of the circle, and math has a tendency to reward you when you respect its symmetries."
+    },
+    {
+     "id": "s1m12",
+     "start": 150.36,
+     "end": 165.5,
+     "text": "Let's take one of those rings, which has some inner radius r that's between 0 and 3. If we can find a nice expression for the area of each ring like this one, and if we have a nice way to add them all up, it might lead us to an understanding of the full circle's area."
+    },
+    {
+     "id": "s1m13",
+     "start": 166.42,
+     "end": 179.18,
+     "text": "Maybe you start by imagining straightening out this ring. And you could try thinking through exactly what this new shape is and what its area should be, but for simplicity, let's just approximate it as a rectangle."
+    },
+    {
+     "id": "s1m14",
+     "start": 180.18,
+     "end": 188.06,
+     "text": "The width of that rectangle is the circumference of the original ring, which is 2 pi times r, right? I mean, that's essentially the definition of pi."
+    },
+    {
+     "id": "s1m15",
+     "start": 188.68,
+     "end": 195.62,
+     "text": "And its thickness? Well, that depends on how finely you chopped up the circle in the first place, which was kind of arbitrary."
+    },
+    {
+     "id": "s1m16",
+     "start": 196.34,
+     "end": 204.96,
+     "text": "In the spirit of using what will come to be standard calculus notation, let's call that thickness dr for a tiny difference in the radius from one ring to the next."
+    },
+    {
+     "id": "s1m17",
+     "start": 205.48,
+     "end": 217.6,
+     "text": "Maybe you think of it as something like 0.1. So approximating this unwrapped ring as a thin rectangle, its area is 2 pi times r, the radius, times dr, the little thickness."
+    },
+    {
+     "id": "s1m18",
+     "start": 218.6,
+     "end": 232.6,
+     "text": "And even though that's not perfect, for smaller and smaller choices of dr, this is actually going to be a better and better approximation for that area, since the top and the bottom sides of this shape are going to get closer and closer to being exactly the same length."
+    },
+    {
+     "id": "s1m19",
+     "start": 233.54,
+     "end": 242.36,
+     "text": "So let's just move forward with this approximation, keeping in the back of our minds that it's slightly wrong, but it's going to become more accurate for smaller and smaller choices of dr."
+    },
+    {
+     "id": "s1m20",
+     "start": 243.22,
+     "end": 262.058,
+     "text": "That is, if we slice up the circle into thinner and thinner rings. So just to sum up where we are, you've broken up the area of the circle into all of these rings, and you're approximating the area of each one of those as 2 pi times its radius times dr, where the specific value for that inner radius"
+    },
+    {
+     "id": "s1m21",
+     "start": 262.058,
+     "end": 271.98,
+     "text": "ranges from 0 for the smallest ring up to just under 3 for the biggest ring, spaced out by whatever the thickness is that you choose for dr, something like 0.1."
+    },
+    {
+     "id": "s1m22",
+     "start": 273.14,
+     "end": 281.3,
+     "text": "And notice that the spacing between the values here corresponds to the thickness dr of each ring, the difference in radius from one ring to the next."
+    },
+    {
+     "id": "s1m23",
+     "start": 282.26,
+     "end": 289.82,
+     "text": "In fact, a nice way to think about the rectangles approximating each ring's area is to fit them all upright side by side along this axis."
+    },
+    {
+     "id": "s1m24",
+     "start": 290.66,
+     "end": 304,
+     "text": "Each one has a thickness dr, which is why they fit so snugly right there together, and the height of any one of these rectangles sitting above some specific value of r, like 0.6, is exactly 2 pi times that value."
+    },
+    {
+     "id": "s1m25",
+     "start": 304.64,
+     "end": 321.35,
+     "text": "That's the circumference of the corresponding ring that this rectangle approximates. Pictures like this 2 pi r can get tall for the screen, I mean 2 times pi times 3 is around 19, so let's just throw up a y axis that's scaled a little differently so that we can actually fit all of these rectangles"
+    },
+    {
+     "id": "s1m26",
+     "start": 321.35,
+     "end": 329.54,
+     "text": "on the screen. A nice way to think about this setup is to draw the graph of 2 pi r, which is a straight line that has a slope 2 pi."
+    },
+    {
+     "id": "s1m27",
+     "start": 330.1,
+     "end": 337.46,
+     "text": "Each of these rectangles extends up to the point where it just barely touches that graph. Again, we're being approximate here."
+    },
+    {
+     "id": "s1m28",
+     "start": 337.9,
+     "end": 350.8,
+     "text": "Each of these rectangles only approximates the area of the corresponding ring from the circle. But remember, that approximation, 2 pi r times dr, gets less and less wrong as the size of dr gets smaller and smaller."
+    },
+    {
+     "id": "s1m29",
+     "start": 351.8,
+     "end": 363.14,
+     "text": "And this has a very beautiful meaning when we're looking at the sum of the areas of all those rectangles. For smaller and smaller choices of dr, you might at first think that turns the problem into a monstrously large sum."
+    },
+    {
+     "id": "s1m30",
+     "start": 363.6,
+     "end": 375.3,
+     "text": "I mean, there's many many rectangles to consider, and the decimal precision of each one of their areas is going to be an absolute nightmare. But notice, all of their areas in aggregate just looks like the area under a graph."
+    },
+    {
+     "id": "s1m31",
+     "start": 375.98,
+     "end": 383.4,
+     "text": "And that portion under the graph is just a triangle, a triangle with a base of 3 and a height that's 2 pi times 3."
+    },
+    {
+     "id": "s1m32",
+     "start": 384.14,
+     "end": 390.5,
+     "text": "So its area, 1 half base times height, works out to be exactly pi times 3 squared."
+    },
+    {
+     "id": "s1m33",
+     "start": 391.36,
+     "end": 398.66,
+     "text": "Or if the radius of our original circle was some other value, capital R, that area comes out to be pi times r squared."
+    },
+    {
+     "id": "s1m34",
+     "start": 399.38,
+     "end": 407.38,
+     "text": "And that's the formula for the area of a circle. It doesn't matter who you are or what you typically think of math, that right there is a beautiful argument."
+    },
+    {
+     "id": "s1m35",
+     "start": 410.18,
+     "end": 418.92,
+     "text": "But if you want to think like a mathematician here, you don't just care about finding the answer, you care about developing general problem-solving tools and techniques."
+    },
+    {
+     "id": "s1m36",
+     "start": 419.68,
+     "end": 431.78,
+     "text": "So take a moment to meditate on what exactly just happened and why it worked, because the way we transitioned from something approximate to something precise is actually pretty subtle and cuts deep to what calculus is all about."
+    },
+    {
+     "id": "s1m37",
+     "start": 433.82,
+     "end": 444.06,
+     "text": "You had this problem that could be approximated with the sum of many small numbers, each of which looked like 2 pi r times dr, for values of r ranging between 0 and 3."
+    },
+    {
+     "id": "s1m38",
+     "start": 446.6,
+     "end": 452.98,
+     "text": "Remember, the small number dr here represents our choice for the thickness of each ring, for example 0.1."
+    },
+    {
+     "id": "s1m39",
+     "start": 453.52,
+     "end": 465.58,
+     "text": "And there are two important things to note here. First of all, not only is dr a factor in the quantities we're adding up, 2 pi r times dr, it also gives the spacing between the different values of r."
+    },
+    {
+     "id": "s1m40",
+     "start": 466.24,
+     "end": 482.42,
+     "text": "And secondly, the smaller our choice for dr, the better the approximation. Adding all of those numbers could be seen in a different, pretty clever way as adding the areas of many thin rectangles sitting underneath a graph, the graph of the function 2 pi r in this case."
+    },
+    {
+     "id": "s1m41",
+     "start": 482.94,
+     "end": 498.18,
+     "text": "Then, and this is key, by considering smaller and smaller choices for dr, corresponding to better and better approximations of the original problem, the sum, thought of as the aggregate area of those rectangles, approaches the area under the graph."
+    },
+    {
+     "id": "s1m42",
+     "start": 499,
+     "end": 508.52,
+     "text": "And because of that, you can conclude that the answer to the original question, in full unapproximated precision, is exactly the same as the area underneath this graph."
+    },
+    {
+     "id": "s1m43",
+     "start": 510.86,
+     "end": 523.94,
+     "text": "A lot of other hard problems in math and science can be broken down and approximated as the sum of many small quantities, like figuring out how far a car has traveled based on its velocity at each point in time."
+    },
+    {
+     "id": "s1m44",
+     "start": 524.76,
+     "end": 538.18,
+     "text": "In a case like that, you might range through many different points in time, and at each one multiply the velocity at that time times a tiny change in time, dt, which would give the corresponding little bit of distance traveled during that little time."
+    },
+    {
+     "id": "s1m45",
+     "start": 539.26,
+     "end": 552.14,
+     "text": "I'll talk through the details of examples like this later in the series, but at a high level many of these types of problems turn out to be equivalent to finding the area under some graph, in much the same way that our circle problem did."
+    },
+    {
+     "id": "s1m46",
+     "start": 553.2,
+     "end": 563.24,
+     "text": "This happens whenever the quantities you're adding up, the one whose sum approximates the original problem, can be thought of as the areas of many thin rectangles sitting side by side."
+    },
+    {
+     "id": "s1m47",
+     "start": 564.64,
+     "end": 575.54,
+     "text": "If finer and finer approximations of the original problem correspond to thinner and thinner rings, then the original problem is equivalent to finding the area under some graph."
+    },
+    {
+     "id": "s1m48",
+     "start": 576.6,
+     "end": 583.18,
+     "text": "Again, this is an idea we'll see in more detail later in the series, so don't worry if it's not 100% clear right now."
+    },
+    {
+     "id": "s1m49",
+     "start": 583.78,
+     "end": 594.52,
+     "text": "The point now is that you, as the mathematician having just solved a problem by reframing it as the area under a graph, might start thinking about how to find the areas under other graphs."
+    },
+    {
+     "id": "s1m50",
+     "start": 595.64,
+     "end": 603.76,
+     "text": "We were lucky in the circle problem that the relevant area turned out to be a triangle, but imagine instead something like a parabola, the graph of x2."
+    },
+    {
+     "id": "s1m51",
+     "start": 604.76,
+     "end": 614.76,
+     "text": "What's the area underneath that curve, say between the values of x equals 0 and x equals 3? Well, it's hard to think about, right?"
+    },
+    {
+     "id": "s1m52",
+     "start": 615.22,
+     "end": 623.06,
+     "text": "And let me reframe that question in a slightly different way. We'll fix that left endpoint in place at 0, and let the right endpoint vary."
+    },
+    {
+     "id": "s1m53",
+     "start": 626.86,
+     "end": 634.18,
+     "text": "Are you able to find a function, a of x, that gives you the area under this parabola between 0 and x?"
+    },
+    {
+     "id": "s1m54",
+     "start": 635.62,
+     "end": 647.2,
+     "text": "A function a of x like this is called an integral of x2. Calculus holds within it the tools to figure out what an integral like this is, but right now it's just a mystery function to us."
+    },
+    {
+     "id": "s1m55",
+     "start": 647.5,
+     "end": 654.92,
+     "text": "We know it gives the area under the graph of x2 between some fixed left point and some variable right point, but we don't know what it is."
+    },
+    {
+     "id": "s1m56",
+     "start": 655.66,
+     "end": 672.3,
+     "text": "And again, the reason we care about this kind of question is not just for the sake of asking hard geometry questions, it's because many practical problems that can be approximated by adding up a large number of small things can be reframed as a question about an area under a certain graph."
+    },
+    {
+     "id": "s1m57",
+     "start": 673.42,
+     "end": 689.34,
+     "text": "I'll tell you right now that finding this area, this integral function, is genuinely hard, and whenever you come across a genuinely hard question in math, a good policy is to not try too hard to get at the answer directly, since usually you just end up banging your head against a wall."
+    },
+    {
+     "id": "s1m58",
+     "start": 690.08,
+     "end": 702.36,
+     "text": "Instead, play around with the idea, with no particular goal in mind. Spend some time building up familiarity with the interplay between the function defining the graph, in this case x2, and the function giving the area."
+    },
+    {
+     "id": "s1m59",
+     "start": 704.09,
+     "end": 720.42,
+     "text": "In that playful spirit, if you're lucky, here's something you might notice. When you slightly increase x by some tiny nudge dx, look at the resulting change in area, represented with this sliver I'm going to call da for a tiny difference in area."
+    },
+    {
+     "id": "s1m60",
+     "start": 721.38,
+     "end": 728.62,
+     "text": "That sliver can be pretty well approximated with a rectangle, one whose height is x2 and whose width is dx."
+    },
+    {
+     "id": "s1m61",
+     "start": 729.66,
+     "end": 741.08,
+     "text": "And the smaller the size of that nudge dx, the more that sliver actually looks like a rectangle. This gives us an interesting way to think about how a of x is related to x2."
+    },
+    {
+     "id": "s1m62",
+     "start": 742,
+     "end": 754,
+     "text": "A change to the output of a, this little da, is about equal to x2, where x is whatever input you started at, times dx, the little nudge to the input that caused a to change."
+    },
+    {
+     "id": "s1m63",
+     "start": 754.78,
+     "end": 765.78,
+     "text": "Or rearranged, da divided by dx, the ratio of a tiny change in a to the tiny change in x that caused it, is approximately whatever x2 is at that point."
+    },
+    {
+     "id": "s1m64",
+     "start": 766.56,
+     "end": 775.64,
+     "text": "And that's an approximation that should get better and better for smaller and smaller choices of dx. In other words, we don't know what a of x is, that remains a mystery."
+    },
+    {
+     "id": "s1m65",
+     "start": 776.08,
+     "end": 796.12,
+     "text": "But we do know a property that this mystery function must have. When you look at two nearby points, for example 3 and 3.001, consider the change to the output of a between those two points, the difference between the mystery function evaluated at 3.001 and 3.001."
+    },
+    {
+     "id": "s1m66",
+     "start": 796.12,
+     "end": 808.1,
+     "text": "That change, divided by the difference in the input values, which in this case is 0.001, should be about equal to the value of x2 for the starting input, in this case 3 squared."
+    },
+    {
+     "id": "s1m67",
+     "start": 810.2,
+     "end": 818.44,
+     "text": "And this relationship between tiny changes to the mystery function and the values of x2 itself is true at all inputs, not just 3."
+    },
+    {
+     "id": "s1m68",
+     "start": 819.42,
+     "end": 828.74,
+     "text": "That doesn't immediately tell us how to find a of x, but it provides a very strong clue that we can work with. And there's nothing special about the graph x2 here."
+    },
+    {
+     "id": "s1m69",
+     "start": 829.28,
+     "end": 844.5,
+     "text": "Any function defined as the area under some graph has this property, that da divided by dx, a slight nudge to the output of a divided by a slight nudge to the input that caused it, is about equal to the height of the graph at that point."
+    },
+    {
+     "id": "s1m70",
+     "start": 846.2,
+     "end": 856.04,
+     "text": "Again, that's an approximation that gets better and better for smaller choices of dx. And here, we're stumbling into another big idea from calculus, derivatives."
+    },
+    {
+     "id": "s1m71",
+     "start": 857.1,
+     "end": 867.24,
+     "text": "This ratio da divided by dx is called the derivative of a, or more technically, the derivative is whatever this ratio approaches as dx gets smaller and smaller."
+    },
+    {
+     "id": "s1m72",
+     "start": 868.18,
+     "end": 877.08,
+     "text": "I'll dive much more deeply into the idea of a derivative in the next video, but loosely speaking it's a measure of how sensitive a function is to small changes in its input."
+    },
+    {
+     "id": "s1m73",
+     "start": 877.94,
+     "end": 886.74,
+     "text": "You'll see as the series goes on that there are many ways you can visualize a derivative, depending on what function you're looking at and how you think about tiny nudges to its output."
+    },
+    {
+     "id": "s1m74",
+     "start": 888.6,
+     "end": 897.14,
+     "text": "We care about derivatives because they help us solve problems, and in our little exploration here, we already have a glimpse of one way they're used."
+    },
+    {
+     "id": "s1m75",
+     "start": 897.84,
+     "end": 915.56,
+     "text": "They are the key to solving integral questions, problems that require finding the area under a curve. Once you gain enough familiarity with computing derivatives, you'll be able to look at a situation like this one where you don't know what a function is, but you do know that its derivative should be x2,"
+    },
+    {
+     "id": "s1m76",
+     "start": 915.56,
+     "end": 932.104,
+     "text": "and from that reverse engineer what the function must be. This back and forth between integrals and derivatives, where the derivative of a function for the area under a graph gives you back the function defining the graph itself, is called the fundamental"
+    },
+    {
+     "id": "s1m77",
+     "start": 932.104,
+     "end": 942.36,
+     "text": "theorem of calculus. It ties together the two big ideas of integrals and derivatives, and shows how each one is an inverse of the other."
+    },
+    {
+     "id": "s1m78",
+     "start": 944.8,
+     "end": 954.42,
+     "text": "All of this is only a high-level view, just a peek at some of the core ideas that emerge in calculus. And what follows in this series are the details, for derivatives and integrals and more."
+    },
+    {
+     "id": "s1m79",
+     "start": 954.98,
+     "end": 970.26,
+     "text": "At all points, I want you to feel that you could have invented calculus yourself, that if you drew the right pictures and played with each idea in just the right way, these formulas and rules and constructs that are presented could have just as easily popped out naturally from your own explorations."
+    },
+    {
+     "id": "s1m80",
+     "start": 972.38,
+     "end": 983.86,
+     "text": "And before you go, it would feel wrong not to give the people who supported this series on Patreon a well-deserved thanks, both for their financial backing as well as for the suggestions they gave while the series was being developed."
+    },
+    {
+     "id": "s1m81",
+     "start": 984.7,
+     "end": 991.56,
+     "text": "You see, supporters got early access to the videos as I made them, and they'll continue to get early access for future essence-of type series."
+    },
+    {
+     "id": "s1m82",
+     "start": 992.14,
+     "end": 1003.42,
+     "text": "And as a thanks to the community, I keep ads off of new videos for their first month. I'm still astounded that I can spend time working on videos like these, and in a very direct way, you are the one to thank for that."
+    }
+   ],
+   "videoId": "WUvTyaaNkzM"
+  }
+ ],
+ "steps": [
+  {
+   "id": "i1",
+   "idea": "Circle ko patli rings mein kaato",
+   "slide": {
+    "id": "s1",
+    "kind": "video",
+    "title": "Circle ko patli rings mein kaato",
+    "lines": [
+     {
+      "say": "Circle को पतली-पतली rings में काटो, फिर एक ring को खोलकर सीधा कर दो।",
+      "caption": "Circle ko patli-patli rings mein kaato, phir ek ring ko kholkar seedha kar do.",
+      "focus": []
+     },
+     {
+      "say": "सीधी हुई ring लगभग एक लंबा, पतला rectangle बन जाती है।",
+      "caption": "Seedhi hui ring lagbhag ek lamba, patla rectangle ban jaati hai.",
+      "focus": []
+     },
+     {
+      "say": "उसकी लंबाई ring का circumference है, यानी two pi r, और मोटाई है dr।",
+      "caption": "Uski lambai ring ka circumference hai, yaani two pi r, aur motai hai dr.",
+      "focus": []
+     },
+     {
+      "say": "इसलिए ring का area लगभग two pi r times dr है।",
+      "caption": "Isliye ring ka area lagbhag two pi r times dr hai.",
+      "focus": []
+     },
+     {
+      "say": "Ring का बाहरी किनारा अंदर वाले से थोड़ा लंबा है, पर dr छोटा होते ही यह फर्क घटता जाता है।",
+      "caption": "Ring ka bahari kinara andar wale se thoda lamba hai, par dr chhota hote hi yeh fark ghatta jaata hai.",
+      "focus": []
+     }
+    ],
+    "cite": {
+     "sourceId": "s1",
+     "name": "The essence of calculus",
+     "blocks": [],
+     "quote": "So approximating this unwrapped ring as a thin rectangle, its area is 2 pi times r, the radius, times dr, the little thickness.",
+     "start": 196.34,
+     "end": 232.6
+    },
+    "videoId": "WUvTyaaNkzM",
+    "start": 196.34,
+    "end": 232.6,
+    "quote": "So approximating this unwrapped ring as a thin rectangle, its area is 2 pi times r, the radius, times dr, the little thickness."
+   },
+   "quiz": {
+    "ask": "Ek ring ki inner radius 2 hai aur thickness 0.1 hai. Uska area lagbhag kitna hoga?",
+    "say": "एक ring की inner radius 2 है और thickness 0.1 है। उसका area लगभग कितना होगा?",
+    "options": [
+     "π × 2² × 0.1",
+     "2π × 2 × 0.1",
+     "2π × 2 + 0.1"
+    ],
+    "answer": 1,
+    "right": {
+     "say": "Ring खुलकर लगभग rectangle बनती है, जिसकी लंबाई two pi times 2 और मोटाई 0.1 है, और area इन दोनों का गुणा है।",
+     "caption": "Ring khulkar lagbhag rectangle banti hai, jiski lambai two pi times 2 aur motai 0.1 hai, aur area in dono ka guna hai.",
+     "focus": []
+    },
+    "wrong": {
+     "say": "शायद पूरे circle का area formula लग गया, या लंबाई और मोटाई को गुणा करने की जगह जोड़ दिया।",
+     "caption": "Shayad poore circle ka area formula lag gaya, ya lambai aur motai ko guna karne ki jagah jod diya.",
+     "focus": []
+    }
+   },
+   "again": {
+    "id": "a1",
+    "kind": "made",
+    "title": "Pyaz ki ring kholo",
+    "visual": {
+     "type": "diagram",
+     "brief": "On the left, a thin circular onion ring with a line from its center to its inner edge labelled 'Radius r'; the ring itself is labelled 'Ring'. An arrow points right, showing the ring cut at one point and straightened. On the right, a long, thin, horizontal near-rectangular strip, its bottom side very slightly shorter than its top side. The long horizontal side is labelled 'Length 2πr' and the short vertical side is labelled 'Thickness dr'.",
+     "labels": [
+      "Ring",
+      "Radius r",
+      "Length 2πr",
+      "Thickness dr"
+     ]
+    },
+    "lines": [
+     {
+      "say": "सोचो, प्याज़ की एक पतली गोल ring को एक जगह से काटकर सीधा बिछा दिया।",
+      "caption": "Socho, pyaaz ki ek patli gol ring ko ek jagah se kaatkar seedha bicha diya.",
+      "focus": [
+       "1"
+      ]
+     },
+     {
+      "say": "जो पहले गोल घेरा था, वही अब पट्टी की लंबाई है, यानी two pi r।",
+      "caption": "Jo pehle gol ghera tha, wahi ab patti ki lambai hai, yaani two pi r.",
+      "focus": [
+       "2"
+      ]
+     },
+     {
+      "say": "पट्टी की चौड़ाई बस ring की मोटाई है, यानी dr।",
+      "caption": "Patti ki chaudai bas ring ki motai hai, yaani dr.",
+      "focus": [
+       "3"
+      ]
+     },
+     {
+      "say": "पट्टी का area लंबाई times चौड़ाई है, तो लगभग two pi r times dr।",
+      "caption": "Patti ka area lambai times chaudai hai, toh lagbhag two pi r times dr.",
+      "focus": [
+       "4"
+      ]
+     }
+    ]
+   },
+   "explain": {
+    "ask": {
+     "say": "एक पतली ring का area लगभग two pi r times dr क्यों होता है?",
+     "caption": "Ek patli ring ka area lagbhag two pi r times dr kyon hota hai?",
+     "focus": []
+    },
+    "mustSay": [
+     "The ring unrolls into a near-rectangle",
+     "Its length is the circumference, 2 pi r",
+     "Its thickness is dr, and area is length times thickness"
+    ]
+   },
+   "state": "full",
+   "where": ""
+  },
+  {
+   "id": "i2",
+   "idea": "Rings ka sum bana triangle",
+   "slide": {
+    "id": "s2",
+    "kind": "video",
+    "title": "Rings ka sum bana triangle",
+    "lines": [
+     {
+      "say": "हर ring को सीधा करो, तो लगभग एक पतला rectangle बनता है, height 2 pi r और width dr।",
+      "caption": "Har ring ko seedha karo, toh lagbhag ek thina rectangle banta hai, height 2 pi r aur width dr.",
+      "focus": []
+     },
+     {
+      "say": "Height 2 pi r है, इसलिए r बढ़ने पर rectangles एक सीधी line के साथ ऊँचे होते जाते हैं।",
+      "caption": "Height 2 pi r hai, isliye r badhne par rectangles ek seedhi line ke saath oonche hote jaate hain.",
+      "focus": []
+     },
+     {
+      "say": "dr जितना छोटा, rectangles और graph के बीच के gaps उतने कम, इसलिए sum triangle के area के पास पहुँचता है।",
+      "caption": "dr jitna chhota, rectangles aur graph ke beech ke gaps utne kam, isliye sum triangle ke area ke paas pahunchta hai.",
+      "focus": []
+     },
+     {
+      "say": "Triangle का base 3 है, और height 2 pi times 3, यानी सबसे बाहरी ring की लंबाई।",
+      "caption": "Triangle ka base 3 hai, aur height 2 pi times 3, yaani sabse baahari ring ki lambai.",
+      "focus": []
+     },
+     {
+      "say": "Half times base times height करो, तो 2 कट जाता है और बचता है pi times 3 squared।",
+      "caption": "Half times base times height karo, toh 2 kat jaata hai aur bachta hai pi times 3 squared.",
+      "focus": []
+     }
+    ],
+    "cite": {
+     "sourceId": "s1",
+     "name": "The essence of calculus",
+     "blocks": [],
+     "quote": "I mean, there's many many rectangles to consider, and the decimal precision of each one of their areas is going to be an absolute nightmare.",
+     "start": 363.6,
+     "end": 390.5
+    },
+    "videoId": "WUvTyaaNkzM",
+    "start": 363.6,
+    "end": 390.5,
+    "quote": "I mean, there's many many rectangles to consider, and the decimal precision of each one of their areas is going to be an absolute nightmare."
+   },
+   "quiz": {
+    "ask": "Ek circle ka radius 5 hai. Usaki rings se bane triangle ka base aur height kya honge?",
+    "say": "एक circle का radius 5 है। उसकी rings से बने triangle का base और height क्या होंगे?",
+    "options": [
+     "Base 5, height 10 pi",
+     "Base 10, height 10 pi",
+     "Base 5, height 25 pi"
+    ],
+    "answer": 0,
+    "right": {
+     "say": "Base radius यानी 5 है, और height सबसे बाहरी ring की लंबाई है, 2 pi times 5 यानी 10 pi।",
+     "caption": "Base radius yaani 5 hai, aur height sabse baahari ring ki lambai hai, 2 pi times 5 yaani 10 pi.",
+     "focus": []
+    },
+    "wrong": {
+     "say": "शायद radius की जगह diameter ले लिया, या height की जगह circle का area रख दिया।",
+     "caption": "Shayad radius ki jagah diameter le liya, ya height ki jagah circle ka area rakh diya.",
+     "focus": []
+    }
+   },
+   "again": {
+    "id": "a2",
+    "kind": "made",
+    "title": "Pyaz ke chhallon se triangle",
+    "visual": {
+     "type": "diagram",
+     "brief": "On the left, a round onion slice made of thin concentric rings, with the small ring near the center and the outermost ring highlighted. An arrow points right to the same rings cut open and straightened into thin vertical strips standing side by side on a horizontal base line. The shortest strip is at the left (from the center) and the tallest is at the right (the outermost ring). A straight slanted line from the bottom left corner to the top of the tallest strip touches the strip tops, forming a right triangle with its right angle at the bottom right. Label the horizontal base R and the vertical right side 2 pi R.",
+     "labels": [
+      "Center ka chhota chhalla",
+      "Sabse bahari chhalla",
+      "Base = R",
+      "Height = 2 pi R"
+     ]
+    },
+    "lines": [
+     {
+      "say": "प्याज़ की गोल slice सोचो, और center का छोटा छल्ला काटकर सीधा खड़ा करो, छोटी सी strip बनेगी।",
+      "caption": "Pyaz ki gol slice socho, aur center ka chhota chhalla kaatkar seedha khada karo, chhoti si strip banegi.",
+      "focus": [
+       "1"
+      ]
+     },
+     {
+      "say": "बाहर के छल्ले लंबे होते जाते हैं, इसलिए सबसे बाहरी छल्ला सबसे ऊँची strip बनता है।",
+      "caption": "Baahar ke chhalle lambe hote jaate hain, isliye sabse baahari chhalla sabse oonchi strip banta hai.",
+      "focus": [
+       "2"
+      ]
+     },
+     {
+      "say": "सारी strips की मोटाई जोड़ो, तो center से किनारे तक की दूरी मिलती है, यानी base R।",
+      "caption": "Saari strips ki motai jodo, toh center se kinaare tak ki doori milti hai, yaani base R.",
+      "focus": [
+       "3"
+      ]
+     },
+     {
+      "say": "Height 2 pi R है, तो half times R times 2 pi R देता है pi R squared।",
+      "caption": "Height 2 pi R hai, toh half times R times 2 pi R deta hai pi R squared.",
+      "focus": [
+       "4"
+      ]
+     }
+    ]
+   },
+   "explain": {
+    "ask": {
+     "say": "अपने शब्दों में बताओ, rings के areas जोड़ने पर circle का area एक triangle से कैसे मिल जाता है?",
+     "caption": "Apne shabdon mein batao, rings ke areas jodne par circle ka area ek triangle se kaise mil jaata hai?",
+     "focus": []
+    },
+    "mustSay": [
+     "Ring rectangles side by side fill the area under the 2 pi r graph",
+     "That area is a triangle with base R and height 2 pi R",
+     "Half base times height gives pi R squared"
+    ]
+   },
+   "state": "full",
+   "where": ""
+  },
+  {
+   "id": "i3",
+   "idea": "Chhota dr, exact answer",
+   "slide": {
+    "id": "s3",
+    "kind": "video",
+    "title": "Chhota dr, exact answer",
+    "lines": [
+     {
+      "say": "हर पतली ring का area लगभग 2 pi r times dr है, यानी graph के नीचे एक पतला rectangle।",
+      "caption": "Har patli ring ka area lagbhag 2 pi r times dr hai, yani graph ke neeche ek patla rectangle.",
+      "focus": []
+     },
+     {
+      "say": "Rectangle का top सीधा है, पर graph तिरछा है, इसलिए हर rectangle में थोड़ी सी गलती रहती है।",
+      "caption": "Rectangle ka top seedha hai, par graph tirchha hai, isliye har rectangle mein thodi si galti rehti hai.",
+      "focus": []
+     },
+     {
+      "say": "dr छोटा करो, तो rectangles ज़्यादा और पतले होते हैं, और कुल गलती घटती जाती है।",
+      "caption": "dr chhota karo, to rectangles zyada aur patle hote hain, aur kul galti ghatti jaati hai.",
+      "focus": []
+     },
+     {
+      "say": "इसलिए sum एक fixed value के पास पहुँचता जाता है, और वो है graph के नीचे का area।",
+      "caption": "Isliye sum ek fixed value ke paas pahunchta jaata hai, aur wo hai graph ke neeche ka area.",
+      "focus": []
+     },
+     {
+      "say": "वही area circle का exact answer है, सिर्फ एक अच्छा अंदाज़ा नहीं।",
+      "caption": "Wahi area circle ka exact answer hai, sirf ek accha andaza nahi.",
+      "focus": []
+     }
+    ],
+    "cite": {
+     "sourceId": "s1",
+     "name": "The essence of calculus",
+     "blocks": [],
+     "quote": "And secondly, the smaller our choice for dr, the better the approximation.",
+     "start": 466.24,
+     "end": 498.18
+    },
+    "videoId": "WUvTyaaNkzM",
+    "start": 466.24,
+    "end": 498.18,
+    "quote": "And secondly, the smaller our choice for dr, the better the approximation."
+   },
+   "quiz": {
+    "ask": "Car ki speed lagatar badh rahi hai. Hum velocity times dt jodkar distance nikalte hain. dt ko chhota karte jayein, toh sum ka kya hoga?",
+    "say": "Car की speed लगातार बढ़ रही है। हम velocity times dt जोड़कर distance निकालते हैं। dt को छोटा करते जाएँ, तो sum का क्या होगा?",
+    "options": [
+     "Har tukda chhota hai, isliye zero ke paas pahunchega",
+     "Tukde badhte hain, isliye bina limit badhta jayega",
+     "Velocity graph ke neeche ke area ke paas pahunchega"
+    ],
+    "answer": 2,
+    "right": {
+     "say": "dt छोटा होने पर पतले rectangles graph से बेहतर fit होते हैं, इसलिए sum उसके नीचे के area के पास पहुँचता है।",
+     "caption": "dt chhota hone par patle rectangles graph se behtar fit hote hain, isliye sum uske neeche ke area ke paas pahunchta hai.",
+     "focus": []
+    },
+    "wrong": {
+     "say": "शायद आपने सिर्फ टुकड़ों का size या सिर्फ उनकी गिनती देखी, जबकि दोनों साथ बदलते हैं।",
+     "caption": "Shayad aapne sirf tukdon ka size ya sirf unki ginti dekhi, jabki dono saath badalte hain.",
+     "focus": []
+    }
+   },
+   "again": {
+    "id": "a3",
+    "kind": "made",
+    "title": "Seedhi se ramp tak",
+    "visual": {
+     "type": "diagram",
+     "brief": "Two side-by-side panels with the same base width and same height. In each panel a straight ramp line rises from the bottom-left corner to the top-right, labelled 'सीधा ramp'. Left panel: 4 wide vertical rectangles standing on the base under the ramp, each rectangle's top-left corner touching the ramp (the first has zero height), forming a staircase labelled 'बड़े steps'. Shade the large triangular spaces between the rectangle tops and the ramp in a bright colour, labelled 'खाली gap'. Right panel: 16 thin vertical rectangles drawn the same way under the same ramp, labelled 'छोटे steps', with only tiny shaded gaps. An arrow points from the left panel to the right panel.",
+     "labels": [
+      "Bade steps",
+      "Chhote steps",
+      "Seedha ramp",
+      "Khali gap"
+     ]
+    },
+    "lines": [
+     {
+      "say": "सोचो, एक ramp के नीचे ईंटों की सीढ़ी बनी है, और steps बड़े हैं।",
+      "caption": "Socho, ek ramp ke neeche eenton ki seedhi bani hai, aur steps bade hain.",
+      "focus": [
+       "1"
+      ]
+     },
+     {
+      "say": "सीढ़ी और ramp के बीच जो खाली gap है, वही हमारी गलती है।",
+      "caption": "Seedhi aur ramp ke beech jo khaali gap hai, wahi hamari galti hai.",
+      "focus": [
+       "2"
+      ]
+     },
+     {
+      "say": "Steps छोटे और ज़्यादा करो, तो सारे gaps मिलाकर भी बहुत कम जगह बचती है।",
+      "caption": "Steps chhote aur zyada karo, to saare gaps milakar bhi bahut kam jagah bachti hai.",
+      "focus": [
+       "3"
+      ]
+     },
+     {
+      "say": "Steps छोटे करते जाओ, तो sum ramp के नीचे के area के पास पहुँचता है, और वही exact answer है।",
+      "caption": "Steps chhote karte jao, to sum ramp ke neeche ke area ke paas pahunchta hai, aur wahi exact answer hai.",
+      "focus": [
+       "4"
+      ]
+     }
+    ]
+   },
+   "explain": {
+    "ask": {
+     "say": "अपने शब्दों में बताओ, dr छोटा करते जाने से rectangles का sum exact answer तक कैसे ले जाता है?",
+     "caption": "Apne shabdon mein batao, dr chhota karte jaane se rectangles ka sum exact answer tak kaise le jaata hai?",
+     "focus": []
+    },
+    "mustSay": [
+     "Smaller dr makes the approximation better (error shrinks)",
+     "The sum of rectangles approaches the area under the graph",
+     "That area is the exact answer"
+    ]
+   },
+   "state": "full",
+   "where": ""
+  },
+  {
+   "id": "i4",
+   "idea": "Integral yaani area ka function",
+   "slide": {
+    "id": "s4",
+    "kind": "video",
+    "title": "Integral yaani area ka function",
+    "lines": [
+     {
+      "say": "Parabola x squared के नीचे का area सीधे निकालना मुश्किल है, इसलिए हमने सवाल थोड़ा बदला।",
+      "caption": "Parabola x squared ke neeche ka area seedhe nikalna mushkil hai, isliye humne sawal thoda badla.",
+      "focus": []
+     },
+     {
+      "say": "Left end को 0 पर fix रखा, और right end x को खिसकने दिया।",
+      "caption": "Left end ko 0 par fix rakha, aur right end x ko khisakne diya.",
+      "focus": []
+     },
+     {
+      "say": "Right end जहाँ रुकेगा, area उसी से तय होगा, इसलिए area खुद x का function है।",
+      "caption": "Right end jahan rukega, area usi se tay hoga, isliye area khud x ka function hai.",
+      "focus": []
+     },
+     {
+      "say": "इसी function को A of x कहते हैं, यानी x squared का एक integral।",
+      "caption": "Isi function ko A of x kehte hain, yani x squared ka ek integral.",
+      "focus": []
+     },
+     {
+      "say": "इसका formula अभी mystery है, पर इसका काम साफ है: x दो, 0 से x तक area लो।",
+      "caption": "Iska formula abhi mystery hai, par iska kaam saaf hai: x do, 0 se x tak area lo.",
+      "focus": []
+     }
+    ],
+    "cite": {
+     "sourceId": "s1",
+     "name": "The essence of calculus",
+     "blocks": [],
+     "quote": "Calculus holds within it the tools to figure out what an integral like this is, but right now it's just a mystery function to us.",
+     "start": 615.22,
+     "end": 647.2
+    },
+    "videoId": "WUvTyaaNkzM",
+    "start": 615.22,
+    "end": 647.2,
+    "quote": "Calculus holds within it the tools to figure out what an integral like this is, but right now it's just a mystery function to us."
+   },
+   "quiz": {
+    "ask": "Ab graph x cube ka hai, aur A of x uska 0 se x tak ka integral hai. A of 2 kya batayega?",
+    "say": "अब graph x cube का है, और A of x उसका 0 से x तक का integral है। A of 2 क्या बताएगा?",
+    "options": [
+     "x = 2 par graph ki height",
+     "0 se 2 tak graph ke neeche area",
+     "x = 2 par graph ki steepness"
+    ],
+    "answer": 1,
+    "right": {
+     "say": "A of x हमेशा fixed left point 0 से right point x तक का area देता है, और यहाँ x की value 2 है।",
+     "caption": "A of x hamesha fixed left point 0 se right point x tak ka area deta hai, aur yahan x ki value 2 hai.",
+     "focus": []
+    },
+    "wrong": {
+     "say": "शायद एक point पर graph की height या steepness को, 0 से वहाँ तक जमा हुए area से mix कर दिया।",
+     "caption": "Shayad ek point par graph ki height ya steepness ko, 0 se wahan tak jama hue area se mix kar diya.",
+     "focus": []
+    }
+   },
+   "again": {
+    "id": "a4",
+    "kind": "made",
+    "title": "Deewar par paint roller",
+    "visual": {
+     "type": "diagram",
+     "brief": "Draw a horizontal x axis and a vertical y axis meeting at 0 at the lower left. Draw the curve y = x squared starting at 0 and rising ever more steeply to the right. Mark a fixed point at 0 on the horizontal axis. Mark a movable point x about two thirds of the way along the axis, with a vertical line from it up to the curve, labelled as height x squared. Shade the region under the curve from 0 to that vertical line as the painted area A(x). Leave the region to the right of the line unshaded. Put a small arrow at the vertical line pointing right to show that x can move.",
+     "labels": [
+      "Fixed start: 0",
+      "Right edge: x",
+      "Height: x squared",
+      "Painted area: A(x)"
+     ]
+    },
+    "lines": [
+     {
+      "say": "सोचो एक दीवार है जिसका ऊपरी किनारा x squared की curve जैसा है, और paint 0 से शुरू होता है।",
+      "caption": "Socho ek deewar hai jiska oopri kinara x squared ki curve jaisa hai, aur paint 0 se shuru hota hai.",
+      "focus": [
+       "1"
+      ]
+     },
+     {
+      "say": "तुम paint करते हुए right की तरफ बढ़ते हो, और अभी x तक पहुँचे हो।",
+      "caption": "Tum paint karte hue right ki taraf badhte ho, aur abhi x tak pahunche ho.",
+      "focus": [
+       "2"
+      ]
+     },
+     {
+      "say": "उस जगह दीवार की height x squared है, पर वो सिर्फ एक किनारे की height है।",
+      "caption": "Us jagah deewar ki height x squared hai, par wo sirf ek kinare ki height hai.",
+      "focus": [
+       "3"
+      ]
+     },
+     {
+      "say": "A of x पूरा painted area है, और x आगे बढ़ाओ तो ये भी बढ़ता है।",
+      "caption": "A of x poora painted area hai, aur x aage badhao to ye bhi badhta hai.",
+      "focus": [
+       "4"
+      ]
+     }
+    ]
+   },
+   "explain": {
+    "ask": {
+     "say": "अपने शब्दों में बताओ, x squared का integral A of x क्या बताता है, और x बदलने पर क्या होता है?",
+     "caption": "Apne shabdon mein batao, x squared ka integral A of x kya batata hai, aur x badalne par kya hota hai?",
+     "focus": []
+    },
+    "mustSay": [
+     "A of x gives the area under the x squared graph",
+     "The area runs from fixed left point 0 to right point x",
+     "Changing x moves the right end, so the area changes"
+    ]
+   },
+   "state": "full",
+   "where": ""
+  },
+  {
+   "id": "i5",
+   "idea": "Chhota nudge, derivative mila",
+   "slide": {
+    "id": "s5",
+    "kind": "video",
+    "title": "Chhota nudge, derivative mila",
+    "lines": [
+     {
+      "say": "x को थोड़ा सा nudge करो, dx जितना, तो graph के नीचे एक पतली sliver जुड़ती है।",
+      "caption": "x ko thoda sa nudge karo, dx jitna, to graph ke neeche ek patli sliver judti hai.",
+      "focus": []
+     },
+     {
+      "say": "यही extra area d A है, और ये लगभग एक rectangle है: height x squared, width d x।",
+      "caption": "Yahi extra area d A hai, aur ye lagbhag ek rectangle hai: height x squared, width d x.",
+      "focus": []
+     },
+     {
+      "say": "Rectangle इसलिए, क्योंकि इतनी छोटी width में graph की height लगभग बदलती ही नहीं।",
+      "caption": "Rectangle isliye, kyonki itni chhoti width mein graph ki height lagbhag badalti hi nahi.",
+      "focus": []
+     },
+     {
+      "say": "तो d A लगभग x squared times d x है, यानी d A by d x लगभग x squared।",
+      "caption": "To d A lagbhag x squared times d x hai, yani d A by d x lagbhag x squared.",
+      "focus": []
+     },
+     {
+      "say": "d x को zero के पास ले जाओ, तो ये ratio जिस value के पास पहुँचता है, वही derivative है।",
+      "caption": "d x ko zero ke paas le jao, to ye ratio jis value ke paas pahunchta hai, wahi derivative hai.",
+      "focus": []
+     }
+    ],
+    "cite": {
+     "sourceId": "s1",
+     "name": "The essence of calculus",
+     "blocks": [],
+     "quote": "That sliver can be pretty well approximated with a rectangle, one whose height is x2 and whose width is dx.",
+     "start": 704.09,
+     "end": 741.08
+    },
+    "videoId": "WUvTyaaNkzM",
+    "start": 704.09,
+    "end": 741.08,
+    "quote": "That sliver can be pretty well approximated with a rectangle, one whose height is x2 and whose width is dx."
+   },
+   "quiz": {
+    "ask": "Ab graph x cubed ka hai, aur A uske neeche ka area hai. x equals 2 par d x bahut chhota ho, toh d A by d x kiske paas pahunchega?",
+    "say": "अब graph x cubed का है, और A उसके नीचे का area है। x equals 2 पर d x बहुत छोटा हो, तो d A by d x किसके पास पहुँचेगा?",
+    "options": [
+     "8, yani wahan graph ki height",
+     "0, kyunki sliver gayab ho jaati hai",
+     "12, yani wahan graph ki slope"
+    ],
+    "answer": 0,
+    "right": {
+     "say": "Sliver की height 2 cubed यानी 8 है, इसलिए d A को d x से divide करने पर लगभग 8 बचता है।",
+     "caption": "Sliver ki height 2 cubed yani 8 hai, isliye d A ko d x se divide karne par lagbhag 8 bachta hai.",
+     "focus": []
+    },
+    "wrong": {
+     "say": "शायद ratio की जगह सिर्फ d A को देखा, या area के derivative को graph की slope समझ लिया।",
+     "caption": "Shayad ratio ki jagah sirf d A ko dekha, ya area ke derivative ko graph ki slope samajh liya.",
+     "focus": []
+    }
+   },
+   "again": {
+    "id": "a5",
+    "kind": "made",
+    "title": "3 par chhota sa nudge",
+    "visual": {
+     "type": "diagram",
+     "brief": "Draw x and y axes with the curve y = x² rising from the origin to the right. Shade the region under the curve from x = 0 to x = 3 in a light colour and label it 'Area A'. Immediately to the right of x = 3, draw one thin vertical sliver from the x axis up to the curve in a bright colour, labelled 'dA'. Mark its left edge height as 'height 9' and its width along the x axis as 'dx = 0.01'. Draw the sliver wider than true scale so it is visible.",
+     "labels": [
+      "y = x²",
+      "Area A",
+      "dA",
+      "height 9",
+      "dx = 0.01"
+     ]
+    },
+    "lines": [
+     {
+      "say": "मान लो x equals 3 है, तो वहाँ graph की height 3 squared यानी 9 है।",
+      "caption": "Maan lo x equals 3 hai, to wahan graph ki height 3 squared yani 9 hai.",
+      "focus": [
+       "1"
+      ]
+     },
+     {
+      "say": "अब x को बस 0.01 आगे बढ़ाओ, यही हमारा d x है।",
+      "caption": "Ab x ko bas 0.01 aage badhao, yahi hamara d x hai.",
+      "focus": [
+       "2"
+      ]
+     },
+     {
+      "say": "नई sliver का area लगभग 9 times 0.01, यानी 0.09 है।",
+      "caption": "Nayi sliver ka area lagbhag 9 times 0.01, yani 0.09 hai.",
+      "focus": [
+       "3"
+      ]
+     },
+     {
+      "say": "0.09 को 0.01 से divide करो, तो लगभग 9 मिला, और छोटे d x पर ये और सटीक होगा।",
+      "caption": "0.09 ko 0.01 se divide karo, to lagbhag 9 mila, aur chhote d x par ye aur sateek hoga.",
+      "focus": [
+       "4"
+      ]
+     }
+    ]
+   },
+   "explain": {
+    "ask": {
+     "say": "अपने words में बताओ: x को d x से nudge करने पर d A by d x लगभग x squared क्यों आता है?",
+     "caption": "Apne words mein batao: x ko d x se nudge karne par d A by d x lagbhag x squared kyon aata hai?",
+     "focus": []
+    },
+    "mustSay": [
+     "The added area dA is a thin, nearly rectangular sliver",
+     "Its height is x squared and its width is dx",
+     "Dividing dA by dx leaves about x squared, better as dx shrinks"
+    ]
+   },
+   "state": "full",
+   "where": ""
+  },
+  {
+   "id": "i6",
+   "idea": "Integral aur derivative ulte hain",
+   "slide": {
+    "id": "s6",
+    "kind": "video",
+    "title": "Integral aur derivative ulte hain",
+    "lines": [
+     {
+      "say": "x square के graph के नीचे का area हमें पता नहीं था, तो उसे A of x नाम दिया।",
+      "caption": "x square ke graph ke neeche ka area humein pata nahi tha, toh use A of x naam diya.",
+      "focus": []
+     },
+     {
+      "say": "x को थोड़ा nudge करो, तो area में एक पतली strip जुड़ती है, जिसकी height लगभग x square है।",
+      "caption": "x ko thoda nudge karo, toh area mein ek patli strip judti hai, jiski height lagbhag x square hai.",
+      "focus": []
+     },
+     {
+      "say": "इसलिए area के बढ़ने का rate, यानी A का derivative, graph की height ही है।",
+      "caption": "Isliye area ke badhne ka rate, yaani A ka derivative, graph ki height hi hai.",
+      "focus": []
+     },
+     {
+      "say": "अब उल्टा सोचो: किस function का derivative x square है? वही function हमें area देगा।",
+      "caption": "Ab ulta socho: kis function ka derivative x square hai? Wahi function humein area dega.",
+      "focus": []
+     },
+     {
+      "say": "Integral graph से area तक ले जाता है, derivative area से वापस graph तक। यही fundamental theorem of calculus है।",
+      "caption": "Integral graph se area tak le jaata hai, derivative area se waapas graph tak. Yahi fundamental theorem of calculus hai.",
+      "focus": []
+     }
+    ],
+    "cite": {
+     "sourceId": "s1",
+     "name": "The essence of calculus",
+     "blocks": [],
+     "quote": "They are the key to solving integral questions, problems that require finding the area under a curve.",
+     "start": 897.84,
+     "end": 932.104
+    },
+    "videoId": "WUvTyaaNkzM",
+    "start": 897.84,
+    "end": 932.104,
+    "quote": "They are the key to solving integral questions, problems that require finding the area under a curve."
+   },
+   "quiz": {
+    "ask": "Ek graph ki height har x par cos x hai. A of x, zero se x tak uske neeche ka area hai. A ka derivative kya hoga?",
+    "say": "एक graph की height हर x पर cos x है। A of x, zero से x तक उसके नीचे का area है। A का derivative क्या होगा?",
+    "options": [
+     "A of x, yani wahi area",
+     "cos x ka derivative, yani slope",
+     "cos x, yani graph ki height"
+    ],
+    "answer": 2,
+    "right": {
+     "say": "Area function का derivative वही function लौटाता है जिससे graph बना है, और यहाँ वो cos x है।",
+     "caption": "Area function ka derivative wahi function lautaata hai jisse graph bana hai, aur yahan wo cos x hai.",
+     "focus": []
+    },
+    "wrong": {
+     "say": "शायद area के बढ़ने का rate, खुद area या graph के slope से mix हो गया।",
+     "caption": "Shayad area ke badhne ka rate, khud area ya graph ke slope se mix ho gaya.",
+     "focus": []
+    }
+   },
+   "again": {
+    "id": "a6",
+    "kind": "made",
+    "title": "Paint roller se samjho",
+    "visual": {
+     "type": "diagram",
+     "brief": "A wall standing on a horizontal floor line, with a curved top edge that rises from left to right. The region from the left end up to a vertical line in the middle is filled with colour, labelled 'Paint हुआ area'. Immediately to the right of that vertical line is one thin vertical strip in a brighter colour, reaching from the floor to the curved top edge, labelled 'नई पतली strip'. A vertical double-headed arrow beside the strip runs from floor to top edge, labelled 'Wall की height'. A horizontal arrow below the floor points right, labelled 'Roller की दिशा'. The wall to the right of the strip is unpainted.",
+     "labels": [
+      "Wall ki height",
+      "Paint hua area",
+      "Nayi patli strip",
+      "Roller ki disha"
+     ]
+    },
+    "lines": [
+     {
+      "say": "सोचो तुम left से right एक दीवार paint कर रहे हो, जिसकी height हर जगह अलग है।",
+      "caption": "Socho tum left se right ek deewar paint kar rahe ho, jiski height har jagah alag hai.",
+      "focus": [
+       "1"
+      ]
+     },
+     {
+      "say": "अब तक का सारा paint हुआ हिस्सा जोड़ो, तो वो integral है।",
+      "caption": "Ab tak ka saara paint hua hissa jodo, toh wo integral hai.",
+      "focus": [
+       "2"
+      ]
+     },
+     {
+      "say": "थोड़ा आगे बढ़ो, तो एक पतली strip जुड़ती है। दीवार जितनी ऊँची, area उतनी तेज़ी से बढ़ेगा।",
+      "caption": "Thoda aage badho, toh ek patli strip judti hai. Deewar jitni oonchi, area utni tezi se badhega.",
+      "focus": [
+       "3"
+      ]
+     },
+     {
+      "say": "तो area बढ़ने का rate, यानी derivative, वापस दीवार की height बता देता है।",
+      "caption": "Toh area badhne ka rate, yaani derivative, waapas deewar ki height bata deta hai.",
+      "focus": [
+       "4"
+      ]
+     }
+    ]
+   },
+   "explain": {
+    "ask": {
+     "say": "अपने शब्दों में बताओ, integral और derivative को एक दूसरे का उल्टा क्यों कहते हैं?",
+     "caption": "Apne shabdon mein batao, integral aur derivative ko ek doosre ka ulta kyon kehte hain?",
+     "focus": []
+    },
+    "mustSay": [
+     "The integral gives the area under a graph as a function",
+     "The derivative of that area function gives back the original graph's function"
+    ]
+   },
+   "state": "full",
+   "where": ""
+  }
+ ],
+ "keyterms": [
+  "calculus",
+  "circle",
+  "ring",
+  "radius",
+  "circumference",
+  "dr",
+  "rectangle",
+  "approximation",
+  "area under graph",
+  "triangle",
+  "integral",
+  "derivative",
+  "dx",
+  "parabola",
+  "fundamental theorem"
+ ],
+ "intro": [
+  {
+   "say": "यह lesson सीधे इस video से है।",
+   "caption": "Yeh lesson seedhe is video se hai.",
+   "focus": []
+  }
+ ]
+}

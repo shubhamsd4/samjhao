@@ -1,0 +1,51 @@
+import type { Command } from './types.ts';
+
+const norm = (s: string) => ` ${s.toLowerCase().normalize('NFC').replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim()} `;
+
+const RULES: [Command, RegExp][] = [
+  ['page', / (asli|original|real|full|poora|pura) (page|panna) | page (dikhao|dikha do|dikhana|dikhaiye|kholo) |show( me)? the (real |full |original |whole )?page|असली पेज|पेज दिखा/],
+  ['clip', / clip (chalao|chala do|dikhao|play karo) | video (chalao|chala do|dikhao) |play (the )?(clip|video)|क्लिप चला|वीडियो चला/],
+  ['slower', / (thoda )?(dheere|dhire|slow|slowly) (bolo|boliye|karo|please)|(speak |go )?slower|slow down|धीरे बोल/],
+  ['faster', / (thoda )?(tez|jaldi|fast) (bolo|boliye|karo)|(speak |go )?faster|speed up|तेज़ बोल|तेज बोल/],
+  ['repeat', / (phir|fir|dobara|wapas) (se )?(bolo|batao|boliye|suna|sunao|samjhao|samjha do)|^ ?(repeat|say (that|it) again|once more|again)( please)? ?$|(repeat|say) (that|it|this)( again)?|फिर से (बोल|बता|समझा|सुना)|दोबारा/],
+  ['next', / (aage|agla|agli) (badho|badhte|chalo|chalte|slide|wala|badhiye|badhao)| next( slide| one)? | skip( it| this| karo)? |move on|आगे (बढ़|चल)|अगला/],
+  ['back', / (wapas|vapas|vapis) (chalo|chalte|jao|chaliye)|peeche (chalo|jao)|go back|back to (the )?(lesson|slide)|वापस (चल|जा)|पीछे/],
+  ['stop', /^ ?(ek (minute|second|sec) )?(ruko|rukiye|rukna|ruk|roko|stop|wait|pause|hold on|bas|ek minute|ek second|one (second|minute)|रुको|रुकिए|रुक|रोको|एक मिनट|एक सेकंड|बस)( (na|please|zara|yaar|ruko|जरा|ज़रा|ना))? ?$/],
+  ['go', /^ ?(haan|han|ha|haa|yes|yeah|yep|ok|okay|theek hai|thik hai|sahi hai|clear|clear hai|samajh (gaya|gayi|aa gaya|aaya)|chalo|got it|continue|go on|carry on|start|shuru( karo| karte hain| kare)?|ready|sure|bilkul|हाँ|हां|ठीक है|चलो|शुरू( करो)?|समझ (गया|गयी|गई|आ गया))( (haan|yes|ok|okay|clear|clear hai|chalo|theek hai|continue|please|samajh gaya|samajh gayi|aa gaya|ji|जी|है))* ?$/],
+];
+
+/** Short spoken commands are understood in the browser, so the tutor reacts at once. */
+export function command(heard: string): Command | null {
+  const s = norm(heard);
+  const words = s.trim().split(' ').length;
+  if (words > 9) return null;
+  // "Aage kya hota hai?" is a question, not a command.
+  if (/ (kya|kyun|kyu|kyon|kaise|kitna|kitni|kitne|kaun|kaunsa|matlab|what|why|how|when|which|who|क्या|क्यों|कैसे|कितना|कितनी|कौन|मतलब) /.test(s)) return null;
+  for (const [c, r] of RULES) if (r.test(s)) return c;
+  return null;
+}
+
+/** "ruko, kitni slow?" becomes "kitni slow?", so the question isn't mixed with the interruption. */
+export const withoutStop = (s: string) => s.replace(/^\s*((ruko|rukiye|ruk|wait|stop|hold on|ek (minute|second|sec)|one (minute|second)|रुको|रुकिए|एक मिनट|एक सेकंड)(?![\p{L}\p{M}])[\s,.!।]*)+/iu, '').trim() || s.trim();
+
+const LETTERS: [RegExp, number][] = [
+  [/^ (option |answer |jawab |ans |विकल्प )?(a|ay|ae|ए|pehla|pehli|pahla|first|one|1|पहला|पहली)( (hai|wala|wali|option|one|hoga|है|वाला|वाली|ऑप्शन))* $/, 0],
+  [/^ (option |answer |jawab |ans |विकल्प )?(b|be|bee|बी|doosra|dusra|doosri|dusri|second|two|2|दूसरा|दूसरी)( (hai|wala|wali|option|one|hoga|है|वाला|वाली|ऑप्शन))* $/, 1],
+  [/^ (option |answer |jawab |ans |विकल्प )?(c|see|sea|si|सी|teesra|tisra|teesri|tisri|third|three|3|तीसरा|तीसरी)( (hai|wala|wali|option|one|hoga|है|वाला|वाली|ऑप्शन))* $/, 2],
+];
+
+/** The quiz option the learner named, by letter, by order or by saying the option itself. */
+export function spokenOption(heard: string, options: string[]): number | null {
+  const s = norm(heard.replace(/\b(mujhe lagta hai|i think|shayad|maybe|it is|it's|the|answer is|umm?|hmm+)\b/gi, ' '));
+  for (const [r, i] of LETTERS) if (r.test(s) && i < options.length) return i;
+  const tagged = s.match(/ (?:option|answer|jawab) (a|b|c) /);
+  if (tagged) return 'abc'.indexOf(tagged[1]);
+  const said = new Set(s.trim().split(' ')), sets = options.map((o) => norm(o).trim().split(' ').filter(Boolean));
+  // Only words that tell the options apart count.
+  const score = sets.map((ws, i) => { const own = ws.filter((w) => !sets.some((o, k) => k !== i && o.includes(w))); return own.length ? own.filter((w) => said.has(w)).length / own.length : 0; });
+  const best = Math.max(...score), at = score.indexOf(best);
+  return best >= 0.6 && score.filter((x) => x > best * 0.6).length === 1 ? at : null;
+}
+
+/** A pause sound or a word cut short: nothing to answer. */
+export const isFiller = (heard: string) => /^ ((u+m+|u+h+|h+m+|a+h+|e+r+|a+|woh|wo|matlab|like|so|toh|to|well|उम्म*|हम्म*|वो|मतलब|अ+) )+$/.test(norm(heard).replace(/ (?=\S)/g, ' ')) || norm(heard).trim().length < 2;
