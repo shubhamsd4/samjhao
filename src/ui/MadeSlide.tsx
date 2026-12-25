@@ -1,13 +1,13 @@
-import { Fragment, useEffect, useRef, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import type { MadeSlide as Made, Photo, Visual } from '../../shared/types.ts';
 
 /** A slide the tutor made. Its picture builds up as each sentence is spoken. */
-export function MadeSlide({ slide, focus, reached, svg, photo, head, note, over }: { slide: Made; focus: string[]; reached: number; svg?: string; photo?: Photo; /** Shown instead of the title. */ head?: string; note?: ReactNode; /** Lies over the picture. */ over?: ReactNode }) {
+export function MadeSlide({ slide, focus, reached, svg, photo, head, note, over, wait }: { /** Shown while the picture is being drawn. */ wait: string; slide: Made; focus: string[]; reached: number; svg?: string; photo?: Photo; /** Shown instead of the title. */ head?: string; note?: ReactNode; /** Lies over the picture. */ over?: ReactNode }) {
   const title = <h1>{head ?? slide.title}</h1>;
-  return <div className="made-slide">{note ? <div className="side-note">{title}{note}</div> : title}<div className="pic"><Picture visual={slide.visual} focus={focus} reached={reached} svg={svg} photo={photo} title={slide.title} />{over}</div></div>;
+  return <div className="made-slide">{note ? <div className="side-note">{title}{note}</div> : title}<div className="pic"><Picture visual={slide.visual} focus={focus} reached={reached} svg={svg} photo={photo} title={slide.title} wait={wait} />{over}</div></div>;
 }
 
-export function Picture({ visual: v, focus, reached, svg, photo, title }: { visual: Visual; focus: string[]; reached: number; svg?: string; photo?: Photo; title: string }) {
+export function Picture({ visual: v, focus, reached, svg, photo, title, wait }: { wait: string; visual: Visual; focus: string[]; reached: number; svg?: string; photo?: Photo; title: string }) {
   const look = (i: number) => `${i < Math.max(reached, 1) ? 'in' : ''}${focus.includes(String(i + 1)) ? ' lit' : ''}`;
   if (v.type === 'points' || v.type === 'steps') return <ol className="list">{v.items.map((x, i) => <li key={i} className={look(i)}>{v.type === 'steps' && <em>{i + 1}</em>}{x}</li>)}</ol>;
   if (v.type === 'compare') { const top = Math.max(...v.items.map((x) => x.value)); return <ul className="bars">{v.items.map((x, i) => <li key={i} className={look(i)}><b>{x.display}</b><span>{v.unit} {x.label}</span><i style={{ width: `${Math.max(1, (x.value / top) * 100)}%` }} /></li>)}</ul>; }
@@ -16,10 +16,26 @@ export function Picture({ visual: v, focus, reached, svg, photo, title }: { visu
   const real = photo ?? (v.type === 'photo' ? v.photo : undefined);
   if (real) return <Real photo={real} />;
   const art = svg || (v.type === 'diagram' ? v.svg : ''), failed = v.type === 'diagram' && v.failed;
-  if (!art && !failed && svg !== '') return <div className="sketching" aria-hidden><i /><i /><i /></div>;
+  if (!art && !failed && svg !== '') return <Sketching text={wait} />;
   if (art) return <Art svg={art} reached={reached} title={title} />;
   return <ul className={failed ? 'list' : 'list waiting'}>{v.labels.map((x, i) => <li key={i} className={look(i)}>{x}</li>)}</ul>;
 }
+
+/** An empty sheet with a pencil at work, in the size of the drawing that is coming, so nothing moves when it arrives. */
+function Sketching({ text }: { text: string }) {
+  return (
+    <div className="sketching" role="status">
+      <svg viewBox="0 0 860 640" aria-hidden>
+        <rect className="sheet" x="6" y="6" width="848" height="628" rx="28" />
+        {SKETCH.map((d, i) => <path key={i} className="line" d={d} pathLength={1} style={{ '--i': i } as CSSProperties} />)}
+        {SKETCH.map((d, i) => <g key={i} className="pencil" style={{ '--i': i, offsetPath: `path("${d}")` } as CSSProperties}><path d="M0 0 9 -27 62 -80 80 -62 27 -9Z" /><path d="M9 -27 27 -9" /></g>)}
+      </svg>
+      <span>{text}</span>
+    </div>
+  );
+}
+/** Two shapes and a line under them: a drawing of nothing in particular. */
+const SKETCH = ['M150 400C190 210 330 170 400 290S330 480 230 440', 'M470 400 590 200 710 400 480 402', 'M140 500C300 480 420 520 720 494'];
 
 /** A photo with its maker, licence and page, which is what its licence asks for. */
 function Real({ photo: p }: { photo: Photo }) {

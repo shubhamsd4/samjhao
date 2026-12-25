@@ -100,6 +100,12 @@ export function tidy(p: Plan, l: Lesson, m: Moment): Plan {
   return { ...p, steps: p.asks ? [] : steps };
 }
 
+/** While a question is open: whether they want something from the tutor instead of answering it. Asked before their words are taken as an answer, so a wish is never marked. */
+export async function asksTutor(ask: string, heard: string): Promise<boolean> {
+  try { return (await prism(`A tutor asked a learner: "${ask}"\nThe learner said: "${heard}"`, { asks: { type: 'noul', instructions: 'Somewhere in these words the learner asks the tutor to do something for them, such as draw, show, explain or tell something, answer a question of their own, give an example, or go to another topic. True even if they also say that they understood, or name things from the lesson. False if they only try to answer the tutor\'s question, even unsurely.' } })).asks.noul >= 0.6; }
+  catch (e) { if ((e as Error).name === 'BudgetError') throw e; return false; }
+}
+
 /** While someone is asked to explain an idea back: whether they said something else instead. Runs next to the marking. */
 export async function notAnExplanation(ask: string, heard: string): Promise<boolean> {
   try { return (await prism(`A tutor asked a learner to explain something back: "${ask}"\nThe learner said: "${heard}"`, { other: { type: 'noul', instructions: 'The learner does not try to explain, and instead asks the tutor for something, says they do not want to explain, says they have to go or need a moment, or talks to someone else. Any attempt to explain, however short or wrong, is not this. "I don\'t know" or "I understood" alone is not this either.' } })).other.noul >= 0.7; }

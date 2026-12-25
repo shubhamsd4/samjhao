@@ -208,7 +208,7 @@ describe('interrupting', () => {
       const x = start('light', { draw: async (_l: string, id: string, each: (svg: string | null) => void) => { if (id !== 'x2') return; await new Promise((r) => setTimeout(r, comes ? 7000 : 60_000)); each('<svg/>'); },
         reply: async (_i, _h, _a, each: (p: ReplyPart) => void) => { each({ part: 'making' }); each({ part: 'slide', slide: made }); each({ part: 'end', reply: { do: 'answer', heard: '', lines: [], slides: [made], from: 'made' } }); } });
       ready(x); await tick(3000); await x.say('Iska diagram banao na');
-      await upTo(() => x.voice.said.includes(made.lines[0].say), 'sets the scene'); await tick(4500); expect(x.voice.said).not.toContain(made.lines[1].say);
+      await upTo(() => x.voice.said.includes('drawing'), 'asks them to wait'); await tick(1500); expect(x.voice.said).not.toContain(made.lines[0].say);
       await upTo(() => x.voice.said.includes(made.lines[1].say), 'explains'); expect(x.t.state.pictures.x2).toBe(comes ? '<svg/>' : undefined);
     }
   });

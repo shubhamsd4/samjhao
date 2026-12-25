@@ -76,12 +76,13 @@ export interface ApiLike {
   check?(id: string, step: number, heard: string, each: (p: CheckPart | { part: 'error' }) => void): Promise<void>;
   /** Keeps a local record of what was heard and what the tutor did about it. */
   log?(id: string, heard: string, did: string): void;
+  asks?(id: string, line: string, heard: string): Promise<boolean>;
   judge(id: string, step: number, heard: string, frame?: string): Promise<{ verdict: 'yes' | 'partly' | 'no' | 'aside'; line: Line; other?: boolean }>;
   draw(id: string, slide: string, each: (svg: string | null, photo?: Photo) => void): Promise<void>;
 }
 type Said = Partial<Record<Cue, Line>>;
-export interface Timing { checkIn: number; checkAgain: number; cue: number; still: number; nudges: number[]; falseAlarm: number; finalWait: number; afterAnswer: number; afterMark: number; afterNudge: number; longestHold: number; freshLook: number; trying: number; unfinished: number; picture: number; page: number; blank: number }
-const TIMING: Timing = { checkIn: 700, checkAgain: 150_000, cue: 2500, still: 8000, nudges: [9000, 12_000, 18_000], falseAlarm: 1600, finalWait: 5000, afterAnswer: 2600, afterMark: 500, afterNudge: 9000, longestHold: 120_000, freshLook: 15_000, trying: 240_000, unfinished: 2200, picture: 12_000, page: 12_000, blank: 900 };
+export interface Timing { checkIn: number; checkAgain: number; cue: number; still: number; nudges: number[]; falseAlarm: number; finalWait: number; afterAnswer: number; afterMark: number; afterNudge: number; longestHold: number; freshLook: number; trying: number; unfinished: number; picture: number; page: number; blank: number; chat: number }
+const TIMING: Timing = { checkIn: 700, checkAgain: 150_000, cue: 2500, still: 8000, nudges: [9000, 12_000, 18_000], falseAlarm: 1600, finalWait: 5000, afterAnswer: 2600, afterMark: 500, afterNudge: 9000, longestHold: 120_000, freshLook: 15_000, trying: 240_000, unfinished: 2200, picture: 12_000, page: 12_000, blank: 900, chat: 4500 };
 
 /** Leaves the current part of the lesson. */
 class Jump extends Error { constructor(readonly to: 'next' | 'close' | 'go') { super(to); } }
@@ -350,22 +351,33 @@ export class Tutor {
     return this.finished.has(s.id) || !this.drawing.has(s.id) || [...svg.matchAll(/data-part="(\d+)"/g)].some((m) => Number(m[1]) >= n);
   }
   /** Whether waiting could still bring it. */
-  private coming(s: Slide | MadeSlide, n: number) { return this.drawing.has(s.id) && !this.finished.has(s.id) && !this.shows(s, n) && (this.waitedFor.get(s.id) ?? 0) < this.time.picture; }
+  private coming(s: Slide | MadeSlide, n: number, most = this.time.picture) { return this.drawing.has(s.id) && !this.finished.has(s.id) && !this.shows(s, n) && (this.waitedFor.get(s.id) ?? 0) < most; }
   /** A sentence that points at the picture waits until that part is drawn, and the learner is told so once. After a while it is said anyway. */
   private async pictured(s: Slide | MadeSlide, k: number) {
     const spent = (since: number) => this.waitedFor.set(s.id, (this.waitedFor.get(s.id) ?? 0) + Date.now() - since);
     if (!this.coming(s, k + 1)) return;
     let t = Date.now();
-    const words = this.told.has(s.id) ? null : this.write(['drawing']);
+    const words = this.told.has(s.id) ? null : this.writeWait(s);
     await this.soon(() => !this.coming(s, k + 1), this.time.blank);
     spent(t);
     if (!this.coming(s, k + 1)) return;
-    if (words) { this.told.add(s.id); await this.sayFrom(words, 'drawing', () => !this.coming(s, k + 1)); }
+    const here = () => !this.coming(s, k + 1), left = () => this.time.picture - (this.waitedFor.get(s.id) ?? 0);
+    if (words) {
+      this.told.add(s.id);
+      await this.sayFrom(words, 'drawing', here);
+      t = Date.now();
+      await this.soon(here, Math.min(this.time.chat, left()));
+      spent(t);
+      if (here()) return;
+      await this.sayFrom(words, 'drawing2', here);
+    }
     t = Date.now();
     await this.soon(() => !this.coming(s, k + 1), this.time.picture - (this.waitedFor.get(s.id) ?? 0));
     spent(t);
   }
   private told = new Set<string>();
+  /** What is said while a picture is being drawn: that it needs a moment, and later a light remark. */
+  private writeWait(s: Slide | MadeSlide) { return this.write(['drawing', 'drawing2'], s.kind === 'made' ? { line: s.title } : {}); }
   /** Ideas that were already guessed at, so nobody is asked twice. */
   private guessed = new Set<string>();
   private drewAt = 0;
@@ -889,7 +901,11 @@ export class Tutor {
       if (c && !((this.trying || this.wondering) && c === 'go')) { await this.obey(c, mine); return; }
       // After "what happened?", their words are first of all an answer to that.
       if (was) { await this.answer(text, mine, true); return; }
-      if ((want === 'explain' || want === 'guess' || want === 'check') && !asksSomething(text) && !needsTime(text)) { this.give(want, text); return; }
+      if ((want === 'explain' || want === 'guess' || want === 'check') && !asksSomething(text) && !needsTime(text)) {
+        // A wish comes before the open question. Words spoken over an answer may be about that answer, so the teacher decides.
+        const wish = this.state.own || await this.wishes(want, v, text, mine);
+        if (!wish) { this.give(want, text); return; }
+      }
       await this.answer(text, mine);
     } catch (e) {
       if (e instanceof Stale || mine !== this.turn) return;
@@ -898,6 +914,17 @@ export class Tutor {
       this.trouble();
       this.release();
     }
+  }
+  /** Whether they want something, rather than answer the open question. If they go on speaking meanwhile, these words are kept for that. */
+  private async wishes(want: Wait['kind'], v: View, text: string, mine: number): Promise<boolean> {
+    if (!this.api.asks) return false;
+    const line = want === 'guess' ? this.state.guess?.ask.caption : v.kind === 'explain' ? this.stepAt(v.step)?.explain.ask.caption : v.kind === 'check' ? v.ask.caption : '';
+    this.unanswered = text;
+    this.set({ mode: 'think' });
+    const yes = await this.api.asks(this.state.lesson!.id, line ?? '', text).catch((e) => { console.error(e); return false; });
+    if (mine !== this.turn || this.closed) throw new Stale();
+    this.unanswered = '';
+    return yes;
   }
   /** What was taken for an answer turned out to be something else. */
   private instead(text: string) {
@@ -909,7 +936,8 @@ export class Tutor {
   private give(kind: Wait['kind'], value: string | number) {
     const w = this.waiting;
     if (w?.kind === kind) { this.waiting = null; this.release(); w.resolve(value); return; }
-    this.early = { kind, value };
+    // A second part said before the first was looked at belongs to it.
+    this.early = { kind, value: kind === 'explain' && this.early?.kind === kind ? `${this.early.value} ${value}` : value };
     this.skipLine = true;
     this.voice.stop();
     this.release();
@@ -1032,7 +1060,7 @@ export class Tutor {
         else if (p.part === 'slide') {
           slides++;
           this.set({ view: { kind: 'slide', step: at.step, slide: p.slide }, focus: [], reached: 0, own: true });
-          for (const [n, l] of p.slide.lines.entries()) { if (n || slides > 1) await this.drawn(p.slide, n + 1, mine); await this.sayNowLine(l, mine); said.push(l.caption); }
+          for (const [n, l] of p.slide.lines.entries()) { await this.drawn(p.slide, n + 1, mine); await this.sayNowLine(l, mine); said.push(l.caption); }
         }
       }
     } finally { idle = false; slow.forEach(clearTimeout); if (mine === this.turn) this.answering = false; }
@@ -1277,9 +1305,14 @@ export class Tutor {
 
   /** They asked to be shown something, so the teacher sets the scene and then waits for the picture before explaining it. */
   private async drawn(s: Slide | MadeSlide, part: number, mine: number) {
-    const since = Date.now(), before = this.waitedFor.get(s.id) ?? 0;
-    while (this.coming(s, part)) {
-      if (Date.now() - since > this.time.blank * 2 && !this.told.has(s.id)) { this.told.add(s.id); await this.sayNowFrom(this.write(['drawing']), 'drawing', mine); }
+    // They asked for this picture, so it is waited for longer than one of the lesson's own.
+    const since = Date.now(), before = this.waitedFor.get(s.id) ?? 0, coming = () => this.coming(s, part, this.time.picture * 2);
+    if (!coming()) return;
+    const words = this.told.has(s.id) ? null : this.writeWait(s);
+    let next = since + this.time.blank;
+    const lines: Cue[] = words ? ['drawing', 'drawing2'] : [];
+    while (coming()) {
+      if (lines.length && Date.now() > next) { this.told.add(s.id); await this.sayNowFrom(words!, lines.shift()!, mine); next = Date.now() + this.time.chat; }
       await this.pauseFor(100, mine);
       this.waitedFor.set(s.id, before + Date.now() - since);
     }

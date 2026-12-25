@@ -153,13 +153,13 @@ function Stage({ s, session: { files, tutor, names, text, voice }, home }: { s: 
     if (x.kind === 'video') return <div className="film-slide" key={x.id}><blockquote>“{x.quote.replace(/^["“]|["”]$/g, '')}”</blockquote><div className="screen"><img src={`https://i.ytimg.com/vi/${x.videoId}/hqdefault.jpg`} alt="" style={{ objectFit: 'cover' }} /></div></div>;
     // The real page is shown until the drawing has begun, so there is always something to look at.
     if (x.cite?.page && ((x.visual.type === 'diagram' && !x.visual.svg && !x.visual.failed) || (x.visual.type === 'photo' && !x.visual.photo && !s.photos[x.id])) && s.pictures[x.id] === undefined) return <PageSlide key={`p${x.id}`} lesson={l} cite={x.cite} focus={[]} files={files} />;
-    return <MadeSlide key={x.id} slide={x} focus={s.focus} reached={s.reached} svg={s.pictures[x.id]} photo={s.photos[x.id]} head={g?.open ? g.ask.caption : undefined} note={g && <GuessNote guess={g} tutor={tutor} t={t} />} over={g && svgOn(s) && (g.open || g.marks.length > 0) && <Board guess={g} svg={svgOn(s)} tutor={tutor} label={g.open ? g.ask.caption : t.yourGuess} />} />;
+    return <MadeSlide key={x.id} wait={t.drawing} slide={x} focus={s.focus} reached={s.reached} svg={s.pictures[x.id]} photo={s.photos[x.id]} head={g?.open ? g.ask.caption : undefined} note={g && <GuessNote guess={g} tutor={tutor} t={t} />} over={g && svgOn(s) && (g.open || g.marks.length > 0) && <Board guess={g} svg={svgOn(s)} tutor={tutor} label={g.open ? g.ask.caption : t.yourGuess} />} />;
   }
   if (v.kind === 'quiz') {
     const q = l.steps[v.step].quiz, done = v.pick !== undefined, p = q.picture, art = p && p.visual.type === 'diagram' && !p.visual.failed && s.pictures[p.id] !== '';
     return (
       <div className={`quiz-slide${art ? ' drawn' : ''}`}><h1>{q.ask}</h1>
-        {art && <div className="pic"><Picture visual={p.visual} focus={[]} reached={done ? 2 : 1} svg={s.pictures[p.id]} title={q.ask} /></div>}
+        {art && <div className="pic"><Picture visual={p.visual} wait={t.drawing} focus={[]} reached={done ? 2 : 1} svg={s.pictures[p.id]} title={q.ask} /></div>}
         <div className="options">{q.options.map((o, i) => (
           <button key={i} disabled={done} className={done ? (i === q.answer ? 'right' : i === v.pick ? 'mine' : 'off') : ''} onClick={() => tutor.pick(i)}><b>{o}</b><span>{'ABC'[i]}{done && i === q.answer && <Tick size={52} />}</span></button>
         ))}</div>

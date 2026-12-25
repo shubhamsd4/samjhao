@@ -1,0 +1,10 @@
+/** While a question is open: what they want is told apart from what they answer. Nearly free. `npx tsx evals/wishes.ts` */
+import { asksTutor } from '../server/agent.ts';
+import { suite } from './lib.ts';
+const ask = 'Takkar mein dono cheezon ka momentum badalta hai, phir bhi total wahi kyun rehta hai?';
+const wishes = ['Nahi, main samjha nahi. Aap ek illustration batayegi, bataoge mujhe banakar draw draw karke?', 'Accha samjha main, abhi in carrom boards, in carrom coins par koi vertical force hai gravity ki? Kya agar hai toh woh aap draw karke bataoge mujhe.', 'Are vo main samjha, ab mujhe us case mein ye batao ki us carrom ke coin par koi vertical force hai? Agar hai to usko draw karo.', 'Aur dikhao mujhe.', 'Are nahi, ye samjha main takkar mein, aap please ye banaiye, ek inclined plane banaiye, wahan pe ek coin daliye aur uske forces lagaiye.', 'Friction wala topic pe chalte hain', 'Iske baad gravity ke baare mein bata do', 'Force equal aur opposite hota hai isliye. Ab cricket ka example do', 'मुझे एक और चित्र दिखाओ', 'Can we do a different topic, like rockets', 'Pehle ye batao ki impulse kya hota hai', 'அடுத்த படத்தை காட்டுங்க'];
+const answers = ['Kyunki dono par barabar aur ulta force lagta hai', 'Ek ka momentum jitna kam hota hai doosre ka utna badh jaata hai', 'Pata nahi yaar', 'Total same rehta hai', 'Jaise carrom mein striker ruk jaata hai aur coin chal padta hai', 'Matlab mujhe lagta hai ki energy waise hi rehti hai, kya?', 'Maine samjha ki force dono taraf lagta hai, main batata hoon, pehla coin dheema hota hai', 'Haan', 'दोनों पर बराबर बल लगता है', 'Because the forces are equal and opposite', 'Jab ek coin doosre ko force deta hai to doosra bhi utna hi force deta hai', 'Jaise maine dost ko dhakka diya to main bhi peeche gaya'];
+await Promise.all([
+  suite('a wish', 1, wishes.map((h) => ({ name: h, run: async () => ((await asksTutor(ask, h)) ? null : 'taken as an answer') })), 4),
+  suite('an answer', 1, answers.map((h) => ({ name: h, run: async () => ((await asksTutor(ask, h)) ? 'taken as a wish' : null) })), 4),
+]);

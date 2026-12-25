@@ -25,7 +25,7 @@ import { listen } from './listen.ts';
 import { language, type Lang } from '../shared/languages.ts';
 import { sameWords } from '../shared/same.ts';
 import { added } from '../shared/commands.ts';
-import { notAnExplanation } from './agent.ts';
+import { asksTutor, notAnExplanation } from './agent.ts';
 import { teach, thinkAhead, FAST, type Thinking } from './fast.ts';
 import { decide, quiet } from './deep.ts';
 import { lookBack, question } from './student.ts';
@@ -286,6 +286,11 @@ app.post('/api/lessons/:id/reply', async (c) => {
   });
 });
 
+/** Whether they want something, while the tutor waits for an answer. */
+app.post('/api/lessons/:id/asks', async (c) => {
+  load(c.req.param('id')); const b = await c.req.json<any>();
+  return c.json({ asks: await asksTutor(text(b.line, 400), heardIn(b)) });
+});
 app.post('/api/lessons/:id/judge', async (c) => {
   const l = load(c.req.param('id')), b = await c.req.json<any>();
   const step = stepIn(l, b), heard = heardIn(b);

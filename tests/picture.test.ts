@@ -80,3 +80,32 @@ describe('talk meant for someone else', () => {
     await x.say('Light slow hoti hai isliye mudti hai'); await upTo(() => x.voice.said.includes('JUDGED'), 'judged');
   });
 });
+
+describe('a wish while a question is open', () => {
+  const WISH = 'Ab please ek inclined plane banaiye aur uske forces lagaiye', made = { id: 'm1', kind: 'made', title: 'M', visual: { type: 'diagram', brief: 'b', labels: [] }, lines: [line('m1a'), line('m1b')] } as any;
+  const upToExplain = async (x: ReturnType<typeof start>) => { await upTo(() => x.t.state.view.kind === 'quiz' && x.t.state.mode === 'wait', 'quiz'); const q = x.lesson.steps[0].quiz; await x.say(q.options[q.answer]); await upTo(() => x.t.state.view.kind === 'explain', 'explain'); };
+  const setup = () => {
+    const heard: string[] = [], judged: string[] = [];
+    const x = start([[0, svg(3)]], {
+      asks: async (_i, _l, h) => { await new Promise((r) => setTimeout(r, 100)); return /banaiye/.test(h); },
+      judge: async (_i, _s, h) => { judged.push(h); return { verdict: 'yes', line: line('JUDGED') }; },
+      draw: async (_l, id, each) => { if (id === 'm1') await new Promise((r) => setTimeout(r, 9000)); each(svg(3)); },
+      reply: async (_i, h, _a, each: (p: ReplyPart) => void) => { heard.push(h); each({ part: 'slide', slide: made }); each({ part: 'end', reply: { do: 'answer', heard: '', lines: [], slides: [made], from: 'made' } }); },
+    });
+    return { x, heard, judged };
+  };
+  it('is dealt with at once, not marked, even while the question is being read', async () => {
+    const { x, heard, judged } = setup(); await upToExplain(x); const ask = x.lesson.steps[0].explain.ask.say, before = x.voice.said.filter((s) => s === ask).length;
+    await x.say(WISH); await tick(500); expect(heard).toEqual([WISH]); expect(x.voice.said.filter((s) => s === ask)).toHaveLength(before);
+    await upTo(() => x.voice.said.includes('m1b'), 'the answer'); expect(judged).toEqual([]);
+  });
+  it('is not lost when it comes during an answer', async () => {
+    const { x, heard, judged } = setup(); await upToExplain(x); await x.say(WISH); await upTo(() => x.voice.said.includes('m1a'), 'the first answer');
+    await x.say('Theek hai, ab doosra banaiye'); await tick(500); expect(heard.at(-1)).toContain('doosra'); expect(judged).toEqual([]);
+  });
+  it('waits for the picture with two different lines, then explains it', async () => {
+    const { x } = setup(); await upToExplain(x); await x.say(WISH); await upTo(() => x.voice.said.includes('m1a'), 'm1a');
+    expect(x.voice.said.filter((s) => s.startsWith('drawing'))).toEqual(['drawing', 'drawing2']); expect(x.t.state.pictures.m1).toBeTruthy();
+  });
+  it('leaves a real explanation an explanation', async () => { const { x, heard, judged } = setup(); await upToExplain(x); await x.say('Light slow hoti hai isliye mudti hai'); await upTo(() => x.voice.said.includes('JUDGED'), 'judged'); expect(judged).toHaveLength(1); expect(heard).toEqual([]); });
+});

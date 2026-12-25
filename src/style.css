@@ -220,9 +220,16 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 @keyframes swing { to { transform: rotate(var(--by)); } }
 @keyframes pulse { 50% { transform: scale(1.09); } }
 @keyframes flow { to { stroke-dashoffset: -32; } }
-.sketching { display: flex; justify-content: center; gap: 18px; }
-.sketching i { width: 18px; height: 18px; border-radius: 50%; background: currentColor; animation: breathe 1.2s ease-in-out infinite; }
-.sketching i:nth-child(2) { animation-delay: .2s; } .sketching i:nth-child(3) { animation-delay: .4s; }
+.sketching { position: relative; height: 100%; min-height: 0; animation: seen .3s ease-out both; }
+.sketching svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.sketching .sheet { fill: color-mix(in srgb, currentColor 4%, transparent); stroke: color-mix(in srgb, currentColor 22%, transparent); stroke-width: 3; stroke-dasharray: 14 12; }
+.sketching .line { fill: none; stroke: currentColor; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; opacity: .55; stroke-dasharray: 1 2; stroke-dashoffset: 1.03; animation: sketch 5.4s linear infinite; animation-delay: calc(var(--i) * 1.5s); }
+.sketching .pencil { offset-rotate: 0deg; opacity: 0; animation: pencil 5.4s linear infinite; animation-delay: calc(var(--i) * 1.5s); }
+.sketching .pencil path { fill: var(--gold); stroke: currentColor; stroke-width: 5; stroke-linejoin: round; }
+.sketching span { position: absolute; inset: auto 0 11%; text-align: center; font-size: 20px; line-height: 1.4; font-weight: 600; }
+@keyframes sketch { 0% { stroke-dashoffset: 1.03; opacity: .55; } 27%, 40% { stroke-dashoffset: 0; opacity: .55; } 46%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes pencil { 0% { offset-distance: 0%; opacity: 1; } 27% { offset-distance: 100%; opacity: 1; } 27.1%, 100% { offset-distance: 100%; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sketching .line { stroke-dashoffset: 0; } .sketching .pencil:last-child { opacity: 1; offset-distance: 100%; } }
 .list { display: flex; flex-direction: column; gap: clamp(8px, 1.6vh, 18px); }
 .list li { display: flex; align-items: baseline; gap: 22px; padding: 12px 20px; border-radius: 12px; font-size: clamp(26px, 3.1vw, 44px); line-height: 1.12; font-weight: 600; letter-spacing: -.03em; opacity: .28; transition: opacity .35s, background-color .35s; }
 .list li.in { opacity: 1; }

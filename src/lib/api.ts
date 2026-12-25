@@ -64,6 +64,8 @@ export const api = {
   /** Something to try at home in this lesson, or null. */
   home: async (id: string) => (await check(await fetch(`/api/lessons/${id}/home`, { method: 'POST' }))).json() as Promise<Activity | null>,
   look: async (id: string, ask: LookAsk) => (await check(await fetch(`/api/lessons/${id}/look`, post(ask)))).json() as Promise<Look>,
+  /** Whether they want something from the tutor, rather than answer its question. */
+  asks: async (id: string, line: string, heard: string) => ((await (await check(await fetch(`/api/lessons/${id}/asks`, post({ line, heard })))).json()) as { asks: boolean }).asks,
   judge: async (id: string, step: number, heard: string, frame?: string) => (await check(await fetch(`/api/lessons/${id}/judge`, post({ step, heard, frame })))).json() as Promise<Judged>,
   /** Says how a guess compares with what really happened. */
   guess: async (id: string, step: number, g: Guessed) => (await (await check(await fetch(`/api/lessons/${id}/guess`, post({ step, heard: g.text, pictures: await snapshots(g) })))).json() as { line: Line | null }).line,
