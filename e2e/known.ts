@@ -1,0 +1,47 @@
+/** Putting right and deleting what the teacher remembers, in real Chrome. No models, so it costs nothing.
+ * It writes made-up facts, so give it a server with its own SAMJHAO_DATA, and the same folder here: `SAMJHAO_DATA=<folder> npx tsx e2e/known.ts <url> <out folder>` */
+import fs from 'node:fs';
+import path from 'node:path';
+import puppeteer from 'puppeteer-core';
+import { Memory } from '../server/memory.ts';
+const [url, out] = process.argv.slice(2), data = process.env.SAMJHAO_DATA; if (!data || !url || !out) throw new Error('Give SAMJHAO_DATA, a url and an out folder.');
+fs.mkdirSync(out, { recursive: true });
+const m = new Memory(path.join(data, 'memory.db')), browser = await puppeteer.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true });
+let bad = 0;
+const rest = (ms: number) => new Promise((r) => setTimeout(r, ms));
+await Promise.all(([['desktop', 1440, 900], ['phone', 390, 844]] as [string, number, number][]).map(async ([name, w, h]) => {
+  const ok = (what: string, yes: boolean, more: unknown = '') => { if (!yes) bad++; console.log(yes ? 'ok  ' : 'FAIL', `${name}: ${what}`, yes ? '' : JSON.stringify(more)); };
+  const me = `e2e-known-${name}-${Date.now()}`, p = await (await browser.createBrowserContext()).newPage(), errors: string[] = [], shot = (n: string) => p.screenshot({ path: `${out}/${name}-${n}.png` as `${string}.png` });
+  m.save(me, { type: 'interest', fact: 'Plays cricket a lot.', quote: 'cricket' });
+  m.save(me, { type: 'learning', fact: 'Asks for a drawn illustration when they do not understand, such as forces drawn on an object.', quote: 'draw' });
+  m.save(me, { type: 'learning', fact: 'Learns best by trying things out themselves.', quote: 'try' });
+  p.on('pageerror', (e: any) => errors.push(e.message)); await p.setViewport({ width: w, height: h });
+  await p.evaluateOnNewDocument((id: string) => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('samjhao:student', id); }, me);
+  const facts = () => m.facts(me).map((f) => f.fact), focus = () => p.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent ?? ''), page = () => p.$eval('.known', (e) => e.textContent!);
+  const type = async (t: string) => { await p.$eval('.known textarea', (e) => (e as HTMLTextAreaElement).select()); await p.keyboard.type(t); };
+  await p.goto(`${url}/#/you`); await p.waitForSelector('.known li'); await shot('1-page');
+  await p.click('[aria-label="Edit: Plays cricket a lot."]'); await p.waitForSelector('.known textarea');
+  ok('the box opens with the words in it, ready to type', (await p.$eval('.known textarea', (e) => (e as HTMLTextAreaElement).value)) === 'Plays cricket a lot.' && (await focus()) === 'What your teacher remembers'); await shot('2-edit');
+  await type('Something else'); await p.keyboard.press('Escape'); await rest(200);
+  ok('Escape leaves it as it was', facts().includes('Plays cricket a lot.') && (await page()).includes('Plays cricket a lot.')); ok('and the keyboard is back on its button', (await focus()).startsWith('Edit: Plays'), await focus());
+  await p.click('[aria-label="Edit: Plays cricket a lot."]'); await p.waitForSelector('.known textarea'); await type('My password is mango'); await p.click('.known .save'); await p.waitForSelector('.known form .wrong');
+  ok('something private is refused, with the reason', /private/.test(await p.$eval('.known form .wrong', (e) => e.textContent!)) && facts().includes('Plays cricket a lot.')); await shot('3-private');
+  await type('   '); ok('nothing can’t be saved', await p.$eval('.known .save', (e) => (e as HTMLButtonElement).disabled));
+  await type('Plays football now, not cricket.'); await p.keyboard.press('Enter'); await p.waitForFunction(() => !document.querySelector('.known textarea'));
+  ok('Enter saves it', facts().includes('Plays football now, not cricket.') && !facts().includes('Plays cricket a lot.'), facts()); ok('it says who wrote it', (await page()).includes('You wrote this on'));
+  await p.reload(); await p.waitForSelector('.known li'); ok('it is still there after a reload', (await page()).includes('Plays football now, not cricket.') && (await page()).includes('You wrote this on'));
+  await p.click('[aria-label="Delete: Learns best by trying things out themselves."]'); await p.waitForSelector('.sure[open]'); await rest(200); await shot('4-delete');
+  ok('a pop-up asks first, and nothing is deleted yet', facts().length === 3 && (await p.$eval('.sure', (e) => e.textContent!)).includes('Learns best')); ok('it opens on the safe answer', (await focus()) === 'Keep it');
+  await p.keyboard.press('Enter'); await rest(200); ok('Keep it keeps it', !(await p.$('.sure')) && facts().length === 3);
+  await p.click('[aria-label^="Delete: Learns"]'); await p.waitForSelector('.sure[open]'); await p.keyboard.press('Escape'); await rest(200); ok('Escape keeps it too', !(await p.$('.sure')) && facts().length === 3);
+  await p.click('[aria-label^="Delete: Learns"]'); await p.waitForSelector('.sure[open]'); await p.mouse.click(5, 5); await rest(200); ok('so does a click outside', !(await p.$('.sure')) && facts().length === 3);
+  await p.setRequestInterception(true); const cut = (r: any) => (r.method() === 'DELETE' ? r.abort() : r.continue()); p.on('request', cut);
+  await p.click('[aria-label^="Delete: Learns"]'); await p.waitForSelector('.sure[open]'); await p.click('.sure .danger'); await p.waitForSelector('.sure .wrong'); ok('a failure is shown in the pop-up', !!(await p.$('.sure[open]')) && facts().length === 3);
+  p.off('request', cut); await p.setRequestInterception(false); await p.click('.sure .danger'); await p.waitForFunction(() => !document.querySelector('.sure')); await rest(100);
+  ok('Delete deletes only that one', facts().length === 2 && !facts().some((f) => /Learns best/.test(f)), facts());
+  const small = await p.evaluate(() => [...document.querySelectorAll('.known button')].filter((b) => { const r = b.getBoundingClientRect(); return r.height < 44 || r.width < 44; }).map((b) => b.textContent || b.getAttribute('aria-label'))); ok('every button is big enough for a thumb', !small.length, small);
+  ok('nothing is wider than the screen', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await p.click('.known .all'); await p.waitForSelector('.sure[open]'); await rest(200); await shot('5-everything'); ok('Delete everything asks first', facts().length === 2);
+  await p.click('.sure .danger'); await p.waitForSelector('.known .empty'); ok('and then deletes it all', facts().length === 0); ok('no errors in the page', !errors.length, errors); m.forgetAll(me);
+}));
+m.close(); await browser.close(); console.log(bad ? `\n${bad} FAILED` : '\nAll passed'); process.exit(bad ? 1 : 0);

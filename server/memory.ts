@@ -52,6 +52,13 @@ export class Memory {
     extra.forEach((x) => this.db.prepare('DELETE FROM facts WHERE id = ?').run(x.id));
     return id;
   }
+  /** The learner's own correction. Their words take the place of the old quote too, so nothing of the old fact is left. */
+  edit(student: string, id: number, fact: string): boolean {
+    const done = Number(this.db.prepare('UPDATE facts SET fact = ?, quote = ?, at = ? WHERE id = ? AND student = ?').run(fact, fact, Date.now(), id, student).changes) > 0;
+    // What was said and not looked at yet could bring the old one back.
+    if (done) { this.retell(student); this.db.prepare('DELETE FROM turns WHERE student = ?').run(student); }
+    return done;
+  }
   /** Removes facts for good. The summary was made from them, so it goes too. */
   forget(student: string, ids: number[]): number {
     const n = ids.reduce((k, id) => k + Number(this.db.prepare('DELETE FROM facts WHERE id = ? AND student = ?').run(id, student).changes), 0);

@@ -7,4 +7,6 @@ export type Outcome = (typeof OUTCOMES)[number];
 /** The times in a lesson when the teacher may ask something about the learner. */
 export const ASK_AT = ['start', 'right', 'confused', 'end'] as const;
 export type AskAt = (typeof ASK_AT)[number];
+/** The longest fact, in letters. */
+export const MOST_WORDS = 200;
 export const STUDENT_ID = /^[\w-]{16,64}$/;

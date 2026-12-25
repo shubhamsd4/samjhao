@@ -9,15 +9,29 @@
 .known li div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .known li small { display: block; color: var(--muted); font-size: 13px; line-height: 18px; }
 .known li .dot { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 10px; color: var(--muted); }
-.known li .dot:hover { background: var(--soft); color: #a3160f; }
+.known li .dot + .dot { margin-left: -8px; }
+.known li .dot:hover { background: var(--soft); color: var(--you); }
+.known li .bin:hover { color: #a3160f; }
 .known li .dot svg { width: 18px; height: 18px; }
-.known .all, .known .sure button { min-height: 44px; padding: 0 12px; border-radius: 10px; font-weight: 600; color: var(--you); }
-.known .all { align-self: flex-start; margin: 8px 0 0 -12px; color: #a3160f; }
-.known .all:hover, .known .sure button:hover { background: var(--soft); }
-.known .sure { margin-top: 8px; padding: 16px; border: 1px solid #dfe1f0; border-radius: 12px; }
-.known .sure div { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0 -12px; }
-.known .sure .danger { color: #a3160f; }
+.known .all { align-self: flex-start; min-height: 44px; margin: 8px 0 0 -12px; padding: 0 12px; border-radius: 10px; font-weight: 600; color: #a3160f; }
+.known .all:hover { background: var(--soft); }
 .known .wrong { margin-bottom: 16px; color: #a3160f; }
-.side-bar .about { flex: none; margin-top: 8px; padding: 0 12px; min-height: var(--row); border-radius: 8px; text-align: left; font-weight: 500; }
-.side-bar .about:hover { background: #e4e6f4; }
-.side-bar .about[aria-current] { background: #dfe1f5; font-weight: 600; }
+
+.known li form { flex: 1; min-width: 0; }
+.known textarea { display: block; width: 100%; min-height: 44px; padding: 9px 12px; border: 1px solid #8b87a3; border-radius: 10px; background: #fff; color: inherit; font: inherit; line-height: 24px; resize: none; overflow: hidden; }
+.known textarea:focus { border-color: var(--you); outline: 2px solid var(--you); outline-offset: -1px; }
+.known form .wrong { margin: 8px 0 0; }
+.known .choose { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.known .choose button { min-height: 44px; padding: 0 18px; border-radius: 22px; font-size: 16px; font-weight: 600; color: var(--you); }
+.known .choose button:hover { background: var(--soft); }
+.known .choose .save, .known .choose .save:hover { background: var(--you); color: #fff; }
+.known .choose button:disabled { opacity: .5; cursor: default; }
+
+.known .sure { width: min(420px, calc(100vw - 32px)); padding: 0; border: 0; border-radius: 16px; background: var(--paper); color: var(--ink); font-size: 16px; line-height: 24px; }
+.known .sure::backdrop { background: #17132e80; }
+.known .sure > div { padding: 24px; }
+.known .sure h2 { margin-bottom: 8px; font-size: 20px; line-height: 28px; }
+.known .sure .quote { margin-bottom: 8px; font-weight: 600; overflow-wrap: anywhere; }
+.known .sure .wrong { margin: 12px 0 0; }
+.known .sure .choose { justify-content: flex-end; margin-top: 20px; }
+.known .choose .danger, .known .choose .danger:hover { background: #a3160f; color: #fff; }

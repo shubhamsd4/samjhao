@@ -28,12 +28,12 @@ import { added } from '../shared/commands.ts';
 import { asksTutor, notAnExplanation } from './agent.ts';
 import { teach, thinkAhead, FAST, type Thinking } from './fast.ts';
 import { decide, quiet } from './deep.ts';
-import { lookBack, question } from './student.ts';
+import { lookBack, NEVER, question } from './student.ts';
 import { memory } from './memory.ts';
 import { forLesson } from './context.ts';
 import { session } from './session.ts';
 import { known } from './lesson.ts';
-import { ASK_AT, OUTCOMES, STUDENT_ID } from '../shared/student.ts';
+import { ASK_AT, MOST_WORDS, OUTCOMES, STUDENT_ID } from '../shared/student.ts';
 import type { CheckPart, Learner, Lesson, Line, LookAsk, MadeSlide, Progress, ReplyPart, Source } from '../shared/types.ts';
 
 const PORT = Number(process.env.PORT || 3210);
@@ -365,7 +365,15 @@ app.post('/api/lessons/:id/next', async (c) => {
 // ---------- The learner ----------
 
 /** What the teacher knows about whoever is asking. */
-app.get('/api/student', (c) => { const id = studentOf(c); return c.json({ facts: memory().facts(id).map(({ id, type, fact, at, about }) => ({ id, type, fact, at, about })), ideas: memory().record(id).length }); });
+app.get('/api/student', (c) => { const id = studentOf(c); return c.json({ facts: memory().facts(id).map(({ id, type, fact, quote, at, about }) => ({ id, type, fact, at, about, edited: quote === fact })), ideas: memory().record(id).length }); });
+app.patch('/api/student/facts/:fact', async (c) => {
+  const fact = String((await c.req.json<any>())?.fact ?? '').replace(/\s+/g, ' ').trim();
+  if (!/[\p{L}\p{N}]/u.test(fact)) throw new Oops('Write something first, or delete it instead.');
+  if (fact.length > MOST_WORDS) throw new Oops(`Keep it under ${MOST_WORDS} letters.`);
+  if (NEVER.test(fact)) throw new Oops('That looks private, such as health, money, religion or a phone number, so it isn’t kept here.');
+  if (!memory().edit(studentOf(c), Number(c.req.param('fact')), fact)) throw new Oops('That was not found.', 404);
+  return c.json({ fact });
+});
 app.delete('/api/student/facts/:fact', (c) => { if (!memory().forget(studentOf(c), [Number(c.req.param('fact'))])) throw new Oops('That was not found.', 404); return c.json({ ok: true }); });
 app.delete('/api/student', (c) => { memory().forgetAll(studentOf(c)); return c.json({ ok: true }); });
 /** One question about the learner, when this is a good moment for it. Mostly null. */

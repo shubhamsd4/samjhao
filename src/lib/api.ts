@@ -57,6 +57,8 @@ export const api = {
   quiet: (id: string, at: Where) => { fetch(`/api/lessons/${id}/quiet`, post(at)).catch(() => {}); },
   /** What the teacher knows about this learner. */
   known: async () => (await check(await fetch('/api/student', { headers: me() }))).json() as Promise<{ facts: Known[]; ideas: number }>,
+  /** Gives back the words as they were kept. */
+  rewrite: async (fact: number, words: string) => ((await (await check(await fetch(`/api/student/facts/${fact}`, { ...post({ fact: words }), method: 'PATCH' }))).json()) as { fact: string }).fact,
   forget: async (fact: number) => { await check(await fetch(`/api/student/facts/${fact}`, { method: 'DELETE', headers: me() })); },
   forgetAll: async () => { await check(await fetch('/api/student', { method: 'DELETE', headers: me() })); },
   /** Asks for the next idea to be written for this learner. */

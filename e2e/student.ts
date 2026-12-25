@@ -42,7 +42,7 @@ try {
   r = await reply('Isko mere kisi pasand ki cheez se jodo', 12_000); await shot('second-reply'); ok('uses what it knows in the next lesson', /guitar|studio|music|sur|string/i.test(r.join(' ')), r.join(' '));
   r = await reply('Guitar wali baat bhool jao', 10_000); k = await student(); ok('forgets when asked', !k.facts.some((f) => /guitar/i.test(f.fact)), JSON.stringify(k.facts)); await shot('forgets');
   await p.goto('about:blank'); await p.goto(`${url}/#/you`); await p.waitForSelector('.known li button'); await p.setViewport({ width: 390, height: 844 }); await rest(500); await shot('page-phone'); ok('fits a phone', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  const before = (await student()).facts.length; await p.click('.known li button'); await rest(800); ok('one fact deleted', (await student()).facts.length === before - 1);
-  await p.click('.known .all'); await rest(200); await p.click('.known .danger'); await rest(800); ok('all facts deleted', (await student()).facts.length === 0 && /Nothing yet/.test((await look()).all));
+  const before = (await student()).facts.length; await p.click('.known li .bin'); await p.waitForSelector('.sure[open]'); await p.click('.sure .danger'); await rest(800); ok('one fact deleted', (await student()).facts.length === before - 1);
+  await p.click('.known .all'); await rest(200); await p.click('.sure .danger'); await rest(800); ok('all facts deleted', (await student()).facts.length === 0 && /Nothing yet/.test((await look()).all));
 } catch (e) { bad++; console.log('FAILED', (e as Error).message); await shot('failed').catch(() => {}); }
 console.log('ERRORS', errors.length ? [...new Set(errors)].join('\n') : 'none', `\n${bad} failed`); await b.close();

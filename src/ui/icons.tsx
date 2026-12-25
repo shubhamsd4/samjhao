@@ -1,6 +1,7 @@
 const base = { viewBox: '0 0 24 24', 'aria-hidden': true, fill: 'none', stroke: 'currentColor', strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 export const Plus = () => <svg {...base} width="34" height="34" strokeWidth="2.6"><path d="M12 4V20M4 12H20" /></svg>;
 export const Arrow = () => <svg {...base} width="34" height="34" strokeWidth="2.6"><path d="M4 12H20M13 5L20 12L13 19" /></svg>;
+export const Pencil = () => <svg {...base} width="22" height="22" strokeWidth="2.2"><path d="M4 20l1-4.5L16.5 4a2 2 0 0 1 2.8 0l.7.7a2 2 0 0 1 0 2.8L8.5 19z M14 6.5l3.5 3.5" /></svg>;
 export const Cross = () => <svg {...base} width="22" height="22" strokeWidth="2.6"><path d="M5 5L19 19M19 5L5 19" /></svg>;
 export const Tick = ({ size = 58, color = '#ffc21a' }) => <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden><path d="M3 13L9.5 19.5L21 5" fill="none" stroke={color} strokeWidth="3.4" /></svg>;
 export const Open = () => <svg width="46" height="46" viewBox="0 0 24 24" aria-hidden><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" strokeWidth="2.6" strokeDasharray="3 4" /></svg>;

@@ -60,6 +60,13 @@ describe('memory', () => {
     m.save('a', { type: 'life', fact: 'Has a cat.', quote: 'cat' }); m.went('a', { lesson: 'l', step: 's', title: 't', idea: 'i', outcome: 'missed' }); m.forgetAll('a');
     expect([m.facts('a'), m.record('a')]).toEqual([[], []]);
   });
+  it('takes the learner’s own correction, and keeps nothing of the old one', () => {
+    const m = new Memory(':memory:'), id = m.save('a', { type: 'plan', fact: 'Has a maths test.', quote: 'maths test hai', days: 3 }), about = m.facts('a')[0].about;
+    m.setProfile('a', 'Has a maths test.'); m.heard('a', 'l', 'maths test hai', '');
+    expect(m.edit('b', id, 'Not theirs.')).toBe(false); expect(m.facts('a')[0].fact).toBe('Has a maths test.');
+    expect(m.edit('a', id, 'Has a physics test.')).toBe(true);
+    expect(m.facts('a')).toMatchObject([{ id, type: 'plan', fact: 'Has a physics test.', about }]); expect(JSON.stringify([m.facts('a'), m.profile('a'), m.unread('a')])).not.toContain('maths');
+  });
   it('lets a plan go two weeks after its day', () => {
     const m = new Memory(':memory:');
     m.save('a', { type: 'plan', fact: 'Has a maths exam.', quote: 'exam', days: 3 }); m.save('a', { type: 'plan', fact: 'Had a match.', quote: 'match', days: -20 });

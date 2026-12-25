@@ -82,7 +82,8 @@ FIND OUT: ${want.find}`, { eyes: true, quick: true, schema: { type: 'object', ad
 
 // ---------- What is kept ----------
 
-const NEVER = /\b(cancer|diabet\w*|asthma|surger\w*|depress\w*|anxi\w*|suicid\w*|self.?harm|abus\w*|divorc\w*|loan|debt|salary|income|bankrupt\w*|hindu|muslim|christian|sikh|jain|buddhist|caste|dalit|brahmin|bjp|congress party|password|aadhaar|otp)\b|\d{7,}|@\w/i;
+/** Kept out of what is remembered, whoever writes it. */
+export const NEVER = /\b(cancer|diabet\w*|asthma|surger\w*|depress\w*|anxi\w*|suicid\w*|self.?harm|abus\w*|divorc\w*|loan|debt|salary|income|bankrupt\w*|hindu|muslim|christian|sikh|jain|buddhist|caste|dalit|brahmin|bjp|congress party|password|aadhaar|otp)\b|\d{7,}|@\w/i;
 /** Keeps the facts that may be kept. Each must rest on words the learner really said, and must not be about something private. */
 export async function keepFacts(student: string, facts: NewFact[], m: Memory = memory(), heard = m.unread(student).map((t) => t.heard)): Promise<{ kept: number[]; left: string[] }> {
   const left: string[] = [], kept: number[] = [];
