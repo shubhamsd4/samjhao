@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Arrow, Cross, MicIcon, Paper, Plus } from './icons.tsx';
 import { Wave } from './Wave.tsx';
+import { Portrait } from './Face.tsx';
+import { Teachers } from './Teachers.tsx';
 import { teacher, type TeacherId } from '../../shared/teachers.ts';
 import { Recorder } from './Recorder.tsx';
 import { isAudio, toWav, wavSeconds } from '../lib/note.ts';
@@ -11,7 +13,8 @@ const MAX = 5;
 
 export function Start({ begin, problem, first }: { begin: (a: Ask) => void; problem: string; first: Ask | null }) {
   const [text, setText] = useState(first?.text ?? ''), [files, setFiles] = useState<File[]>(first?.files ?? []), [over, setOver] = useState(false), [note, setNote] = useState('');
-  const lang = localStorage.getItem('samjhao:lang') ?? 'hinglish', who = teacher(localStorage.getItem('samjhao:teacher') ?? '').id;
+  const lang = localStorage.getItem('samjhao:lang') ?? 'hinglish';
+  const [who, setWho] = useState<TeacherId>(() => teacher(localStorage.getItem('samjhao:teacher') ?? '').id), [picking, setPicking] = useState(false);
   const [voice, setVoice] = useState<Blob | null>(first?.voice ?? null);
   const pick = useRef<HTMLInputElement>(null), field = useRef<HTMLInputElement>(null);
   useEffect(() => { if (voice) field.current?.focus(); }, [voice]);
@@ -39,6 +42,7 @@ export function Start({ begin, problem, first }: { begin: (a: Ask) => void; prob
     if (voice && !text.trim()) { setNote('Add the name of the person speaking.'); field.current?.focus(); return; }
     begin({ text: text.trim(), files, lang, teacher: who, ...(voice ? { voice } : {}) });
   };
+  if (picking) return <Teachers value={who} lang={lang} pick={(t) => { setWho(t); localStorage.setItem('samjhao:teacher', t); }} close={() => setPicking(false)} />;
   return (
     <div className="start" onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={(e) => { if (!e.relatedTarget) setOver(false); }} onDrop={(e) => { e.preventDefault(); setOver(false); add(e.dataTransfer.files); }}>
       <main>
@@ -63,6 +67,7 @@ export function Start({ begin, problem, first }: { begin: (a: Ask) => void; prob
           </div>
           {(note || problem) && <p className="problem" role="alert">{note || problem}</p>}
         </form>
+        <button type="button" className="by" onClick={() => setPicking(true)}><i style={{ background: teacher(who).bg }}><Portrait id={who} box="-150 -140 300 300" /></i>Teacher: {teacher(who).name}</button>
       </main>
       <div className="wave" style={{ '--loud': 0.7 } as React.CSSProperties}><Wave color="#ffc21a" still /></div>
     </div>

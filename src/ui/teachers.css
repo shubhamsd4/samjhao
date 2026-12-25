@@ -14,6 +14,12 @@
 .face { flex: none; width: 92px; height: 92px; margin-right: -24px; border-radius: 50%; overflow: hidden; }
 .face .portrait { width: 100%; height: 100%; }
 
+/* The teacher on the start screen */
+.start .by { align-self: flex-start; min-height: 64px; margin-top: calc(clamp(36px, 8vh, 72px) * -1 + 24px); display: flex; align-items: center; gap: 14px; color: var(--you); font-size: 20px; font-weight: 600; }
+.start .by i { flex: none; width: 52px; height: 52px; border-radius: 50%; overflow: hidden; }
+.start .by .portrait { width: 100%; height: 100%; }
+.start .by:hover { text-decoration: underline; text-underline-offset: 4px; }
+
 /* Choosing a teacher */
 .teachers { min-height: 100dvh; display: flex; flex-direction: column; }
 .teachers h1 { padding: 48px var(--side) 24px; font-size: clamp(48px, 7cqw, 88px); line-height: .96; font-weight: 600; letter-spacing: -.045em; }
