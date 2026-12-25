@@ -1,0 +1,196 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import fs from 'node:fs';
+import { Tutor, asksSomething, type ApiLike, type VoiceLike } from '../src/lib/tutor.ts';
+import { PHRASES } from '../shared/phrases.ts';
+import type { Lesson, Line, ReplyPart } from '../shared/types.ts';
+
+const load = (n: string): Lesson => { const l = JSON.parse(fs.readFileSync(new URL(`../evals/fixtures/${n}.json`, import.meta.url), 'utf8')); l.steps = l.steps.slice(0, 2); return l; };
+const phrases = Object.fromEntries(Object.entries(PHRASES).map(([k, v]) => [k, { say: k, caption: v[1], focus: [] }])) as unknown as Record<keyof typeof PHRASES, Line>;
+
+class FakeVoice implements VoiceLike {
+  said: string[] = []; playing = false; progress = 0; ducked = false;
+  private end: ((h: 'ended' | 'stopped') => void) | null = null;
+  play(text: string, _s: number, on: () => void) {
+    this.stop();
+    return new Promise<'ended' | 'stopped'>((r) => { this.playing = true; this.said.push(text); on(); const done = (h: 'ended' | 'stopped') => { if (this.end !== done) return; clearTimeout(t); this.end = null; this.playing = false; r(h); }; this.end = done; const t = setTimeout(() => done('ended'), 2000); });
+  }
+  stop() { this.end?.('stopped'); } duck(on: boolean) { this.ducked = on; } speed() {} prepare() {} close() { this.stop(); }
+}
+const tick = (ms: number) => vi.advanceTimersByTimeAsync(ms);
+const line = (t: string): Line => ({ say: t, caption: t, focus: [] });
+
+function start(name = 'light', over: Partial<ApiLike> = {}, practise = false) {
+  vi.useFakeTimers();
+  const voice = new FakeVoice(), lesson = load(name);
+  const api: ApiLike = {
+    reply: async (_i, heard, _a, each) => { await new Promise((r) => setTimeout(r, 400)); const l = line('ANSWER ' + heard); each({ part: 'line', line: l }); each({ part: 'end', reply: { do: 'answer', heard, lines: [l], slides: [], from: 'made' } }); },
+    judge: async () => ({ verdict: 'yes', line: line('JUDGED') }), draw: async () => {}, ...over,
+  };
+  const t = new Tutor(voice, api, phrases);
+  t.setMic('on');
+  const run = t.run(0, practise);
+  return { t, voice, lesson, run, say: async (text: string) => { t.onStart(); await tick(300); t.onPartial(text); await tick(300); t.onFinal(text); await tick(0); } };
+}
+const ready = (x: ReturnType<typeof start>) => { x.t.progress({ type: 'read', lesson: { ...x.lesson, steps: [], intro: [line('INTRO')] } }); x.t.progress({ type: 'ready', lesson: { ...x.lesson, intro: [line('INTRO')] } }); };
+const upTo = async (ok: () => boolean, what: string) => { for (let i = 0; i < 2000 && !ok(); i++) await tick(100); expect(ok(), `never reached: ${what}`).toBe(true); };
+afterEach(() => { vi.useRealTimers(); });
+
+describe('a whole lesson', () => {
+  it('teaches, quizzes, listens to the explanation, and finishes', async () => {
+    const x = start(); ready(x);
+    for (let i = 0; i < 2; i++) {
+      await upTo(() => x.t.state.view.kind === 'quiz' && x.t.state.mode === 'wait', `quiz ${i}`);
+      await x.say(x.lesson.steps[i].quiz.options[x.lesson.steps[i].quiz.answer]);
+      await upTo(() => x.t.state.view.kind === 'explain' && x.t.state.mode === 'wait', `explain ${i}`);
+      await x.say('Light slow hoti hai isliye mud jaati hai normal ki taraf');
+    }
+    await upTo(() => x.t.state.view.kind === 'done', 'done');
+    expect(x.t.state.outcomes).toEqual({ 0: 'first', 1: 'first' });
+    expect(x.voice.said).toEqual(expect.arrayContaining(x.lesson.steps.flatMap((s) => s.slide.lines.map((l) => l.say))));
+    x.t.close(); await tick(0); await x.run;
+  });
+
+  it('starts as soon as the first slide exists, while the rest is still being written', async () => {
+    const x = start(), [a, b] = x.lesson.steps, blank = (s: typeof a) => ({ ...s, state: 'writing' as const });
+    x.t.progress({ type: 'read', lesson: { ...x.lesson, steps: [], intro: [line('INTRO')] } });
+    x.t.progress({ type: 'idea', index: 0, step: blank(a) }); x.t.progress({ type: 'idea', index: 1, step: blank(b) });
+    await tick(100); expect(x.voice.said).toEqual(['INTRO']); await tick(3000); expect(x.t.state.view.kind).toBe('prep');
+    x.t.progress({ type: 'step', index: 0, step: { ...a, state: 'slide' } });
+    await tick(100); expect(x.voice.said).toEqual(['INTRO', a.slide.lines[0].say]);
+    await tick(a.slide.lines.length * 2000 + 4000);
+    expect(x.voice.said.at(-1)).toBe(a.slide.lines.at(-1)!.say);
+    expect(x.t.state.view.kind).toBe('slide'); // the quiz isn't written yet, so it waits here
+    x.t.progress({ type: 'step', index: 0, step: { ...a, state: 'full' } });
+    await upTo(() => x.t.state.view.kind === 'quiz', 'quiz');
+  });
+
+  it('teaches the first sentence while the others are still being written', async () => {
+    const x = start(), [a] = x.lesson.steps, some = (n: number) => ({ ...a, state: 'slide' as const, more: true, slide: { ...a.slide, lines: a.slide.lines.slice(0, n) } });
+    x.t.progress({ type: 'read', lesson: { ...x.lesson, steps: [], intro: [] } });
+    x.t.progress({ type: 'idea', index: 0, step: { ...a, state: 'writing' } }); x.t.progress({ type: 'step', index: 0, step: some(1) });
+    await tick(5000); expect(x.voice.said).toEqual([a.slide.lines[0].say]);
+    x.t.progress({ type: 'step', index: 0, step: { ...a, state: 'full' } }); await tick(100);
+    expect(x.voice.said).toEqual(a.slide.lines.slice(0, 2).map((l) => l.say));
+    await upTo(() => x.t.state.view.kind === 'quiz', 'quiz');
+    expect(x.voice.said.slice(0, a.slide.lines.length)).toEqual(a.slide.lines.map((l) => l.say));
+  });
+
+  it('teaches the idea another way after a wrong answer', async () => {
+    const x = start(); ready(x);
+    await upTo(() => x.t.state.view.kind === 'quiz' && x.t.state.mode === 'wait', 'quiz');
+    x.t.pick((x.lesson.steps[0].quiz.answer + 1) % 3);
+    await upTo(() => x.voice.said.includes(x.lesson.steps[0].again.lines[0].say), 'another way');
+    await upTo(() => x.t.state.view.kind === 'explain' && x.t.state.mode === 'wait', 'explain');
+    await x.say('Light slow hoti hai aur mud jaati hai');
+    await upTo(() => !!x.t.state.outcomes[0], 'marked');
+    expect(x.t.state.outcomes[0]).toBe('second');
+  });
+
+  it('gives a second look, then moves on, when the explanation is wrong', async () => {
+    const x = start('light', { judge: async () => ({ verdict: 'no', line: line('FIX') }) }); ready(x);
+    await upTo(() => x.t.state.view.kind === 'quiz' && x.t.state.mode === 'wait', 'quiz');
+    x.t.pick(x.lesson.steps[0].quiz.answer);
+    for (let n = 0; n < 2; n++) { await upTo(() => x.t.state.view.kind === 'explain' && x.t.state.mode === 'wait', 'explain ' + n); await x.say('Mujhe lagta hai kuch nahi hota'); }
+    await upTo(() => x.t.state.outcomes[0] === 'missed', 'missed');
+    expect(x.voice.said).toContain(x.lesson.steps[0].again.lines[0].say);
+  });
+});
+
+describe('interrupting', () => {
+  const speaking = async () => { const x = start(); ready(x); const s = x.lesson.steps[0].slide.lines; await upTo(() => x.voice.said.at(-1) === s[1].say, 'line 2'); return { ...x, line2: s[1].say }; };
+
+  it('goes quiet at once, answers, then says the same line again', async () => {
+    const x = await speaking();
+    x.t.onStart(); expect(x.voice.ducked).toBe(true);
+    x.t.onPartial('Diamond mein'); await tick(0); expect(x.voice.playing).toBe(false); expect(x.t.state.mode).toBe('listen');
+    expect(x.t.state.view.kind).toBe('slide');
+    x.t.onFinal('Diamond mein kya hota hai?');
+    await upTo(() => x.voice.said.includes('ANSWER Diamond mein kya hota hai?'), 'answer');
+    await upTo(() => x.voice.said.at(-1) === x.line2, 'same line');
+    expect(x.voice.said.at(-2)).toBe('back');
+  });
+  it('a noise only lowers the voice for a moment', async () => {
+    const x = await speaking(), n = x.voice.said.length;
+    x.t.onStart(); await tick(1700);
+    expect(x.voice.ducked).toBe(false); expect(x.voice.said.length).toBeLessThanOrEqual(n + 1); expect(x.t.state.mode).toBe('speak');
+  });
+  it('ignores its own voice coming back through the microphone', async () => {
+    const x = await speaking();
+    x.t.onStart(); x.t.onPartial(x.lesson.steps[0].slide.lines[1].caption); await tick(0);
+    expect(x.voice.playing).toBe(true); expect(x.t.state.mode).toBe('speak');
+  });
+  it.each(['Chalo', 'Aage badho', 'Aage chalte hain, chalo.'])('"ruko" pauses, and "%s" carries on from the same line', async (word) => {
+    const x = await speaking(); await x.say('Ruko');
+    expect(x.t.state.paused).toBe(true); const n = x.voice.said.length;
+    await tick(20000); expect(x.voice.said.length).toBe(n);
+    await x.say(word); await tick(100);
+    expect(x.t.state.paused).toBe(false); expect(x.voice.said.at(-1)).toBe(x.line2);
+  });
+  it('a second question replaces the first', async () => {
+    const x = await speaking(); await x.say('Pehla sawaal kya hai?'); await tick(50); x.t.onPartial('Doosra'); await x.say('Doosra sawaal kya hai?');
+    await upTo(() => x.voice.said.includes('ANSWER Doosra sawaal kya hai?'), 'second answer');
+    await upTo(() => x.voice.said.at(-1) === x.line2, 'back to the line');
+    expect(x.voice.said).not.toContain('ANSWER Pehla sawaal kya hai?'); expect(x.voice.said).toContain('ANSWER Doosra sawaal kya hai?');
+  });
+  it('a question right after an answer is answered too, and "haan" returns at once', async () => {
+    const x = await speaking(); await x.say('Diamond mein kya hota hai?');
+    await upTo(() => x.t.state.mode === 'wait', 'room to talk'); await x.say('Aur paani mein kya hota hai?');
+    await upTo(() => x.voice.said.includes('ANSWER Aur paani mein kya hota hai?') && x.t.state.mode === 'wait', 'second answer');
+    await x.say('Haan samajh gaya'); await tick(100); expect(x.voice.said.at(-1)).toBe(x.line2);
+  });
+  it('skips ahead, and shows the real page', async () => {
+    const x = await speaking(); await x.say('Asli page dikhao'); expect(x.t.state.view.kind).toBe('page');
+    await x.say('Wapas chalo'); expect(x.t.state.view.kind).toBe('slide');
+    await x.say('Aage badho'); await tick(100); expect(x.t.state.view.kind).toBe('quiz');
+  });
+  it('recovers when the final words never arrive', async () => {
+    const x = await speaking(); x.t.onStart(); x.t.onPartial('Diamond kya hai'); await tick(5100);
+    await upTo(() => x.voice.said.includes('ANSWER Diamond kya hai'), 'answer from the partial');
+  });
+  it('says so when the server fails, then carries on', async () => {
+    const x = start('light', { reply: async () => { throw new Error('down'); } }); ready(x); await tick(3000);
+    await x.say('Diamond kya hai?'); await upTo(() => x.voice.said.includes('trouble'), 'trouble');
+    await upTo(() => x.t.state.view.kind === 'quiz', 'carries on');
+  });
+  it('plays slides made on request one by one, then returns', async () => {
+    const made = load('light').steps[0].again;
+    const x = start('light', { reply: async (_i, _h, _a, each: (p: ReplyPart) => void) => { each({ part: 'making' }); await new Promise((r) => setTimeout(r, 3000)); each({ part: 'slide', slide: { ...made, id: 'x1' } }); each({ part: 'end', reply: { do: 'answer', heard: '', lines: [], slides: [made], from: 'made' } }); } });
+    ready(x); await tick(3000); await x.say('Iska diagram banao na');
+    await upTo(() => x.t.state.own && x.t.state.view.kind === 'slide', 'extra slide'); await upTo(() => x.voice.said.includes(made.lines.at(-1)!.say), 'all its lines');
+    await upTo(() => !x.t.state.own && x.t.state.view.kind === 'slide', 'back');
+  });
+});
+
+describe('quiz and practice', () => {
+  it('accepts an answer spoken or tapped while the question is still being read', async () => {
+    for (const how of ['say', 'tap']) {
+      const x = start(); ready(x); await upTo(() => x.t.state.view.kind === 'quiz', 'quiz'); expect(x.voice.playing).toBe(true);
+      const right = x.lesson.steps[0].quiz.answer;
+      if (how === 'say') await x.say('Option ' + 'ABC'[right]); else x.t.pick(right);
+      await tick(100); expect(x.t.state.view).toMatchObject({ kind: 'quiz', pick: right }); expect(x.voice.said.at(-1)).toBe('right'); x.t.close();
+    }
+  });
+  it('answers a question during the quiz without ending it', async () => {
+    const x = start(); ready(x); await upTo(() => x.t.state.view.kind === 'quiz' && x.t.state.mode === 'wait', 'quiz');
+    await x.say('Ek hint do na please'); await upTo(() => x.voice.said.at(-1)!.startsWith('ANSWER'), 'hint'); await tick(8000);
+    expect(x.t.state.view).toEqual({ kind: 'quiz', step: 0 }); expect(x.t.state.mode).toBe('wait');
+    await x.say('B'); await tick(100); expect(x.t.state.view).toMatchObject({ pick: 1 });
+  });
+  it('takes a quiz choice the server had to work out', async () => {
+    const x = start('light', { reply: async (_i, _h, _a, each) => { each({ part: 'end', reply: { do: 'pick', option: 2 } }); } }); ready(x);
+    await upTo(() => x.t.state.view.kind === 'quiz' && x.t.state.mode === 'wait', 'quiz'); await x.say('woh jo aakhri mein likha tha'); await tick(100);
+    expect(x.t.state.view).toMatchObject({ kind: 'quiz', pick: 2 });
+  });
+  it('practises interrupting while the lesson is made', async () => {
+    const x = start('light', {}, true); await tick(500); expect(x.voice.said).toEqual(['practice']);
+    await x.say('Ruko'); await tick(100); expect(x.voice.said.at(-1)).toBe('practiced'); await tick(3000);
+    expect(x.t.state.practising).toBe(false); expect(x.t.state.paused).toBe(false); ready(x); await tick(100); expect(x.voice.said.at(-1)).toBe('INTRO');
+  });
+  it('plays the clip first in a video lesson, and pauses it when interrupted', async () => {
+    const x = start('video'), calls: boolean[] = []; ready(x);
+    await upTo(() => x.t.state.view.kind === 'clip', 'clip'); x.t.attachClip((p) => calls.push(p));
+    await x.say('Yeh graph kaisa hai bataiye?'); expect(calls[0]).toBe(true); await upTo(() => calls.at(-1) === false, 'clip goes on');
+    expect(x.t.state.view.kind).toBe('clip'); x.t.clipEnded(); await tick(100); expect(x.voice.said.at(-1)).toBe(x.lesson.steps[0].slide.lines[0].say);
+  });
+  it('tells questions from explanations', () => { expect(asksSomething('Iska matlab kya hai?')).toBe(true); expect(asksSomething('Light slow hoti hai isliye mudti hai')).toBe(false); });
+});

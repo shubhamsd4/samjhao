@@ -36,6 +36,7 @@ Canvas: viewBox="0 0 860 640". No background rectangle; the slide behind it is s
 Colours: ink #17132e for lines and text, indigo #2f22c9 for the thing the lesson is about, white #ffffff for filled areas, marigold #ffc21a sparingly. Nothing else.
 Lines: 5 to 9 px, round caps. Text: font-size 26 to 40, font-weight 600, at least 14 px clear of lines and other text, fully inside the canvas. Use only the labels you are given, spelled exactly, each once.
 Make it physically and mathematically correct: directions, angles, proportions and order must be right. One simple picture, big, filling the canvas. No title.
+Draw like a teacher at a whiteboard: decide the layout in a few words, use round whole-number coordinates, place things by eye, and start drawing at once. Do not calculate exact geometry; the picture only has to look right and be true. At most 25 elements.
 Structure: put the drawing in groups <g data-part="1">, <g data-part="2"> and so on, one for each spoken line, in order. Each group holds only what that line introduces, so the picture builds up as the tutor speaks. Add data-draw="1" to the main strokes that should draw themselves.
 Allowed elements: g, path, line, rect, circle, ellipse, polyline, polygon, text, tspan. Draw arrowheads as small paths. No style, script, image, gradient, filter or animation.`;
 
@@ -44,10 +45,17 @@ export const diagramPrompt = (d: DiagramAsk) =>
   `Slide title: ${d.title}\nPicture to draw: ${d.brief}\nLabels: ${d.labels.map((l) => `"${l}"`).join(', ') || 'none'}\nSpoken lines:\n${d.lines.map((l, i) => `${i + 1}. ${l}`).join('\n')}`;
 
 /** Draws a diagram, checks it, and tries once more with the problems listed. Null when it still isn't right. */
-export async function drawDiagram(d: DiagramAsk): Promise<string | null> {
-  let note = '';
+export async function drawDiagram(d: DiagramAsk, onPart?: (svg: string) => void): Promise<string | null> {
+  let note = '', shown = 0;
+  /** Hands over each group of the picture as soon as it is complete. */
+  const watch = onPart && ((soFar: string) => {
+    const cut = soFar.lastIndexOf('</g>');
+    if (cut <= shown) return;
+    const svg = cleanSvg(soFar.slice(0, cut + 4) + '</svg>');
+    if (svg) { shown = cut; onPart(svg); }
+  });
   for (let n = 0; n < 2; n++) {
-    const svg = cleanSvg(await claude('diagram', DIAGRAM_RULES, diagramPrompt(d) + note));
+    const svg = cleanSvg(await claude('diagram', DIAGRAM_RULES, diagramPrompt(d) + note, { onText: n ? undefined : watch }));
     const bad = svg ? svgProblems(svg, d.lines.length) : ['It was not one complete <svg> element.'];
     if (svg && !bad.length) return svg;
     note = `\n\nYour last drawing had these problems, fix them:\n- ${bad.slice(0, 6).join('\n- ')}`;

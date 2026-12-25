@@ -11,6 +11,7 @@ const RULES: [Command, RegExp][] = [
   ['next', / (aage|agla|agli) (badho|badhte|chalo|chalte|slide|wala|badhiye|badhao)| next( slide| one)? | skip( it| this| karo)? |move on|आगे (बढ़|चल)|अगला/],
   ['back', / (wapas|vapas|vapis) (chalo|chalte|jao|chaliye)|peeche (chalo|jao)|go back|back to (the )?(lesson|slide)|वापस (चल|जा)|पीछे/],
   ['stop', /^ ?(ek (minute|second|sec) )?(ruko|rukiye|rukna|ruk|roko|stop|wait|pause|hold on|bas|ek minute|ek second|one (second|minute)|रुको|रुकिए|रुक|रोको|एक मिनट|एक सेकंड|बस)( (na|please|zara|yaar|ruko|जरा|ज़रा|ना))? ?$/],
+  ['stop', /^ ?(দাঁড়াও|দাঁড়ান|থামো|থামুন|இருங்க|இரு|நிறுத்துங்க|நில்லுங்க|நிறுத்து|ఆగు|ఆగండి|थांब|थांबा|ઊભા રહો|ઉભા રહો|રોકો|થોભો|ತಡಿ|ತಡಿರಿ|ನಿಲ್ಲಿ|ನಿಲ್ಲಿಸಿ|നിൽക്ക്|നിൽക്കൂ|നിർത്തൂ|ਰੁਕੋ|ਰੁਕ|ରୁହ|ରୁହନ୍ତୁ|ରୁକ) ?$/],
   ['go', /^ ?(haan|han|ha|haa|yes|yeah|yep|ok|okay|theek hai|thik hai|sahi hai|clear|clear hai|samajh (gaya|gayi|aa gaya|aaya)|chalo|got it|continue|go on|carry on|start|shuru( karo| karte hain| kare)?|ready|sure|bilkul|हाँ|हां|ठीक है|चलो|शुरू( करो)?|समझ (गया|गयी|गई|आ गया))( (haan|yes|ok|okay|clear|clear hai|chalo|theek hai|continue|please|samajh gaya|samajh gayi|aa gaya|ji|जी|है))* ?$/],
 ];
 

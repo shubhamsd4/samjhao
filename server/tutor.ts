@@ -10,6 +10,7 @@ import type { Cite, Command, Judged, Lesson, MadeSlide, Line, Reply, ReplyPart, 
 const obj = (properties: Record<string, unknown>) => ({ type: 'object', additionalProperties: false, required: Object.keys(properties), properties });
 const str = { type: 'string' };
 
+export const HOLD = ['पहले खुद सोचो, फिर A, B या C चुनो।', 'Think it through yourself first, then choose A, B or C.'] as const;
 export interface Moment { step: number; stage: 'teach' | 'again' | 'quiz' | 'explain' | 'answer' | 'done'; line: string; history: { heard: string; said: string }[] }
 
 const slideText = (s: Step['slide'], l: Lesson): string => s.kind === 'page' ? s.cite.blocks.map((b) => findBlock(l.sources, b)).filter((x) => !!x).map((x) => blockLine(x.block)).join('\n')
@@ -35,8 +36,8 @@ export function relevant(l: Lesson, step: Step | undefined, question: string, li
 }
 const chunk = <T>(a: T[], n: number): T[][] => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
 
-const INTENTS: Record<Command | 'ask' | 'slides' | 'noise', string> = {
-  ask: 'Asks a question, says they are confused, asks for an explanation, an example, a reason or the answer, states a belief about the subject, or talks about anything else',
+const INTENTS: Record<Command | 'ask' | 'slides' | 'noise' | 'aside', string> = {
+  ask: 'Asks a question, says they are confused, asks for an explanation, an example, a reason or the answer, states a belief about the subject, or wants to know about something else',
   slides: 'Asks the tutor to make or show a new slide, picture, diagram, drawing or chart',
   stop: 'Wants the tutor to stop or wait, and says nothing else',
   go: 'Says yes, okay, understood, or let us continue',
@@ -47,6 +48,7 @@ const INTENTS: Record<Command | 'ask' | 'slides' | 'noise', string> = {
   faster: 'Says the tutor speaks too slowly, or wants faster speech',
   page: 'Wants to see the real page of the book or PDF',
   clip: 'Wants to play or watch the video clip',
+  aside: 'Not speaking to the tutor at all: talking to another person in the room or on the phone, or stray speech from a TV or a conversation nearby',
   noise: 'Only a filler such as "umm", or a cut-off fragment with no meaning',
 };
 
@@ -130,11 +132,13 @@ THE LEARNER SAID: ${heard}`;
 
   const want = await wanted;
   if (want === 'noise') return { do: 'unclear' };
+  // Someone else in the room was meant, so the lesson just carries on.
+  if (want === 'aside') return { do: 'command', command: 'go' };
   if (want === 'slides') { tell({ part: 'making' }); return { do: 'answer', heard, lines: [], slides: await makeSlides(l, m, heard, (slide) => tell({ part: 'slide', slide })), from: 'made' }; }
   if (want !== 'ask') return { do: 'command', command: want };
   if (!quiz) { open = true; held.splice(0).forEach(tell); }
   const done = await writing;
-  if (!done && quiz) { const line = await spoken('पहले खुद सोचो, फिर A, B या C चुनो।', 'Think it through yourself first, then choose A, B or C.', l.lang); return { do: 'answer', heard, lines: [line], slides: [], from: 'made' }; }
+  if (!done && quiz) { const line = await spoken(...HOLD, l.lang); return { do: 'answer', heard, lines: [line], slides: [], from: 'made' }; }
   if (!done) return { do: 'unclear' };
   return { do: 'answer', heard, lines: done.said, cite: done.cite, slides: [], from: done.cite ? 'source' : 'made' };
 

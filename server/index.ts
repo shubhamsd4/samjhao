@@ -100,7 +100,7 @@ app.post('/api/lessons', bodyLimit({ maxSize: MAX_FILES * MAX_BYTES }), async (c
       await buildLesson(lesson, focus, (p) => {
         tell(p);
         // The first picture is started at once, because it is the only one the learner could be left waiting for.
-        if (p.type === 'step' && p.index === 0 && p.step.slide.kind === 'made') drawing(lesson, p.step.slide).catch(() => {});
+        if (p.type === 'step' && p.index === 0 && !p.step.more && p.step.slide.kind === 'made') drawing(lesson, p.step.slide);
       });
       save(lesson);
       tell({ type: 'ready', lesson });
@@ -114,12 +114,21 @@ app.post('/api/lessons', bodyLimit({ maxSize: MAX_FILES * MAX_BYTES }), async (c
   });
 });
 
-const busy = new Map<string, Promise<unknown>>();
+interface Drawing { soFar: string; watchers: Set<(svg: string) => void>; done: Promise<unknown> }
+const busy = new Map<string, Drawing>();
 /** Draws a slide's diagram once, however many times it is asked for. */
-function drawing(l: Lesson, s: MadeSlide): Promise<unknown> {
+function drawing(l: Lesson, s: MadeSlide): Drawing {
   const key = `${l.id}/${s.id}`;
-  if (!busy.has(key)) busy.set(key, draw(s).then(() => { if (l.steps.every((x) => x.state === 'full' || x.state === 'dropped')) save(l); }).finally(() => busy.delete(key)));
-  return busy.get(key)!;
+  let d = busy.get(key);
+  if (!d) {
+    const mine: Drawing = d = { soFar: '', watchers: new Set(), done: Promise.resolve() };
+    busy.set(key, mine);
+    mine.done = draw(s, (svg) => { mine.soFar = svg; mine.watchers.forEach((w) => w(svg)); })
+      .then(() => { if (l.steps.every((x) => x.state === 'full' || x.state === 'dropped')) save(l); })
+      .finally(() => busy.delete(key));
+    mine.done.catch(() => {});
+  }
+  return d;
 }
 const extras = new Map<string, MadeSlide>();
 
@@ -127,8 +136,19 @@ app.post('/api/lessons/:id/draw/:slide', async (c) => {
   const l = load(c.req.param('id')), id = c.req.param('slide');
   const s = diagramSlides(l).find((x) => x.id === id) ?? extras.get(`${l.id}/${id}`);
   if (!s || s.visual.type !== 'diagram') throw new Oops('That picture was not found.', 404);
-  if (!s.visual.svg && !s.visual.failed) await drawing(l, s);
-  return c.json({ svg: s.visual.svg ?? null });
+  const v = s.visual;
+  c.header('content-type', 'application/x-ndjson; charset=utf-8');
+  return stream(c, async (out) => {
+    const send = (svg: string | null) => out.write(JSON.stringify({ svg }) + '\n').catch(() => {});
+    if (!v.svg && !v.failed) {
+      const d = drawing(l, s);
+      if (d.soFar) send(d.soFar);
+      d.watchers.add(send);
+      await d.done.catch(() => {});
+      d.watchers.delete(send);
+    }
+    await send(v.svg ?? null);
+  });
 });
 
 const heardIn = (b: any) => { const h = String(b.heard ?? '').trim().slice(0, 1000); if (!h) throw new Oops('Nothing was heard.'); return h; };
@@ -147,7 +167,7 @@ app.post('/api/lessons/:id/reply', async (c) => {
     try {
       const pick = m.stage === 'quiz' ? await whichOption(l, step, heard) : null;
       tell({ part: 'end', reply: pick ?? await reply(l, m, heard, (p) => {
-        if (p.part === 'slide') { extras.set(`${l.id}/${p.slide.id}`, p.slide); if (p.slide.visual.type === 'diagram') drawing(l, p.slide).catch(() => {}); }
+        if (p.part === 'slide') { extras.set(`${l.id}/${p.slide.id}`, p.slide); if (p.slide.visual.type === 'diagram') drawing(l, p.slide); }
         tell(p);
       }) });
     } catch (e) { console.error(e); tell({ part: 'error' }); }

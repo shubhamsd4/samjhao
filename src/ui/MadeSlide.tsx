@@ -1,0 +1,61 @@
+import { Fragment, useEffect, useRef, type ReactNode } from 'react';
+import type { MadeSlide as Made, Visual } from '../../shared/types.ts';
+
+/** A slide the tutor made. Its picture builds up as each sentence is spoken. */
+export function MadeSlide({ slide, focus, reached, svg }: { slide: Made; focus: string[]; reached: number; svg?: string }) {
+  return <div className="made-slide"><h1>{slide.title}</h1><div className="pic"><Picture visual={slide.visual} focus={focus} reached={reached} svg={svg} title={slide.title} /></div></div>;
+}
+
+function Picture({ visual: v, focus, reached, svg, title }: { visual: Visual; focus: string[]; reached: number; svg?: string; title: string }) {
+  const look = (i: number) => `${i < Math.max(reached, 1) ? 'in' : ''}${focus.includes(String(i + 1)) ? ' lit' : ''}`;
+  if (v.type === 'points' || v.type === 'steps') return <ol className="list">{v.items.map((x, i) => <li key={i} className={look(i)}>{v.type === 'steps' && <em>{i + 1}</em>}{x}</li>)}</ol>;
+  if (v.type === 'compare') { const top = Math.max(...v.items.map((x) => x.value)); return <ul className="bars">{v.items.map((x, i) => <li key={i} className={look(i)}><b>{x.display}</b><span>{v.unit} {x.label}</span><i style={{ width: `${Math.max(1, (x.value / top) * 100)}%` }} /></li>)}</ul>; }
+  if (v.type === 'formula') return <><div className="formula">{formula(v.formula)}</div><ul className="list">{v.parts.map((x, i) => <li key={i} className={look(i)}>{x}</li>)}</ul></>;
+  if (v.type === 'chart') return <Chart v={v} title={title} />;
+  const art = svg || v.svg;
+  if (art) return <Art svg={art} reached={reached} title={title} />;
+  return <ul className={v.failed ? 'list' : 'list waiting'}>{v.labels.map((x, i) => <li key={i} className={look(i)}>{x}</li>)}</ul>;
+}
+
+/** The server lets only plain drawing tags through, so this markup can't run anything. */
+function Art({ svg, reached, title }: { svg: string; reached: number; title: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // While it is still being drawn, only the new groups are added, so what's already there doesn't start over.
+    const box = ref.current!, fresh = new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement, old = box.querySelector('svg');
+    if (fresh.nodeName !== 'svg') return;
+    const was = box.dataset.svg ?? '';
+    if (old && was && svg.startsWith(was)) [...fresh.children].slice(old.children.length).forEach((g) => old.append(g)); else box.replaceChildren(fresh);
+    box.dataset.svg = svg.replace(/<\/svg>\s*$/, '');
+    const s = box.querySelector('svg')!;
+    s.setAttribute('role', 'img'); s.setAttribute('aria-label', title);
+    s.querySelectorAll('[data-draw]').forEach((x) => { if (!x.getAttribute('stroke-dasharray')) x.setAttribute('pathLength', '1'); else x.removeAttribute('data-draw'); });
+  }, [svg]);
+  useEffect(() => { ref.current!.querySelectorAll('[data-part]').forEach((g) => g.classList.toggle('in', Number(g.getAttribute('data-part')) <= Math.max(reached, 1))); }, [svg, reached]);
+  return <div className="art" ref={ref} />;
+}
+
+/** "A = P (1 + r)^t" and "n_1" with real raised and lowered characters. */
+function formula(s: string): ReactNode {
+  return s.replace(/\*/g, '×').split(/(\^\{[^}]*\}|\^\([^)]*\)|\^-?[\w.]+|_\{[^}]*\}|_\w)/g).map((p, i) => {
+    const body = p.slice(1).replace(/^[{(]|[})]$/g, '');
+    return /^\^./.test(p) ? <sup key={i}>{body}</sup> : /^_./.test(p) ? <sub key={i}>{body}</sub> : <Fragment key={i}>{p}</Fragment>;
+  });
+}
+
+const short = (n: number) => (Math.abs(n) >= 1e7 ? `${+(n / 1e7).toFixed(1)} Cr` : Math.abs(n) >= 1e5 ? `${+(n / 1e5).toFixed(1)} L` : n.toLocaleString('en-IN'));
+function Chart({ v, title }: { v: Extract<Visual, { type: 'chart' }>; title: string }) {
+  const W = 860, H = 560, l = 90, r = 40, t = 60, b = 64, all = v.series.flatMap((s) => s.values), top = Math.max(...all, 0), low = Math.min(...all, 0);
+  const x = (n: number) => l + ((n - v.x[0]) / (v.x.at(-1)! - v.x[0])) * (W - l - r), y = (n: number) => H - b - ((n - low) / (top - low || 1)) * (H - t - b);
+  const ink = ['#2f22c9', '#17132e'], ends = v.series.map((s) => y(s.values.at(-1)!)), clash = ends.length > 1 && Math.abs(ends[0] - ends[1]) < 40;
+  return (
+    <svg className="art" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}. ${v.series.map((s) => `${s.name}: ${s.values.join(', ')}`).join('. ')}`}>
+      <g fontSize="24" fill="#17132e">
+        {v.yLabel && <text x={l} y={30}>{v.yLabel}</text>}
+        {[low, (low + top) / 2, top].map((n) => <g key={n}><path d={`M${l} ${y(n)}H${W - r}`} stroke="#17132e" strokeOpacity=".18" strokeWidth="2" /><text x={l - 12} y={y(n) + 8} textAnchor="end">{short(n)}</text></g>)}
+        {v.x.filter((_, i) => v.x.length <= 7 || i % Math.ceil(v.x.length / 6) === 0 || i === v.x.length - 1).map((n) => <text key={n} x={x(n)} y={H - 24} textAnchor="middle">{n}</text>)}
+      </g>
+      {v.series.map((s, k) => <g key={k}><path data-draw pathLength={1} style={{ strokeDasharray: 1, animation: `draw 2.2s ${k * 0.5}s ease-out both` }} d={s.values.map((n, i) => `${i ? 'L' : 'M'}${x(v.x[i])} ${y(n)}`).join('')} fill="none" stroke={ink[k]} strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" />{s.name && <text x={W - r} y={ends[k] + (clash && ends[k] >= ends[1 - k] ? 40 : -20)} textAnchor="end" fontSize="28" fontWeight="700" fill={ink[k]}>{s.name}</text>}</g>)}
+    </svg>
+  );
+}

@@ -28,6 +28,8 @@ function valueAt(s: string, key: string): number {
   }
   return -1;
 }
+/** The unfinished text of an object inside the one being written. */
+export function inside(s: string, key: string): string { const at = valueAt(s, key); return at < 0 ? '' : s.slice(at); }
 export function finished<T>(s: string, key: string): T | undefined {
   const at = valueAt(s, key);
   if (at < 0 || !/["{[]/.test(s[at])) return undefined;

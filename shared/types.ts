@@ -45,6 +45,8 @@ export interface Step {
   where: string;
   /** Steps are written side by side. `slide` means it can be taught, `full` that its quiz is ready too. */
   state: 'writing' | 'slide' | 'full' | 'dropped';
+  /** The slide is showing, but more of its lines are still being written. */
+  more?: boolean;
   slide: Slide;
   quiz: Quiz;
   /** The same idea taught another way, used after a wrong answer. */

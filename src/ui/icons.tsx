@@ -1,0 +1,10 @@
+const base = { viewBox: '0 0 24 24', 'aria-hidden': true, fill: 'none', stroke: 'currentColor', strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
+export const Plus = () => <svg {...base} width="34" height="34" strokeWidth="2.6"><path d="M12 4V20M4 12H20" /></svg>;
+export const Arrow = () => <svg {...base} width="34" height="34" strokeWidth="2.6"><path d="M4 12H20M13 5L20 12L13 19" /></svg>;
+export const Cross = () => <svg {...base} width="22" height="22" strokeWidth="2.6"><path d="M5 5L19 19M19 5L5 19" /></svg>;
+export const Tick = ({ size = 58, color = '#ffc21a' }) => <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden><path d="M3 13L9.5 19.5L21 5" fill="none" stroke={color} strokeWidth="3.4" /></svg>;
+export const Open = () => <svg width="46" height="46" viewBox="0 0 24 24" aria-hidden><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" strokeWidth="2.6" strokeDasharray="3 4" /></svg>;
+export const Paper = () => <svg width="42" height="54" viewBox="0 0 42 54" aria-hidden><rect x="1.25" y="1.25" width="39.5" height="51.5" rx="4" fill="#fff" stroke="#17132e" strokeWidth="2.5" /><path d="M8 11H24" stroke="#77738d" strokeWidth="2.5" /><rect x="7" y="18" width="28" height="15" fill="#ffc21a" /><path d="M8 40H34M8 46H26" stroke="#77738d" strokeWidth="2.5" /></svg>;
+export const Captions = ({ off }: { off: boolean }) => <svg {...base} width="30" height="30" strokeWidth="2.2"><rect x="2.5" y="4.5" width="19" height="15" rx="3.5" /><path d="M6.5 11H10M13.5 11H17.5M6.5 15H13M16.5 15H17.5" />{off && <path d="M3 2L21 22" strokeWidth="2.6" />}</svg>;
+export const Pause = ({ paused }: { paused: boolean }) => <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden fill="currentColor"><path d={paused ? 'M7 4.5V19.5L19.5 12Z' : 'M6 4.5H10V19.5H6ZM14 4.5H18V19.5H14Z'} /></svg>;
+export const MicIcon = ({ off }: { off: boolean }) => <svg {...base} width="28" height="28" strokeWidth="2.2"><rect x="9" y="2.5" width="6" height="12" rx="3" fill="currentColor" /><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5V21.5" />{off && <path d="M3 2L21 22" strokeWidth="2.8" />}</svg>;

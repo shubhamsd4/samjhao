@@ -1,5 +1,5 @@
 import { language } from '../shared/languages.ts';
-import { native, roman } from './roman.ts';
+import { native, roman } from '../shared/roman.ts';
 
 // Hindi words that a voice reads wrongly when they are written in Latin letters.
 const ROMAN_HINDI = /\b(hai|hain|ka|ki|ke|ko|mein|aur|toh|kya|kyun|nahi|nahin|yeh|woh|kaise|jab|tab|jaata|jaati|jaate|hota|hoti|hote|karta|karti|karte|isliye|lekin|bhi|matlab|dekho|raha|rahi|rahe|wala|wali|iska|uska|apna|apni|bahut|zyada|thoda|phir|agar|gaya|gayi|liye|sirf|hogi|hoga|chalo|ek)\b/i;

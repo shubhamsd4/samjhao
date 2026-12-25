@@ -1,0 +1,139 @@
+import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { language } from '../../shared/languages.ts';
+import { roman } from '../../shared/roman.ts';
+import { clockOf, words } from '../lib/words.ts';
+import type { State } from '../lib/tutor.ts';
+import type { Session } from './App.tsx';
+import { Clip } from './Clip.tsx';
+import { Captions, MicIcon, Open, Paper, Pause, Tick } from './icons.tsx';
+import { MadeSlide } from './MadeSlide.tsx';
+import { PageSlide, Sheets, WholePage } from './PageSlide.tsx';
+import { Wave } from './Wave.tsx';
+
+export function Live({ session, home }: { session: Session; home: () => void }) {
+  const { tutor, files, loud } = session, s = useSyncExternalStore(tutor.subscribe, tutor.snapshot);
+  const wave = useRef<HTMLButtonElement>(null), field = useRef<HTMLInputElement>(null), [typing, setTyping] = useState(false);
+  const t = words(s.lesson?.lang ?? localStorage.getItem('samjhao:lang') ?? 'hinglish');
+  if (s.lesson && !files.lesson) files.lesson = s.lesson.id;
+
+  // The wave follows the learner's voice while they talk.
+  useEffect(() => { loud.set = (p) => { if (tutor.state.mode === 'listen') wave.current?.style.setProperty('--loud', String(Math.min(1, 0.35 + p * 2.2))); }; return () => { loud.set = () => {}; }; }, [loud, tutor]);
+  const size = s.paused ? 0.03 : s.mode === 'speak' ? 0.7 : s.mode === 'listen' ? 0.6 : s.mode === 'think' ? 0.3 : 0.12;
+  useEffect(() => { wave.current?.style.setProperty('--loud', String(size)); }, [size]);
+
+  // Any key starts typing, for a noisy room or a missing microphone.
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || e.target instanceof HTMLInputElement) return;
+      if (e.key === ' ' && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); tutor.togglePause(); }
+      else if (e.key.length === 1 && e.key !== ' ') { if (s.view.kind === 'quiz' && s.view.pick === undefined && /^[abc123]$/i.test(e.key)) tutor.pick('abc123'.indexOf(e.key.toLowerCase()) % 3); else setTyping(true); }
+    };
+    addEventListener('keydown', key);
+    return () => removeEventListener('keydown', key);
+  }, [tutor, s.view]);
+  const noMic = s.mic === 'blocked';
+  useEffect(() => { if (typing) field.current?.focus(); }, [typing]);
+
+  // Live words arrive in Devanagari, but Hinglish is read in Latin letters.
+  const heard = language(s.lesson?.lang ?? '').roman ? roman(s.heard) : s.heard;
+  const v = s.view, listening = s.mode === 'listen' || s.mode === 'think';
+  const look = v.kind === 'quiz' ? 'quiz' : v.kind === 'explain' || v.kind === 'done' ? 'you' : v.kind === 'clip' || (v.kind === 'slide' && v.slide.kind === 'video') ? 'film' : v.kind === 'page' ? 'page' : v.kind === 'slide' && v.slide.kind === 'made' ? 'made' : '';
+  const floor = listening && look !== 'you' ? ' you' : '';
+  const stroke = floor || look === 'you' ? (s.mode === 'think' ? '#ffc21a' : '#ffffff') : look === 'quiz' ? '#17132e' : look === 'made' ? '#2f22c9' : '#ffc21a';
+  const step = 'step' in v ? v.step : -1, total = s.lesson?.steps.filter((x) => x && x.state !== 'dropped').length ?? 0;
+  const place = step >= 0 && !s.own ? t.place(s.lesson!.steps.slice(0, step + 1).filter((x) => x.state !== 'dropped').length, total) : '';
+
+  return (
+    <div className={`live ${look}`}>
+      <header>
+        <div><a href="#/" onClick={(e) => { e.preventDefault(); home(); }} title="Start something new">Samjhao</a><span>{s.lesson?.title}</span><span className="place">{place}</span></div>
+        <Origin s={s} />
+      </header>
+      <main><Stage s={s} session={session} home={home} /></main>
+      <div className={`floor${floor}`}>
+        <div className="words">
+          {typing || noMic ? (
+            <form onSubmit={(e) => { e.preventDefault(); const f = field.current!; if (f.value.trim()) tutor.type(f.value); f.value = ''; setTyping(false); }}>
+              {noMic && s.captions && <div className="caption" aria-live="polite">{listening ? heard : s.caption}</div>}
+              <input ref={field} className="typing" aria-label="Type to the tutor" placeholder={t.typeHere} onBlur={() => setTyping(false)} onKeyDown={(e) => { if (e.key === 'Escape') setTyping(false); }} />
+            </form>
+          ) : (s.captions || listening) && <div className="caption" aria-live="polite">{listening ? heard : s.caption}</div>}
+          <div className="hint">{s.error || hint(s, t, noMic)}</div>
+        </div>
+        <div className="controls">
+          <button aria-label={`Speed ${s.speed}×. Change speed`} title="Speed" onClick={() => tutor.cycleSpeed()}>{s.speed}×</button>
+          <button aria-label="Captions" title={s.captions ? 'Hide captions' : 'Show captions'} aria-pressed={!s.captions} onClick={() => tutor.toggleCaptions()}><Captions off={!s.captions} /></button>
+          <button aria-label={s.paused ? 'Carry on' : 'Pause'} title={s.paused ? 'Carry on' : 'Pause'} aria-pressed={s.paused} onClick={() => tutor.togglePause()}><Pause paused={s.paused} /></button>
+          <button aria-label="Mute your microphone" title={s.muted ? 'Turn your microphone on' : 'Mute your microphone'} aria-pressed={s.muted || noMic} disabled={noMic} onClick={() => tutor.setMuted(!s.muted)}><MicIcon off={s.muted || noMic} /></button>
+        </div>
+      </div>
+      <button ref={wave} className={`wave${floor}`} aria-label={s.paused ? 'Carry on' : 'Pause and speak'} tabIndex={-1} onClick={() => tutor.tap()}><Wave color={stroke} width={look === 'quiz' && !floor ? 6 : 9} still={s.paused} /></button>
+    </div>
+  );
+}
+
+function hint(s: State, t: ReturnType<typeof words>, noMic: boolean): string {
+  if (s.mode === 'listen') return t.listening;
+  if (s.paused) return t.paused;
+  if (s.mic === 'offline') return t.offline;
+  if (noMic) return t.noMic;
+  if (s.muted) return t.muted;
+  if (s.mode === 'think') return s.view.kind === 'explain' ? t.checking : t.thinking;
+  if (s.practising) return t.practise;
+  if (s.view.kind === 'prep') return s.lesson?.note ?? '';
+  if (s.view.kind === 'quiz') return s.view.pick === undefined ? t.quiz : '';
+  if (s.view.kind === 'explain') return s.mode === 'wait' ? t.explain : '';
+  if (s.view.kind === 'page') return t.page;
+  if (s.view.kind === 'done') return '';
+  if (s.own && s.mode === 'wait') return t.more;
+  return t.stop;
+}
+
+/** Says where what's on screen comes from. */
+function Origin({ s }: { s: State }) {
+  const l = s.lesson, v = s.view;
+  if (!l || v.kind === 'prep' || v.kind === 'done') return null;
+  const made = <div className="origin">{l.kind === 'topic' ? 'Made for you, no source' : `Made for you, not in your ${l.kind === 'pdf' ? 'PDF' : 'video'}`}</div>;
+  if (s.own) return made;
+  const c = s.cite ?? (v.kind === 'page' ? v.cite : v.kind === 'slide' && v.slide.kind !== 'made' ? v.slide.cite : v.kind === 'clip' ? (l.steps[v.step].slide as { cite?: typeof s.cite }).cite : undefined);
+  if (c) return <div className="origin"><span>{c.start !== undefined ? `Video, ${clockOf(c.start)}` : `${l.sources.length > 1 ? `${c.name.replace(/\.pdf$/i, '')}, page` : 'Page'} ${c.label}`}</span>{c.page && <Paper />}</div>;
+  return v.kind === 'slide' ? made : null;
+}
+
+function Stage({ s, session: { files, tutor, names, text }, home }: { s: State; session: Session; home: () => void }) {
+  const v = s.view, l = s.lesson, t = words(l?.lang ?? localStorage.getItem('samjhao:lang') ?? 'hinglish');
+  if (v.kind === 'prep' || !l) {
+    const ideas = l?.steps.filter((x) => x && x.state !== 'dropped') ?? [];
+    return (
+      <div className="prep">
+        <h1>{l?.title || (names.length ? t.reading(names.length) : /youtu/.test(text) ? t.watching : t.planning)}</h1>
+        <div className="side">{ideas.length || !names.length ? <ol className="ideas">{ideas.map((x, i) => <li key={x.id} className={i === ideas.length - 1 && !l?.title ? 'now' : ''}><b>{x.idea}</b><span>{x.where}</span></li>)}</ol> : <Sheets files={files} count={names.length} />}</div>
+      </div>
+    );
+  }
+  if (v.kind === 'page') return <WholePage lesson={l} cite={v.cite} files={files} />;
+  if (v.kind === 'clip') { const x = l.steps[v.step].slide; return x.kind === 'video' ? <Clip key={v.step} id={x.videoId} start={x.start} end={x.end} tutor={tutor} /> : null; }
+  if (v.kind === 'slide') {
+    const x = v.slide;
+    if (x.kind === 'page') return <PageSlide key={x.id} lesson={l} cite={x.cite} focus={s.focus} files={files} />;
+    if (x.kind === 'video') return <div className="film-slide" key={x.id}><blockquote>“{x.quote.replace(/^["“]|["”]$/g, '')}”</blockquote><div className="screen"><img src={`https://i.ytimg.com/vi/${x.videoId}/hqdefault.jpg`} alt="" style={{ objectFit: 'cover' }} /></div></div>;
+    return <MadeSlide key={x.id} slide={x} focus={s.focus} reached={s.reached} svg={s.pictures[x.id]} />;
+  }
+  if (v.kind === 'quiz') {
+    const q = l.steps[v.step].quiz, done = v.pick !== undefined;
+    return (
+      <div className="quiz-slide"><h1>{q.ask}</h1>
+        <div className="options">{q.options.map((o, i) => (
+          <button key={i} disabled={done} className={done ? (i === q.answer ? 'right' : i === v.pick ? 'mine' : 'off') : ''} onClick={() => tutor.pick(i)}><b>{o}</b><span>{'ABC'[i]}{done && i === q.answer && <Tick size={52} />}</span></button>
+        ))}</div>
+      </div>
+    );
+  }
+  if (v.kind === 'explain') return <div className="turn"><h1>{t.yourTurn}</h1><p>{l.steps[v.step].explain.ask.caption}</p></div>;
+  return (
+    <div className="end">
+      <ul style={{ display: 'contents' }}>{l.steps.map((x, i) => x.state !== 'full' ? null : <li key={x.id} style={{ '--i': i, animationDelay: `${i * 0.12}s` } as CSSProperties}>{s.outcomes[i] === 'first' || s.outcomes[i] === 'second' ? <Tick size={46} /> : <Open />}{x.idea}<small>{s.outcomes[i] === 'first' ? '' : s.outcomes[i] === 'second' ? t.second : s.outcomes[i] === 'missed' ? t.missed : t.skipped}</small></li>)}</ul>
+      <div><button className="plain" onClick={home}>{t.new}</button></div>
+    </div>
+  );
+}

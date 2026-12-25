@@ -1,7 +1,8 @@
+import TRANSLATED from './translated.json' with { type: 'json' };
 import { randomUUID } from 'node:crypto';
 import { chat } from './sarvam.ts';
 import { write } from './write.ts';
-import { finished, finishedItems } from './partial.ts';
+import { finished, finishedItems, inside } from './partial.ts';
 import { drawDiagram, hasClaude } from './claude.ts';
 import { forScreen, forVoice } from './words.ts';
 import { language, type Lang } from '../shared/languages.ts';
@@ -169,7 +170,7 @@ const spread = (options: string[], seed: number) => { const at = seed % options.
  * Writes one idea's slide, quiz and second explanation. The slide's lines come first in the reply,
  * so `onSlide` can hand them over while the rest is still being written.
  */
-export async function writeStep(ideas: Idea[], i: number, sources: Source[], lang: Lang, kind: Lesson['kind'], topic: string, onSlide?: (s: Slide) => void): Promise<Step> {
+export async function writeStep(ideas: Idea[], i: number, sources: Source[], lang: Lang, kind: Lesson['kind'], topic: string, onSlide?: (s: Slide, more: boolean) => void): Promise<Step> {
   const idea = ideas[i], before = ideas.slice(0, i).map((x) => x.title).join('; ');
   let shown = '', slide: ((lines: Line[]) => Slide) | null = null, ids: string[] = [];
   if (kind === 'pdf') {
@@ -184,7 +185,7 @@ export async function writeStep(ideas: Idea[], i: number, sources: Source[], lan
     if (!at.length) throw new Error('no clip for this idea');
     const run = src.moments.slice(at[0], at[0] + Math.min(3, at.filter((x, k) => x === at[0] + k).length));
     while (run.length > 1 && run.at(-1)!.end - run[0].start > 40) run.pop();
-    const quote = shortQuote(run.map((m) => m.text).join(' '));
+    const quote = shortQuote(run.map((m) => m.text).join(' '), `${idea.title} ${idea.about}`);
     const cite: Cite = { sourceId: src.id, name: src.name, blocks: [], quote, start: run[0].start, end: run.at(-1)!.end };
     shown = `CLIP THE LEARNER JUST WATCHED (${clock(cite.start!)} to ${clock(cite.end!)})\n${run.map((m) => m.text).join(' ')}\n\nAROUND IT\n${src.moments.slice(Math.max(0, at[0] - 3), at[0] + 6).map((m) => m.text).join(' ')}`;
     slide = (lines) => ({ id: `s${i + 1}`, kind: 'video', title: idea.title, lines, cite, videoId: src.videoId!, start: cite.start!, end: cite.end!, quote });
@@ -195,12 +196,17 @@ export async function writeStep(ideas: Idea[], i: number, sources: Source[], lan
   type Raw = RawStep & { slide?: RawMade };
   const mainSlide = (r: Pick<Raw, 'lines' | 'slide'>): Slide => kind === 'topic' ? toMade(r.slide!, `s${i + 1}`)
     : slide!(r.lines.slice(0, 6).map((l) => ({ say: l.say, caption: l.say, focus: l.focus.map(bareId).filter((f) => ids.includes(f)) })));
-  let main: Slide | null = null;
-  const early = (r: Pick<Raw, 'lines' | 'slide'>) => { if (!main) { main = mainSlide(r); polishSlide(main, lang); onSlide?.(main); } return main; };
+  let given = 0, whole = false;
+  const show = (r: Pick<Raw, 'lines' | 'slide'>, more: boolean) => { const s = mainSlide(r); polishSlide(s, lang); onSlide?.(s, more); return s; };
   const raw = await write<Raw>({ label: 'step', system, user, schema: kind === 'topic' ? TOPIC_STEP : STEP, maxTokens: 3500 }, (soFar) => {
-    if (main) return;
-    if (kind === 'topic') { const s = finished<RawMade>(soFar, 'slide'); if (s?.lines.length) early({ slide: s, lines: [] }); }
-    else { const l = finished<Raw['lines']>(soFar, 'lines'); if (l && l.length >= 2) early({ lines: l }); }
+    // Each sentence is handed over as soon as it is complete, so the teaching starts with the first one.
+    if (whole) return;
+    const at = kind === 'topic' ? inside(soFar, 'slide') : soFar, lines = finishedItems<Raw['lines'][0]>(at, 'lines');
+    whole = !!finished(at, 'lines');
+    if (lines.length <= given && !whole) return;
+    given = lines.length;
+    if (kind !== 'topic') show({ lines }, !whole);
+    else { const title = finished<string>(at, 'title'), visual = finished<RawVisual>(at, 'visual'); if (title && visual && lines.length) show({ slide: { title, visual, lines }, lines: [] }, !whole); }
   });
   if (raw.quiz.wrong_options.length < 2 || (kind === 'topic' ? !raw.slide?.lines.length : raw.lines.length < 2) || !raw.again.lines.length) throw new Error('the lesson step came back incomplete');
   const { options, answer } = spread([raw.quiz.right_option, ...raw.quiz.wrong_options.slice(0, 2)], i * 2 + 1);
@@ -208,7 +214,7 @@ export async function writeStep(ideas: Idea[], i: number, sources: Source[], lan
   const quiz: Quiz = { ask: raw.quiz.ask, say: raw.quiz.ask, options, answer, right: line(raw.quiz.why_right), wrong: line(raw.quiz.why_wrong) };
   const step: Step = { ...blank(i, idea.title, where(sources, idea.refs)), state: 'full', quiz, again: toMade(raw.again, `a${i + 1}`), explain: { ask: line(raw.explain.ask), mustSay: raw.explain.must_say } };
   polishRest(step, lang);
-  step.slide = early(raw);
+  step.slide = show(raw, false);
   return step;
 }
 
@@ -219,10 +225,12 @@ const blank = (i: number, idea: string, at: string): Step => {
   return { id: `i${i + 1}`, idea, where: at, state: 'writing', slide: made, quiz: { ask: '', say: '', options: [], answer: 0, right: line, wrong: line }, again: { ...made, id: `a${i + 1}` }, explain: { ask: line, mustSay: [] } };
 };
 
-export function shortQuote(text: string): string {
+export function shortQuote(text: string, about = ''): string {
   const parts = text.match(/[^.?!।]+[.?!।]+["”’]?|[^.?!।]+$/g)?.map((s) => s.trim()) ?? [text];
-  const good = parts.filter((p) => p.split(' ').length >= 5 && p.split(' ').length <= 26);
-  return (good.sort((a, b) => b.length - a.length)[0] ?? text.split(' ').slice(0, 22).join(' ')).trim();
+  const good = parts.filter((p) => p.split(' ').length >= 5 && p.split(' ').length <= 30);
+  // The sentence that says the most about the idea, not just the longest one.
+  const key = new Set(about.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu)), worth = (p: string) => 4 * [...new Set(p.toLowerCase().match(/[\p{L}\p{N}]{4,}/gu))].filter((w) => key.has(w)).length + Math.min(16, p.split(' ').length);
+  return (good.sort((a, b) => worth(b) - worth(a))[0] ?? text.split(' ').slice(0, 22).join(' ')).trim();
 }
 
 // ---------- Text for the voice and for the screen ----------
@@ -257,7 +265,7 @@ function polishRest({ quiz, again, explain }: Step, lang: Lang) {
   polishTexts([...a.lines, quiz.right, quiz.wrong, explain.ask], [...a.screen, slot(quiz, 'ask'), ...quiz.options.map((_, i) => slot(quiz.options, i))], lang);
 }
 
-const INTRO = {
+export const INTRO = {
   topic: { hinglish: 'इसके लिए कोई source नहीं है, तो यह slides मैंने खुद बनाई हैं।', en: 'There is no source for this one, so I made these slides myself.' },
   pdf: { hinglish: 'यह lesson सीधे आपकी file से है।', en: 'This lesson comes straight from your file.' },
   video: { hinglish: 'यह lesson सीधे इस video से है।', en: 'This lesson comes straight from the video.' },
@@ -267,6 +275,8 @@ const introCache = new Map<string, Promise<string>>();
 export function phrase(hinglish: string, english: string, lang: Lang): Promise<string> {
   if (lang === 'hinglish') return Promise.resolve(hinglish);
   if (lang === 'en') return Promise.resolve(english);
+  const saved = (TRANSLATED as Record<string, Record<string, string>>)[lang]?.[english];
+  if (saved) return Promise.resolve(saved);
   const key = lang + english;
   if (!introCache.has(key)) introCache.set(key, chat<{ text: string }>({ label: 'phrase', system: `Translate this line, said by a friendly tutor, into ${language(lang).say}. Use native script. Return only the translation.`, user: english, schema: obj({ text: str }), maxTokens: 400, temperature: 0.1 }).then((r) => r.text).catch((e) => { introCache.delete(key); throw e; }));
   return introCache.get(key)!;
@@ -295,22 +305,24 @@ export async function buildLesson(lesson: Lesson, topic: string, tell: (p: Progr
     idea.title = forScreen(forVoice(idea.title, lang), lang);
     const i = ideas.push(idea) - 1;
     steps[i] = blank(i, idea.title, where(sources, idea.refs));
+    let owner = 0;
     work.push((async () => {
       tell({ type: 'idea', index: i, step: steps[i] });
       for (let n = 1; ; n++) {
         try {
-          const s = await writeStep(ideas, i, sources, lang, kind, topic, (slide) => {
+          const s = await writeStep(ideas, i, sources, lang, kind, topic, (slide, more) => {
             // A second try must not swap a slide that is already being taught.
-            if (steps[i].state !== 'writing') return;
-            steps[i] = { ...steps[i], slide, state: 'slide' };
+            owner ||= n;
+            if (owner !== n) return;
+            steps[i] = { ...steps[i], slide, state: 'slide', more };
             tell({ type: 'step', index: i, step: steps[i] });
           });
-          steps[i] = { ...s, idea: idea.title, slide: steps[i].state === 'slide' ? steps[i].slide : s.slide };
+          steps[i] = { ...s, idea: idea.title, slide: owner === n ? s.slide : steps[i].slide };
           break;
         } catch (e) {
           if (n < 2 && (e as Error).name !== 'BudgetError') continue;
           console.error(`idea ${i + 1} dropped:`, (e as Error).message);
-          steps[i] = { ...steps[i], state: 'dropped' };
+          steps[i] = { ...steps[i], state: 'dropped', more: false };
           break;
         }
       }
@@ -341,11 +353,11 @@ export const diagramSlides = (l: Lesson): MadeSlide[] => {
   return all.filter((s): s is MadeSlide => s.kind === 'made' && s.visual.type === 'diagram');
 };
 
-export async function draw(s: MadeSlide): Promise<boolean> {
+export async function draw(s: MadeSlide, onPart?: (svg: string) => void): Promise<boolean> {
   const v = s.visual;
   if (v.type !== 'diagram' || v.svg || v.failed) return !!(v.type === 'diagram' && v.svg);
   if (!hasClaude()) { v.failed = true; return false; }
-  try { const svg = await drawDiagram({ title: s.title, brief: v.brief, labels: v.labels, lines: s.lines.map((l) => l.caption) }); if (svg) v.svg = svg; else v.failed = true; }
+  try { const svg = await drawDiagram({ title: s.title, brief: v.brief, labels: v.labels, lines: s.lines.map((l) => l.caption) }, onPart); if (svg) v.svg = svg; else v.failed = true; }
   catch (e) { console.error('diagram failed:', (e as Error).message); v.failed = true; }
   return !!v.svg;
 }

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { native, roman } from '../server/roman.ts';
+import { native, roman } from '../shared/roman.ts';
 
 it.each([
   ['Glass में जाने पर ray normal की तरफ मुड़ती है।', 'Glass mein jaane par ray normal ki taraf mudti hai.'],

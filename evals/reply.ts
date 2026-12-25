@@ -30,6 +30,14 @@ const intent: [string, (r: Reply) => boolean][] = [
   ['Mujhe book ka asli page dekhna hai', (r) => r.do === 'command' && r.command === 'page'],
   ['Aap bahut fast bol rahe ho', (r) => r.do === 'command' && r.command === 'slower'],
   ['Umm woh', (r) => r.do === 'unclear'],
+  // Talk that isn't meant for the tutor must not be answered.
+  ['Mummy, main paanch minute mein aata hoon', (r) => r.do === 'command' && r.command === 'go'],
+  ['Haan bhai, kal office mein milte hain, bye', (r) => r.do === 'command' && r.command === 'go'],
+  ['Arre TV ki awaaz kam karo koi', (r) => r.do === 'command' && r.command === 'go'],
+  // These are meant for it, though they aren't questions.
+  ['Mujhe lagta hai light glass mein tez ho jaati hai', (r) => r.do === 'answer'],
+  ['Yeh toh samajh nahi aaya', (r) => r.do === 'answer'],
+  ['Cricket mein ball swing kyun hoti hai', (r) => r.do === 'answer'],
 ];
 
 await Promise.all([
