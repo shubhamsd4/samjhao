@@ -37,5 +37,5 @@ export function Clip({ id, start, end, tutor, muted }: { id: string; start: numb
     }, done);
     return () => { over = true; clearTimeout(stuck); clearInterval(watch); off(); player?.destroy?.(); };
   }, [id, start, end]);
-  return <div className="film-slide big"><div className="screen" ref={box} /></div>;
+  return <div className="clip"><div className="screen" ref={box} /></div>;
 }

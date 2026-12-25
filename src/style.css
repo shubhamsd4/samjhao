@@ -190,7 +190,10 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 
 .film-slide { display: flex; align-items: center; gap: clamp(24px, 4vw, 64px); }
 .film-slide .screen { flex: 1.5 1 0; min-width: 0; aspect-ratio: 16 / 9; max-height: 100%; background: #000; border-radius: 14px; overflow: hidden; }
-.film-slide.big .screen { flex: 0 1 auto; height: 100%; width: auto; max-width: 100%; margin: auto; }
+/* The clip is as large as the space allows, and always 16 by 9. */
+.clip { container-type: size; display: grid; place-items: center; }
+.clip .screen { width: min(100cqw, 177.77cqh); aspect-ratio: 16 / 9; background: #000; border-radius: 14px; overflow: hidden; }
+.clip .screen > * { display: block; width: 100%; height: 100%; border: 0; }
 .film-slide .screen > * { width: 100%; height: 100%; border: 0; display: block; }
 .film-slide blockquote { flex: 1 1 0; margin: 0; font-family: var(--serif); font-size: clamp(28px, 3.5vw, 52px); line-height: 1.16; letter-spacing: -.015em; text-wrap: balance; }
 
@@ -244,7 +247,7 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 }
 @media (max-height: 760px) { .live > header { min-height: 76px; padding-top: 16px; } .caption { font-size: 24px; min-height: 62px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; } }
-.big { height: 80px; padding: 0 48px; border-radius: 40px; background: var(--you); color: #fff; font-size: 32px; font-weight: 600; letter-spacing: -.02em; }
+button.big { height: 80px; padding: 0 48px; border-radius: 40px; background: var(--you); color: #fff; font-size: 32px; font-weight: 600; letter-spacing: -.02em; }
 .plain { min-height: 48px; font-weight: 600; color: var(--you); }
 .live .plain { color: inherit; text-decoration: underline; text-underline-offset: 5px; }
 .choices { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 36px; }
@@ -255,7 +258,7 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .fields { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; max-width: 760px; }
 .live > header .place { flex: none; }
 @media (max-width: 600px) {
-  .big { padding: 0 32px; font-size: 26px; height: 68px; }
+  button.big { padding: 0 32px; font-size: 26px; height: 68px; }
   /* The title is in the side bar, so the place and the source get the room. */
   .live > header div:first-child span:not(.place) { display: none; }
   .live > header div:first-child { flex: none; }

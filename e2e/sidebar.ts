@@ -1,8 +1,8 @@
-/** The side bar in real Chrome. Voice, listening and writing are faked, so it costs nothing. `npx tsx e2e/sidebar.ts <url> <out folder>` */
+/** The side bar in real Chrome. Voice, listening and writing are faked, so it costs nothing. `npx tsx e2e/sidebar.ts <url> <out folder> [desktop|phone]` */
 import fs from 'node:fs';
 import path from 'node:path';
 import puppeteer, { type Page } from 'puppeteer-core';
-const [url = 'http://localhost:3240', out = 'evals/out/sidebar'] = process.argv.slice(2);
+const [url = 'http://localhost:3240', out = 'evals/out/sidebar', only = ''] = process.argv.slice(2);
 fs.mkdirSync(out, { recursive: true });
 const base = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../evals/fixtures/light.json'), 'utf8'));
 base.sources.forEach((s: any) => { s.kind = 'pdf'; });
@@ -46,6 +46,7 @@ const click = (p: Page, label: string) => p.evaluate((t) => { const b = [...docu
 const hash = (p: Page) => p.evaluate(() => location.hash);
 
 for (const [name, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as [string, number, number][]) {
+  if (only && only !== name) continue;
   console.log(`\n${name}`);
   const phone = name === 'phone', shot = async (p: Page, n: string) => { await rest(350); await p.screenshot({ path: `${out}/${name}-${n}.png` as `${string}.png` }); };
   const { p, errors } = await tab(w, h, SHELF);
