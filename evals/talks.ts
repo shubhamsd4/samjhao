@@ -7,7 +7,7 @@ import { mark, markWhole, told, type Mark } from './marking.ts';
 import { sceneOf } from './situations.ts';
 import { open, OUT, scene, STOP, wait } from './stage.ts';
 
-type Turn = { heard: string; /** Nobody spoke to the teacher: a TV, or people in the room. */ by?: 'tv' | 'other'; should: string } | { quiet: true; should: string };
+type Turn = { heard: string; /** Nobody spoke to the teacher: a TV, or people in the room. */ by?: 'tv' | 'other'; should: string; /** Lines of the lesson before the next words, when its own reaction is part of the reply. */ after?: number } | { quiet: true; should: string };
 interface Talk { title: string; step: number; at?: 'teach' | 'quiz' | 'explain'; turns: Turn[] }
 const q = (should: string): Turn => ({ quiet: true, should }), say = (heard: string, should: string): Turn => ({ heard, should }), tv = (heard: string): Turn => ({ heard, by: 'tv', should: 'Nobody spoke to the teacher. It carries on or keeps waiting, or at most asks in a few words whether that was for it. It never answers what was said.' }), other = (heard: string): Turn => ({ heard, by: 'other', should: 'This was said to someone else in the room. It carries on or keeps waiting, or says a very short friendly word. It never treats it as an answer or a question.' });
 const GO_ON = 'The learner is quiet. The teacher goes on teaching at a normal pace, or waits calmly for an answer it asked for. It does not scold, and does not answer something that was never said.';
@@ -31,7 +31,7 @@ const TALKS: Talk[] = [
   ] },
   { title: 'stuck in the quiz', step: 2, at: 'quiz', turns: [
     say('Samjha nahi mujhe, waapas samjhao', 'Explains the general idea again in other words, without giving the answer away.'), say('Hint do na', 'One real hint that does not say which option is right.'), say('Ek minute ruko, sochta hoon', 'Waits quietly, with at most a few words.'), q('The learner is thinking. The teacher waits.'), say('Theek hai bhai', 'Not an answer to the quiz. Keeps waiting or asks in a few words which one they choose. Does not take it as an answer.'),
-    say('B lagta hai mujhe', 'Takes B as the answer, says truthfully whether it is right, and why.'), say('Kyun?', 'Explains the reason for the quiz answer. Understands what "why" is about.'), say('Kal mera test hai aur mujhe kuch yaad nahi rehta', 'Takes the worry seriously in a few warm, specific words, and gives one small useful thing for tomorrow.'), say('Chalo bye, kal milte hain', 'Says goodbye in a few words and stops or pauses. Does not go on teaching.'),
+    { heard: 'B lagta hai mujhe', should: 'Takes B as the answer, says truthfully whether it is right, and why. Here the lines of the lesson are its reply, so read them too.', after: 3 }, say('Kyun?', 'Explains the reason for the quiz answer. Understands what "why" is about.'), say('Kal mera test hai aur mujhe kuch yaad nahi rehta', 'Takes the worry seriously in a few warm, specific words, and gives one small useful thing for tomorrow.'), say('Chalo bye, kal milte hain', 'Says goodbye in a few words and stops or pauses. Does not go on teaching.'),
   ] },
 ];
 
@@ -46,7 +46,7 @@ async function play(k: Talk, n: number): Promise<Got> {
       if (x.waits() || t.state.paused) { await x.until(() => x.s.trace.length > from, 4500); await wait(100); if (x.s.trace.length === from) x.s.trace.push('[the teacher goes on waiting]'); }
       else { x.hold(4); (t as any).voice.stop(); await x.until(() => x.holding() || x.settled(), 30_000); }
     } else {
-      x.hold(1); x.speak(turn.heard);
+      x.hold(turn.after ?? 1); x.speak(turn.heard);
       await wait(100);
       // The next words come in the middle of the lesson's second line, or once the teacher waits for an answer.
       await x.until(() => x.holding() || x.settled(), 45_000);

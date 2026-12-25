@@ -55,7 +55,7 @@ steps: what the app does for it, in order, at most ${MOST_STEPS}. Cover every pa
 At most one of these, only if they asked for it, and always last, because the lesson goes on from there:
 - go_to: leaves this idea and teaches another one now. idea = its number.
 - next: goes on. During the explanation of an idea that means its short quiz question comes now, and the next idea after that, so do not promise the next idea at once. After the quiz it means the next idea.
-- quiz: asks the quiz question about the idea on screen now. For a quiz first and another idea after it: plan_next, then quiz.
+- quiz: ${m.picked !== undefined ? 'not possible now, because they have already answered the one about this idea. So do not offer a question.' : 'asks the quiz question about the idea on screen now.'} For a quiz first and another idea after it: plan_next, then quiz.
 - repeat: says the interrupted sentence again.
 - pick: gives their answer to the quiz on screen. text = A, B or C.
 - pause: stops and waits until they come back or speak, however long it takes. Also when they want you to be quiet, or want to end for today.
@@ -90,7 +90,7 @@ export function tidy(p: Plan, l: Lesson, m: Moment): Plan {
   const real = (n: number) => Number.isInteger(n) && n >= 0 && n < l.steps.length && n !== m.step && !['dropped', 'known'].includes(l.steps[n].state);
   // Another idea can't be taught "again", but a question about it can be answered.
   const about = p.steps.map((s) => (s.do === 'explain' && real(s.idea) ? { ...s, do: 'answer' as const, text: `${l.steps[s.idea].idea}: explain this (${s.text})` } : s));
-  let steps = about.filter((s) => s.do === 'go_to' ? real(s.idea) : s.do === 'plan_next' || s.do === 'leave_out' ? real(s.idea) && s.idea > m.step : s.do === 'pick' ? m.stage === 'quiz' && /^[ABC]$/i.test(s.text.trim()) : s.do === 'quiz' ? m.stage === 'teach' || m.stage === 'again' || m.stage === 'quiz' : s.do === 'clip' ? l.kind === 'video' : true);
+  let steps = about.filter((s) => s.do === 'go_to' ? real(s.idea) : s.do === 'plan_next' || s.do === 'leave_out' ? real(s.idea) && s.idea > m.step : s.do === 'pick' ? m.stage === 'quiz' && /^[ABC]$/i.test(s.text.trim()) : s.do === 'quiz' ? m.picked === undefined && (m.stage === 'teach' || m.stage === 'again' || m.stage === 'quiz') : s.do === 'clip' ? l.kind === 'video' : true);
   // "Quiz first, then the pool": the quiz comes now, and the idea after it.
   if (steps.some((s) => s.do === 'quiz')) steps = steps.map((s) => (s.do === 'go_to' && s.idea > m.step ? { ...s, do: 'plan_next' as const } : s));
   const moves = steps.filter((s) => MOVES.includes(s.do)), last = moves.find((s) => s.do === 'pause') ?? moves.find((s) => s.do === 'quiz') ?? moves.at(-1);
