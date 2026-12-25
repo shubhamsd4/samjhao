@@ -28,7 +28,7 @@ await suite('comparing a guess', 0.85, [
     if (process.env.SHOW) console.log(`${heard} -> ${said}`);
     return MARKS.test(said) ? `marks it: ${said}` : (await check(`FACTS: ${IDEAS[key].about} ${IDEAS[key].lines.join(' ')}\nTHE TUTOR ASKED: ${ask}\nTHE LEARNER GUESSED: ${heard}\nTHE TUTOR SAID: ${said}`, { compares: 'the tutor names what the learner guessed and says how it compares with what really happens', true_facts: 'everything the tutor said is true', kind: 'the tutor neither marks nor praises nor scolds' }))?.concat(` | ${said}`) ?? null;
   } })),
-  ...([['Seedhi jaayegi kya?', true], ['Neeche, hai na?', true], ['Inertia ka matlab kya hai?', false], ['Koi hint do na?', false]] as [string, boolean][]).map(([heard, yes]) => ({ name: `"${heard}" is ${yes ? '' : 'not '}a guess`, run: async () => ((await isGuess(slide('inertia', 'Chalti ball kahan jaayegi?'), 1, heard)) === yes ? null : 'taken the other way') })),
+  ...([['Seedhi jaayegi kya?', true], ['Neeche, hai na?', true], ['Inertia ka matlab kya hai?', false], ['Koi hint do na?', false]] as [string, boolean][]).map(([heard, yes]) => ({ name: `"${heard}" is ${yes ? '' : 'not '}a guess`, run: async () => ((await isGuess('Chalti ball kahan jaayegi?', heard)) === yes ? null : 'taken the other way') })),
 ], 4);
 
 if (process.argv.includes('write') || process.argv.includes('draw')) {

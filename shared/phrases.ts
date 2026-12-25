@@ -18,6 +18,8 @@ export const PHRASES = {
   known: ['यह तुम्हें आता है, तो सीधे आगे चलते हैं।', 'You already know this one, so let us skip ahead.'],
   basic: ['पहले एक छोटी सी basic चीज़ देखते हैं।', 'First, one small basic thing.'],
   notsaid: ['यह recording में नहीं है, पर इतना बता दूँ।', 'That is not in the recording, but here is what I know.'],
+  maybe: ['मुझे लगता है, इससे पहले की एक छोटी सी चीज़ अटकी है।', 'I think one small thing before this is in the way.'],
+  retry: ['अब वापस उसी सवाल पर चलते हैं।', 'Now, back to the same question.'],
   see: ['चलो, देखते हैं।', 'Let us see.'],
   sure: ['ठीक है।', 'Okay.'],
   great: ['बढ़िया।', 'Great.'],

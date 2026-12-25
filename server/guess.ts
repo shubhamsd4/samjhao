@@ -8,13 +8,12 @@ import type { Lesson, Line } from '../shared/types.ts';
 const obj = (properties: Record<string, unknown>) => ({ type: 'object', additionalProperties: false, required: Object.keys(properties), properties });
 const str = { type: 'string' };
 
-const guessOf = (l: Lesson, step: number) => { const s = l.steps[step]?.slide; return s?.kind === 'made' ? s.guess : undefined; };
+export const guessOf = (l: Lesson, step: number) => { const s = l.steps[step]?.slide; return s?.kind === 'made' ? s.guess : undefined; };
 
 /** Whether something that sounds like a question is really their guess: "Seedhi jaayegi kya?" */
-export async function isGuess(l: Lesson, step: number, heard: string): Promise<boolean> {
-  const g = guessOf(l, step);
-  if (!g) return false;
-  try { return (await prism(`A tutor asked a learner to guess: "${g.ask.caption}"\nThe learner said: "${heard}"`, { guess: { type: 'noul', instructions: 'The learner is giving their guess at the answer, even if unsure or said like a question. Asking what something means, asking for a hint, or asking something else is not a guess.' } })).guess.noul >= 0.5; }
+export async function isGuess(ask: string | undefined, heard: string): Promise<boolean> {
+  if (!ask) return false;
+  try { return (await prism(`A tutor asked a learner to guess or answer: "${ask}"\nThe learner said: "${heard}"`, { guess: { type: 'noul', instructions: 'The learner is giving their guess or answer, even if unsure or said like a question. Asking what something means, asking for a hint, or asking something else is not a guess.' } })).guess.noul >= 0.5; }
   catch (e) { if ((e as Error).name === 'BudgetError') throw e; return false; }
 }
 
@@ -31,6 +30,6 @@ ${voiceRules(l.lang, l.teacher)}${wishRules(l.wishes)}`, [
     ...pictures.map(image),
     { type: 'text' as const, text: `${pictures.length ? `The learner's drawing is the thick PINK line; everything else is the tutor's picture. ${pictures.length > 1 ? 'First picture: their drawing before the outcome was shown. Second picture: the same drawing on top of the real outcome.' : ''}\n` : ''}IDEA: ${s.about ?? s.idea}\nQUESTION: ${g.ask.caption}\nWHAT REALLY HAPPENS: ${s.slide.lines.slice(g.before - 1).map((x) => x.caption).join(' ')}\nTHE LEARNER ${heard ? `SAID: ${heard}` : 'said nothing, and only drew.'}` },
   ], { eyes: true, quick: true, schema: obj({ their_guess: str, real_outcome: str, say: str }) })) as { say: string };
-  const say = forVoice(raw.say.trim(), l.lang);
+  const say = forVoice(raw.say.trim().replace(/^["'“‘]+|["'”’]+$/g, ''), l.lang);
   return say ? { say, caption: forScreen(say, l.lang), focus: [] } : null;
 }

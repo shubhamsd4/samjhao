@@ -2,7 +2,7 @@ import { fits } from '../../shared/types.ts';
 import type { TeacherId } from '../../shared/teachers.ts';
 import { isNod, isUnderstood, isUnsure, isUnfinished, command, isFiller, spokenOption, withoutStop } from '../../shared/commands.ts';
 import type { PhraseKey } from '../../shared/phrases.ts';
-import type { Cite, Command, Learner, Look, LookAsk, Lesson, Line, MadeSlide, Photo, Progress, Reply, ReplyPart, Site, Slide, Step } from '../../shared/types.ts';
+import type { CheckPart, Cite, Command, Learner, Look, LookAsk, Lesson, Line, MadeSlide, Photo, Progress, Reply, ReplyPart, Site, Slide, Step } from '../../shared/types.ts';
 import type { Where } from './api.ts';
 import type { Guessed } from './sketch.ts';
 
@@ -13,6 +13,8 @@ export type View =
   | { kind: 'page'; cite: Cite }
   | { kind: 'quiz'; step: number; pick?: number }
   | { kind: 'explain'; step: number }
+  /** One quick question that finds out why the learner is stuck. */
+  | { kind: 'check'; step: number; ask: Line; answered?: boolean }
   | { kind: 'done' };
 
 export type Mode = 'speak' | 'listen' | 'think' | 'wait';
@@ -56,6 +58,8 @@ export interface ApiLike {
   phrases?(lang: string, teacher: TeacherId): Promise<Record<PhraseKey, Line>>;
   next?(id: string, after: number, learner: Learner, each: (p: Progress) => void): Promise<void>;
   guess?(id: string, step: number, g: Guessed): Promise<Line | null>;
+  stuck?(id: string, step: number, learner: Learner): Promise<{ think: Line; ask: Line } | null>;
+  check?(id: string, step: number, heard: string, each: (p: CheckPart | { part: 'error' }) => void): Promise<void>;
   /** Keeps a local record of what was heard and what the tutor did about it. */
   log?(id: string, heard: string, did: string): void;
   judge(id: string, step: number, heard: string, frame?: string): Promise<{ verdict: 'yes' | 'partly' | 'no'; line: Line }>;
@@ -69,7 +73,7 @@ class Jump extends Error { constructor(readonly to: 'next' | 'close' | 'go') { s
 /** The learner said something new, so what was being answered no longer matters. */
 class Stale extends Error {}
 
-type Wait = { kind: 'practice' | 'guess' | 'quiz' | 'explain' | 'end'; resolve: (heard: string | number | null) => void };
+type Wait = { kind: 'practice' | 'guess' | 'quiz' | 'explain' | 'check' | 'end'; resolve: (heard: string | number | null) => void };
 const later = <T>() => { let resolve!: (v: T) => void; const promise = new Promise<T>((r) => { resolve = r; }); return { promise, resolve }; };
 const SPEEDS = [1, 1.25, 1.5, 0.8];
 
@@ -332,9 +336,9 @@ export class Tutor {
 
   private async explain(i: number, seenAgain: () => boolean, again: () => Promise<void>): Promise<boolean> {
     const e = this.stepAt(i)!.explain;
-    let so = '';
+    let so = '', retry = false;
     for (let n = 0; n < 3; n++) {
-      if (this.state.view.kind !== 'explain') { this.show({ kind: 'explain', step: i }); await this.say(e.ask); }
+      if (this.state.view.kind !== 'explain') { this.show({ kind: 'explain', step: i }); if (retry) await this.say(this.phrases.retry); await this.say(e.ask); }
       so = `${so} ${await this.hear('explain')}`.trim();
       this.set({ mode: 'think', caption: '' });
       let r;
@@ -343,14 +347,66 @@ export class Tutor {
         while (this.busy || this.early?.kind === 'explain') { await this.clear(); if (this.early?.kind !== 'explain') break; so = `${so} ${this.early.value}`; this.early = null; this.skipLine = false; this.set({ mode: 'think', caption: '' }); r = await this.api.judge(this.state.lesson!.id, i, so, this.frame()); }
         this.note({ explained: so, verdict: r.verdict }); } catch { await this.say(this.phrases.trouble); so = ''; continue; }
       if (r.verdict === 'yes') { await this.say(this.phrases.right); await this.say(r.line); return true; }
+      // A second miss: look for the reason once, then let them try again.
+      if (r.verdict === 'no' && seenAgain()) { if (!(await this.stuck(i, r.line))) return false; retry = true; so = ''; n = 0; continue; }
       if (n === 2) { await this.say(r.line); return false; }
       if (r.verdict === 'partly') { await this.say(r.line); if (n === 1) return true; await this.say(this.phrases.more); continue; }
       await this.say(r.line);
       so = '';
-      if (seenAgain()) return false;
       await again();
     }
     return false;
+  }
+
+  private checked = new Set<string>();
+  /** Finds out why an idea won't land: one question about something simpler, then only what was missing. True when they can try the idea again. */
+  private async stuck(i: number, line: Line): Promise<boolean> {
+    const id = this.state.lesson!.id, s = this.stepAt(i)!;
+    if (!this.api.stuck || !this.api.check || this.checked.has(s.id)) { await this.say(line); return false; }
+    this.checked.add(s.id);
+    let doubt: { think: Line; ask: Line } | null | undefined;
+    this.api.stuck(id, i, structuredClone(this.learner)).then((d) => { doubt = d; }, (e) => { console.error(e); doubt = null; }).then(() => this.set({}));
+    await this.say(line);
+    await this.soon(() => doubt !== undefined, 8000);
+    if (!doubt) return false;
+    const { think, ask } = doubt;
+    this.show({ kind: 'check', step: i, ask });
+    // Said in one go, so an answer that comes early is never followed by the question.
+    await this.say({ say: `${think.say} ${ask.say}`, caption: think.caption, focus: [] });
+    const heard = String(await this.hear('check'));
+    this.show({ kind: 'check', step: i, ask, answered: true });
+    let first: Line | null = null, slide: MadeSlide | null = null, over = false;
+    this.api.check(id, i, heard, (p) => {
+      if (p.part === 'line') { first = p.line; this.voice.prepare([p.line.say]); }
+      else if (p.part === 'steps') { this.reorder(p.steps.map((x, k) => (k <= this.current ? this.stepAt(k) ?? x : x))); this.askNext(this.current); }
+      else if (p.part === 'end') { if (p.missing) this.note({ missing: p.missing }); }
+      else if (p.part === 'slide') {
+        const now = p.slide, grown = (v: View): View => (v.kind === 'slide' && v.slide.id === now.id ? { ...v, slide: now } : v);
+        slide = now;
+        if (!p.more) this.drawSoon(now);
+        this.voice.prepare(now.lines.map((x) => x.say));
+        if (this.resumeView) this.resumeView.view = grown(this.resumeView.view);
+        this.set({ view: grown(this.state.view) });
+      }
+      this.set({});
+    }).catch((e) => console.error(e)).finally(() => { over = true; this.set({}); });
+    const made = () => slide as MadeSlide | null;
+    await this.soon(() => !!first || !!slide || over, 15_000);
+    await this.say(first ?? this.phrases.basic);
+    await this.soon(() => !!slide || over, 15_000);
+    if (!made()) return false;
+    this.show({ kind: 'slide', step: i, slide: made()! });
+    this.set({ own: true });
+    await this.sayAll(() => made()!.lines, () => !over);
+    this.askedAt = Date.now();
+    return true;
+  }
+  /** Waits for something that is being written, but not for ever. */
+  private async soon(ok: () => boolean, ms: number) {
+    let late = false;
+    const t = setTimeout(() => { late = true; this.set({}); }, ms);
+    try { if (!ok()) this.set({ mode: 'think', caption: '' }); await this.until(() => ok() || late || !!this.jump); } finally { clearTimeout(t); }
+    await this.clear();
   }
 
   private async finish() {
@@ -526,7 +582,7 @@ export class Tutor {
     if (before && !command(raw)) raw = `${before} ${raw}`;
     const text = withoutStop(raw);
     const v = this.resumeView?.view ?? this.state.view;
-    const want = this.waiting?.kind ?? (this.state.practising ? 'practice' : this.guessing(v) ? 'guess' : v.kind === 'quiz' && v.pick === undefined ? 'quiz' : v.kind === 'explain' ? 'explain' : null);
+    const want = this.waiting?.kind ?? (this.state.practising ? 'practice' : this.guessing(v) ? 'guess' : v.kind === 'quiz' && v.pick === undefined ? 'quiz' : v.kind === 'explain' ? 'explain' : v.kind === 'check' && !v.answered ? 'check' : null);
     try {
       if (want === 'practice') { this.give('practice', raw); return; }
       const was = this.state.paused;
@@ -543,9 +599,11 @@ export class Tutor {
         // "It will slow down" and "go back" are guesses here, not requests.
         if (c && ['go', 'back', 'slower', 'faster', 'next'].includes(c)) { this.give('guess', text); return; }
       }
+      // Not knowing is an answer here, and so is "haan".
+      if (want === 'check' && (c === 'go' || (c !== 'next' && isUnsure(raw)))) { this.give('check', raw); return; }
       if (isFiller(text)) { this.log(raw, 'filler'); this.release(); return; }
       if (c) { await this.obey(c, mine, text); return; }
-      if ((want === 'explain' || want === 'guess') && !asksSomething(text)) { this.give(want, text); return; }
+      if ((want === 'explain' || want === 'guess' || want === 'check') && !asksSomething(text)) { this.give(want, text); return; }
       await this.answer(text, mine);
     } catch (e) {
       if (e instanceof Stale || mine !== this.turn) return;
@@ -574,7 +632,7 @@ export class Tutor {
     // The next idea is asked for before the learner is answered, because now it is needed at once.
     if (c === 'next' && this.waiting?.kind === 'quiz') { this.note({ skipped: true }); this.askNext(this.current); }
     if (c === 'next') { await this.sayNowLine(this.phrases.sure, mine); this.jump = new Jump('next'); this.clipDone?.(); this.release(false); return; }
-    if (c === 'repeat') { this.rewind = this.lastProgress < 0.3; this.release(); if (this.waiting?.kind === 'guess') this.again(this.state.guess!.ask.say); else if (this.waiting?.kind === 'quiz') this.again(this.stepAt(this.stepNow)!.quiz.say); else if (this.waiting?.kind === 'explain') this.again(this.stepAt(this.stepNow)!.explain.ask.say); return; }
+    if (c === 'repeat') { this.rewind = this.lastProgress < 0.3; this.release(); if (this.waiting?.kind === 'guess') this.again(this.state.guess!.ask.say); else if (this.waiting?.kind === 'quiz') this.again(this.stepAt(this.stepNow)!.quiz.say); else if (this.waiting?.kind === 'check' && this.state.view.kind === 'check') this.again(this.state.view.ask.say); else if (this.waiting?.kind === 'explain') this.again(this.stepAt(this.stepNow)!.explain.ask.say); return; }
     if (c === 'slower' || c === 'faster') { this.setSpeed(Math.min(1.5, Math.max(0.65, +(this.state.speed + (c === 'slower' ? -0.2 : 0.25)).toFixed(2)))); await this.sayNowLine(this.phrases.sure, mine); this.release(); return; }
     if (c === 'page') {
       const v = this.resumeView?.view ?? this.state.view, here = this.state.cite ?? ('step' in v ? this.citeOf(v.step) : undefined);
@@ -629,7 +687,7 @@ export class Tutor {
     const abort = this.abort = new AbortController();
     const parts: ReplyPart[] = [];
     let over = false, failed = false, end: Reply | null = null;
-    const at: Where = { step: this.stepNow, stage: v.kind === 'quiz' && v.pick === undefined ? 'quiz' : v.kind === 'explain' ? 'explain' : this.guessing(v) ? 'guess' : 'teach', line: this.resumeView!.caption, history: this.history.slice(-4) };
+    const at: Where = { step: this.stepNow, stage: v.kind === 'quiz' && v.pick === undefined ? 'quiz' : v.kind === 'explain' ? 'explain' : this.guessing(v) ? 'guess' : v.kind === 'check' && !v.answered ? 'check' : 'teach', line: v.kind === 'check' ? v.ask.caption : this.resumeView!.caption, history: this.history.slice(-4) };
     this.api.reply(lesson.id, heard, at, (p) => { if (p.part === 'error') failed = true; else if (p.part === 'end') end = p.reply; else if (p.part === 'steer') { if (mine === this.turn) this.steered(p); } else if (p.part === 'web') { if (mine === this.turn) this.set({ sites: p.sites }); } else parts.push(p); if (p.part === 'line') this.voice.prepare([p.line.say]); if (p.part === 'slide') { this.drawSoon(p.slide); this.voice.prepare(p.slide.lines.map((x) => x.say)); } this.set({}); }, abort.signal, this.frame())
       .catch(() => { failed = true; }).finally(() => { over = true; this.set({}); });
 
@@ -663,7 +721,7 @@ export class Tutor {
       if (failed || !r) await this.sayNowLine(this.phrases.trouble, mine);
       else if (r.do === 'command') return this.obey(r.command, mine, heard);
       else if (r.do === 'pick') { this.give('quiz', r.option); return; }
-      else if (r.do === 'guess') { this.give('guess', heard); return; }
+      else if (r.do === 'guess') { this.give(this.guessing(v) ? 'guess' : 'check', heard); return; }
       else await this.sayNowLine(this.phrases.unclear, mine);
       if (!this.waiting) await this.pauseFor(this.time.afterAnswer * 1.5, mine);
       this.release();

@@ -1,4 +1,4 @@
-/** Guess first, in real Chrome. The voice is faked; only reading the guess uses the real model (a fraction of a cent). Needs the lesson that `evals/guess.ts draw` saves. `npx tsx e2e/learn.ts <url> <out folder> [desktop|phone]` */
+/** Guess first, and the check after two misses, in real Chrome. The voice is faked; the models are real (about 5 cents). Needs the lesson that `evals/guess.ts draw` saves. `npx tsx e2e/learn.ts <url> <out folder> [desktop|phone]` */
 import fs from 'node:fs';
 import puppeteer, { type Page } from 'puppeteer-core';
 const [url = 'http://localhost:3251', out = 'evals/out/learn', only = ''] = process.argv.slice(2);
@@ -58,6 +58,19 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as [str
 
   const c = await tab(w, h); await c.p.click('.guess .plain'); ok('skipping shows the outcome', await until(c.p, `!!document.querySelector('.art [data-part="3"].in') && !document.querySelector('.guess') && !document.querySelector('.board')`));
   ok('nothing is compared', !c.sent.length); await shot(c.p, '5-skipped');
-  ok('the lesson goes on to the quiz', await until(c.p, `!!document.querySelector('.quiz-slide')`)); await c.p.close();
+  ok('the lesson goes on to the quiz', await until(c.p, `!!document.querySelector('.quiz-slide')`)); await rest(2000);
+
+  // The same learner now gets the quiz wrong, and then explains it wrongly.
+  const wrong = await c.p.evaluate(async () => (await (await fetch('/api/lessons/guess-eval')).json()).steps[0].quiz.answer === 0 ? 1 : 0);
+  await (await c.p.$$('.options button'))[wrong].click();
+  const say = async (x: string) => { await c.p.keyboard.press(x[0] as 'A'); await c.p.waitForSelector('.typing'); await c.p.type('.typing', x.slice(1)); await c.p.keyboard.press('Enter'); };
+  ok('they are asked to explain', await until(c.p, `!!document.querySelector('.turn:not(.check)')`, 40_000)); await rest(2200);
+  await say('Chalne ke liye hamesha dhakka chahiye, dhakka khatam toh cheez ruk jaati hai');
+  ok('one quick question comes', await until(c.p, `!!document.querySelector('.turn.check')`, 30_000), await text(c.p, 'main')); await rest(500); await shot(c.p, '6-check'); await rest(1800);
+  console.log('     ', (await text(c.p, '.turn')).split('\n').join(' '));
+  await say('Pata nahi');
+  ok('the missing piece is taught', await until(c.p, `!!document.querySelector('.made-slide')`, 30_000)); await rest(2600); await shot(c.p, '7-piece');
+  ok('then they try the idea again', await until(c.p, `!!document.querySelector('.turn:not(.check)')`, 40_000)); await shot(c.p, '8-again');
+  ok('no sideways scrolling', await c.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); ok('no errors in the page', !c.errors.length, c.errors); await c.p.close();
 }
 console.log(bad ? `\n${bad} FAILED` : '\nAll passed'); await browser.close(); process.exit(bad ? 1 : 0);

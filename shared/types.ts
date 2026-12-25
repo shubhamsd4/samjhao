@@ -130,7 +130,10 @@ export type Command = 'stop' | 'go' | 'next' | 'back' | 'repeat' | 'slower' | 'f
 export interface Judged { verdict: 'yes' | 'partly' | 'no'; score: number; line: Line }
 
 /** What the learner has shown so far. The next slides are written from this. */
-export interface Learner { answers: { idea: string; quiz?: 'right' | 'wrong'; picked?: string; explained?: string; verdict?: Judged['verdict']; skipped?: boolean }[]; said: string[] }
+export interface Learner { answers: { idea: string; quiz?: 'right' | 'wrong'; picked?: string; explained?: string; verdict?: Judged['verdict']; skipped?: boolean; /** A simpler idea they lacked, which was taught on the spot. */ missing?: string }[]; said: string[] }
+
+/** What comes back after the quick question that finds out why a learner is stuck. */
+export type CheckPart = { part: 'line'; line: Line } | { part: 'slide'; slide: MadeSlide; more?: boolean } | { part: 'steps'; steps: Step[] } | { part: 'end'; missing?: string };
 
 /** What the teacher decides after looking at the learner. */
 export interface Look { sees: string; do: 'nothing' | 'say' | 'ask' | 'wait' | 'go'; line?: Line }

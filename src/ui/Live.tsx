@@ -41,9 +41,9 @@ export function Live({ session, home, menu }: { session: Session; home: () => vo
   const heard = language(s.lesson?.lang ?? '').roman ? roman(s.heard) : s.heard;
   const v = s.view, listening = s.mode === 'listen' || s.mode === 'think';
   // A question that is already the headline isn't repeated underneath.
-  const headline = v.kind === 'quiz' ? s.lesson!.steps[v.step].quiz.ask : v.kind === 'explain' ? s.lesson!.steps[v.step].explain.ask.caption : guessOn(s)?.open ? s.guess!.ask.caption : '';
+  const headline = v.kind === 'quiz' ? s.lesson!.steps[v.step].quiz.ask : v.kind === 'explain' ? s.lesson!.steps[v.step].explain.ask.caption : v.kind === 'check' ? v.ask.caption : guessOn(s)?.open ? s.guess!.ask.caption : '';
   const caption = listening ? heard : s.caption === headline ? '' : s.caption;
-  const look = v.kind === 'quiz' ? 'quiz' : v.kind === 'explain' || v.kind === 'done' ? 'you' : v.kind === 'clip' || (v.kind === 'slide' && v.slide.kind === 'video') ? 'film' : v.kind === 'page' ? 'page' : v.kind === 'slide' && v.slide.kind === 'made' ? 'made' : '';
+  const look = v.kind === 'quiz' ? 'quiz' : v.kind === 'explain' || v.kind === 'check' || v.kind === 'done' ? 'you' : v.kind === 'clip' || (v.kind === 'slide' && v.slide.kind === 'video') ? 'film' : v.kind === 'page' ? 'page' : v.kind === 'slide' && v.slide.kind === 'made' ? 'made' : '';
   const floor = listening && look !== 'you' ? ' you' : '';
   const stroke = floor || look === 'you' ? (s.mode === 'think' ? '#ffc21a' : '#ffffff') : look === 'quiz' ? '#17132e' : look === 'made' ? '#2f22c9' : '#ffc21a';
   const step = 'step' in v ? v.step : -1, total = s.lesson?.steps.filter((x) => x && x.state !== 'dropped').length ?? 0;
@@ -97,7 +97,7 @@ function hint(s: State, t: ReturnType<typeof words>, noMic: boolean): string {
   if (s.practising) return t.practise;
   if (s.view.kind === 'prep') return s.lesson?.note ?? '';
   if (s.view.kind === 'quiz') return s.view.pick === undefined ? t.quiz : '';
-  if (s.view.kind === 'explain') return s.mode === 'wait' ? t.explain : '';
+  if (s.view.kind === 'explain' || s.view.kind === 'check') return s.mode === 'wait' ? t.explain : '';
   if (s.view.kind === 'page') return t.page;
   if (s.view.kind === 'done') return '';
   if (s.own && s.mode === 'wait') return t.more;
@@ -150,6 +150,7 @@ function Stage({ s, session: { files, tutor, names, text }, home }: { s: State; 
     );
   }
   if (v.kind === 'explain') return <div className="turn"><h1>{t.yourTurn}</h1><p>{l.steps[v.step].explain.ask.caption}</p></div>;
+  if (v.kind === 'check') return <div className="turn check"><h1>{t.quickCheck}</h1><p>{v.ask.caption}</p></div>;
   return (
     <div className="end">
       <ul style={{ display: 'contents' }}>{l.steps.map((x, i) => x.state !== 'full' && x.state !== 'known' ? null : <li key={x.id} style={{ '--i': i, animationDelay: `${i * 0.12}s` } as CSSProperties}>{['first', 'second', 'known'].includes(s.outcomes[i]) ? <Tick size={46} /> : <Open />}{x.idea}<small>{s.outcomes[i] === 'first' ? '' : s.outcomes[i] === 'second' ? t.second : s.outcomes[i] === 'known' ? t.known : s.outcomes[i] === 'missed' ? t.missed : t.skipped}</small></li>)}</ul>

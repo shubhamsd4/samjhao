@@ -418,8 +418,8 @@ async function isRecent(topic: string): Promise<boolean> {
 }
 
 export interface Plan { known: number[]; basic: { title: string; about: string } | null; pace: 'quick' | 'normal' | 'slow'; note: string }
-const evidence = (w: Learner) => [
-  ...w.answers.map((a) => `"${a.idea}": ${a.skipped ? 'skipped it. ' : ''}${a.quiz ? `quiz ${a.quiz}${a.quiz === 'wrong' && a.picked ? `, picked "${a.picked}"` : ''}. ` : ''}${a.explained ? `Explained it back as: "${a.explained}" (${a.verdict === 'yes' ? 'complete' : a.verdict === 'partly' ? 'partly right' : 'not right'}). ` : ''}`),
+export const evidence = (w: Learner) => [
+  ...w.answers.map((a) => `"${a.idea}": ${a.skipped ? 'skipped it. ' : ''}${a.quiz ? `quiz ${a.quiz}${a.quiz === 'wrong' && a.picked ? `, picked "${a.picked}"` : ''}. ` : ''}${a.explained ? `Explained it back as: "${a.explained}" (${a.verdict === 'yes' ? 'complete' : a.verdict === 'partly' ? 'partly right' : 'not right'}). ` : ''}${a.missing ? `Was missing "${a.missing}" and has just been taught it, so do not add it again. ` : ''}`),
   ...(w.said.length ? [`Things they said or asked: ${w.said.map((x) => `"${x}"`).join('; ')}`] : []),
 ].join('\n');
 
