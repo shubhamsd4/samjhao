@@ -26,7 +26,7 @@ export function Live({ session, home }: { session: Session; home: () => void }) 
     const key = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || e.target instanceof HTMLInputElement) return;
       if (e.key === ' ' && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); tutor.togglePause(); }
-      else if (e.key.length === 1 && e.key !== ' ') { if (s.view.kind === 'quiz' && s.view.pick === undefined && /^[abc123]$/i.test(e.key)) tutor.pick('abc123'.indexOf(e.key.toLowerCase()) % 3); else setTyping(true); }
+      else if (e.key.length === 1 && e.key !== ' ') { if (s.view.kind === 'quiz' && s.view.pick === undefined && /^[123]$/.test(e.key)) tutor.pick(Number(e.key) - 1); else setTyping(true); }
     };
     addEventListener('keydown', key);
     return () => removeEventListener('keydown', key);
@@ -37,6 +37,9 @@ export function Live({ session, home }: { session: Session; home: () => void }) 
   // Live words arrive in Devanagari, but Hinglish is read in Latin letters.
   const heard = language(s.lesson?.lang ?? '').roman ? roman(s.heard) : s.heard;
   const v = s.view, listening = s.mode === 'listen' || s.mode === 'think';
+  // A question that is already the headline isn't repeated underneath.
+  const headline = v.kind === 'quiz' ? s.lesson!.steps[v.step].quiz.ask : v.kind === 'explain' ? s.lesson!.steps[v.step].explain.ask.caption : '';
+  const caption = listening ? heard : s.caption === headline ? '' : s.caption;
   const look = v.kind === 'quiz' ? 'quiz' : v.kind === 'explain' || v.kind === 'done' ? 'you' : v.kind === 'clip' || (v.kind === 'slide' && v.slide.kind === 'video') ? 'film' : v.kind === 'page' ? 'page' : v.kind === 'slide' && v.slide.kind === 'made' ? 'made' : '';
   const floor = listening && look !== 'you' ? ' you' : '';
   const stroke = floor || look === 'you' ? (s.mode === 'think' ? '#ffc21a' : '#ffffff') : look === 'quiz' ? '#17132e' : look === 'made' ? '#2f22c9' : '#ffc21a';
@@ -54,10 +57,10 @@ export function Live({ session, home }: { session: Session; home: () => void }) 
         <div className="words">
           {typing || noMic ? (
             <form onSubmit={(e) => { e.preventDefault(); const f = field.current!; if (f.value.trim()) tutor.type(f.value); f.value = ''; setTyping(false); }}>
-              {noMic && s.captions && <div className="caption" aria-live="polite">{listening ? heard : s.caption}</div>}
+              {noMic && s.captions && <div className="caption" aria-live="polite">{caption}</div>}
               <input ref={field} className="typing" aria-label="Type to the tutor" placeholder={t.typeHere} onBlur={() => setTyping(false)} onKeyDown={(e) => { if (e.key === 'Escape') setTyping(false); }} />
             </form>
-          ) : (s.captions || listening) && <div className="caption" aria-live="polite">{listening ? heard : s.caption}</div>}
+          ) : (s.captions || listening) && <div className="caption" aria-live="polite">{caption}</div>}
           <div className="hint">{s.error || hint(s, t, noMic)}</div>
         </div>
         <div className="controls">

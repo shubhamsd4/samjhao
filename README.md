@@ -1,0 +1,57 @@
+# Samjhao
+
+A live voice tutor. Give it PDFs, a YouTube link or any topic. It teaches the main ideas aloud on slides made from the real page or clip, and stops the moment you speak.
+
+Built for the Sarvam Year-End Hackathon, track "Learn a New Skill".
+
+## Run it
+
+Needs Node 22+, a Sarvam key and an Anthropic key.
+
+```bash
+npm install
+cp .env.example .env.local   # add your keys
+npm run dev                  # http://localhost:3210
+```
+
+For production: `npm run build`, then `npm start`. It holds an open voice connection, so it needs an ordinary Node server, not serverless functions. There are no accounts: anyone who can open the address spends your keys, so put a login in front before sharing it.
+
+## What happens in a lesson
+
+1. While the lesson is written, you practise stopping the tutor. The ideas appear one by one.
+2. Each idea is explained on the real page, with the part being talked about lit up. Made slides are sand coloured and say they aren't from your file.
+3. Interrupt with any question. The answer shows the page it came from, or says it isn't from the source. Then the lesson returns to the same sentence.
+4. One quiz question, by voice or tap. After a wrong answer the idea is taught another way.
+5. You explain it back in your own words.
+
+You can say: "ruko", "aage badho", "phir se bolo", "dheere bolo", "asli page dikhao", "iska diagram banao". Typing works too.
+
+## Who does what
+
+| Job | Model |
+|---|---|
+| Reading PDFs | Sarvam Document AI |
+| Listening, 12 languages | Sarvam Saaras v4 realtime |
+| Speaking | Sarvam Bulbul v4 flash |
+| Understanding what you want | Sarvam Prism |
+| Live answers and marking explanations | Sarvam 105B (with Prism) |
+| Writing the lesson, drawing diagrams | Claude Opus 5.6, falling back to Sarvam 105B for the writing |
+
+`SAMJHAO_WRITER=sarvam` writes lessons with Sarvam only. Claude Opus 5.6 needs 30-day data retention on your Anthropic account, and requests it declines are retried on another Claude model.
+
+Your PDFs, microphone audio and questions go to these services. PDFs, lessons and generated speech are kept in `.data/` on the server; microphone audio is not. YouTube captions are read through an unofficial route that could stop working.
+
+## Tests
+
+```bash
+npm test                              # unit tests and simulated lessons, free
+npx tsx evals/reply.ts                # answers, intent, quiz (paid)
+npx tsx evals/judge.ts                # marking explanations (paid)
+npx tsx evals/voice.ts                # speaking and hearing in 12 languages (paid, app running, ffmpeg)
+npx tsx evals/lesson.ts light sky:en  # builds and checks lessons (paid, about $0.40 each)
+npx tsx evals/diagrams.ts             # Claude against Sarvam on five diagrams (paid)
+npx tsx e2e/run.ts pdf                # a real lesson in Chrome (paid)
+npx tsx e2e/edges.ts <lesson id>      # awkward cases in Chrome
+```
+
+Estimated spending is logged in `.data/spend.jsonl`.
