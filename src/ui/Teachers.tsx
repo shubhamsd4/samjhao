@@ -18,7 +18,7 @@ export function Teachers({ value, lang, pick, close }: { value: TeacherId; lang:
     v?.unlock();
     setTalking(false); setSilent(false);
     try {
-      const { hello: line } = await api.phrases(lang, who);
+      const line = await api.hello(lang, who);
       if (mine !== turn.current) return;
       setCaption(line.caption);
       await v?.play(line.say, 1, () => setTalking(true));

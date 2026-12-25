@@ -2,11 +2,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import fs from 'node:fs';
 import { Tutor, type ApiLike, type VoiceLike } from '../src/lib/tutor.ts';
-import { PHRASES } from '../shared/phrases.ts';
 import type { Lesson, Line, ReplyPart } from '../shared/types.ts';
 
 const line = (t: string): Line => ({ say: t, caption: t, focus: [] });
-const phrases = Object.fromEntries([...Object.keys(PHRASES), 'hello'].map((k) => [k, line(k)])) as Record<keyof typeof PHRASES | 'hello', Line>;
 class FakeVoice implements VoiceLike {
   said: string[] = []; playing = false; progress = 0;
   private end: ((h: 'ended' | 'stopped') => void) | null = null;
@@ -24,11 +22,12 @@ function start(parts: [number, string][], over: Partial<ApiLike> = {}, guess = 0
   lesson.intro = []; lesson.steps = lesson.steps.slice(0, 2);
   lesson.steps[0].slide = { id: 'p1', kind: 'made', title: 'T', visual: { type: 'diagram', brief: 'b', labels: [] }, lines: L, ...(guess ? { guess: { before: guess, ask: line('GUESS?') } } : {}) } as any;
   const api: ApiLike = {
+    cues: async (_id, keys) => Object.fromEntries(keys.map((k) => [k, line(k)])),
     reply: async (_i, heard, _a, each) => { each({ part: 'end', reply: { do: 'aside' } }); },
     judge: async () => ({ verdict: 'yes', line: line('JUDGED') }), guess: async () => line('GUESSED'),
     draw: async (_l, id, each) => { if (id !== 'p1') return; let was = 0; for (const [at, s] of parts) { await new Promise((r) => setTimeout(r, at - was)); was = at; each(s || null); } }, ...over,
   };
-  const t = new Tutor(voice, api, phrases); t.setMic('on'); void t.run(0);
+  const t = new Tutor(voice, api); t.setMic('on'); void t.run(0);
   t.progress({ type: 'read', lesson: { ...lesson, steps: [] } }); t.progress({ type: 'ready', lesson });
   return { t, voice, lesson, say: async (text: string) => { t.onStart(); await tick(300); t.onPartial(text); await tick(300); t.onFinal(text); await tick(0); } };
 }
@@ -53,7 +52,7 @@ describe('a picture that is still being drawn', () => {
     const y = start([[90_000, svg(3)]], {}, 2); await upTo(() => y.voice.said.includes('L3'), 'L3'); expect(y.voice.said).not.toContain('GUESS?');
   });
   it('can be interrupted and skipped while it waits', async () => {
-    const x = start([[60_000, svg(3)]]); await tick(3500); await x.say('next'); await upTo(() => x.voice.said.includes('sure'), 'the skip'); await tick(6000); expect(x.voice.said).not.toContain('L1');
+    const x = start([[60_000, svg(3)]]); await tick(3500); await x.say('next'); await upTo(() => x.t.state.view.kind === 'quiz', 'the skip'); await tick(6000); expect(x.voice.said).not.toContain('L1');
   });
   it('waits for every slide of an answer, too', async () => {
     const made = (id: string) => ({ id, kind: 'made', title: id, visual: { type: 'diagram', brief: 'b', labels: [] }, lines: [line(id + 'a'), line(id + 'b')] }) as any;

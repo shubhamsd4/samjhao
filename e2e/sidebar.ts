@@ -28,7 +28,8 @@ async function tab(w: number, h: number, shelf: unknown[] | null) {
   await p.setRequestInterception(true);
   p.on('request', (r) => {
     const u = new URL(r.url()), id = u.pathname.match(/^\/api\/lessons\/(\w+)/)?.[1], json = (x: unknown, status = 200) => r.respond({ status, contentType: 'application/json', body: JSON.stringify(x) });
-    if (!u.pathname.startsWith('/api/') || u.pathname.startsWith('/api/phrases')) return r.continue();
+    if (!u.pathname.startsWith('/api/')) return r.continue();
+    if (u.pathname.endsWith('/cues')) return json({});
     if (u.pathname === '/api/speech') return r.respond({ status: 200, contentType: 'audio/wav', body: wav });
     if (id && /\/draw\//.test(u.pathname)) return json({ svg: null });
     if (id && u.pathname.endsWith(id)) return LESSONS[id] ? json(LESSONS[id]) : json({ error: 'This lesson was not found.' }, 404);

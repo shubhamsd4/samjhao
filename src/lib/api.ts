@@ -1,4 +1,4 @@
-import type { PhraseKey } from '../../shared/phrases.ts';
+import type { Cue, CueAsk } from '../../shared/cues.ts';
 import type { TeacherId } from '../../shared/teachers.ts';
 import { snapshots, type Guessed } from './sketch.ts';
 import type { Activity, CheckPart, Judged, Learner, Lesson, Line, Look, LookAsk, Photo, Progress, ReplyPart } from '../../shared/types.ts';
@@ -38,7 +38,10 @@ export const api = {
     await read<Progress>(await fetch('/api/lessons', { method: 'POST', body: form, signal }), each);
   },
   lesson: async (id: string) => (await check(await fetch(`/api/lessons/${id}`))).json() as Promise<Lesson>,
-  phrases: async (lang: string, teacher: TeacherId) => (await check(await fetch(`/api/phrases/${lang}?teacher=${teacher}`))).json() as Promise<Record<PhraseKey | 'hello', Line>>,
+  /** How a teacher would greet someone, before there is a lesson. */
+  hello: async (lang: string, teacher: TeacherId) => (await check(await fetch(`/api/hello/${lang}?teacher=${teacher}`))).json() as Promise<Line>,
+  /** Short words for this moment. Ones that couldn't be written are missing. */
+  cues: async (id: string, keys: Cue[], ask: CueAsk) => (await check(await fetch(`/api/lessons/${id}/cues`, post({ keys, ...ask })))).json() as Promise<Partial<Record<Cue, Line>>>,
   async reply(id: string, heard: string, at: Where, each: (p: ReplyPart | { part: 'error' }) => void, signal: AbortSignal, frame?: string) {
     await read(await fetch(`/api/lessons/${id}/reply`, { ...post({ heard, ...at, frame }), signal }), each);
   },

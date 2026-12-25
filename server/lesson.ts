@@ -1,5 +1,4 @@
 import { fits, wishesOf } from '../shared/types.ts';
-import TRANSLATED from './translated.json' with { type: 'json' };
 import { randomUUID } from 'node:crypto';
 import { chat, prism } from './sarvam.ts';
 import { loosen, write } from './write.ts';
@@ -335,21 +334,6 @@ ${voiceRules(l.lang, l.teacher)}`, `TOPIC: ${topic || '(see the material)'}${mat
   return [r.hook as string, r.promise as string].map((x) => x.trim()).filter(Boolean).map((x) => { const say = forVoice(x, l.lang); return { say, caption: forScreen(say, l.lang), focus: [] }; });
 }
 const OPENER = process.env.OPENER === 'haiku' ? { eyes: true, quick: true } as const : { model: SKETCH } as const;
-const introCache = new Map<string, Promise<string>>();
-/** Fixed phrases are written once in Hinglish and English, and translated for the other languages. */
-export function phrase(hinglish: string, english: string, lang: Lang): Promise<string> {
-  if (lang === 'hinglish') return Promise.resolve(hinglish);
-  if (lang === 'en') return Promise.resolve(english);
-  const saved = (TRANSLATED as Record<string, Record<string, string>>)[lang]?.[english];
-  if (saved) return Promise.resolve(saved);
-  const key = lang + english;
-  if (!introCache.has(key)) introCache.set(key, chat<{ text: string }>({ label: 'phrase', system: `Translate this line, said by a friendly tutor, into ${language(lang).say}. Use native script. Return only the translation.`, user: english, schema: obj({ text: str }), maxTokens: 400, temperature: 0.1 }).then((r) => r.text).catch((e) => { introCache.delete(key); throw e; }));
-  return introCache.get(key)!;
-}
-export async function spoken(hinglish: string, english: string, lang: Lang): Promise<Line> {
-  const say = await phrase(hinglish, english, lang);
-  return { say, caption: forScreen(say, lang), focus: [] };
-}
 
 // ---------- The whole lesson ----------
 

@@ -21,7 +21,7 @@ describe('guess first', () => {
     const x = begin(); await x.asked();
     expect(x.voice.said).toEqual(['i1 line 1', 'what happens']); expect(x.t.state.reached).toBe(1);
     await x.say('Seedhi jaayegi'); await upTo(() => x.t.state.view.kind === 'quiz', 'quiz');
-    expect(order(x).slice(0, 6)).toEqual(['i1 line 1', 'what happens', 'see', 'i1 line 2', 'COMPARED', 'i1 line 3']);
+    expect(order(x).slice(0, 5)).toEqual(['i1 line 1', 'what happens', 'i1 line 2', 'COMPARED', 'i1 line 3']);
     expect(x.seen).toMatchObject([{ text: 'Seedhi jaayegi', marks: [], before: 2 }]); expect(x.voice.clashes).toBe(0);
   });
   it('keeps the drawing on screen next to the outcome', async () => {
@@ -32,7 +32,7 @@ describe('guess first', () => {
   });
   it.each(['Pata nahi', 'Skip', 'Rehne do yaar', 'पता नहीं', 'Aage badho'])('"%s" skips only the guess', async (word) => {
     const x = begin(); await x.asked(); await x.say(word); await upTo(() => x.voice.said.at(-1) === 'i1 line 3', 'the rest');
-    expect(order(x)).toEqual(['i1 line 1', 'what happens', 'see', 'i1 line 2', 'i1 line 3']); expect(x.seen).toEqual([]); expect(x.t.state.guess).toBe(null);
+    expect(order(x)).toEqual(['i1 line 1', 'what happens', 'i1 line 2', 'i1 line 3']); expect(x.seen).toEqual([]); expect(x.t.state.guess).toBe(null);
   });
   it('takes words that are commands elsewhere as the guess', async () => {
     const x = begin(); await x.asked(); await x.say('It will slow down'); await tick(100); expect(x.seen[0].text).toBe('It will slow down'); expect(x.t.state.speed).toBe(1);
@@ -56,7 +56,7 @@ describe('guess first', () => {
   });
   it('a guess while the question is still being asked counts', async () => {
     const x = begin(); await upTo(() => x.voice.said.at(-1) === 'what happens', 'asking'); expect(x.voice.playing).toBe(true);
-    await x.say('Seedhi jaayegi'); await tick(100); expect(x.seen.length).toBe(1); expect(x.voice.said.at(-1)).toBe('see'); expect(x.voice.clashes).toBe(0);
+    await x.say('Seedhi jaayegi'); await tick(100); expect(x.seen.length).toBe(1); expect(x.voice.said.at(-1)).toBe('i1 line 2'); expect(x.voice.clashes).toBe(0);
   });
   it('waits while paused, and carries on', async () => {
     const x = begin(); await x.asked(); await x.say('Ruko'); expect(x.t.state.paused).toBe(true); await tick(60_000); expect(x.t.state.guess?.open).toBe(true);

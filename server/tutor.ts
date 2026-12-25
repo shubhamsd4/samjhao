@@ -5,17 +5,16 @@ import { activity, tried } from './home.ts';
 import { randomUUID } from 'node:crypto';
 import { chat, lines, prism, startSpeech } from './sarvam.ts';
 import { isFiller } from '../shared/commands.ts';
-import { PHRASES } from '../shared/phrases.ts';
+import { cues, remark } from './cues.ts';
 import { finished, finishedItems } from './partial.ts';
 import { loosen, write } from './write.ts';
 import { forScreen, forVoice, isExactQuote, numbers } from './words.ts';
-import { COMPARE, VISUAL_GUIDE, MADE_SCHEMA, bareId, blockLine, clock, findBlock, madeTexts, polishTexts, sourceText, spoken, toMade, voiceRules, wishRules, type RawMade } from './lesson.ts';
+import { COMPARE, VISUAL_GUIDE, MADE_SCHEMA, bareId, blockLine, clock, findBlock, madeTexts, polishTexts, sourceText, toMade, voiceRules, wishRules, type RawMade } from './lesson.ts';
 import type { Cite, Command, Judged, Lesson, MadeSlide, Line, Reply, ReplyPart, Step } from '../shared/types.ts';
 
 const obj = (properties: Record<string, unknown>) => ({ type: 'object', additionalProperties: false, required: Object.keys(properties), properties });
 const str = { type: 'string' };
 
-export const HOLD = ['पहले खुद सोचो, फिर A, B या C चुनो।', 'Think it through yourself first, then choose A, B or C.'] as const;
 export interface Moment { step: number; stage: 'teach' | 'again' | 'guess' | 'check' | 'quiz' | 'explain' | 'answer' | 'done' | 'home'; /** What they are trying at home right now. */ doing?: string; line: string; history: { heard: string; said: string }[]; /** They had paused the lesson, and were asked what happened. */ paused?: boolean; /** Whether their camera is on. */ camera?: boolean; /** How they came across on camera just now. */ seems?: string; /** Nothing was asked: the teacher itself tells the idea again, like this. */ redo?: string }
 
 const slideText = (s: Step['slide'], l: Lesson): string => s.kind === 'page' || (s.kind === 'made' && s.cite?.blocks.length) ? (s.kind === 'made' ? `A drawing: ${s.visual.type === 'diagram' ? s.visual.brief : s.visual.type === 'photo' ? `a photo of ${s.visual.shows}` : JSON.stringify(s.visual)}\nMade from this part of the page:\n` : '') + s.cite!.blocks.map((b) => findBlock(l.sources, b)).filter((x) => !!x).map((x) => blockLine(x.block)).join('\n')
@@ -41,12 +40,13 @@ export function relevant(l: Lesson, step: Step | undefined, question: string, li
 }
 const chunk = <T>(a: T[], n: number): T[][] => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
 
-const INTENTS: Record<Exclude<Command, 'menu'> | 'ask' | 'steer' | 'slides' | 'home' | 'rest' | 'noise' | 'aside', string> = {
+const INTENTS: Record<Exclude<Command, 'menu'> | 'ask' | 'steer' | 'slides' | 'home' | 'rest' | 'chat' | 'noise' | 'aside', string> = {
   ask: 'Asks a question, says they are confused, asks for an explanation, an example, a reason or the answer, states a belief about the subject, answers or reacts to something the tutor said, says no or disagrees, or wants to know about something else',
   steer: 'Tells the tutor how to teach, now or from here on: in what style, language, depth or order, through what kind of examples, for what goal, what to leave out or cover instead, or how to question them. Also when they say what they like, dislike or need when learning, or ask for it to be told in some form. Also a short answer to the tutor asking about this',
   slides: 'Asks the tutor to make or show a new slide, picture, photo, diagram, drawing or chart',
   home: 'Asks for something they can try, make, test or do with their own hands at home, such as an experiment or activity',
   rest: 'Tells the tutor, not someone else, that they need a break or has to attend to something in their own life: tea, water, food, a phone call, someone calling them or at the door, tired, unwell, stressed, or not in the mood to study today',
+  chat: 'Only a passing remark TO or ABOUT the tutor as a person: praise, thanks, a compliment, a joke, teasing, an insult, swearing at the tutor, annoyance with the tutor or its teaching without saying what should change, a greeting, or small talk such as "how are you". It asks nothing about any subject and says nothing about the idea being taught. Not someone who says they do not understand, and not an answer to what the tutor asked',
   stop: 'Wants the tutor to stop or wait, and says nothing else',
   go: 'Says yes, okay, understood, or let us continue',
   next: 'Wants to skip ahead to the next slide or topic',
@@ -224,6 +224,7 @@ SAY: first spoken sentence
 SAY: second spoken sentence, if needed
 
 Use 1 to 3 SAY lines. The first one reacts to exactly what they said: it answers their question, or says whether what they told you is right and why. If they answered something you asked, say whether they are right. If they disagree or are unsure, take up that very point. If they are lost, explain the same thing again with one everyday object and the simplest words, not the same sentence. "This" means what YOU WERE SAYING. If they ask to be taught in another way, do it at once in these lines. Do not repeat the question, and do not end with a question.
+If they only pass a remark (praise, thanks, a joke, teasing, annoyance), answer it kindly in one short SAY line: no arguing, no defending yourself, no teaching.
 If the MATERIAL answers it, base the answer only on it. Never change its numbers or facts.
 If the MATERIAL does not answer it, use none for SOURCE and QUOTE, and answer it properly from general knowledge, even when it is about a completely different subject. ${person ? `Do not say whether ${person} mentioned it; that is said for you.` : 'Never say that it is outside the lesson.'} Never send them back to the lesson. If you are not sure of a fact, say so.
 If the learner says something wrong, say so kindly and give the right fact.${quiz ? '\nThey are in the middle of a quiz. You must not say which option is right, name or hint at an option, or say the result in other words. Use one or two SAY lines. If what they said has nothing to do with the quiz, just answer it, warmly and in full, and do not push them to choose. If it is about the quiz, remind them of the general idea in words, never with the numbers, objects or steps needed to solve this quiz.' : guessing ? `\n${m.stage === 'guess' ? 'You have just asked them to guess what happens next on the screen. Do not say or hint at what will happen' : 'You have just asked them the question in YOU WERE SAYING, and are waiting for their answer. Do not say or hint at its answer'}, even if they ask. Answer the rest of what they said in one SAY line.` : ''}
@@ -250,7 +251,7 @@ ${ask}`;
   let brief = false;
   both.then((x) => { brief = x.brief; }).catch(() => {});
   wanted.catch(() => {});
-  const own = person ? await spoken(PHRASES.notsaid[0], PHRASES.notsaid[1], l.lang) : null;
+  const own = person ? (await cues(l, ['notsaid'], { step: m.step, heard })).notsaid ?? null : null;
   /** Writes the spoken answer. Nothing is handed over until `open` is called. */
   const compose = (lang: Lang, how = '') => {
     const held: ReplyPart[] = [];
@@ -327,6 +328,12 @@ Then start straight with the explanation: do not announce it again and do not sa
   if (want === 'noise') return { do: 'unclear' };
   // Someone else in the room was meant, so the lesson just carries on.
   if (want === 'aside') return { do: 'aside' };
+  // Answered with no lesson in front of the writer, or it would start to teach or to defend itself.
+  if (want === 'chat') {
+    const x = await remark(l, m, heard);
+    if (x) { tell({ part: 'line', line: x.line }); return { do: 'answer', heard, lines: [x.line], slides: [], from: 'made', ...(x.asks ? { asks: true } : { chat: true }) }; }
+    want = 'ask';
+  }
   if (want === 'steer') {
     const speak = (t: string, lang: Lang): Line => { const say = forVoice(t.trim(), lang); return { say, caption: forScreen(say, lang), focus: [] }; };
     let told: Line | null = null;
@@ -336,10 +343,12 @@ Then start straight with the explanation: do not announce it again and do not sa
     if (s?.about_teaching && !s.clear && s.question.trim()) { const line = speak(s.question, l.lang); tell({ part: 'line', line }); return { do: 'answer', heard, lines: [line], slides: [], from: 'made', asks: true }; }
     if (s?.about_teaching && s.clear && s.say.trim()) {
       const lang = s.language === 'same' ? l.lang : s.language;
-      const line = quiz && revealsAnswer(s.say, quiz.options, quiz.answer) ? await spoken(PHRASES.sure[0], PHRASES.sure[1], l.lang) : told ?? speak(s.say, lang);
+      const line = told ?? speak(s.say, lang);
       if (s.lasts) { l.wishes = s.wishes.map((w) => w.trim().slice(0, 200)).filter(Boolean).slice(-6); l.lang = lang; }
       rearrange(l.steps, m.step, s.order, s.leave_out);
       if (s.lasts || s.order.length || s.leave_out.length) tell({ part: 'steer', wishes: l.wishes ?? [], steps: l.steps, lang: l.lang });
+      // The change is made without a word when the words would give the quiz away.
+      if (quiz && revealsAnswer(s.say, quiz.options, quiz.answer)) return { do: 'command', command: 'go' };
       if (!told) tell({ part: 'line', line });
       const said = [line];
       // A change they asked for is heard at once, not only from the next idea on.
@@ -348,13 +357,11 @@ Then start straight with the explanation: do not announce it again and do not sa
     }
   }
   if (want === 'home') {
-    // Choosing it and checking that it is safe takes ten seconds or more.
-    tell({ part: 'line', line: await spoken(PHRASES.tryout[0], PHRASES.tryout[1], l.lang) });
     const a = await activity(l, m.step, heard).catch((e) => { if (e.name === 'BudgetError') throw e; console.error('home:', e.message); return null; });
     if (a) { tell({ part: 'home', activity: a }); return { do: 'answer', heard, lines: a.lines, slides: [], from: 'made' }; }
-    const line = await spoken(PHRASES.notry[0], PHRASES.notry[1], l.lang);
-    tell({ part: 'line', line });
-    return { do: 'answer', heard, lines: [line], slides: [], from: 'made' };
+    const line = (await cues(l, ['notry'], { step: m.step, heard })).notry;
+    if (line) { tell({ part: 'line', line }); return { do: 'answer', heard, lines: [line], slides: [], from: 'made' }; }
+    want = 'ask';
   }
   if (want === 'slides') {
     tell({ part: 'making' });
@@ -369,18 +376,18 @@ Then start straight with the explanation: do not announce it again and do not sa
   if (want !== 'ask' && want !== 'steer') return { do: 'command', command: want };
   // The learner's own material comes first. The web is used only when it doesn't have the answer.
   if (!quiz && (await both).web && hasClaude() && !(await first.done)?.cite) {
-    const wait = own ?? await spoken(PHRASES.looking[0], PHRASES.looking[1], l.lang), said: Line[] = [];
-    tell({ part: 'line', line: wait });
+    const said: Line[] = own ? [own] : [], before = said.length;
+    if (own) tell({ part: 'line', line: own });
     /** Says each finished sentence once, in order. */
     const rows = (t: string, all: boolean) => {
       const says = t.split('\n').slice(0, all ? undefined : -1).flatMap((x) => x.match(/^\W*SAY\W*:\s*(.*\S)/i)?.[1] ?? []).slice(0, 3);
-      for (const x of says.slice(said.length)) { const say = forVoice(x, l.lang), line: Line = { say, caption: forScreen(say, l.lang), focus: [] }; said.push(line); tell({ part: 'line', line }); }
+      for (const x of says.slice(said.length - before)) { const say = forVoice(x, l.lang), line: Line = { say, caption: forScreen(say, l.lang), focus: [] }; said.push(line); tell({ part: 'line', line }); }
     };
     const found = await searchWeb('web', `You are the live voice tutor in a lesson called "${l.title}". The learner asked something that needs the web.
 Write nothing before the search. After it, reply with the FROM line and then 1 to 3 lines, each starting with "SAY: " and holding one spoken sentence. The first SAY line is the answer itself, with the source's name in passing, such as "ISRO ke mutabik".
 ${voiceRules(l.lang, l.teacher)}${wishRules(l.wishes)}`, `${m.history.length ? `EARLIER: ${m.history.slice(-2).map((h) => `Learner: ${h.heard} | You: ${h.said}`).join('\n')}\n` : ''}ON SCREEN: ${step?.idea ?? 'end of lesson'}\nTHE LEARNER ASKED: ${heard}`, (t) => rows(t, false)).catch((e) => { if (e.name === 'BudgetError') throw e; console.error('web:', e.message); return null; });
     if (found) { if (found.sites.length) tell({ part: 'web', sites: found.sites }); rows(found.text, true); }
-    if (said.length) return { do: 'answer', heard, lines: [wait, ...said], slides: [], from: 'made' };
+    if (said.length > before) return { do: 'answer', heard, lines: said, slides: [], from: 'made' };
   }
   // Something new gets its own slide. The first sentence answers at once, and the slide is written while it is spoken.
   if (!quiz && !guessing && (await both).fresh && hasClaude()) {
@@ -404,7 +411,7 @@ ${voiceRules(l.lang, l.teacher)}${wishRules(l.wishes)}`, `${m.history.length ? `
   }
   if (!quiz) first.open(tell);
   const done = await first.done;
-  if (!done && quiz) { const line = await spoken(...HOLD, l.lang); tell({ part: 'line', line }); return { do: 'answer', heard, lines: [line], slides: [], from: 'made' }; }
+  if (!done && quiz) { const line = (await cues(l, ['hold'], { step: m.step, heard })).hold; if (!line) return { do: 'command', command: 'go' }; tell({ part: 'line', line }); return { do: 'answer', heard, lines: [line], slides: [], from: 'made' }; }
   if (!done) return { do: 'unclear' };
   // During a quiz nothing is said until the whole answer is known not to give the quiz away.
   if (quiz) done.said.forEach((line) => tell({ part: 'line', line }));

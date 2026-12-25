@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import puppeteer, { type Page } from 'puppeteer-core';
-import { TEACHERS } from '../shared/teachers.ts';
+import { teacher, TEACHERS } from '../shared/teachers.ts';
 const [url = 'http://localhost:3252', out = 'evals/out/teachers', only = ''] = process.argv.slice(2);
 fs.mkdirSync(out, { recursive: true });
 const base = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../evals/fixtures/light.json'), 'utf8'));
@@ -37,6 +37,7 @@ for (const [name, w, h, calm] of [['desktop', 1440, 900, false], ['phone', 390, 
   if (calm) await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
   p.on('pageerror', (e: any) => errors.push(e.message));
   p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  const hello = (name: string) => ({ say: `मैं ${name} हूँ, चलो शुरू करते हैं।`, caption: `Main ${name} hoon, chalo shuru karte hain.`, focus: [] });
   await p.evaluateOnNewDocument(() => {
     (globalThis as any).__name = (f: unknown) => f;
    
@@ -46,11 +47,12 @@ for (const [name, w, h, calm] of [['desktop', 1440, 900, false], ['phone', 390, 
   await p.setRequestInterception(true);
   p.on('request', (r) => {
     const u = new URL(r.url()), json = (x: unknown) => r.respond({ status: 200, contentType: 'application/json', body: JSON.stringify(x) });
-    if (!u.pathname.startsWith('/api/') || u.pathname.startsWith('/api/phrases')) return r.continue();
+    if (!u.pathname.startsWith('/api/')) return r.continue();
+    if (u.pathname.startsWith('/api/hello/')) return json(hello(teacher(u.searchParams.get('teacher') ?? undefined).name));
     if (u.pathname === '/api/speech') {
       const b = JSON.parse(r.postData()!);
       said.push(b);
-      return TEACHERS.some((t) => t.hello[0] === b.text) ? r.continue() : r.respond({ status: 200, contentType: 'audio/wav', body: wav });
+      return TEACHERS.some((t) => hello(t.name).say === b.text) ? r.continue() : r.respond({ status: 200, contentType: 'audio/wav', body: wav });
     }
     return json(u.pathname === '/api/lessons/aaa' ? lesson : { ok: true, svg: null });
   });
@@ -68,7 +70,7 @@ for (const [name, w, h, calm] of [['desktop', 1440, 900, false], ['phone', 390, 
     await press(p, t.name);
     const moved = await p.waitForSelector('.teachers [aria-pressed=true] .talk', { timeout: 15000 }).then(() => true, () => false);
     const last = said.at(-1), now = { chosen: await chosen(p), line: await line(p), moved, last };
-    ok(`${t.name} is picked, speaks and shows the line`, now.chosen === t.name && moved && last?.teacher === t.id && last.text === t.hello[0] && !!now.line, now);
+    ok(`${t.name} is picked, speaks and shows the line`, now.chosen === t.name && moved && last?.teacher === t.id && last.text === hello(t.name).say && !!now.line, now);
     if (t.id === 'dadi') await shot('2-talking');
   }
   ok('the mouth closes when the hello ends', await p.waitForFunction(() => !document.querySelector('.talk'), { timeout: 15000 }).then(() => true, () => false));

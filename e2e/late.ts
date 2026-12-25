@@ -24,7 +24,7 @@ const cap = () => p.$eval('.caption', (e) => (e as HTMLElement).innerText).catch
 const until = (f: string, ms: number) => p.waitForFunction(f, { timeout: ms }).then(() => true, () => false);
 await p.goto(`${url}/#/lesson/${id}`); await p.waitForSelector('.big'); await p.click('.big');
 ok('the drawing is on its way', await until(`!!document.querySelector('.sketching')`, 15_000));
-ok('the teacher says so', await until(`/picture ban rahi/i.test(document.querySelector('.caption')?.innerText ?? '')`, 4000), await cap()); await p.screenshot({ path: `${out}/late.png` });
+ok('the teacher says so', await until(`/\\bban|draw/i.test(document.querySelector('.caption')?.innerText ?? '')`, 5000), await cap()); await p.screenshot({ path: `${out}/late.png` });
 await rest(2000); ok('and does not talk about it yet', !!(await p.$('.sketching')) && (await cap()) !== first, await cap());
 ok('the picture comes', await until(`!!document.querySelector('.art svg')`, 8000));
 ok('and then it is explained', await until(`document.querySelector('.caption')?.innerText === ${JSON.stringify(first)}`, 3000), [await cap(), first]);

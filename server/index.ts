@@ -16,11 +16,12 @@ import { advance, buildLesson, diagramSlides, draw, newLesson } from './lesson.t
 import { compare, guessOf, isGuess } from './guess.ts';
 import { diagnose, mend, type Doubt } from './stuck.ts';
 import { ahead, judge, relevant, reply, whichOption, type Ahead, type Moment } from './tutor.ts';
-import { phrases } from './phrases.ts';
+import { cues } from './cues.ts';
+import { CUES, type Cue } from '../shared/cues.ts';
+import { teacher } from '../shared/teachers.ts';
 import { PHOTO_FILE, photoAt } from './photos.ts';
 import { listen } from './listen.ts';
 import { language, type Lang } from '../shared/languages.ts';
-import { teacher } from '../shared/teachers.ts';
 import { sameWords } from '../shared/same.ts';
 import type { CheckPart, Learner, Lesson, LookAsk, MadeSlide, Progress, ReplyPart, Source } from '../shared/types.ts';
 
@@ -64,7 +65,14 @@ app.onError((e, c) => {
 });
 
 app.get('/api/health', (c) => c.json({ ok: true, sarvam: !!sarvamKey(), claude: !!env('ANTHROPIC_API_KEY'), spent: +spent().toFixed(3), limit: LIMIT }));
-app.get('/api/phrases/:lang', async (c) => c.json(await phrases(language(c.req.param('lang')).id, c.req.query('teacher'))));
+/** How a teacher would greet someone, for choosing one. */
+app.get('/api/hello/:lang', async (c) => { const line = (await cues(null, ['hello'], { step: -1 }, { lang: language(c.req.param('lang')).id, teacher: teacher(c.req.query('teacher')).id })).hello; if (!line) throw new Oops('The teacher can’t speak right now.'); return c.json(line); });
+/** Short words for a moment in the lesson. Ones that couldn't be made are missing. */
+app.post('/api/lessons/:id/cues', async (c) => {
+  const l = load(c.req.param('id')), b = await c.req.json<any>(), keys = [...new Set<Cue>((Array.isArray(b.keys) ? b.keys : []).filter((k: Cue) => CUES.includes(k)))].slice(0, 6);
+  if (!keys.length) return c.json({});
+  return c.json(await cues(l, keys, { step: Number.isInteger(b.step) ? b.step : -1, line: text(b.line, 400), heard: text(b.heard, 500), recent: (Array.isArray(b.recent) ? b.recent : []).slice(-10).map((x: unknown) => text(x, 160)), ...(Number.isInteger(b.next) ? { next: b.next } : {}), ...(b.why === 'soon' || b.why === 'thinking' ? { why: b.why } : {}) }));
+});
 app.get('/api/lessons/:id', (c) => c.json(load(c.req.param('id'))));
 
 app.get('/api/lessons/:id/files/:source', (c) => {

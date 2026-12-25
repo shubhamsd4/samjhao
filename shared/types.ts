@@ -132,7 +132,7 @@ export type ReplyPart = { part: 'cite'; cite: Cite } | { part: 'line'; line: Lin
 /** What the learner's words mean, decided by the server when the browser can't tell on its own. */
 export type Reply =
   | { do: 'command'; command: Command }
-  | { do: 'answer'; heard: string; lines: Line[]; cite?: Cite; slides: MadeSlide[]; from: 'source' | 'made'; /** Moves on once this has been said. */ then?: 'next'; /** The tutor asked something back, so it waits longer. */ asks?: boolean; /** The lesson stays paused, because they need time. */ stay?: boolean }
+  | { do: 'answer'; heard: string; lines: Line[]; cite?: Cite; slides: MadeSlide[]; from: 'source' | 'made'; /** Moves on once this has been said. */ then?: 'next'; /** Only a few words back to a remark, so the lesson goes on with nothing more said. */ chat?: boolean; /** The tutor asked something back, so it waits longer. */ asks?: boolean; /** The lesson stays paused, because they need time. */ stay?: boolean }
   | { do: 'pick'; option: number }
   /** What they said was their guess, though it sounded like a question. */
   | { do: 'guess' }

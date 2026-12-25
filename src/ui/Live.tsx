@@ -66,10 +66,10 @@ export function Live({ session, home, menu }: { session: Session; home: () => vo
           {typing || noMic ? (
             <form onSubmit={(e) => { e.preventDefault(); const f = field.current!; if (f.value.trim()) tutor.type(f.value); f.value = ''; setTyping(false); }}>
               {noMic && s.captions && <div className="caption" aria-live="polite">{caption}</div>}
-              <input ref={field} className="typing" aria-label="Type to the tutor" placeholder={t.typeHere} onBlur={() => setTyping(false)} onKeyDown={(e) => { if (e.key === 'Escape') setTyping(false); }} />
+              <input ref={field} className="typing" onInput={() => session.tutor.typing()} aria-label="Type to the tutor" placeholder={t.typeHere} onBlur={() => setTyping(false)} onKeyDown={(e) => { if (e.key === 'Escape') setTyping(false); }} />
             </form>
           ) : (s.captions || listening) && <div className="caption" aria-live="polite">{caption}</div>}
-          <div className="hint">{s.error || hint(s, t, noMic)}</div>
+          <div className="hint">{s.error || s.notice || hint(s, t, noMic)}</div>
         </div>
         <SelfView tutor={tutor} />
         <div className="controls">

@@ -6,9 +6,9 @@ import path from 'node:path';
 import { WebSocket } from 'ws';
 import { LANGUAGES, type Lang } from '../shared/languages.ts';
 import { command } from '../shared/commands.ts';
-import { phrases } from '../server/phrases.ts';
+import { cues } from '../server/cues.ts';
 import { speech } from '../server/sarvam.ts';
-import { suite } from './lib.ts';
+import { suite, fixture } from './lib.ts';
 
 const URL_ = process.env.APP ?? 'ws://localhost:3210';
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'samjhao-'));
@@ -46,9 +46,9 @@ const SCRIPT: Record<string, RegExp> = { Devanagari: /[\u0900-\u097f]/, Latin: /
 const starts: number[] = [], partials: number[] = [], finals: number[] = [];
 const note = (h: Heard) => { starts.push(h.start); partials.push(h.partial); finals.push(h.final); };
 
-await suite('fixed phrases in every language', 1, LANGUAGES.map((l) => ({ name: l.id, run: async () => { const p = await phrases(l.id); const bad = Object.entries(p).filter(([, x]) => !x.say.trim() || !SCRIPT[l.script].test(x.say)); return bad.length ? `wrong script or empty: ${bad.map(([k, x]) => `${k}=${x.say}`).join('; ')}` : null; } })), 4);
+await suite('short lines in every language', 1, LANGUAGES.map((l) => ({ name: l.id, run: async () => { const p = await cues({ ...fixture('light'), lang: l.id }, ['again', 'more', 'next', 'quiz1'], { step: 1, next: 2 }); const bad = Object.entries(p).filter(([, x]) => !x.say.trim() || !SCRIPT[l.script].test(x.say)); return bad.length ? `wrong script or empty: ${bad.map(([k, x]) => `${k}=${x.say}`).join('; ')}` : null; } })), 4);
 await suite('speak and hear in every language', 0.9, LANGUAGES.map((l) => ({ name: l.id, run: async () => {
-  const p = (await phrases(l.id)).again, h = await hear(await pcm(p.say, l.id), l.id); note(h);
+  const p = (await cues({ ...fixture('light'), lang: l.id }, ['again'], { step: 1 })).again!, h = await hear(await pcm(p.say, l.id), l.id); note(h);
   const like = Math.max(alike(h.text, p.say), alike(h.text, p.caption)); return like < 0.6 ? `said "${p.say}", heard "${h.text}" (${like.toFixed(2)})` : null;
 } })), 6);
 const CMDS: [string, Lang, string][] = [['रुको', 'hinglish', 'stop'], ['एक मिनट', 'hinglish', 'stop'], ['आगे बढ़ो', 'hinglish', 'next'], ['फिर से बोलो', 'hinglish', 'repeat'], ['असली page दिखाओ', 'hinglish', 'page'], ['Wait.', 'en', 'stop'], ['Go on.', 'en', 'go'], ['रुको', 'hi', 'stop']];
