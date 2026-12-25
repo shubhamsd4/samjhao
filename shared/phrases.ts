@@ -6,6 +6,7 @@ export const PHRASES = {
   here: ['ठीक है, यहीं रुकते हैं। जब मन हो, बोल देना।', 'Okay, we stop right here. Just speak when you feel ready.'],
   think: ['अच्छा सवाल, एक second।', 'Good question, one second.'],
   making: ['इसके लिए एक slide देखो, बस एक second।', 'Here comes a slide for that, one second.'],
+  drawing: ['एक second, picture बन रही है।', 'One second, the picture is on its way.'],
   looking: ['एक second, internet पर देखते हैं।', 'One second, let me look that up online.'],
   back: ['चलो, वहीं से आगे बढ़ते हैं।', 'Let us pick up where we stopped.'],
   unclear: ['ठीक से सुना नहीं, फिर से बोलो।', 'I did not catch that. Say it once more.'],

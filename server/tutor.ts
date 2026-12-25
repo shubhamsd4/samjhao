@@ -60,6 +60,9 @@ const INTENTS: Record<Exclude<Command, 'menu'> | 'ask' | 'steer' | 'slides' | 'h
   noise: 'Only a filler such as "umm", or a cut-off fragment with no meaning',
 };
 
+/** Whether words picked up by the microphone were meant for someone else. */
+const OTHERS = 'These words were NOT meant for the tutor: the learner is talking to someone in the room or on the phone (a parent, friend, colleague, child, delivery person), or the microphone picked up other people, a TV, a video, a film or a song. Signs: they call someone else by name or relation, make plans, ask someone to do a household or office thing, or it is a conversation about something that has nothing to do with the lesson or with learning. False whenever it could be meant for the tutor: any answer, even a poor or short one, to what the tutor just asked or said; a question about any subject, even one far from the lesson; praise, thanks, complaints or small talk to a teacher; "yaar", "bhai", "sir" or "ma\'am" said to the tutor; how to teach; needing a break; and anything about the lesson, its examples, the screen, the sound or the camera.';
+
 type Want = keyof typeof INTENTS;
 /** What the learner wants, and whether answering needs the web. Both are decided in one fast call. */
 export async function intent(heard: string, m: Moment): Promise<Want> { return (await wants(heard, m)).want; }
@@ -68,13 +71,13 @@ export async function wants(heard: string, m: Moment, onScreen = ''): Promise<{ 
   let web = false, fresh = false, brief = false;
   const want = await (async (): Promise<Want> => {
   try {
-    const a = await prism(`A learner is in a live voice lesson, in Hindi, English or a mix.${m.history.length ? `\nJust before, the learner said "${m.history.at(-1)!.heard}" and the tutor said "${m.history.at(-1)!.said}"` : ''}\nThe tutor was saying: "${m.line}"\nThe learner interrupted and said: "${heard}"`, { want: { type: 'choice', instructions: 'What does the learner want?', criteria: INTENTS }, draw: { type: 'noul', instructions: 'The learner asks to be SHOWN something now: a new picture, drawing, illustration, diagram, sketch, photo, chart, animation or slide, or to have this drawn or illustrated. True also when they say they did not understand and want it illustrated. False if they only want it explained in words or with an example, ask about a picture already on screen, ask for the page of the book or the video clip, say they do not want pictures, or tell the tutor to always teach with pictures from now on.' }, web: { type: 'noul', instructions: `The learner asks for a fact that has to be looked up online: recent news or events, who holds an office or record now, today's prices, scores, weather or dates, the latest version or count of something, or they ask to search the internet. Today is ${new Date().toDateString()}. Explaining ideas, science, history, definitions, worked examples, and dates or facts about people and events of the past never needs it, because the teacher knows them.` }, fresh: { type: 'noul', instructions: `The slide on screen is about: "${onScreen}". The learner asks to learn about ANOTHER subject, thing, person, event or comparison, or another side of it that this slide does not show, and a good teacher would need a few sentences and a picture to explain it. True also when they add that they want to leave the present topic. False if they ask about this same idea, did not understand it, or want an example of it; if they answer or react to the tutor; and for small talk, feelings, or anything about the tutor, the camera or how to teach.` }, fact: { type: 'noul', instructions: 'Everything the learner asks is answered completely by a single name, number, date, place or yes/no, such as a capital, who invented or wrote something, when it happened, how many, or how far, fast, hot, big or costly something is. False if any part of it asks how, why, what something is or means, a difference or comparison, or to be told about or explained something.' } });
+    const a = await prism(`A learner is in a live voice lesson, in Hindi, English or a mix.${m.history.length ? `\nJust before, the learner said "${m.history.at(-1)!.heard}" and the tutor said "${m.history.at(-1)!.said}"` : ''}\nThe tutor was saying: "${m.line}"\nThe learner interrupted and said: "${heard}"`, { want: { type: 'choice', instructions: 'What does the learner want?', criteria: INTENTS }, draw: { type: 'noul', instructions: 'The learner asks to be SHOWN something now: a new picture, drawing, illustration, diagram, sketch, photo, chart, animation or slide, or to have this drawn or illustrated. True also when they say they did not understand and want it illustrated. False if they only want it explained in words or with an example, ask about a picture already on screen, ask for the page of the book or the video clip, say they do not want pictures, or tell the tutor to always teach with pictures from now on.' }, web: { type: 'noul', instructions: `The learner asks for a fact that has to be looked up online: recent news or events, who holds an office or record now, today's prices, scores, weather or dates, the latest version or count of something, or they ask to search the internet. Today is ${new Date().toDateString()}. Explaining ideas, science, history, definitions, worked examples, and dates or facts about people and events of the past never needs it, because the teacher knows them.` }, fresh: { type: 'noul', instructions: `The slide on screen is about: "${onScreen}". The learner asks to learn about ANOTHER subject, thing, person, event or comparison, or another side of it that this slide does not show, and a good teacher would need a few sentences and a picture to explain it. True also when they add that they want to leave the present topic. False if they ask about this same idea, did not understand it, or want an example of it; if they answer or react to the tutor; and for small talk, feelings, or anything about the tutor, the camera or how to teach.` }, fact: { type: 'noul', instructions: 'Everything the learner asks is answered completely by a single name, number, date, place or yes/no, such as a capital, who invented or wrote something, when it happened, how many, or how far, fast, hot, big or costly something is. False if any part of it asks how, why, what something is or means, a difference or comparison, or to be told about or explained something.' }, other: { type: 'noul', instructions: OTHERS } });
     web = a.web.noul >= 0.6;
     // One name or number is quicker said than drawn.
     brief = a.fresh.noul >= 0.6 && a.fact.noul >= 0.6;
     fresh = a.fresh.noul >= 0.6 && !brief;
     const p = a.want.probabilities as Record<keyof typeof INTENTS, number>;
-    if (process.env.SHOW_INTENT) console.log(heard, '->', a.want.choice, 'draw', a.draw.noul.toFixed(2), 'fresh', a.fresh.noul.toFixed(2), 'fact', a.fact.noul.toFixed(2), JSON.stringify(Object.fromEntries(Object.entries(p).filter(([, v]) => v > 0.05).map(([k, v]) => [k, +v.toFixed(2)]))));
+    if (process.env.SHOW_INTENT) console.log(heard, '->', a.want.choice, 'draw', a.draw.noul.toFixed(2), 'fresh', a.fresh.noul.toFixed(2), 'fact', a.fact.noul.toFixed(2), 'other', a.other.noul.toFixed(2), JSON.stringify(Object.fromEntries(Object.entries(p).filter(([, v]) => v > 0.05).map(([k, v]) => [k, +v.toFixed(2)]))));
     // Someone who is lost and asks for a drawing wants both, and the drawing does both.
     if (a.draw.noul >= 0.6 && (['ask', 'slides', 'steer', 'repeat', 'go', 'home'].includes(a.want.choice) || (a.want.choice === 'clip' && a.draw.noul >= 0.85 && p.clip < 0.5))) return 'slides';
     // When it isn't clear, answering is safer than jumping somewhere else in the lesson.
@@ -83,6 +86,8 @@ export async function wants(heard: string, m: Moment, onScreen = ''): Promise<{ 
     // Staying silent or jumping ahead needs to be certain, because a wrong guess feels like being ignored.
     // Someone talking to another person often mentions leaving or a phone too, so those two are weighed together.
     if (a.want.choice === 'aside' && p.aside >= 0.5 && p.aside + (p.rest ?? 0) + (p.noise ?? 0) >= 0.75) return 'aside';
+    // Talk to someone else can look like a request or a goodbye. A question worth answering, or an answer to the tutor, never counts as that.
+    if (a.other.noul >= 0.85 && a.fresh.noul < 0.6 && (p.ask ?? 0) < 0.6 && (p.rest ?? 0) < 0.7) return 'aside';
     const need = { aside: 0.85, noise: 0.7, next: 0.7 }[a.want.choice as string] ?? 0.5;
     return p[a.want.choice as keyof typeof INTENTS] >= need ? a.want.choice : 'ask';
   } catch (e) { if ((e as Error).name === 'BudgetError') throw e; return 'ask'; }
@@ -321,7 +326,7 @@ Then start straight with the explanation: do not announce it again and do not sa
   if (want === 'rest') want = 'ask';
   if (want === 'noise') return { do: 'unclear' };
   // Someone else in the room was meant, so the lesson just carries on.
-  if (want === 'aside') return { do: 'command', command: 'go' };
+  if (want === 'aside') return { do: 'aside' };
   if (want === 'steer') {
     const speak = (t: string, lang: Lang): Line => { const say = forVoice(t.trim(), lang); return { say, caption: forScreen(say, lang), focus: [] }; };
     let told: Line | null = null;
@@ -463,6 +468,7 @@ export async function judge(l: Lesson, stepIndex: number, heard: string, sees = 
     prism(`A student was asked: ${step.explain.ask.caption}\nCorrect facts from the lesson: ${facts}\nThe student answered in their own words (Hinglish or English, from speech recognition): "${heard}"`, {
       ...Object.fromEntries(need.map((p, i) => [`p${i}`, { type: 'noul' as const, instructions: `The student's answer expresses this point, in any words or language: ${p}` }])),
       wrong: { type: 'noul' as const, instructions: 'The student\'s answer states something that contradicts the correct facts.' },
+      other: { type: 'noul' as const, instructions: `${OTHERS} Any try at explaining, however wrong, short or odd its example, and "I don't know", is meant for the tutor.` },
     }),
     chat<{ points: { said: boolean }[]; mistake: boolean; say: string }>({
       label: 'judge', temperature: 0.1, maxTokens: 500,
@@ -477,6 +483,8 @@ ${voiceRules(l.lang, l.teacher)}${wishRules(l.wishes)}`,
   ]);
   const { verdict, score } = verdictFrom(need.map((_, i) => scores[`p${i}`].noul), raw.points.map((p) => p.said), scores.wrong.noul, raw.mistake);
   const say = forVoice(raw.say, l.lang);
+  if (process.env.SHOW_INTENT) console.log(heard, '-> other', scores.other.noul.toFixed(2), verdict);
+  if (verdict === 'no' && scores.other.noul >= 0.85) return { verdict: 'aside', score, line: { say, caption: say, focus: [] } };
   return { verdict, score, line: { say, caption: forScreen(say, l.lang), focus: [] } };
 }
 

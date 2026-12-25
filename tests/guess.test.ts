@@ -10,7 +10,7 @@ const rest = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const withGuess = (n = 2) => lessonOf(n, (s, i) => (i ? {} : { slide: { ...(s.slide as MadeSlide), guess: { before: 2, ask: line('what happens') } } }));
 const begin = (over: Partial<ApiLike> = {}) => {
   const seen: { text: string; marks: string[]; before: number }[] = [];
-  const x = start(withGuess(), { guess: async (_i, _s, g) => { seen.push(g); await rest(1500); return line('COMPARED'); }, ...over });
+  const x = start(withGuess(), { guess: async (_i, _s, g) => { seen.push(g); await rest(1500); return line('COMPARED'); }, draw: async (_l, _s, each) => each('<svg><g data-part="1"/><g data-part="2"/><g data-part="3"/><g data-part="4"/></svg>'), ...over });
   const asked = () => upTo(() => x.t.state.guess?.open === true && x.t.state.mode === 'wait', 'the guess');
   return { ...x, seen, asked };
 };

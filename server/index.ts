@@ -43,7 +43,10 @@ function readWav(b: Buffer): Int16Array {
 const ID = /^[\w-]{6,40}$/;
 const open = new Map<string, Lesson>();
 const file = (id: string) => path.join(LESSONS, id + '.json');
-const save = (l: Lesson) => { open.set(l.id, l); fs.writeFileSync(file(l.id), JSON.stringify(l)); };
+/** Finished pictures by lesson and slide. A slide's final text replaces its draft while the picture is being drawn, so the picture is put on whichever is there. */
+const drawnFor = new Map<string, MadeSlide['visual']>();
+const keepPictures = (l: Lesson) => { for (const s of diagramSlides(l)) { const v = drawnFor.get(`${l.id}/${s.id}`), had = s.visual; if (v && v !== had && !(had.type === 'diagram' && had.svg) && !(had.type === 'photo' && had.photo)) s.visual = v; } };
+const save = (l: Lesson) => { keepPictures(l); open.set(l.id, l); fs.writeFileSync(file(l.id), JSON.stringify(l)); };
 function load(id: string): Lesson {
   const l = ID.test(id) ? open.get(id) ?? (fs.existsSync(file(id)) ? JSON.parse(fs.readFileSync(file(id), 'utf8')) as Lesson : null) : null;
   if (!l) throw new Oops('That lesson was not found.', 404);
@@ -159,7 +162,7 @@ function drawing(l: Lesson, s: MadeSlide): Drawing {
     const mine: Drawing = d = { soFar: '', watchers: new Set(), done: Promise.resolve() };
     busy.set(key, mine);
     mine.done = draw(s, (svg) => { mine.soFar = svg; mine.watchers.forEach((w) => w(svg)); }, diagramSlides(l).flatMap((x) => (x.visual.type === 'photo' && x.visual.photo ? [x.visual.photo.page] : [])))
-      .then(() => { if (l.steps.every((x) => x.state !== 'writing' && x.state !== 'slide')) save(l); })
+      .then(() => { if ((s.visual.type === 'diagram' && s.visual.svg) || (s.visual.type === 'photo' && s.visual.photo)) drawnFor.set(key, s.visual); keepPictures(l); if (l.steps.every((x) => x.state !== 'writing' && x.state !== 'slide')) save(l); })
       .finally(() => busy.delete(key));
     mine.done.catch(() => {});
   }
@@ -169,6 +172,9 @@ const extras = new Map<string, MadeSlide>();
 
 app.post('/api/lessons/:id/draw/:slide', async (c) => {
   const l = load(c.req.param('id')), id = c.req.param('slide');
+  // The picture is drawn for all the sentences, so the last of them is waited for.
+  for (let n = 0; n < 100 && l.steps.some((x) => x.more && x.slide.id === id); n++) await new Promise((r) => setTimeout(r, 100));
+  keepPictures(l);
   const s = diagramSlides(l).find((x) => x.id === id) ?? extras.get(`${l.id}/${id}`);
   if (!s || (s.visual.type !== 'diagram' && s.visual.type !== 'photo')) throw new Oops('That picture was not found.', 404);
   const ready = () => (s.visual.type === 'photo' ? !!s.visual.photo : s.visual.type === 'diagram' && (!!s.visual.svg || !!s.visual.failed));

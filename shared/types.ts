@@ -136,14 +136,16 @@ export type Reply =
   | { do: 'pick'; option: number }
   /** What they said was their guess, though it sounded like a question. */
   | { do: 'guess' }
+  /** It was meant for someone else, so nothing is said about it. */
+  | { do: 'aside' }
   | { do: 'unclear' };
 
 export type Command = 'stop' | 'go' | 'next' | 'back' | 'repeat' | 'slower' | 'faster' | 'page' | 'clip' | 'menu';
 
-export interface Judged { verdict: 'yes' | 'partly' | 'no'; score: number; line: Line }
+export interface Judged { verdict: 'yes' | 'partly' | 'no' | /** It wasn't meant for the teacher. */ 'aside'; score: number; line: Line }
 
 /** What the learner has shown so far. The next slides are written from this. */
-export interface Learner { answers: { idea: string; quiz?: 'right' | 'wrong'; picked?: string; explained?: string; verdict?: Judged['verdict']; skipped?: boolean; /** A simpler idea they lacked, which was taught on the spot. */ missing?: string }[]; said: string[]; /** What the camera suggested during an idea. Only a hint. */ seemed?: { idea: string; how: string; times: number }[] }
+export interface Learner { answers: { idea: string; quiz?: 'right' | 'wrong'; picked?: string; explained?: string; verdict?: Exclude<Judged['verdict'], 'aside'>; skipped?: boolean; /** A simpler idea they lacked, which was taught on the spot. */ missing?: string }[]; said: string[]; /** What the camera suggested during an idea. Only a hint. */ seemed?: { idea: string; how: string; times: number }[] }
 
 /** What comes back after the quick question that finds out why a learner is stuck. */
 export type CheckPart = { part: 'line'; line: Line } | { part: 'slide'; slide: MadeSlide; more?: boolean } | { part: 'steps'; steps: Step[] } | { part: 'end'; missing?: string };
