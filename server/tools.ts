@@ -49,7 +49,7 @@ export interface Tool {
   run: (h: Hand, input: any) => Promise<Result> | Result;
 }
 
-const none = z.object({}), words = z.object({ text: z.string().trim().min(1).max(400) }), idea = z.object({ idea: z.number().int().min(0).max(60) });
+const none = z.object({}), words = z.object({ text: z.string().trim().min(1).max(1500) }), idea = z.object({ idea: z.number().int().min(0).max(60) });
 const ok = (text = 'Done.'): Result => ({ ok: true, text }), no = (text: string): Result => ({ ok: false, text });
 const always = () => true, waitingFor = (m: Moment) => ['quiz', 'guess', 'explain', 'check'].includes(m.stage);
 const open = (l: Lesson, m: Moment, n: number) => n !== m.step && !!l.steps[n] && !['dropped', 'known'].includes(l.steps[n].state);

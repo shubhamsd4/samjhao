@@ -243,3 +243,5 @@ describe('time to think', () => {
 describe('first words while the answer is made', () => {
   it.each([['Joke sunane ka wakt abhi nahi hai.', true], ['Gandhi Ji ka janm kahan hua tha, woh', true], ['Illustration ke baare mein poochha hai,', true], ['Pool wale part, quiz aur behen dono ke liye...', true], ['जोक अभी नहीं।', true], ['Diamond ki chamak.', false], ['हीरे की चमक।', false]])('%s left out: %s', (t, yes) => expect(unfit(t)).toBe(yes));
 });
+
+it('a long wish for a drawing is not refused', () => { const draw = TOOLS.find((t) => t.name === 'draw')!; expect(draw.input.safeParse({ text: 'a'.repeat(900) }).success).toBe(true); });
