@@ -90,7 +90,7 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as [str
   await p.goto(`${url}/#/lesson/zzz`); await rest(500); ok('a missing lesson says so', (await text(p, 'h1')).includes('ab nahi'));
   ok('no errors in the page', !errors.length, errors); await p.close();
 
-  const e = await tab(w, h, null); await e.p.goto(url); await e.p.waitForSelector('.box'); if (phone) { await e.p.click('.menu'); await e.p.waitForSelector('.side-bar'); }
+  const e = await tab(w, h, null); await e.p.goto(url); await e.p.waitForSelector('.box'); { await e.p.click('.menu'); await e.p.waitForSelector('.side-bar'); }
   ok('an empty list has one short line', (await text(e.p, '.shelf > p')).trim() === 'Lessons you start will show up here.'); await shot(e.p, '10-empty'); await e.p.close();
 
   // Keyboard only.

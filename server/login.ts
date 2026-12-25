@@ -13,12 +13,14 @@ const COOKIE = 'samjhao-login', GOING = 'samjhao-going', BACK = '/api/auth/googl
 const LOCAL = /^(localhost|127\.0\.0\.1)(:\d+)?$/;
 /** A pretend Google for the tests. It can only be on this computer. */
 const fake = () => { const u = process.env.SAMJHAO_GOOGLE ?? ''; return u && LOCAL.test(new URL(u).host) ? u : ''; };
+/** The pretend Google only ever gets pretend keys, never the real ones in .env.local. */
+const key = (name: string) => (fake() ? process.env[name] ?? '' : env(name));
 const askAt = () => (fake() ? `${fake()}/auth` : 'https://accounts.google.com/o/oauth2/v2/auth');
 const tokenAt = () => (fake() ? `${fake()}/token` : 'https://oauth2.googleapis.com/token');
 
 /** Our own address, as Google knows it. Anywhere but this computer it has to be set, so that nobody can choose it by what they send. */
 const base = (c: Context) => { const set = env('SAMJHAO_URL').replace(/\/+$/, ''), host = c.req.header('host') ?? ''; return set || (LOCAL.test(host) ? `http://${host}` : ''); };
-const ready = (c: Context) => !!(env('GOOGLE_CLIENT_ID') && env('GOOGLE_CLIENT_SECRET') && base(c));
+const ready = (c: Context) => !!(key('GOOGLE_CLIENT_ID') && key('GOOGLE_CLIENT_SECRET') && base(c));
 const secret = () => randomBytes(32).toString('base64url');
 const same = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
 /** Only our own places, so a link can't send anyone elsewhere after logging in. */
@@ -42,7 +44,7 @@ export function login(app: Hono) {
     const going = { state: secret(), nonce: secret(), proof: secret(), to: place(c.req.query('to')) }, at = base(c);
     setCookie(c, GOING, JSON.stringify(going), { path: BACK, httpOnly: true, sameSite: 'Lax', secure: at.startsWith('https:'), maxAge: 600 });
     return c.redirect(`${askAt()}?${new URLSearchParams({
-      client_id: env('GOOGLE_CLIENT_ID'), redirect_uri: at + BACK, response_type: 'code', scope: 'openid email profile', prompt: 'select_account',
+      client_id: key('GOOGLE_CLIENT_ID'), redirect_uri: at + BACK, response_type: 'code', scope: 'openid email profile', prompt: 'select_account',
       state: going.state, nonce: going.nonce, code_challenge: createHash('sha256').update(going.proof).digest('base64url'), code_challenge_method: 'S256',
     })}`);
   });
@@ -58,11 +60,11 @@ export function login(app: Hono) {
     const code = c.req.query('code');
     if (!code) return failed(`Google said ${(c.req.query('error') ?? 'nothing').slice(0, 60)}`);
     try {
-      const at = base(c), res = await fetch(tokenAt(), { method: 'POST', signal: AbortSignal.timeout(10_000), body: new URLSearchParams({ grant_type: 'authorization_code', code, client_id: env('GOOGLE_CLIENT_ID'), client_secret: env('GOOGLE_CLIENT_SECRET'), redirect_uri: at + BACK, code_verifier: going.proof }) });
+      const at = base(c), res = await fetch(tokenAt(), { method: 'POST', signal: AbortSignal.timeout(10_000), body: new URLSearchParams({ grant_type: 'authorization_code', code, client_id: key('GOOGLE_CLIENT_ID'), client_secret: key('GOOGLE_CLIENT_SECRET'), redirect_uri: at + BACK, code_verifier: going.proof }) });
       if (!res.ok) return failed(`Google answered ${res.status}: ${String((await res.json().catch(() => null))?.error ?? '').slice(0, 60)}`);
       // It comes straight from Google over a safe connection, so its signature doesn't need checking. Who it is for does.
       const id = JSON.parse(Buffer.from(String((await res.json()).id_token).split('.')[1] ?? '', 'base64url').toString());
-      if (!['https://accounts.google.com', 'accounts.google.com'].includes(id.iss) || id.aud !== env('GOOGLE_CLIENT_ID') || !(id.exp * 1000 > Date.now()) || !same(String(id.nonce), going.nonce) || typeof id.sub !== 'string' || !id.sub) return failed('the answer was not for us');
+      if (!['https://accounts.google.com', 'accounts.google.com'].includes(id.iss) || id.aud !== key('GOOGLE_CLIENT_ID') || !(id.exp * 1000 > Date.now()) || !same(String(id.nonce), going.nonce) || typeof id.sub !== 'string' || !id.sub) return failed('the answer was not for us');
       const email = String(id.email ?? '').slice(0, 200), user = accounts().enter(id.sub, String(id.name || email.split('@')[0] || 'You').slice(0, 80), email);
       accounts().logout(getCookie(c, COOKIE));
       setCookie(c, COOKIE, accounts().login(user.id), { path: '/', httpOnly: true, sameSite: 'Lax', secure: at.startsWith('https:'), maxAge: STAY / 1000 });

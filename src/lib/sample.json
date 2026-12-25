@@ -1,0 +1,30 @@
+{
+ "title": "Ubalta paani aur tez flame",
+ "visual": {
+  "type": "diagram",
+  "brief": "One open pot of boiling water on a gas stove, thermometer standing in it at 100 °C. Line 1: pot, small flame, bubbles. Line 2: flame grows bigger. Line 3: thermometer stays at 100 °C. Line 4: much more steam rises, water level drops slightly.",
+  "labels": [
+   "Thermometer",
+   "Flame",
+   "Steam"
+  ],
+  "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 860 640\" stroke-linecap=\"round\" stroke-linejoin=\"round\" font-weight=\"700\">\n<g data-part=\"1\">\n<path d=\"M170 540 H650 L680 620 H140 Z\" fill=\"#ffffff\" stroke=\"#17132e\" stroke-width=\"7\"/>\n<path d=\"M270 540 L250 455 M550 540 L570 455 M290 525 H530\" fill=\"none\" stroke=\"#17132e\" stroke-width=\"9\"/>\n<path d=\"M230 250 V430 Q230 455 255 455 H565 Q590 455 590 430 V250\" fill=\"#ffffff\" stroke=\"#17132e\" stroke-width=\"8\"/>\n<path d=\"M234 300 Q270 290 300 300 T370 300 T440 300 T510 300 T586 300 V430 Q586 451 565 451 H255 Q234 451 234 430 Z\" fill=\"#9bd0ff\"/>\n<path d=\"M230 280 H185 V315 H230 M590 280 H635 V315 H590\" fill=\"none\" stroke=\"#17132e\" stroke-width=\"8\"/>\n<path d=\"M370 522 Q350 500 375 475 Q395 502 370 522 Z M410 522 Q385 498 410 465 Q438 500 410 522 Z M450 522 Q430 500 448 475 Q472 502 450 522 Z\" fill=\"#ffc21a\" stroke=\"#f2643d\" stroke-width=\"5\"/>\n<g data-move=\"0 -30\" fill=\"#ffffff\" stroke=\"#17132e\" stroke-width=\"5\"><circle cx=\"290\" cy=\"420\" r=\"11\"/><circle cx=\"355\" cy=\"385\" r=\"14\"/><circle cx=\"425\" cy=\"425\" r=\"10\"/><circle cx=\"465\" cy=\"370\" r=\"12\"/></g>\n<path d=\"M506 130 Q506 115 520 115 Q534 115 534 130 V395 H506 Z\" fill=\"#ffffff\" stroke=\"#17132e\" stroke-width=\"6\"/>\n<path d=\"M520 200 V405\" stroke=\"#f2643d\" stroke-width=\"12\"/>\n<circle cx=\"520\" cy=\"410\" r=\"23\" fill=\"#f2643d\" stroke=\"#17132e\" stroke-width=\"6\"/>\n<path d=\"M538 150 H555 M538 200 H555 M538 250 H555\" stroke=\"#17132e\" stroke-width=\"5\"/>\n<text x=\"575\" y=\"134\" font-size=\"32\" fill=\"#17132e\">Thermometer</text>\n<text x=\"650\" y=\"490\" font-size=\"36\" fill=\"#17132e\">Flame</text>\n</g>\n<g data-part=\"2\">\n<g data-pulse=\"1\" fill=\"#f2643d\" stroke=\"#17132e\" stroke-width=\"5\">\n<path d=\"M315 525 Q265 495 295 458 Q305 485 325 480 Q320 465 345 458 Q385 500 350 525 Z M385 525 Q340 490 410 456 Q480 495 435 525 Z M475 525 Q435 500 475 458 Q490 478 500 481 Q515 475 522 458 Q560 500 505 525 Z\"/>\n<path d=\"M410 522 Q380 498 410 472 Q440 500 410 522 Z M320 520 Q300 505 322 488 Q345 505 320 520 Z M492 520 Q470 505 494 488 Q515 505 492 520 Z\" fill=\"#ffc21a\" stroke=\"none\"/>\n</g>\n</g>\n<g data-part=\"3\">\n<path data-draw=\"1\" d=\"M660 200 H575\" fill=\"none\" stroke=\"#2f22c9\" stroke-width=\"9\"/>\n<path d=\"M550 200 L582 182 V218 Z\" fill=\"#2f22c9\"/>\n<path d=\"M480 200 H500 M540 200 H560\" stroke=\"#2f22c9\" stroke-width=\"9\"/>\n</g>\n<g data-part=\"4\">\n<g data-move=\"0 -35\" fill=\"#ffffff\" stroke=\"#17132e\" stroke-width=\"5\">\n<path d=\"M270 260 Q230 250 255 220 Q245 185 285 188 Q315 170 325 210 Q355 235 315 250 Q300 275 270 260 Z\"/>\n<path d=\"M380 215 Q340 205 365 175 Q355 135 400 140 Q435 120 445 165 Q475 190 435 205 Q415 235 380 215 Z\"/>\n<path d=\"M300 135 Q265 125 285 100 Q285 65 325 75 Q360 60 365 100 Q385 125 350 135 Q325 155 300 135 Z\"/>\n</g>\n<path d=\"M237 289 H502 V322 H237 Z M538 289 H583 V322 H538 Z\" fill=\"#ffffff\"/>\n<path d=\"M245 300 H495 M545 300 H575\" stroke=\"#17132e\" stroke-width=\"5\" stroke-dasharray=\"12 12\"/>\n<path data-draw=\"1\" d=\"M205 205 V100\" fill=\"none\" stroke=\"#2f22c9\" stroke-width=\"9\"/>\n<path d=\"M205 75 L185 110 H225 Z\" fill=\"#2f22c9\"/>\n<text x=\"70\" y=\"160\" font-size=\"36\" fill=\"#17132e\">Steam</text>\n</g>\n</svg>"
+ },
+ "lines": [
+  "Chaay banate samay dekha hoga, khule bartan mein paani kareeb 100 degree Celsius par ubalta hai.",
+  "Ab hum usi ubalte paani ke neeche flame tez karte hain.",
+  "Thermometer wahin 100 par ruka hai, kyunki extra heat paani ko steam banane mein lagti hai.",
+  "Yaani fixed pressure par ubalte liquid mein extra heat se vapour badhti hai, temperature nahi."
+ ],
+ "quiz": {
+  "ask": "Aap khule bartan mein aalu ubal rahe hain aur paani zor se ubal raha hai. Gas bachani hai, par aalu utni hi jaldi pakane hain. Aap kya karenge?",
+  "options": [
+   "Flame poori tez rakhenge, paani garam rahega",
+   "Flame ghataenge, bas paani ubalta rahe",
+   "Flame itni ghataenge ki ubalna ruk jae"
+  ],
+  "answer": 1,
+  "right": "Dheemi flame par bhi ubalta paani kareeb 100 degree par hi rehta hai, isliye aalu utni hi jaldi pakte hain.",
+  "wrong": "Shaayad laga ki flame se ubalte paani ka temperature badalta hai, par jab tak paani ubalta hai, sirf steam ki maatra badalti hai."
+ }
+}

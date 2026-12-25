@@ -42,7 +42,7 @@ for (const [size, w, h] of ([['desktop', 1280, 860], ['phone', 390, 844]] as con
     await p.goto(url); if (shelf) { await p.evaluate((l) => { localStorage.setItem('samjhao:lessons', JSON.stringify(l)); localStorage.setItem('samjhao:place:aaa', '2'); }, shelf as any); await p.reload(); }
     return p;
   };
-  const bar = async (p: Page) => { if (phone && !(await p.$('.drawer .side-bar'))) { await p.waitForSelector('.menu'); await p.click('.menu'); } await p.waitForSelector('.side-bar'); await rest(300); return p.$eval('.side-bar', (e) => (e as HTMLElement).innerText); };
+  const bar = async (p: Page) => { await p.waitForSelector('.side-bar, .menu'); if (!(await p.$('.side-bar'))) await p.click('.menu'); await p.waitForSelector('.side-bar'); await rest(300); return p.$eval('.side-bar', (e) => (e as HTMLElement).innerText); };
   const press = (p: Page, label: string, inside = 'body') => p.evaluate((t, i) => { const b = [...document.querySelectorAll<HTMLElement>(`${i} button`)].find((x) => (x.innerText + (x.ariaLabel ?? '')).includes(t)); if (!b) throw new Error('No button: ' + t); b.click(); }, label, inside);
   const enter = async (p: Page) => { await bar(p); await Promise.all([p.waitForNavigation(), press(p, 'Log in with Google')]); await p.waitForFunction(() => !!localStorage.getItem('samjhao:account')); await rest(500); return bar(p); };
   const api = (p: Page, path: string, more: object = {}) => p.evaluate(async (a, m) => { const r = await fetch(a, { ...m, headers: { 'content-type': 'application/json', 'x-student': localStorage.getItem('samjhao:student') ?? '' } }); return r.json(); }, path, more as any);

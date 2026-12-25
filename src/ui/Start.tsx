@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Arrow, Cross, MicIcon, Paper, Plus } from './icons.tsx';
+import { Arrow, Cross, Down, MicIcon, Paper, Plus } from './icons.tsx';
 import { Wave } from './Wave.tsx';
 import { Portrait } from './Face.tsx';
 import { Teachers } from './Teachers.tsx';
@@ -8,9 +8,11 @@ import { Recorder } from './Recorder.tsx';
 import { isAudio, toWav, wavSeconds } from '../lib/note.ts';
 import { clockOf, fill, langTag, words } from '../lib/words.ts';
 import { Language } from './Language.tsx';
+import { Landing } from './Landing.tsx';
 
 export interface Ask { text: string; files: File[]; lang: string; teacher: TeacherId; voice?: Blob; from?: string }
 const MAX = 5;
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function Start({ begin, problem, first }: { begin: (a: Ask) => void; problem: string; first: Ask | null }) {
   const [text, setText] = useState(first?.text ?? ''), [files, setFiles] = useState<File[]>(first?.files ?? []), [over, setOver] = useState(false), [note, setNote] = useState('');
@@ -43,11 +45,21 @@ export function Start({ begin, problem, first }: { begin: (a: Ask) => void; prob
     if (voice && !text.trim()) { setNote(t.whose); field.current?.focus(); return; }
     begin({ text: text.trim(), files, lang, teacher: who, ...(voice ? { voice } : {}) });
   };
-  if (picking) return <Teachers value={who} lang={lang} pick={(t) => { setWho(t); localStorage.setItem('samjhao:teacher', t); }} close={() => setPicking(false)} />;
+  const pickTeacher = (t: TeacherId) => { setWho(t); localStorage.setItem('samjhao:teacher', t); }, pickLang = (l: string) => { setLang(l); localStorage.setItem('samjhao:lang', l); };
+  /** Back up to the chat box, with a topic already in it or the file window open. */
+  const ask = (what: { text?: string; file?: boolean } = {}) => {
+    if (what.text) { setText(what.text); setVoice(null); setFiles([]); setNote(''); }
+    scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' });
+    field.current?.focus({ preventScroll: true });
+    if (what.file) pick.current!.click();
+  };
+  if (picking) return <Teachers value={who} lang={lang} pick={pickTeacher} close={() => setPicking(false)} />;
   return (
-    <div className="start" onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={(e) => { if (!e.relatedTarget) setOver(false); }} onDrop={(e) => { e.preventDefault(); setOver(false); add(e.dataTransfer.files); }}>
+    <>
+    <div className="start hero" onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={(e) => { if (!e.relatedTarget) setOver(false); }} onDrop={(e) => { e.preventDefault(); setOver(false); add(e.dataTransfer.files); }}>
       <main>
         <h1 lang={langTag(lang)}>{t.ask}</h1>
+        <p className="what" lang={langTag(lang)}>{t.what}</p>
         <form lang={langTag(lang)} onSubmit={(e) => { e.preventDefault(); go(); }}>
           <div className={over ? 'box over' : 'box'}>
             {files.length > 0 && (
@@ -70,10 +82,13 @@ export function Start({ begin, problem, first }: { begin: (a: Ask) => void; prob
         </form>
         <div className="with">
           <button type="button" className="by" lang={langTag(lang)} onClick={() => setPicking(true)}><i style={{ background: teacher(who).bg }}><Portrait id={who} box="-150 -140 300 300" /></i>{fill(t.teacher, { name: t.named(who) })}</button>
-          <Language value={lang} pick={(l) => { setLang(l); localStorage.setItem('samjhao:lang', l); }} />
+          <Language value={lang} pick={pickLang} />
         </div>
       </main>
+      <a className="how" href="#how" onClick={(e) => { e.preventDefault(); const h = document.getElementById('how')!; h.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' }); h.focus({ preventScroll: true }); }}>See how it works<Down /></a>
       <div className="wave" style={{ '--loud': 0.7 } as React.CSSProperties}><Wave color="#ffc21a" width={4} still /></div>
     </div>
+    <Landing who={who} lang={lang} pickTeacher={pickTeacher} pickLang={pickLang} ask={ask} />
+    </>
   );
 }
