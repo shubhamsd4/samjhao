@@ -13,18 +13,24 @@
 .landing section:focus { outline: 0; }
 .landing .in { max-width: 1120px; margin: 0 auto; }
 .landing h2 { font-size: clamp(30px, 4.4cqi, 56px); line-height: 1.08; font-weight: 600; letter-spacing: -.035em; text-wrap: balance; }
+.landing h2 i { display: block; margin-bottom: 12px; font-style: normal; font-variant-numeric: tabular-nums; opacity: .62; }
 .landing h2 + p { max-width: 36em; margin-top: 14px; text-wrap: pretty; }
 
 /* The lesson */
-.landing .play { height: 300vh; padding: 0; background: var(--sand); }
+.landing .play { height: 360vh; padding: 0; background: var(--sand); }
 .stage { position: sticky; top: 0; height: 100vh; height: 100dvh; max-width: 1360px; margin: 0 auto; padding: 40px var(--edge); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(24px, 4cqi, 64px); align-items: center; }
 .stage .say > p { color: #55430f; }
-.stage ol { margin-top: 32px; display: grid; gap: 14px; }
-.stage li { padding-left: 18px; color: #6b5414; position: relative; transition: color .3s; }
-.stage li::before { content: ''; position: absolute; left: 0; top: 5px; bottom: 5px; width: 4px; border-radius: 2px; background: var(--you); transform: scaleY(0); transition: transform .3s ease-out; }
-.stage li.now { color: var(--ink); font-weight: 600; }
-.stage li.now::before { transform: none; }
+.stage .lines { margin-top: 32px; display: grid; gap: 14px; }
+.stage .lines li { padding-left: 18px; color: #6b5414; position: relative; transition: color .3s; }
+.stage .lines li::before { content: ''; position: absolute; left: 0; top: 5px; bottom: 5px; width: 4px; border-radius: 2px; background: var(--you); transform: scaleY(0); transition: transform .3s ease-out; }
+.stage .lines li.now { color: var(--ink); font-weight: 600; }
+.stage .lines li.now::before { transform: none; }
+.stage .pic, .stage .plan { grid-area: 1 / 2; visibility: hidden; opacity: 0; transition: opacity .35s, visibility .35s; }
+.stage .on { visibility: visible; opacity: 1; }
 .stage .pic { min-height: 0; height: min(100%, 640px); }
+.stage .plan { display: grid; gap: 12px; counter-reset: idea; }
+.plan li { counter-increment: idea; display: flex; align-items: center; gap: 20px; min-height: 84px; padding: 14px 24px; border-radius: 18px; background: #fff; font-size: clamp(19px, 2cqi, 25px); line-height: 1.25; font-weight: 600; letter-spacing: -.02em; }
+.plan li::before { content: counter(idea); flex: none; width: 1em; font-size: 1.5em; color: var(--you); }
 .stage .art, .stage .art > svg { display: block; width: 100%; height: 100%; }
 
 /* Speaking up */
@@ -56,13 +62,13 @@
 .faces .portrait { flex: none; width: 100%; aspect-ratio: 1; }
 .faces button > i { position: absolute; top: 14px; right: 12px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--you); }
 .people .line { min-height: 54px; margin-top: 20px; font-weight: 500; }
-.tongues { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 4px 8px; }
-.tongues button { min-height: 48px; padding: 0 14px; border-radius: 24px; font-size: 22px; font-weight: 500; transition: background-color .15s; }
+.tongues { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.tongues button { min-height: 48px; padding: 0 13px; border-radius: 24px; font-size: 21px; font-weight: 500; transition: background-color .15s; }
 .tongues button:hover { background: var(--soft); }
 .tongues button[aria-pressed=true] { background: var(--you); color: #fff; }
 
 /* What to start with */
-.landing .bring { background: #f1f2fa; padding-bottom: 40px; }
+.landing .bring { background: #f1f2fa; }
 .bring ul { margin-top: 32px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px clamp(16px, 3cqi, 40px); margin-inline: -16px; }
 .bring li button { width: 100%; height: 100%; min-height: 88px; padding: 16px; display: flex; align-items: center; gap: 16px; border-radius: 16px; text-align: left; transition: background-color .15s; }
 .bring li button:hover { background: #dfe1f5; }
@@ -72,23 +78,30 @@
 .bring li b { font-size: 20px; line-height: 1.3; font-weight: 600; letter-spacing: -.015em; }
 .bring li b + span { font-size: 16px; color: var(--muted); }
 .bring li button > svg { flex: none; margin-left: auto; color: var(--you); }
-.bring footer { max-width: 48em; margin-top: 64px; font-size: 14px; color: var(--muted); }
+.next .talked { margin: clamp(36px, 5cqi, 56px) 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px clamp(24px, 5cqi, 72px); align-items: center; }
+.landing .next { padding-bottom: 40px; }
+.next .big { height: 52px; padding: 0 26px; border-radius: 26px; font-size: 18px; }
+.next footer { max-width: 48em; margin-top: 64px; font-size: 14px; color: var(--muted); }
 
 @container (max-width: 860px) {
-  .stage { grid-template: auto auto minmax(0, 1fr) auto / 1fr; gap: 0; padding-block: 48px 40px; align-items: stretch; }
+  .stage { grid-template: auto auto auto auto / 1fr; gap: 0; padding-block: 40px; align-content: center; align-items: center; }
   .stage .say { display: contents; }
-  .stage .pic { order: 1; height: 100%; padding-block: 16px; }
-  .stage ol { order: 2; margin: 0; }
+  .stage .pic, .stage .plan { grid-area: 3 / 1; margin-block: 24px; }
+  .stage .pic { height: 44vh; height: 44dvh; }
+  .stage .plan { gap: 8px; }
+  .plan li { min-height: 60px; padding: 8px 18px; gap: 14px; }
+  .stage .lines { grid-area: 4 / 1; margin: 0; min-height: 4.5em; }
   /* One sentence at a time, as in a lesson. They share one place, so nothing moves. */
-  .stage li { grid-area: 1 / 1; opacity: 0; transition: opacity .3s; }
-  .stage li.now { opacity: 1; }
-  .talk li { grid-template-columns: 1fr; }
+  .stage .lines li { grid-area: 1 / 1; opacity: 0; transition: opacity .3s; }
+  .stage .lines li.now { opacity: 1; }
+  .talk li, .next .talked { grid-template-columns: 1fr; }
   .landing .options { grid-template-columns: 1fr; gap: 10px; }
   .landing .options button { min-height: 76px; padding: 12px 18px; flex-direction: row; align-items: center; }
   .landing .options b { font-size: 18px; }
   .landing .options span { font-size: 28px; gap: 10px; }
   .bring ul { grid-template-columns: 1fr; }
 }
+@media (max-height: 760px) { .landing .stage h2 i { display: inline; margin-right: .4em; } }
 @container (max-width: 700px) {
   .landing { font-size: 16px; }
   .faces { grid-template-columns: 1fr; gap: 10px; }

@@ -13,36 +13,43 @@ import './landing.css';
 
 interface Props { who: TeacherId; lang: string; pickTeacher: (t: TeacherId) => void; pickLang: (l: string) => void; ask: (what?: { text?: string; file?: boolean }) => void }
 
-/** Under the chat box: what a lesson is like, shown with pieces of real ones. The drawing, the lines and the quiz are from a lesson the tutor made. */
+/** Under the chat box: what happens to someone who uses it, in order, told with one question. The plan, the drawing, the answers and the quiz are from real lessons. */
 export function Landing(p: Props) {
   return (
     <div className="landing">
+      <Bring ask={p.ask} />
+      <People {...p} />
       <Lesson />
       <Talk />
       <Quiz />
-      <People {...p} />
-      <Bring ask={p.ask} />
+      <After ask={p.ask} />
     </div>
   );
 }
 
-/** The lesson moves on as the page is scrolled: one more sentence, one more part of the drawing. */
+const QUESTION = 'Pressure cooker mein khana jaldi kyun pakta hai?';
+
+/** Each part of the page is one step of the way. */
+const Step = ({ n, id, children }: { n: number; id: string; children: string }) => <h2 id={id}><i>{n}</i>{children}</h2>;
+
+/** The lesson moves on as the page is scrolled: first the plan, then one more sentence and one more part of the drawing each time. */
 function Lesson() {
-  const box = useRef<HTMLElement>(null), [n, setN] = useState(1), all = sample.lines.length;
+  const box = useRef<HTMLElement>(null), [n, setN] = useState(0), all = sample.lines.length + 1;
   useEffect(() => {
-    const move = () => { const r = box.current!.getBoundingClientRect(); setN(Math.max(1, Math.min(all, 1 + Math.floor((-r.top / Math.max(1, r.height - innerHeight)) * all)))); };
+    const move = () => { const r = box.current!.getBoundingClientRect(); setN(Math.max(0, Math.min(all - 1, Math.floor((-r.top / Math.max(1, r.height - innerHeight)) * all)))); };
     move(); addEventListener('scroll', move, { passive: true }); addEventListener('resize', move);
     return () => { removeEventListener('scroll', move); removeEventListener('resize', move); };
   }, [all]);
   return (
-    <section className="play" ref={box} id="how" tabIndex={-1} aria-labelledby="l-draw">
+    <section className="play" ref={box} aria-labelledby="l-draw">
       <div className="stage">
         <div className="say">
-          <h2 id="l-draw">It draws while it talks</h2>
-          <p>This is from a real lesson on pressure cookers. Keep scrolling and it carries on.</p>
-          <ol lang="hi-Latn">{sample.lines.map((x, i) => <li key={i} className={i === n - 1 ? 'now' : i < n ? 'past' : ''}>{x}</li>)}</ol>
+          <Step n={3} id="l-draw">It plans your lesson, then draws as it talks</Step>
+          <p>Your question becomes a few small ideas. Keep scrolling to follow the first one.</p>
+          <ol className="lines" lang="hi-Latn">{sample.lines.map((x, i) => <li key={i} className={i === n - 1 ? 'now' : i < n ? 'past' : ''}>{x}</li>)}</ol>
         </div>
-        <div className="pic"><Picture visual={sample.visual as Visual} focus={[]} reached={n} title={sample.title} wait="" /></div>
+        <ol className={n ? 'plan' : 'plan on'} lang="hi-Latn">{sample.ideas.map((x) => <li key={x}>{x}</li>)}</ol>
+        <div className={n ? 'pic on' : 'pic'}><Picture visual={sample.visual as Visual} focus={[]} reached={n} title={sample.title} wait="" /></div>
       </div>
     </section>
   );
@@ -50,7 +57,7 @@ function Lesson() {
 
 /** What learners said in the middle of lessons, and what the teacher answered, shortened. */
 const SAID: { who: TeacherId; lang: string; heard: string; said: string }[] = [
-  { who: 'meera', lang: 'hi-Latn', heard: 'Book ruki kyon rehti hai?', said: 'Book par gravity ka force W neeche ki taraf lagta hai. Table ka normal force R upar ki taraf lagta hai.' },
+  { who: 'meera', lang: 'hi-Latn', heard: 'Ek second, toh gas tez karne se chaay jaldi nahi banegi?', said: 'Ubal aane tak tez gas se chaay jaldi garam hogi. Ubalne ke baad temperature lagbhag 100 degree par hi rukta hai, isliye patti jaldi nahi pakti.' },
   { who: 'kabir', lang: 'hi-Latn', heard: 'Bas break chahiye do minute.', said: 'Theek hai yaar, do minute le lo. Lesson yahin ruka rahega, koi jaldi nahi hai.' },
   { who: 'kabir', lang: 'mr', heard: 'थांब थांब. Bijapur कुठं आहे?', said: 'अरे Bijapur हे दक्षिण भारतातलं एक जुनं शहर आहे यार. तिथूनच अफझलखान आपली फौज घेऊन निघाला होता.' },
 ];
@@ -58,8 +65,8 @@ function Talk() {
   return (
     <section className="talk" aria-labelledby="l-talk">
       <div className="in">
-        <h2 id="l-talk">Stop it any time. Just speak.</h2>
-        <p>There is no button to press. The teacher stops, answers you, and goes back to the lesson.</p>
+        <Step n={4} id="l-talk">You stop it whenever you like</Step>
+        <p>Just speak, in the middle of a sentence. The teacher stops, answers you, and goes back to the lesson.</p>
         <ul>{SAID.map((x) => (
           <li key={x.heard}>
             <p className="heard" lang={x.lang}><span className="sr">You: </span>“{x.heard}”</p>
@@ -76,8 +83,8 @@ function Quiz() {
   return (
     <section className="check" aria-labelledby="l-quiz">
       <div className="in">
-        <h2 id="l-quiz">Then it checks that you got it</h2>
-        <p>Try the question from that same lesson.</p>
+        <Step n={5} id="l-quiz">It checks that you got it</Step>
+        <p>This is the question from that same lesson. Try it.</p>
         <div lang="hi-Latn">
           <h3>{q.ask}</h3>
           <div className="options">{q.options.map((o, i) => (
@@ -110,8 +117,8 @@ function People({ who, lang, pickTeacher, pickLang }: Props) {
   return (
     <section className="people" aria-labelledby="l-who">
       <div className="in">
-        <h2 id="l-who">Five teachers, twelve languages</h2>
-        <p>Tap a face to choose your teacher and hear them.</p>
+        <Step n={2} id="l-who">You pick a teacher and a language</Step>
+        <p>Tap a face to hear them.</p>
         <div className="faces" role="group" aria-label="Teachers" lang={langTag(lang)}>{TEACHERS.map((x) => (
           <button key={x.id} aria-pressed={x.id === who} style={{ background: x.bg }} onClick={() => meet(x.id)}>
             <span className="who"><b>{t.named(x.id)}</b><span>{t[x.id]}</span></span>
@@ -128,17 +135,35 @@ function People({ who, lang, pickTeacher, pickLang }: Props) {
 
 function Bring({ ask }: Pick<Props, 'ask'>) {
   const rows = [
-    { of: 'topic', name: 'A question', more: 'Try “Pressure cooker mein khana jaldi kyun pakta hai?”', go: () => ask({ text: 'Pressure cooker mein khana jaldi kyun pakta hai?' }) },
+    { of: 'topic', name: 'A question', more: `Try “${QUESTION}”`, go: () => ask({ text: QUESTION }) },
     { of: 'pdf', name: 'Your PDFs', more: 'Up to 5 at once. It teaches from the real pages and shows them.', go: () => ask({ file: true }) },
     { of: 'video', name: 'A YouTube video', more: 'Paste the link. It plays the part it is explaining.', go: () => ask() },
     { of: 'voice', name: 'A voice note', more: 'A recorded class or a friend’s explanation becomes a lesson.', go: () => ask({ file: true }) },
   ] as const;
   return (
-    <section className="bring" aria-labelledby="l-bring">
+    <section className="bring" id="how" tabIndex={-1} aria-labelledby="l-bring">
       <div className="in">
-        <h2 id="l-bring">Start with whatever you have</h2>
+        <Step n={1} id="l-bring">You bring something to understand</Step>
+        <p>Tap one to start with it.</p>
         <ul>{rows.map((r) => <li key={r.of}><button onClick={r.go}><i><KindIcon of={r.of} /></i><span><b>{r.name}</b><span>{r.more}</span></span><Next /></button></li>)}</ul>
-        <footer>Samjhao is an AI teacher and can get things wrong, so check anything important. It remembers what you tell it about yourself, and you can delete any of it.</footer>
+      </div>
+    </section>
+  );
+}
+
+/** The next visit: the place they stopped at, and what the teacher remembers and can be told to forget. */
+function After({ ask }: Pick<Props, 'ask'>) {
+  return (
+    <section className="next" aria-labelledby="l-next">
+      <div className="in">
+        <Step n={6} id="l-next">Next time, it remembers you</Step>
+        <p>You carry on from the idea you stopped at. If you told the teacher you play guitar, your next lesson can use it. Tell it to forget something and it will.</p>
+        <div className="talked" lang="hi-Latn">
+          <p className="heard"><span className="sr">You: </span>“Guitar wali baat bhool jao.”</p>
+          <div className="said"><i style={{ background: teacher('meera').bg }}><Portrait id="meera" box="-150 -140 300 300" /></i><p><span className="sr">Meera: </span>Theek hai, guitar wali baat main bhool jaati hoon.</p></div>
+        </div>
+        <button className="big" onClick={() => ask()}>Start a lesson</button>
+        <footer>Samjhao is an AI teacher and can get things wrong, so check anything important. You can see and delete everything it remembers about you.</footer>
       </div>
     </section>
   );

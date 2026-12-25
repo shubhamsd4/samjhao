@@ -41,17 +41,19 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as [str
   const box = await p.$eval('.box', (e) => { const r = e.getBoundingClientRect(); return [r.top, r.bottom]; });
   ok('the chat box is on the first screen', box[0] > 0 && box[1] < h, box);
   ok('and the cursor is in it', await p.evaluate(() => document.activeElement?.matches('.box input') ?? false));
-  ok('what comes next shows at the bottom', (await top(p, '.play')) < h && (await top(p, '.play')) > box[1]);
+  ok('what comes next shows at the bottom', (await top(p, '.bring')) < h && (await top(p, '.bring')) > box[1]);
+  const order = await p.$$eval('.landing h2', (e) => e.map((x) => x.querySelector('i')!.textContent)); ok('the journey is in order, 1 to 6', order.join() === '1,2,3,4,5,6', order);
   ok('no side bar for someone new, but a menu and a way to log in', !(await p.$('.side-bar')) && !!(await p.$('.top .menu')) && !!(await p.$('.top .enter')));
   ok('looking costs nothing', !asked.some((x) => /speech|hello|lessons/.test(x)), asked);
   await p.click('.how'); await rest(1100);
-  ok('"See how it works" goes to the lesson', Math.abs(await top(p, '.play')) < 3, await top(p, '.play'));
-  const now = () => p.evaluate(() => [[...document.querySelectorAll('.stage li')].findIndex((x) => x.className === 'now') + 1, document.querySelectorAll('.stage [data-part].in').length]);
+  ok('"See how it works" goes to the first step', Math.abs(await top(p, '.bring')) < 3, await top(p, '.bring'));
+  const now = () => p.evaluate(() => [[...document.querySelectorAll('.stage .lines li')].findIndex((x) => x.className === 'now') + 1, document.querySelectorAll('.stage .pic.on [data-part].in').length]);
   const long = await p.$eval('.play', (e) => (e as HTMLElement).offsetHeight - innerHeight), seen: number[][] = [];
-  for (const i of [0, 1, 2, 3]) { await to(p, '.play', long * (i + 0.5) / 4); seen.push(await now()); if (i === 0 || i === 3) await shot(`2-lesson-${i + 1}`); }
-  ok('each bit of scrolling adds a sentence and a part of the drawing', JSON.stringify(seen) === '[[1,1],[2,2],[3,3],[4,4]]', seen);
+  for (const i of [0, 1, 2, 3, 4]) { await to(p, '.play', long * (i + 0.5) / 5); seen.push(await now()); if (!i) ok('the plan comes first, all of it in view', await p.$$eval('.plan.on li', (e) => e.length === 4 && e.every((x) => { const b = x.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; }))); if (i === 0 || i === 1 || i === 4) await shot(`2-lesson-${i + 1}`); }
+  ok('each bit of scrolling adds a sentence and a part of the drawing', JSON.stringify(seen) === '[[0,0],[1,1],[2,2],[3,3],[4,4]]', seen);
   ok('the drawing stays in view meanwhile', await p.$eval('.stage .art', (e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.width > 200 && r.height > 150; }));
-  ok('and the words do too', await p.$eval('.stage li.now', (e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }));
+  ok('nothing overlaps on the lesson', await p.evaluate(() => { const b = (s: string) => document.querySelector(s)!.getBoundingClientRect(), a = b('.stage .say > p'), c = b('.stage .pic'), d = b('.stage .lines li.now'); return innerWidth > 860 || (b('.stage h2').top >= 0 && a.bottom <= c.top && c.bottom <= d.top); }));
+  ok('and the words do too', await p.$eval('.stage .lines li.now', (e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }));
   await to(p, '.talk'); await shot('3-talk');
   await to(p, '.check'); await shot('4-quiz');
   const pick = (i: number) => p.evaluate((n) => document.querySelectorAll<HTMLElement>('.check .options button')[n].click(), i);
@@ -62,7 +64,7 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as [str
   await p.evaluate(() => document.querySelector<HTMLElement>('.tongues [lang=ta]')!.click()); await rest(400);
   ok('a language changes the page and the chat box', (await p.$eval('.start h1', (e) => e.textContent)) === 'என்ன புரியணும்?' && (await p.$eval('.start select', (e) => (e as HTMLSelectElement).value)) === 'ta');
   await to(p, '.tongues', -200); await shot('7-languages'); await p.evaluate(() => document.querySelector<HTMLElement>('.tongues [lang=hi-Latn]')!.click());
-  await to(p, '.bring'); await shot('8-start-with');
+  await to(p, '.next'); await shot('11-next'); await to(p, '.bring'); await shot('8-start-with');
   await p.evaluate(() => document.querySelector<HTMLElement>('.bring li button')!.click()); await rest(1300);
   ok('the example goes into the chat box, ready to send', /^Pressure cooker/.test(await typed(p)) && (await p.evaluate(() => scrollY)) < 2 && !!(await p.$('.box .go')), [await typed(p), await p.evaluate(() => scrollY)]);
   await to(p, '.bring'); const [files] = await Promise.all([p.waitForFileChooser(), p.evaluate(() => document.querySelectorAll<HTMLElement>('.bring li button')[1].click())]);
@@ -77,7 +79,13 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as [str
 
   const k = await tab(w, h, null, true); await k.p.keyboard.press('Tab'); const way: string[] = [];
   for (let i = 0; i < 45; i++) { way.push(await focus(k.p)); await k.p.keyboard.press('Tab'); }
-  ok('the keyboard reaches the whole page in order', ['See how it works', 'Flame poori', 'Meera', 'English', 'A question'].map((x) => way.findIndex((y) => y.startsWith(x))).every((x, i, a) => x >= 0 && (!i || x > a[i - 1])), way);
+  ok('the keyboard reaches the whole page in order', ['See how it works', 'A question', 'Meera', 'English', 'Flame poori', 'Start a lesson'].map((x) => way.findIndex((y) => y.startsWith(x))).every((x, i, a) => x >= 0 && (!i || x > a[i - 1])), way);
+  // The lesson is the tightest part, so it is measured on short screens too.
+  for (const [a, b] of name === 'phone' ? [[390, 667], [360, 640]] : [[734, 736], [1024, 700]]) {
+    await k.p.setViewport({ width: a, height: b }); const far = await k.p.$eval('.play', (e) => (e as HTMLElement).offsetHeight - innerHeight), off: string[] = [];
+    for (const i of [0, 1, 4]) { await to(k.p, '.play', far * (i + 0.5) / 5); const x = await k.p.evaluate(() => [...document.querySelectorAll('.stage h2, .stage .say > p, .stage .on, .stage .lines li.now')].filter((e) => { const r = e.getBoundingClientRect(); return r.top < 0 || r.bottom > innerHeight; }).map((e) => e.className || e.tagName)); if (x.length) off.push(`${i}:${x}`); if (i !== 1) await k.p.screenshot({ path: `${out}/short-${a}-${i}.png` }); }
+    ok(`the lesson fits ${a} by ${b}`, !off.length, off);
+  }
   const old = await tab(w, h, [{ id: 'aaa', title: 'Light', kind: 'topic', lang: 'hinglish', teacher: 'meera', at: 1, n: 2, of: 5, done: false, marks: {} }]); await old.p.screenshot({ path: `${out}/${name}-9-returning.png` });
   ok('someone with a lesson gets their side bar', name === 'phone' ? !!(await old.p.$('.top .menu')) : !!(await old.p.$('.side-bar')) && !(await old.p.$('.top')));
   await to(old.p, '.people'); await old.p.screenshot({ path: `${out}/${name}-10-returning-down.png` });

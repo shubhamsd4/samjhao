@@ -26,5 +26,11 @@
   "answer": 1,
   "right": "Dheemi flame par bhi ubalta paani kareeb 100 degree par hi rehta hai, isliye aalu utni hi jaldi pakte hain.",
   "wrong": "Shaayad laga ki flame se ubalte paani ka temperature badalta hai, par jab tak paani ubalta hai, sirf steam ki maatra badalti hai."
- }
+ },
+ "ideas": [
+  "Ubalta paani aur garam nahi hota",
+  "Pressure se boiling point badalta hai",
+  "Band cooker mein steam ka kaam",
+  "20 degree se itna fark kyun"
+ ]
 }
