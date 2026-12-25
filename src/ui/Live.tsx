@@ -87,7 +87,7 @@ function hint(s: State, t: ReturnType<typeof words>, noMic: boolean): string {
   if (noMic) return t.noMic;
   if (s.muted) return t.muted;
   if (s.mode === 'think') return s.view.kind === 'explain' ? t.checking : t.thinking;
-  if (s.holding) return t.paused;
+  if (s.holding) return t.holding;
   if (s.practising) return t.practise;
   if (s.view.kind === 'prep') return s.lesson?.note ?? '';
   if (s.view.kind === 'quiz') return s.view.pick === undefined ? t.quiz : '';

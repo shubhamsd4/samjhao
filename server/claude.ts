@@ -4,7 +4,7 @@ import { guard, record } from './budget.ts';
 import { cleanSvg, svgProblems } from './svg.ts';
 
 const MODEL = 'claude-opus-5-6';
-/** Looks at the learner. It runs many times in a lesson, so it has to be quick and cost almost nothing. */
+/** Small, quick jobs in the middle of a conversation, such as saying what a learner is holding up. */
 const EYES = 'claude-haiku-5-5';
 /** Draws the pictures: nearly as good as Opus here, at half the time and cost (evals/pictures.ts). */
 export const SKETCH = 'claude-sonnet-5-6';
@@ -18,7 +18,7 @@ const client = () => (made ??= new Anthropic({
 }));
 export const hasClaude = () => !!env('ANTHROPIC_API_KEY');
 
-type Opts = { /** Searches the web, at most this many times. */ web?: number; /** Answers straight away, for things said in a conversation. */ quick?: boolean; effort?: 'low' | 'medium' | 'high'; eyes?: boolean; model?: keyof typeof PRICE; schema?: Record<string, unknown>; onText?: (soFar: string) => void };
+type Opts = { /** The same instructions are sent again and again, so they are kept and cost less. */ keep?: boolean; /** Searches the web, at most this many times. */ web?: number; /** Answers straight away, for things said in a conversation. */ quick?: boolean; effort?: 'low' | 'medium' | 'high'; eyes?: boolean; model?: keyof typeof PRICE; schema?: Record<string, unknown>; onText?: (soFar: string) => void };
 type Content = string | Anthropic.Beta.BetaContentBlockParam[];
 export const claude = async (label: string, system: string, content: Content, opts: Opts = {}): Promise<string> => (await ask(label, system, content, opts)).text;
 
@@ -26,7 +26,7 @@ export async function ask(label: string, system: string, content: Content, opts:
   const model = opts.model ?? (opts.eyes ? EYES : MODEL);
   guard((model === EYES ? 0.005 : 0.12) + (opts.web ?? 0) * 0.02);
   const run = client().beta.messages.stream({
-    model, max_tokens: opts.eyes ? 3000 : 16000, system,
+    model, max_tokens: opts.eyes ? 3000 : 16000, system: opts.keep ? [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }] : system,
     ...(model === EYES ? {} : { betas: ['server-side-fallback-2026-07-01' as const], fallbacks: 'default' as const }),
     output_config: { effort: opts.effort ?? 'low', ...(opts.schema ? { format: { type: 'json_schema' as const, schema: opts.schema } } : {}) },
     ...(opts.quick && model === EYES ? { thinking: { type: 'disabled' as const } } : {}),
@@ -37,7 +37,7 @@ export async function ask(label: string, system: string, content: Content, opts:
   if (opts.onText) { let whole = ''; run.on('text', (more) => opts.onText!(whole += more)); }
   const res = await run.finalMessage();
   const u = res.usage;
-  record(`claude:${label}`, { usd: ((u.input_tokens + (u.cache_creation_input_tokens ?? 0) * 1.25) * PRICE[model].in + u.output_tokens * PRICE[model].out) / 1e6 + (u.server_tool_use?.web_search_requests ?? 0) * 0.01 });
+  record(`claude:${label}`, { usd: ((u.input_tokens + (u.cache_creation_input_tokens ?? 0) * 1.25 + (u.cache_read_input_tokens ?? 0) * 0.1) * PRICE[model].in + u.output_tokens * PRICE[model].out) / 1e6 + (u.server_tool_use?.web_search_requests ?? 0) * 0.01 });
   if (res.stop_reason !== 'end_turn') throw new Error(`Claude stopped early: ${res.stop_reason}`);
   return { text: res.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join(''), blocks: res.content };
 }

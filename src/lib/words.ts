@@ -10,6 +10,7 @@ export function words(lang: string) {
     yourTurn: h ? 'Ab tum samjhao.' : 'Now you explain.',
     place: (n: number, of: number) => `${n} of ${of}`,
     practise: h || lang === 'en' ? `Say ${stop}` : 'Say it out loud', stop: h || lang === 'en' ? `Say ${stop} or just ask` : 'Speak any time to stop it or ask', paused: `Paused. Say ${go}, or press play`,
+    holding: `Waiting for you. Say ${go}`,
     listening: 'Take your time. It answers when you stop.', thinking: 'One second', checking: 'Checking your explanation',
     quiz: 'Say it or tap it', explain: 'Just start talking', page: h ? 'Say “wapas chalo”' : 'Say “go back”', more: `Ask more, or say ${h ? '“haan”' : '“okay”'}`,
     muted: 'Your microphone is off', noMic: 'The microphone is blocked. Allow it in your browser, or type here.', offline: 'Listening again in a moment. You can type instead.', typeHere: 'Type a question or an answer',
