@@ -16,6 +16,18 @@ const RULES: [Command, RegExp][] = [
   ['go', /^ ?(haan|han|ha|haa|yes|yeah|yep|ok|okay|theek hai|thik hai|sahi hai|clear|clear hai|samajh (gaya|gayi|aa gaya|aaya)|chalo|got it|continue|go on|carry on|start|shuru( karo| karte hain| kare)?|ready|sure|bilkul|हाँ|हां|ठीक है|चलो|शुरू( करो)?|समझ (गया|गयी|गई|आ गया))( (haan|yes|ok|okay|clear|clear hai|chalo|theek hai|continue|please|samajh gaya|samajh gayi|aa gaya|ji|जी|है))* ?$/],
 ];
 
+const JOIN = / (aur|and|but|lekin|magar|also|then|और|लेकिन|मगर) /, UNDO = / (actually|nahi nahi|nahin nahin|no no|no wait|wait no|(nahi|nahin|no|achha|accha) (ruko|ruk|yaar|chhodo|chodo|rehne|mat)|rehne do|mat karo|नहीं नहीं|नहीं रुको|रहने दो|मत करो) /;
+/** More was said than one short thing: something was added to it, or taken back. An option of the quiz may itself say "slow and bends", so there it takes more words that are in no option. */
+export function added(heard: string, options: string[] = []): 'more' | 'undone' | null {
+  const own = new Set(norm(options.join(' ')).trim().split(' ')), fresh = (ws: string[]) => ws.filter((w) => !own.has(w));
+  const words = norm(heard).trim().split(' '), s = ` ${options.length ? words.filter((w) => !own.has(w) || /^[abc]$/.test(w)).join(' ') : words.join(' ')} `;
+  if (/ \S.* (?=\S)/.test(s) && UNDO.test(s.replace(/^ \S+/, ''))) return 'undone';
+  const at = words.findIndex((w, i) => i > 0 && i < words.length - 1 && JOIN.test(` ${w} `));
+  if (at < 0) return null;
+  const need = !options.length ? 1 : words.slice(0, at).some((w) => /^[abc]$/.test(w)) ? 2 : 4;
+  return (options.length ? fresh(words.slice(at + 1)) : words.slice(at + 1)).length >= need ? 'more' : null;
+}
+
 /** Short spoken commands are understood in the browser, so the tutor reacts at once. */
 export function command(heard: string): Command | null {
   const s = norm(heard);
@@ -23,7 +35,7 @@ export function command(heard: string): Command | null {
   if (words > 9) return null;
   // "Aage kya hota hai?" is a question, not a command.
   if (/ (kya|kyun|kyu|kyon|kaise|kitna|kitni|kitne|kaun|kaunsa|matlab|what|why|how|when|which|who|क्या|क्यों|कैसे|कितना|कितनी|कौन|मतलब) /.test(s)) return null;
-  for (const [c, r] of RULES) if (r.test(s)) return c;
+  for (const [c, r] of RULES) if (r.test(s)) return added(heard) ? null : c;
   return null;
 }
 

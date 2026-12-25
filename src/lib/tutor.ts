@@ -1,6 +1,6 @@
 import { fits } from '../../shared/types.ts';
 import type { TeacherId } from '../../shared/teachers.ts';
-import { isNod, isUnderstood, isUnsure, isUnfinished, command, isFiller, spokenOption, withoutStop } from '../../shared/commands.ts';
+import { added, isNod, isUnderstood, isUnsure, isUnfinished, command, isFiller, spokenOption, withoutStop } from '../../shared/commands.ts';
 import type { PhraseKey } from '../../shared/phrases.ts';
 import type { Activity, CheckPart, Cite, Command, Learner, Look, LookAsk, Lesson, Line, MadeSlide, Photo, Progress, Reply, ReplyPart, Site, Slide, Step } from '../../shared/types.ts';
 import type { Where } from './api.ts';
@@ -66,11 +66,11 @@ export interface ApiLike {
   check?(id: string, step: number, heard: string, each: (p: CheckPart | { part: 'error' }) => void): Promise<void>;
   /** Keeps a local record of what was heard and what the tutor did about it. */
   log?(id: string, heard: string, did: string): void;
-  judge(id: string, step: number, heard: string, frame?: string): Promise<{ verdict: 'yes' | 'partly' | 'no'; line: Line }>;
+  judge(id: string, step: number, heard: string, frame?: string): Promise<{ verdict: 'yes' | 'partly' | 'no'; line: Line; other?: boolean }>;
   draw(id: string, slide: string, each: (svg: string | null, photo?: Photo) => void): Promise<void>;
 }
-export interface Timing { checkIn: number; falseAlarm: number; finalWait: number; afterAnswer: number; afterMark: number; afterNudge: number; longestHold: number; freshLook: number; trying: number; unfinished: number; guess: number; picture: number }
-const TIMING: Timing = { checkIn: 700, falseAlarm: 1600, finalWait: 5000, afterAnswer: 2600, afterMark: 500, afterNudge: 9000, longestHold: 120_000, freshLook: 15_000, trying: 240_000, unfinished: 2200, guess: 20_000, picture: 12_000 };
+export interface Timing { checkIn: number; falseAlarm: number; finalWait: number; afterAnswer: number; afterMark: number; afterNudge: number; longestHold: number; freshLook: number; trying: number; unfinished: number; guess: number; picture: number; page: number }
+const TIMING: Timing = { checkIn: 700, falseAlarm: 1600, finalWait: 5000, afterAnswer: 2600, afterMark: 500, afterNudge: 9000, longestHold: 120_000, freshLook: 15_000, trying: 240_000, unfinished: 2200, guess: 20_000, picture: 12_000, page: 12_000 };
 
 /** Leaves the current part of the lesson. */
 class Jump extends Error { constructor(readonly to: 'next' | 'close' | 'go') { super(to); } }
@@ -347,7 +347,9 @@ export class Tutor {
       try { r = await this.api.judge(this.state.lesson!.id, i, so, this.frame()); 
         // They went on explaining while the first part was being marked, so it is marked again as a whole.
         while (this.busy || this.early?.kind === 'explain') { await this.clear(); if (this.early?.kind !== 'explain') break; so = `${so} ${this.early.value}`; this.early = null; this.skipLine = false; this.set({ mode: 'think', caption: '' }); r = await this.api.judge(this.state.lesson!.id, i, so, this.frame()); }
-        this.note({ explained: so, verdict: r.verdict }); } catch { await this.say(this.phrases.trouble); so = ''; continue; }
+        // They asked for something instead of explaining, so that is dealt with first and the question stays open.
+        if (r.other) { this.instead(so); so = ''; n--; await this.clear(); await this.say(e.ask); continue; }
+        this.note({ explained: so, verdict: r.verdict }); } catch (e) { if (e instanceof Jump) throw e; await this.say(this.phrases.trouble); so = ''; continue; }
       if (r.verdict === 'yes') { await this.say(this.phrases.right); await this.say(r.line); return true; }
       // A second miss: look for the reason once, then let them try again.
       if (r.verdict === 'no' && seenAgain()) { if (!(await this.stuck(i, r.line))) return false; retry = true; so = ''; n = 0; continue; }
@@ -618,7 +620,7 @@ export class Tutor {
       if (c || want) this.log(raw, c ?? `answer to ${want}`);
       // While paused, "aage badho" means carry on, not skip.
       if (was && c === 'next' && !/next|skip|agl[ai]|अगल/i.test(raw)) c = 'go';
-      if (want === 'quiz') { const o = this.stepAt(this.stepNow)!.quiz.options, pick = spokenOption(fresh, o) ?? spokenOption(text, o); if (pick !== null) { this.give('quiz', pick); return; } }
+      if (want === 'quiz') { const o = this.stepAt(this.stepNow)!.quiz.options, pick = spokenOption(fresh, o) ?? spokenOption(text, o); if (pick !== null && !added(text, o)) { this.give('quiz', pick); return; } }
       if (want === 'guess') {
         // Not wanting to guess is fine, and "haan" can be the guess itself.
         if (isUnsure(raw)) { this.undraw(); this.give('guess', ''); return; }
@@ -642,6 +644,12 @@ export class Tutor {
       try { await this.sayNowLine(this.phrases.trouble, mine); } catch { return; }
       this.release();
     }
+  }
+  /** What was taken for an answer turned out to be something else. */
+  private instead(text: string) {
+    this.listenNow(text);
+    const mine = this.turn;
+    this.answer(text, mine).catch((e) => { if (e instanceof Stale || mine !== this.turn) return; if (!(e instanceof Jump)) console.error(e); this.release(false); });
   }
   /** Hands an expected answer to whatever is waiting for it, or keeps it until the question has been asked. */
   private give(kind: Wait['kind'], value: string | number) {
@@ -668,7 +676,7 @@ export class Tutor {
     if (c === 'next' && this.waiting?.kind === 'quiz') { this.note({ skipped: true }); this.askNext(this.current); }
     if (c === 'next') { await this.sayNowLine(this.phrases.sure, mine); this.jump = new Jump('next'); this.clipDone?.(); this.release(false); return; }
     if (c === 'repeat') { this.rewind = this.lastProgress < 0.3; this.release(); if (this.waiting?.kind === 'guess') this.again(this.state.guess!.ask.say); else if (this.waiting?.kind === 'quiz') this.again(this.stepAt(this.stepNow)!.quiz.say); else if (this.waiting?.kind === 'check' && this.state.view.kind === 'check') this.again(this.state.view.ask.say); else if (this.waiting?.kind === 'explain') this.again(this.stepAt(this.stepNow)!.explain.ask.say); return; }
-    if (c === 'slower' || c === 'faster') { this.setSpeed(Math.min(1.5, Math.max(0.65, +(this.state.speed + (c === 'slower' ? -0.2 : 0.25)).toFixed(2)))); await this.sayNowLine(this.phrases.sure, mine); this.release(); return; }
+    if (c === 'slower' || c === 'faster') { this.changeSpeed(c); await this.sayNowLine(this.phrases.sure, mine); this.release(); return; }
     if (c === 'page') {
       const v = this.resumeView?.view ?? this.state.view, here = this.state.cite ?? ('step' in v ? this.citeOf(v.step) : undefined);
       if (here?.page) { this.set({ view: { kind: 'page', cite: here }, caption: '', mode: 'wait' }); await this.pauseFor(30_000, mine); }
@@ -730,7 +738,7 @@ export class Tutor {
     let filler: Promise<void> | null = null;
     const slow = setTimeout(() => { if (!paused && !parts.length && mine === this.turn && this.state.mode === 'think') filler = this.sayNowLine(this.phrases.think, mine).then(() => { if (!parts.length) this.set({ mode: 'think' }); }).catch(() => {}); }, 1500);
     const said: string[] = [];
-    let slides = 0;
+    let slides = 0, shown = false;
     try {
       for (let k = 0; ; k++) {
         while (k >= parts.length && !over) { if (mine !== this.turn) throw new Stale(); await this.changed.promise; }
@@ -742,6 +750,11 @@ export class Tutor {
         if (p.part === 'cite') this.showCite(p.cite, slideNow);
         else if (p.part === 'making') { this.unanswered = ''; await this.sayNowLine(this.phrases.making, mine); if (k + 1 >= parts.length) this.set({ mode: 'think' }); }
         else if (p.part === 'line') { this.unanswered = ''; if (!said.length && !this.state.cite) this.set({ own: true }); await this.sayNowLine(p.line, mine); said.push(p.line.caption); }
+        else if (p.part === 'do') {
+          if (p.act === 'slower' || p.act === 'faster') this.changeSpeed(p.act);
+          else if (p.act === 'clip') { if (this.stepAt(at.step) && clipOf(this.stepAt(at.step)!)) await this.clip(at.step, mine); }
+          else { const here = this.citeOf(at.step); if (here?.page) { shown = true; this.set({ view: { kind: 'page', cite: here }, focus: here.blocks }); } }
+        }
         else if (p.part === 'home') { this.unanswered = ''; await this.tryOut(p.activity, mine); said.push(p.activity.lines[0].caption); }
         else if (p.part === 'slide') {
           slides++;
@@ -768,10 +781,22 @@ export class Tutor {
     this.learner.said.push(heard);
     if (this.trying) { if (r?.do === 'answer' && r.then === 'next') { await this.sayNowLine(this.phrases.back, mine); this.endTry(); } else this.release(); return; }
     if (r?.do === 'answer' && r.then === 'next') { this.jump = new Jump('next'); this.clipDone?.(); this.release(false); return; }
-    await this.pauseFor(r?.do === 'answer' && r.asks ? this.time.afterNudge : this.time.afterAnswer * (slides ? 1.6 : 1), mine);
+    if (r?.do === 'answer' && r.then && this.moveTo(r.then, r.to)) return;
+    await this.pauseFor(shown ? this.time.page : r?.do === 'answer' && r.asks ? this.time.afterNudge : this.time.afterAnswer * (slides ? 1.6 : 1), mine);
     this.enough = !this.waiting && this.lastProgress >= 0.6;
     if (!this.waiting && this.state.view.kind !== 'done') await this.sayNowLine(this.phrases.back, mine);
     this.release();
+  }
+
+  /** Goes where the learner asked, once the answer has been said. */
+  private moveTo(then: string, to = ''): boolean {
+    if (then === 'pick') { this.give('quiz', 'ABC'.indexOf(to)); return true; }
+    if (then === 'goto') { const i = this.state.lesson!.steps.findIndex((s) => s?.id === to); if (i < 0) return false; this.goTo(i); return this.jump?.to === 'go'; }
+    const v = this.resumeView?.view;
+    // Leaving the slide is what brings up its quiz.
+    if (then === 'quiz' && v?.kind === 'slide' && v.slide.id === this.stepAt(this.current)?.slide.id) { this.jump = new Jump('next'); this.clipDone?.(); this.release(false); return true; }
+    void this.obey('repeat', this.turn);
+    return true;
   }
 
   /** The learner asked to be taught another way: the rest of the lesson follows it. */
@@ -983,6 +1008,7 @@ export class Tutor {
     this.set({ paused: false, error: '' });
   }
   cycleSpeed() { const at = SPEEDS.findIndex((s) => Math.abs(s - this.state.speed) < 0.06); this.setSpeed(SPEEDS[(at + 1) % SPEEDS.length]); }
+  private changeSpeed(c: 'slower' | 'faster') { this.setSpeed(Math.min(1.5, Math.max(0.65, +(this.state.speed + (c === 'slower' ? -0.2 : 0.25)).toFixed(2)))); }
   private setSpeed(speed: number) { this.set({ speed }); this.voice.speed(speed); }
   setMuted(muted: boolean) { this.set({ muted }); if (muted && this.state.mode === 'listen') this.onFinal(this.lastPartial); }
   toggleCaptions() { this.set({ captions: !this.state.captions }); }

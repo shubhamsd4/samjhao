@@ -57,7 +57,7 @@ async function once(s: Situation, n: number): Promise<Omit<Got, 'ok' | 'why'>> {
     if (busy && text !== think) first ||= Date.now() - began;
     trace.push(`${busy ? 'TEACHER' : 'LESSON CARRIES ON, TEACHER'} (speed ${t.state.speed}): ${fixed.get(text) ?? t.state.caption}`);
   });
-  t = new Tutor(voice, mine as any, phrases, { checkIn: 20, afterAnswer: 60, afterMark: 5, afterNudge: 60, unfinished: 60, picture: 10, longestHold: 500 });
+  t = new Tutor(voice, mine as any, phrases, { checkIn: 20, afterAnswer: 60, afterMark: 5, afterNudge: 60, unfinished: 60, picture: 10, page: 60, longestHold: 500 });
   t.setMic('on');
   let view = '', paused = false, lull = false;
   t.subscribe(() => {
@@ -109,7 +109,7 @@ WHAT HAPPENED THEN:
 ${trace}`, { model: SKETCH, schema: { type: 'object', additionalProperties: false, required: ['why', 'ok'], properties: { why: { type: 'string' }, ok: { type: 'boolean' } } } }));
 }
 
-const before = spent(), got: Got[] = [], jobs = SITUATIONS.map((s, n) => ({ s, n })).filter(({ s }) => s.heard.toLowerCase().includes(only.toLowerCase()));
+const before = spent(), got: Got[] = [], jobs = SITUATIONS.map((s, n) => ({ s, n })).filter(({ s }) => only.toLowerCase().split('|').some((x) => s.heard.toLowerCase().includes(x)));
 await Promise.all(Array.from({ length: AT_ONCE }, async () => {
   for (let j; (j = jobs.shift()); ) {
     if (spent() > 33) { console.log('Stopped: the shared total reached $33.'); return; }

@@ -22,6 +22,8 @@ import { listen } from './listen.ts';
 import { language, type Lang } from '../shared/languages.ts';
 import { teacher } from '../shared/teachers.ts';
 import { sameWords } from '../shared/same.ts';
+import { added } from '../shared/commands.ts';
+import { notAnExplanation } from './agent.ts';
 import type { CheckPart, Learner, Lesson, LookAsk, MadeSlide, Progress, ReplyPart, Source } from '../shared/types.ts';
 
 const PORT = Number(process.env.PORT || 3210);
@@ -216,7 +218,9 @@ app.post('/api/lessons/:id/reply', async (c) => {
     try {
       const sees = isFrame(b.frame) ? describe(l, b.frame, heard) : undefined;
       sees?.catch((e) => console.error('camera:', e.message));
-      const pick = m.paused && m.stage !== 'quiz' ? null : m.stage === 'quiz' ? await whichOption(l, step, heard) : (m.stage === 'guess' || m.stage === 'check') && await isGuess(m.stage === 'guess' ? guessOf(l, step)?.ask.caption : doubts.get(`${l.id}/${step}`)?.ask.caption, heard) ? { do: 'guess' as const } : null;
+      // "A, and where is this used?" is an answer and a question, so it isn't taken for only one of them.
+      const more = m.stage === 'quiz' && added(heard, l.steps[step].quiz.options) === 'more';
+      const pick = more || (m.paused && m.stage !== 'quiz') ? null : m.stage === 'quiz' ? await whichOption(l, step, heard) : (m.stage === 'guess' || m.stage === 'check') && await isGuess(m.stage === 'guess' ? guessOf(l, step)?.ask.caption : doubts.get(`${l.id}/${step}`)?.ask.caption, heard) ? { do: 'guess' as const } : null;
       const was = JSON.stringify([l.wishes, l.lang, l.steps.map((s) => [s.id, s.state])]);
       let told = false;
       const say = (p: ReplyPart) => {
@@ -225,7 +229,7 @@ app.post('/api/lessons/:id/reply', async (c) => {
         tell(p);
       };
       // If the answer begun early went wrong, it is made again from the start.
-      const full = () => reply(l, m, heard, say, sees);
+      const full = () => reply(l, m, heard, say, sees, more ? { both: Promise.resolve({ want: 'ask', web: false, odd: true }) } : undefined);
       tell({ part: 'end', reply: pick ?? await (use ? reply(l, m, heard, say, sees, use).catch((e) => { if (told || e.name === 'BudgetError') throw e; return full(); }) : full()) });
       if (was !== JSON.stringify([l.wishes, l.lang, l.steps.map((s) => [s.id, s.state])])) save(l);
     } catch (e) { console.error(e); tell({ part: 'error' }); }
@@ -236,7 +240,8 @@ app.post('/api/lessons/:id/reply', async (c) => {
 app.post('/api/lessons/:id/judge', async (c) => {
   const l = load(c.req.param('id')), b = await c.req.json<any>();
   const step = stepIn(l, b), heard = heardIn(b);
-  return c.json(await judge(l, step, heard, isFrame(b.frame) ? await describe(l, b.frame, heard).catch(() => '') : ''));
+  const other = notAnExplanation(l.steps[step].explain.ask.caption, heard), r = await judge(l, step, heard, isFrame(b.frame) ? await describe(l, b.frame, heard).catch(() => '') : '');
+  return c.json(r.verdict !== 'yes' && (await other) ? { ...r, other: true } : r);
 });
 
 /** Compares the learner's guess with what really happened. Their drawing is used once and never saved. */
