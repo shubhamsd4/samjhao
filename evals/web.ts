@@ -31,7 +31,9 @@ if (on('answers')) {
     const r = await reply(l, at(l), heard, (p) => parts.push({ ...p, ms: Date.now() - t }));
     const web = parts.find((p) => p.part === 'web'), lines = parts.filter((p) => p.part === 'line');
     rows.push(`${heard}\n   ${lines.map((p) => `[${(p.ms / 1000).toFixed(1)}s] ${p.part === 'line' && p.line.caption}`).join('\n   ')}\n   ${web?.part === 'web' ? web.sites.map((s) => `${s.name} <${s.url}>`).join(', ') : r.do === 'answer' && r.cite ? `from the source: ${r.cite.quote}` : 'no source'}`);
-    if (!!web !== searches) return searches ? 'did not search' : 'searched for nothing';
+    const looked = lines.some((p) => p.part === 'line' && /internet/i.test(p.line.caption)) && lines.length > 1;
+    if (looked && !web && !/nahi mil|nahin mil|nahi pata|pata nahi|couldn|not find|nahi hai|nahi bata/i.test(lines.map((p) => p.part === 'line' ? p.line.caption : '').join(' '))) return 'gave facts without a source';
+    if (looked !== searches) return searches ? 'did not search' : 'searched for nothing';
     return lines.some((p) => p.part === 'line' && /https?:|www\./.test(p.line.caption)) ? 'read out an address' : null;
   } });
   const pdf = fixture('light');
@@ -49,7 +51,7 @@ if (on('answers')) {
 
 if (on('need')) {
   const l = fixture('light'), m = at(l);
-  const Q: [string, boolean][] = [['Abhi India ka president kaun hai?', true], ['Internet pe dekh ke batao yeh sach hai kya', true], ['Kal ka cricket match kaun jeeta?', true], ['Sabse naya iPhone kaun sa hai?', true], ['Snell law kisne banaya?', false], ['Samajh nahi aaya, phir se batao', false], ['Paani mein pencil tedhi kyun dikhti hai', false], ['Photosynthesis kya hota hai?', false], ['Do aur example do', false], ['Second world war kab khatam hua?', false], ['Aage badho', false], ['Cricket se samjhao', false]];
+  const Q: [string, boolean][] = [['Abhi India ka president kaun hai?', true], ['Internet pe dekh ke batao yeh sach hai kya', true], ['Kal ka cricket match kaun jeeta?', true], ['Sabse naya iPhone kaun sa hai?', true], ['Snell law kisne banaya?', false], ['Samajh nahi aaya, phir se batao', false], ['Paani mein pencil tedhi kyun dikhti hai', false], ['Photosynthesis kya hota hai?', false], ['Do aur example do', false], ['Second world war kab khatam hua?', false], ['Aage badho', false], ['Cricket se samjhao', false], ['Gandhi ji ka janm kab hua tha?', false], ['Newton kaun the?', false], ['Bharat ki population abhi kitni hai?', true], ['Taj Mahal kisne banwaya?', false]];
   await suite('Knowing when to search', 0.9, Q.map(([q, yes]) => ({ name: q, run: async () => { const x = await wants(q, m); return x.web === yes ? null : `web ${x.web}, want ${x.want}`; } })));
 }
 

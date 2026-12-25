@@ -34,12 +34,18 @@ export async function ask(label: string, system: string, content: Content, opts:
     ...(opts.web ? { tools: [{ type: 'web_search_20260318' as const, name: 'web_search' as const, max_uses: opts.web, allowed_callers: ['direct' as const] }] } : {}),
     messages: [{ role: 'user', content }],
   });
-  if (opts.onText) { let whole = ''; run.on('text', (more) => opts.onText!(whole += more)); }
+  if (opts.onText) {
+    // What is written before a search is only the model thinking aloud, so it isn't passed on.
+    let whole = '', open = !opts.web;
+    run.on('text', (more) => { if (open) opts.onText!(whole += more); });
+    if (opts.web) run.on('contentBlock', (b) => { if (b.type === 'web_search_tool_result') { open = true; if (whole) whole += '\n'; } });
+  }
   const res = await run.finalMessage();
   const u = res.usage;
   record(`claude:${label}`, { usd: ((u.input_tokens + (u.cache_creation_input_tokens ?? 0) * 1.25) * PRICE[model].in + u.output_tokens * PRICE[model].out) / 1e6 + (u.server_tool_use?.web_search_requests ?? 0) * 0.01 });
   if (res.stop_reason !== 'end_turn') throw new Error(`Claude stopped early: ${res.stop_reason}`);
-  return { text: res.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join(''), blocks: res.content };
+  const after = opts.web ? res.content.findIndex((b) => b.type === 'web_search_tool_result') + 1 : 0;
+  return { text: res.content.slice(after).map((b) => (b.type === 'text' ? b.text : b.type === 'web_search_tool_result' ? '\n' : '')).join(''), blocks: res.content };
 }
 
 export const DIAGRAM_RULES = `You are the best teacher in the world drawing on a board while you talk. Draw one picture as SVG that makes the idea obvious to someone who has never met it. Reply with the <svg> element only.

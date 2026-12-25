@@ -29,9 +29,16 @@ const web = (u = '') => { try { const x = new URL(u.startsWith('//') ? 'https:' 
 interface Found { url: string; about: string; photo: Omit<Photo, 'file' | 'alt'> }
 async function search(words: string): Promise<Found[]> {
   const q = new URLSearchParams({ action: 'query', format: 'json', formatversion: '2', generator: 'search', gsrsearch: `${words} filetype:bitmap`, gsrnamespace: '6', gsrlimit: '12', prop: 'imageinfo', iiprop: 'url|mime|size|extmetadata', iiurlwidth: String(WIDTH) });
-  const res = await fetch(`${API}?${q}`, { headers: AGENT, signal: AbortSignal.timeout(6000) });
-  if (!res.ok) throw new Error(`photo search answered ${res.status}`);
-  const pages = ((await res.json()) as any).query?.pages ?? [];
+  let out: any;
+  // A busy search still answers 200, with an error inside.
+  for (let n = 0; ; n++) {
+    const res = await fetch(`${API}?${q}`, { headers: AGENT, signal: AbortSignal.timeout(6000) });
+    out = res.ok ? await res.json() : { error: { code: String(res.status) } };
+    if (!out.error) break;
+    if (n === 3 || res.status === 429) throw new Error(`photo search answered ${out.error.code}`);
+    await new Promise((r) => setTimeout(r, 700 * (n + 1)));
+  }
+  const pages = out.query?.pages ?? [];
   return pages.sort((a: any, b: any) => a.index - b.index).flatMap((p: any): Found[] => {
     const i = p.imageinfo?.[0], m = i?.extmetadata ?? {}, v = (k: string) => plain(String(m[k]?.value ?? ''));
     const license = v('LicenseShortName') || v('License');

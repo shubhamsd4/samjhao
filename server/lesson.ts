@@ -358,7 +358,7 @@ export async function buildLesson(lesson: Lesson, topic: string, tell: (p: Progr
   lesson.topic = topic;
   lesson.intro = [await spoken(INTRO[kind].hinglish, INTRO[kind].en, lang)];
   tell({ type: 'read', lesson });
-  if (kind === 'topic' && !lesson.web && await isRecent(topic)) lesson.web = await searchWeb('look up', 'You collect facts for a teacher who is about to plan a short lesson. Write 5 to 10 short plain English sentences with the facts that matter most, with names, dates and numbers.', `Topic of the lesson: ${topic}`).catch((e) => { if (e.name === 'BudgetError') throw e; console.error('web:', e.message); return null; }) ?? undefined;
+  if (kind === 'topic' && !lesson.web && await isRecent(topic)) lesson.web = await searchWeb('look up', 'You collect facts for a teacher who is about to plan a short lesson. Write 5 to 10 short plain English sentences with the facts that matter most, with names, dates and numbers.', `Topic of the lesson: ${topic}`).catch((e) => { if (e.name === 'BudgetError') throw e; console.error('web:', e.message); return null; }).then((w) => (w?.sites.length ? w : undefined));
   const work: Promise<void>[] = [];
   const o = await outline(sources, topic, lang, lesson.teacher, (idea) => {
     if (!hasSource(sources, kind, idea)) return;

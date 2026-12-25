@@ -64,7 +64,7 @@ export async function wants(heard: string, m: Moment): Promise<{ want: Want; web
   let web = false;
   const want = await (async (): Promise<Want> => {
   try {
-    const a = await prism(`A learner is in a live voice lesson, in Hindi, English or a mix.${m.history.length ? `\nJust before, the learner said "${m.history.at(-1)!.heard}" and the tutor said "${m.history.at(-1)!.said}"` : ''}\nThe tutor was saying: "${m.line}"\nThe learner interrupted and said: "${heard}"`, { want: { type: 'choice', instructions: 'What does the learner want?', criteria: INTENTS }, web: { type: 'noul', instructions: `The learner asks for a fact that has to be looked up online: recent news or events, who holds an office or record now, today's prices, scores, weather or dates, the latest version or count of something, or they ask to search the internet. Today is ${new Date().toDateString()}. Explaining ideas, science, history, definitions and worked examples never needs it.` } });
+    const a = await prism(`A learner is in a live voice lesson, in Hindi, English or a mix.${m.history.length ? `\nJust before, the learner said "${m.history.at(-1)!.heard}" and the tutor said "${m.history.at(-1)!.said}"` : ''}\nThe tutor was saying: "${m.line}"\nThe learner interrupted and said: "${heard}"`, { want: { type: 'choice', instructions: 'What does the learner want?', criteria: INTENTS }, web: { type: 'noul', instructions: `The learner asks for a fact that has to be looked up online: recent news or events, who holds an office or record now, today's prices, scores, weather or dates, the latest version or count of something, or they ask to search the internet. Today is ${new Date().toDateString()}. Explaining ideas, science, history, definitions, worked examples, and dates or facts about people and events of the past never needs it, because the teacher knows them.` } });
     web = a.web.noul >= 0.6;
     const p = a.want.probabilities as Record<keyof typeof INTENTS, number>;
     if (process.env.SHOW_INTENT) console.log(heard, '->', a.want.choice, JSON.stringify(Object.fromEntries(Object.entries(p).filter(([, v]) => v > 0.05).map(([k, v]) => [k, +v.toFixed(2)]))));
@@ -250,12 +250,15 @@ ${ask}`;
   if (!quiz && (await both).web && hasClaude() && !(await first.done)?.cite) {
     const wait = await spoken(PHRASES.looking[0], PHRASES.looking[1], l.lang), said: Line[] = [];
     tell({ part: 'line', line: wait });
-    let read = 0;
-    const rows = (t: string, all: boolean) => { const x = t.split('\n'), end = all ? x.length : x.length - 1; for (; read < end; read++) { const say = x[read].match(/^\W*SAY\W*:\s*(.*\S)/i)?.[1]; if (say && said.length < 3) { const s = forVoice(say, l.lang), line: Line = { say: s, caption: forScreen(s, l.lang), focus: [] }; said.push(line); tell({ part: 'line', line }); } } };
+    /** Says each finished sentence once, in order. */
+    const rows = (t: string, all: boolean) => {
+      const says = t.split('\n').slice(0, all ? undefined : -1).flatMap((x) => x.match(/^\W*SAY\W*:\s*(.*\S)/i)?.[1] ?? []).slice(0, 3);
+      for (const x of says.slice(said.length)) { const say = forVoice(x, l.lang), line: Line = { say, caption: forScreen(say, l.lang), focus: [] }; said.push(line); tell({ part: 'line', line }); }
+    };
     const found = await searchWeb('web', `You are the live voice tutor in a lesson called "${l.title}". The learner asked something that needs the web.
-After searching, reply only with 1 to 3 lines, each starting with "SAY: " and holding one spoken sentence. Write nothing before the search and nothing else after it. Answer in the first line, and name the source in passing, such as "ISRO ke mutabik".
+Write nothing before the search. After it, reply with the FROM line and then 1 to 3 lines, each starting with "SAY: " and holding one spoken sentence. The first SAY line is the answer itself, with the source's name in passing, such as "ISRO ke mutabik".
 ${voiceRules(l.lang, l.teacher)}${wishRules(l.wishes)}`, `${m.history.length ? `EARLIER: ${m.history.slice(-2).map((h) => `Learner: ${h.heard} | You: ${h.said}`).join('\n')}\n` : ''}ON SCREEN: ${step?.idea ?? 'end of lesson'}\nTHE LEARNER ASKED: ${heard}`, (t) => rows(t, false)).catch((e) => { if (e.name === 'BudgetError') throw e; console.error('web:', e.message); return null; });
-    if (found) { rows(found.text, true); tell({ part: 'web', sites: found.sites }); }
+    if (found) { if (found.sites.length) tell({ part: 'web', sites: found.sites }); rows(found.text, true); }
     if (said.length) return { do: 'answer', heard, lines: [wait, ...said], slides: [], from: 'made' };
   }
   if (!quiz) first.open();
