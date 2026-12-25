@@ -14,6 +14,7 @@ export function words(lang: string) {
     listening: 'Take your time. It answers when you stop.', thinking: 'One second', checking: 'Checking your explanation',
     quiz: 'Say it or tap it', explain: 'Just start talking', page: h ? 'Say “wapas chalo”' : 'Say “go back”', more: `Ask more, or say ${h ? '“haan”' : '“okay”'}`,
     muted: 'Your microphone is off', noMic: 'The microphone is blocked. Allow it in your browser, or type here.', offline: 'Listening again in a moment. You can type instead.', typeHere: 'Type a question or an answer',
+    need: h ? 'Kya chahiye' : 'You need', todo: h ? 'Kya karna hai' : 'What to do', trying: `Tell me what you see, or say “skip”`,
     second: 'after a second look', missed: 'worth another look', skipped: 'skipped', known: 'you knew this', new: 'Learn something else',
   };
 }

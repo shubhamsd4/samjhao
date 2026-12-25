@@ -10,6 +10,7 @@ import { DATA, ROOT, env } from './env.ts';
 import { LIMIT, spent } from './budget.ts';
 import { hearRecording, readPdf, speech, sarvamKey } from './sarvam.ts';
 import { readVideo, videoId } from './youtube.ts';
+import { activity } from './home.ts';
 import { describe, isFrame, look } from './look.ts';
 import { advance, buildLesson, diagramSlides, draw, newLesson } from './lesson.ts';
 import { judge, reply, whichOption, type Moment } from './tutor.ts';
@@ -192,6 +193,7 @@ app.post('/api/lessons/:id/reply', async (c) => {
   const m: Moment = {
     step, stage: b.stage, line: String(b.line ?? '').slice(0, 500),
     history: (Array.isArray(b.history) ? b.history : []).slice(-4).map((h: any) => ({ heard: String(h.heard).slice(0, 400), said: String(h.said).slice(0, 600) })),
+    ...(b.doing ? { doing: text(b.doing, 600) } : {}),
   };
   c.header('content-type', 'application/x-ndjson; charset=utf-8');
   return stream(c, async (out) => {
@@ -258,8 +260,15 @@ app.post('/api/lessons/:id/look', bodyLimit({ maxSize: 700_000 }), async (c) => 
   const l = load(c.req.param('id')), b = await c.req.json<any>(), n = (x: unknown) => Math.min(9999, Math.max(0, Math.round(Number(x) || 0)));
   const frames = (Array.isArray(b.frames) ? b.frames : []).filter(isFrame).slice(-2);
   if (!frames.length) throw new Oops('There was no picture.');
-  const a: LookAsk = { frames, step: stepIn(l, b), stage: text(b.stage, 12), line: text(b.line, 400), quietFor: n(b.quietFor), sinceSpoke: n(b.sinceSpoke), sinceAsked: n(b.sinceAsked), holding: !!b.holding, recent: (Array.isArray(b.recent) ? b.recent : []).slice(-6).map((x: unknown) => text(x, 200)) };
+  const a: LookAsk = { frames, step: stepIn(l, b), stage: text(b.stage, 12), line: text(b.line, 400), quietFor: n(b.quietFor), sinceSpoke: n(b.sinceSpoke), sinceAsked: n(b.sinceAsked), holding: !!b.holding, recent: (Array.isArray(b.recent) ? b.recent : []).slice(-6).map((x: unknown) => text(x, 200)), ...(b.doing ? { doing: text(b.doing, 600) } : {}) };
   return c.json(await look(l, a));
+});
+
+/** Something to try at home, looked for once in each lesson. */
+app.post('/api/lessons/:id/home', async (c) => {
+  const l = load(c.req.param('id'));
+  if (l.home === undefined) { l.home = null; try { l.home = await activity(l, 0); } catch (e) { l.home = undefined; throw e; } save(l); }
+  return c.json(l.home ?? null);
 });
 
 app.post('/api/speech', async (c) => {

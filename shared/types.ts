@@ -94,7 +94,12 @@ export interface Lesson {
   note?: string;
   /** What was looked up on the web before the lesson was planned. */
   web?: { text: string; sites: Site[] };
+  /** Something to try at home during this lesson. Null when it was looked for and nothing fits. */
+  home?: Activity | null;
 }
+
+/** One small, safe thing to do with what is at home. `result` is what should happen: for the teacher, never shown. `step` is the id of the idea it belongs to. */
+export interface Activity { step: string; title: string; need: string[]; todo: string[]; result: string; lines: Line[] }
 
 const wishesOf = (l: Pick<Lesson, 'wishes'>) => (l.wishes ?? []).join('\n');
 /** False when the learner has asked for another way of teaching since this idea was written. */
@@ -112,7 +117,7 @@ export type Progress =
   | { type: 'error'; message: string };
 
 /** Sent while an answer is being written. */
-export type ReplyPart = { part: 'cite'; cite: Cite } | { part: 'line'; line: Line } | { part: 'making' } | { part: 'web'; sites: Site[] } | { part: 'steer'; wishes: string[]; steps: Step[]; lang: Lang } | { part: 'slide'; slide: MadeSlide } | { part: 'end'; reply: Reply };
+export type ReplyPart = { part: 'cite'; cite: Cite } | { part: 'line'; line: Line } | { part: 'making' } | { part: 'web'; sites: Site[] } | { part: 'steer'; wishes: string[]; steps: Step[]; lang: Lang } | { part: 'slide'; slide: MadeSlide } | { part: 'home'; activity: Activity } | { part: 'end'; reply: Reply };
 
 /** What the learner's words mean, decided by the server when the browser can't tell on its own. */
 export type Reply =
@@ -130,4 +135,4 @@ export interface Learner { answers: { idea: string; quiz?: 'right' | 'wrong'; pi
 
 /** What the teacher decides after looking at the learner. */
 export interface Look { sees: string; do: 'nothing' | 'say' | 'ask' | 'wait' | 'go'; line?: Line }
-export interface LookAsk { frames: string[]; step: number; stage: string; line: string; quietFor: number; sinceSpoke: number; sinceAsked: number; holding: boolean; recent: string[] }
+export interface LookAsk { frames: string[]; step: number; stage: string; line: string; quietFor: number; sinceSpoke: number; sinceAsked: number; holding: boolean; recent: string[]; /** What they were asked to try at home, while they are doing it. */ doing?: string }

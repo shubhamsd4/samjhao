@@ -3,7 +3,8 @@ import fs from 'node:fs';
 import { Tutor, type ApiLike, type VoiceLike } from '../src/lib/tutor.ts';
 import { Eyes, PACE, change, type Shot } from '../src/lib/eyes.ts';
 import { PHRASES } from '../shared/phrases.ts';
-import type { Lesson, Line, Look, LookAsk } from '../shared/types.ts';
+import { risky } from '../server/home.ts';
+import type { Activity, Lesson, Line, Look, LookAsk } from '../shared/types.ts';
 
 const line = (t: string): Line => ({ say: t, caption: t, focus: [] });
 const phrases = Object.fromEntries(Object.keys(PHRASES).map((k) => [k, line(k)])) as Record<keyof typeof PHRASES, Line>;
@@ -111,6 +112,54 @@ describe('waiting for the learner', () => {
   it('becomes a plain pause after a long time, and play carries on', async () => {
     const x = await held(); await tick(121_000); expect(x.t.state.paused).toBe(true); expect(x.t.state.holding).toBe(false); expect(x.t.moment()).toBeNull();
     x.t.togglePause(); await tick(100); expect(x.voice.said.at(-1)).toBe(x.lines[1]);
+  });
+});
+
+describe('trying something at home', () => {
+  const act = (step: string): Activity => ({ step, title: 'Pencil', need: ['Glass'], todo: ['Daalo'], result: 'It looks bent.', lines: [line('TRY?'), { ...line('DO'), focus: ['1'] }, line('TELL ME')] });
+  const answer = (then?: 'next'): Partial<ApiLike> => ({ reply: async (_i, heard, at, each) => { stages.push([at.stage, at.doing ?? '']); await new Promise((r) => setTimeout(r, 300)); const l = line('SAW IT'); each({ part: 'line', line: l }); each({ part: 'end', reply: { do: 'answer', heard, lines: [l], slides: [], from: 'made', ...(then ? { then } : {}) } }); } });
+  let stages: [string, string][] = [];
+  /** Goes through the first idea until its activity is waiting for the learner. */
+  const offered = async (over: Partial<ApiLike> = {}, idea = 0) => {
+    stages = [];
+    const steps: Lesson = JSON.parse(fs.readFileSync(new URL('../evals/fixtures/light.json', import.meta.url), 'utf8'));
+    const x = await start({ home: async () => act(steps.steps[idea].id), ...over }); await x.quiz();
+    return { ...x, pass: async () => { x.t.pick(x.lesson.steps[0].quiz.answer); await x.upTo(() => x.t.state.view.kind === 'explain' && x.t.state.mode === 'wait', 'explain'); await x.say('Light slow hoti hai aur mud jaati hai'); } };
+  };
+  const trying = async (over: Partial<ApiLike> = {}) => { const x = await offered(over); await x.pass(); await x.upTo(() => x.t.state.view.kind === 'home' && x.t.state.mode === 'wait', 'activity'); return x; };
+  const second = (x: Awaited<ReturnType<typeof start>>) => x.upTo(() => x.t.state.view.kind === 'slide' && x.t.state.view.step === 1, 'the next idea');
+
+  it('is offered after its idea, waits, hears what happened, and goes on', async () => {
+    const x = await trying(answer('next')); expect(x.voice.said.slice(-3)).toEqual(['TRY?', 'DO', 'TELL ME']);
+    const n = x.voice.said.length; await tick(60_000); expect(x.voice.said.length).toBe(n);
+    await x.say('Pencil tedhi dikh rahi hai'); await second(x);
+    expect(stages[0][0]).toBe('home'); expect(stages[0][1]).toContain('It looks bent.'); expect(x.voice.said).toContain('SAW IT');
+  });
+  it('stays while they are still busy with it, also through "haan" and noise', async () => {
+    const x = await trying(answer()); await x.say('Haan'); await tick(5000); x.t.onStart(); x.t.onPartial('umm'); x.t.onFinal('umm'); await tick(5000); await x.say('Ruko'); await tick(1000);
+    expect(x.t.state.view.kind).toBe('home'); expect(x.t.state.mode).toBe('wait'); expect(x.t.state.paused).toBe(false);
+  });
+  it.each(['Skip karo', 'Aage badho'])('"%s" leaves it', async (w) => { const x = await trying(answer()); await x.say(w); await second(x); expect(stages).toHaveLength(0); });
+  it('goes on by itself after a long silence', async () => { const x = await trying(); await tick(245_000); await second(x); });
+  it('is not offered when the idea was skipped, or when nothing fits', async () => {
+    const x = await offered(); await x.say('Aage badho'); await second(x); expect(x.voice.said).not.toContain('TRY?'); x.t.close();
+    const y = await offered({ home: async () => null }); await y.pass(); await second(y); expect(y.voice.said).not.toContain('TRY?');
+  });
+  it('the same camera watches: she reacts, then goes on waiting', async () => {
+    const x = await trying(answer('next')); expect(x.t.moment()).toMatchObject({ stage: 'home', doing: expect.stringContaining('It looks bent.') });
+    x.t.notice(look('ask', 'KYA DIKHA')); await tick(100); expect(x.voice.said.at(-1)).toBe('KYA DIKHA'); await tick(15_000);
+    expect(x.t.state.view.kind).toBe('home'); await x.say('Tedhi pencil'); await second(x);
+  });
+  it('can be asked for in the middle of a sentence, comes back to it, and is not offered again', async () => {
+    let first = true;
+    const x = await offered({ reply: async (_i, heard, _a, each) => { const lines = first ? act('').lines : [line('SAW IT')]; if (first) each({ part: 'home', activity: act('') }); else each({ part: 'line', line: lines[0] }); each({ part: 'end', reply: { do: 'answer', heard, lines, slides: [], from: 'made', ...(first ? {} : { then: 'next' as const }) } }); first = false; } });
+    await x.say('Ghar pe kya try kar sakte hain'); await x.upTo(() => x.t.state.view.kind === 'home' && x.t.state.mode === 'wait', 'activity');
+    await x.say('Ho gaya, tedhi dikhi'); await x.upTo(() => x.t.state.view.kind === 'quiz' && x.t.state.mode === 'wait', 'back at the quiz');
+    await x.pass(); await second(x); expect(x.voice.said.filter((s) => s === 'TRY?')).toHaveLength(1);
+  });
+  it('the first safety check knows the dangerous words', () => {
+    for (const s of ['Light a candle', 'Use hot water', 'Cut the paper with scissors', 'Look at the sun through it', 'Garam paani lo', 'Taste the salt water', 'Shine a torch', 'Stand on a chair and climb']) expect(risky(s), s).toBeTruthy();
+    for (const s of ['Fill a drinking glass with tap water and stand a pencil in it', 'Slide a coin off a card into a cup', 'Glass, paani, pencil', 'Roll two balls on the table']) expect(risky(s), s).toBeNull();
   });
 });
 

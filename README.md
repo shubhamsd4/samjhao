@@ -24,6 +24,10 @@ For production: `npm run build`, then `npm start`. It holds an open voice connec
 4. One quiz question, by voice or tap. After a wrong answer the idea is taught another way.
 5. You explain it back in your own words.
 
+With the camera on, the tutor also sees you. It looks every few seconds and speaks up only when there is a reason, such as a doubt, a page held up or your attention wandering. It is off until you turn it on.
+
+At most once in a lesson it may offer something small and safe to try at home. Say "skip" to leave it, or ask for one: "ghar pe kya try kar sakte hain".
+
 You can say: "ruko", "aage badho", "phir se bolo", "dheere bolo", "asli page dikhao", "iska diagram banao". Typing works too.
 
 ## Who does what
@@ -35,11 +39,12 @@ You can say: "ruko", "aage badho", "phir se bolo", "dheere bolo", "asli page dik
 | Speaking | Sarvam Bulbul v4 flash |
 | Understanding what you want | Sarvam Prism |
 | Live answers and marking explanations | Sarvam 105B (with Prism) |
+| Looking through the camera, choosing and checking things to try at home | Claude Sonnet 5.6 |
 | Writing the lesson, drawing diagrams | Claude Opus 5.6, falling back to Sarvam 105B for the writing |
 
 `SAMJHAO_WRITER=sarvam` writes lessons with Sarvam only. Claude Opus 5.6 needs 30-day data retention on your Anthropic account, and requests it declines are retried on another Claude model.
 
-Your PDFs, microphone audio and questions go to these services. PDFs, lessons and generated speech are kept in `.data/` on the server; microphone audio is not. YouTube captions are read through an unofficial route that could stop working.
+Your PDFs, microphone audio, questions and, while the camera is on, pictures from it go to these services. PDFs, lessons and generated speech are kept in `.data/` on the server; microphone audio and camera pictures are not. YouTube captions are read through an unofficial route that could stop working.
 
 ## Tests
 
@@ -48,6 +53,10 @@ npm test                              # unit tests and simulated lessons, free
 npx tsx evals/reply.ts                # answers, intent, quiz (paid)
 npx tsx evals/react.ts                # reacts to what learners really say back (paid, about $0.02)
 npx tsx evals/teach.ts <lesson> 2     # re-teaches one idea with drawings and times it (paid, about $0.10)
+npx tsx evals/look.ts                 # when the camera makes the tutor speak or stay quiet, on drawn pictures (paid, about $0.20)
+npx tsx evals/home.ts                 # things to try at home are safe and useful (paid, about $0.20)
+npx tsx e2e/eyes.ts <url>             # the camera in Chrome, on a fake camera (one paid look)
+npx tsx e2e/home.ts <url>             # trying something at home in Chrome, free
 npx tsx e2e/look.ts <url> <lesson> out # pictures of slide, drawing, quiz and answer, on a silent microphone
 npx tsx e2e/sidebar.ts <url> <out>    # the side bar, addresses, keyboard and phone layout, free
 npx tsx e2e/clip.ts <url> <video lesson> <out> # the video clip fills its space at four sizes, free

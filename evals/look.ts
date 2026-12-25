@@ -54,7 +54,7 @@ const run = ([name, frames, may, need, now]: Case, n: number) => ({
     return r.line ? fair(name, need, r.line.caption) : null;
   },
 });
-const twice = (c: Case[]) => c.filter((x) => !only || x[0].includes(only)).flatMap((x) => [1, 2].map((n) => run(x, n)));
+const twice = (c: Case[]) => c.filter((x) => !only || x[0].includes(only)).flatMap((x) => (process.env.ONCE ? [1] : [1, 2]).map((n) => run(x, n)));
 const paid = () => breakdown()['claude:look'] ?? 0, calm = twice(QUIET), busy = twice(SPEAK);
 // The first look is slower and dearer, because the instructions are being kept for the ones after it.
 if (calm.length) await calm.shift()!.run();
