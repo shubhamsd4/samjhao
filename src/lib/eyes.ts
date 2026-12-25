@@ -7,8 +7,8 @@ export interface Lens { shot(): Shot | null; close(): void }
 export type EyesState = 'off' | 'asking' | 'on' | 'blocked' | 'missing';
 
 const WIDE = 512, SMALL = [32, 24] as const;
-/** `every` is how often a picture is taken, `gap` the least time between two looks and `calm` what it grows to while all is well, `rest` the longest while nothing changes, `late` when an answer no longer counts. */
-export const PACE = { every: 1500, gap: 6000, calm: 18_000, rest: 30_000, late: 8000 };
+/** `every` is how often a picture is taken, `gap` the least time between two looks and `calm` what it grows to while all is well, `rest` the longest while nothing changes, `wary` the longest while they seem to need something, `late` when an answer no longer counts. */
+export const PACE = { every: 1500, gap: 6000, calm: 18_000, rest: 30_000, wary: 12_000, late: 8000 };
 /** How different two pictures are, 0 to 255. A person sitting still, with camera noise, is about 1 to 3. */
 export const change = (a: ArrayLike<number>, b: ArrayLike<number>) => { let n = 0; for (let i = 0; i < a.length; i++) n += Math.abs(a[i] - b[i]); return n / Math.max(1, a.length); };
 const MOVED = 6;
@@ -24,6 +24,7 @@ export class Eyes {
   private run = 0;
   private busy = false;
   private gap = PACE.gap;
+  private wary = false;
   private last: Shot[] = [];
   private seen: { grey: ArrayLike<number>; at: number; key: string } | null = null;
   private listeners = new Set<() => void>();
@@ -56,7 +57,7 @@ export class Eyes {
     clearInterval(this.timer);
     this.lens?.close();
     if (this.lens) this.tutor.setCamera(false);
-    Object.assign(this, { lens: null, stream: null, busy: false, last: [], seen: null, gap: PACE.gap });
+    Object.assign(this, { lens: null, stream: null, busy: false, last: [], seen: null, gap: PACE.gap, wary: false });
     this.set(why);
   }
 
@@ -68,14 +69,15 @@ export class Eyes {
     if (!m || !id || this.busy || this.last.length < 3) return;
     const key = `${m.step} ${m.stage} ${m.holding}`, since = this.seen ? now - this.seen.at : Infinity;
     const moved = !this.seen || change(this.seen.grey, shot.grey) > MOVED || this.seen.key !== key;
-    if (since < (moved ? this.gap : PACE.rest)) return;
+    if (since < (moved ? this.gap : this.wary ? PACE.wary : PACE.rest)) return;
     if (this.seen?.key !== key) this.gap = PACE.gap;
     this.seen = { grey: shot.grey, at: now, key };
     this.busy = true;
     this.looks++;
     const mine = this.run;
     this.ask(id, { frames: [this.last[0].jpeg, shot.jpeg], ...m }).then((l) => {
-      if (mine === this.run) this.gap = l.do === 'nothing' && moved ? Math.min(PACE.calm, this.gap * 1.5) : PACE.gap;
+      if (mine === this.run) this.wary = (l.with ?? 'yes') !== 'yes' || ['puzzled', 'bored', 'tired'].includes(l.seems ?? '');
+      if (mine === this.run) this.gap = l.do === 'nothing' && moved && !this.wary ? Math.min(PACE.calm, this.gap * 1.5) : PACE.gap;
       const after = mine === this.run ? this.tutor.moment() : null;
       // Too late, or the learner spoke, or the lesson went on: what was seen no longer fits.
       if (!after || Date.now() - now > PACE.late || after.step !== m.step || after.stage !== m.stage || after.quietFor < m.quietFor) return;

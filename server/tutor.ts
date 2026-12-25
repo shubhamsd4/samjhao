@@ -18,7 +18,7 @@ const obj = (properties: Record<string, unknown>) => ({ type: 'object', addition
 const str = { type: 'string' };
 
 export const HOLD = ['पहले खुद सोचो, फिर A, B या C चुनो।', 'Think it through yourself first, then choose A, B or C.'] as const;
-export interface Moment { step: number; stage: 'teach' | 'again' | 'guess' | 'check' | 'quiz' | 'explain' | 'answer' | 'done' | 'home'; /** What they are trying at home right now. */ doing?: string; line: string; history: { heard: string; said: string }[]; /** They had paused the lesson, and were asked what happened. */ paused?: boolean; /** Whether their camera is on. */ camera?: boolean }
+export interface Moment { step: number; stage: 'teach' | 'again' | 'guess' | 'check' | 'quiz' | 'explain' | 'answer' | 'done' | 'home'; /** What they are trying at home right now. */ doing?: string; line: string; history: { heard: string; said: string }[]; /** They had paused the lesson, and were asked what happened. */ paused?: boolean; /** Whether their camera is on. */ camera?: boolean; /** How they came across on camera just now. */ seems?: string; /** Nothing was asked: the teacher itself tells the idea again, like this. */ redo?: string }
 
 const slideText = (s: Step['slide'], l: Lesson): string => s.kind === 'page' || (s.kind === 'made' && s.cite?.blocks.length) ? (s.kind === 'made' ? `A drawing: ${s.visual.type === 'diagram' ? s.visual.brief : s.visual.type === 'photo' ? `a photo of ${s.visual.shows}` : JSON.stringify(s.visual)}\nMade from this part of the page:\n` : '') + s.cite!.blocks.map((b) => findBlock(l.sources, b)).filter((x) => !!x).map((x) => blockLine(x.block)).join('\n')
   : s.kind === 'video' ? `Clip ${clock(s.start)} to ${clock(s.end)}: ${s.quote}` : `${s.title}: ${JSON.stringify({ ...s.visual, svg: undefined })}`;
@@ -183,7 +183,7 @@ THE LEARNER SAID: ${heard}`, { eyes: true, quick: true, schema: { type: 'object'
 }
 
 /** The parts of an answer that can be made before it is certain that the learner has finished. Making them changes nothing in the lesson. */
-export interface Ahead { both: Promise<{ want: Want; web: boolean; odd: boolean }>; /** What the backup agent will do, when it is its turn. */ plan?: Promise<Plan | null>; /** Only teach what is on screen again, this way. */ how?: string; first: { done: Promise<{ said: Line[]; cite?: Cite } | null>; open: (to?: (p: ReplyPart) => void) => void }; steer: (early: (say: string, to: Steer['language']) => void) => Promise<Steer> | null }
+export interface Ahead { both: Promise<{ want: Want; web: boolean; odd: boolean }>; /** What the backup agent will do, when it is its turn. */ plan?: Promise<Plan | null>; first: { done: Promise<{ said: Line[]; cite?: Cite } | null>; open: (to?: (p: ReplyPart) => void) => void }; steer: (early: (say: string, to: Steer['language']) => void) => Promise<Steer> | null }
 export function ahead(l: Lesson, m: Moment, heard: string): Ahead {
   let made!: Ahead;
   const got = new Promise<void>((yes, no) => { reply(structuredClone(l), m, heard, () => {}, undefined, undefined, (a) => { made = a; yes(); }).then(() => no(new Error('nothing to begin')), no); });
@@ -234,14 +234,14 @@ ${l.sources.length ? relevant(l, step, heard) : '(none: this lesson has no sourc
 
 ON SCREEN: ${step ? `${step.idea}\n${slideText(step.slide, l)}` : 'end of lesson'}
 YOU WERE SAYING: ${m.line || '(nothing)'}${quiz ? `\nQUIZ ON SCREEN: ${quiz.ask} ${quiz.options.map((o, i) => `${'ABC'[i]}: ${o}`).join('; ')}` : ''}
-EARLIER: ${m.history.slice(-4).map((h) => `Learner: ${h.heard} | You: ${h.said}`).join('\n') || 'nothing'}${seen ? `\nTHROUGH THE CAMERA: ${seen}` : ''}
+EARLIER: ${m.history.slice(-4).map((h) => `Learner: ${h.heard} | You: ${h.said}`).join('\n') || 'nothing'}${seen ? `\nTHROUGH THE CAMERA: ${seen}` : ''}${m.seems && m.seems !== 'fine' ? `\nTHEY SEEMED ${m.seems.toUpperCase()} just now. It is only a guess: let it set your tone and how simply you say it, and never mention it.` : ''}
 
 THE LEARNER SAID: ${heard}
 
 ${ask}`;
 
   // The answer is written while the intent is still being decided, so a question never waits for that decision.
-  const both = use?.both ?? wants(heard, m), wanted = both.then((x) => x.want);
+  const both = m.redo ? Promise.resolve({ want: 'steer' as const, web: false, odd: false }) : use?.both ?? wants(heard, m), wanted = both.then((x) => x.want);
   wanted.catch(() => {});
   const own = person ? await spoken(PHRASES.notsaid[0], PHRASES.notsaid[1], l.lang) : null;
   /** Writes the spoken answer. Nothing is handed over until `open` is called. */
@@ -297,7 +297,8 @@ Then start straight with the explanation: do not announce it again and do not sa
     done.catch(() => {});
     return { done, open: (to = tell) => { out = to; open = true; held.splice(0).forEach(out); } };
   };
-  if (use?.how) { const redo = compose(l.lang, use.how); redo.open(); const d = await redo.done; return d ? { do: 'answer', heard, lines: d.said, slides: [], from: 'made' } : { do: 'unclear' }; }
+  // The teacher saw that this way of telling it isn't working, and has already said that it will try another.
+  if (m.redo) { const r = compose(l.lang, m.redo); r.open(); const said = (await r.done)?.said ?? []; return said.length ? { do: 'answer', heard, lines: said, slides: [], from: 'made' } : { do: 'unclear' }; }
   const first = use?.first ?? compose(l.lang), acting = use?.plan ?? both.then((b) => (b.odd ? plan(l, m, heard) : null));
   acting.catch(() => {});
   if (keep) {
@@ -315,7 +316,7 @@ Then start straight with the explanation: do not announce it again and do not sa
     const alone = { ...m, paused: undefined, doing: undefined };
     const r = await act(l, m, heard, tell, acting, {
       usual: (w, text, web = false) => reply(l, alone, text, tell, sees, { both: Promise.resolve({ want: w, web, odd: false }) }),
-      redo: (how) => reply(l, alone, heard, tell, sees, { both: Promise.resolve({ want: 'steer', web: false, odd: false }), how }),
+      redo: (how) => reply(l, { ...alone, redo: how }, heard, tell, sees),
       style: async (wish) => { const s = await steer(l, alone, wish, () => {}); if (!s.about_teaching || !s.clear) return false; l.wishes = s.wishes.map((w) => w.trim().slice(0, 200)).filter(Boolean).slice(-6); if (s.language !== 'same') l.lang = s.language; tell({ part: 'steer', wishes: l.wishes, steps: l.steps, lang: l.lang }); return true; },
       order: (sooner, out) => { rearrange(l.steps, m.step, sooner, out); tell({ part: 'steer', wishes: l.wishes ?? [], steps: l.steps, lang: l.lang }); },
       tells: (t) => !!quiz && revealsAnswer(t, quiz.options, quiz.answer),

@@ -139,11 +139,15 @@ export type Command = 'stop' | 'go' | 'next' | 'back' | 'repeat' | 'slower' | 'f
 export interface Judged { verdict: 'yes' | 'partly' | 'no'; score: number; line: Line; /** They said something else instead of explaining. */ other?: boolean }
 
 /** What the learner has shown so far. The next slides are written from this. */
-export interface Learner { answers: { idea: string; quiz?: 'right' | 'wrong'; picked?: string; explained?: string; verdict?: Judged['verdict']; skipped?: boolean; /** A simpler idea they lacked, which was taught on the spot. */ missing?: string }[]; said: string[] }
+export interface Learner { answers: { idea: string; quiz?: 'right' | 'wrong'; picked?: string; explained?: string; verdict?: Judged['verdict']; skipped?: boolean; /** A simpler idea they lacked, which was taught on the spot. */ missing?: string }[]; said: string[]; /** What the camera suggested during an idea. Only a hint. */ seemed?: { idea: string; how: string; times: number }[] }
 
 /** What comes back after the quick question that finds out why a learner is stuck. */
 export type CheckPart = { part: 'line'; line: Line } | { part: 'slide'; slide: MadeSlide; more?: boolean } | { part: 'steps'; steps: Step[] } | { part: 'end'; missing?: string };
 
 /** What the teacher decides after looking at the learner. */
-export interface Look { sees: string; do: 'nothing' | 'say' | 'ask' | 'wait' | 'go'; line?: Line }
-export interface LookAsk { frames: string[]; step: number; stage: string; line: string; quietFor: number; sinceSpoke: number; sinceAsked: number; holding: boolean; recent: string[]; /** What they were asked to try at home, while they are doing it. */ doing?: string }
+export interface Look { sees: string; do: 'nothing' | 'say' | 'ask' | 'change' | 'wait' | 'go'; line?: Line; /** For "change": how the idea is told again. */ how?: string; with?: With; seems?: Seems }
+export type With = 'yes' | 'drifting' | 'no' | 'unsure';
+export type Seems = 'fine' | 'puzzled' | 'bored' | 'tired' | 'pleased';
+/** What the camera has shown in the last few minutes. It is kept only in the open lesson. */
+export interface Past { seen: { ago: number; with: With; seems: Seems; here: boolean }[]; /** How often the teacher has just tried to win their attention back, and when. */ tries: number; sinceTry: number; /** The last thing they followed, and what was said while they were away. */ followed: string; missed: string[]; /** The idea on screen may still be told another way. */ mayChange: boolean }
+export interface LookAsk { frames: string[]; step: number; stage: string; line: string; quietFor: number; sinceSpoke: number; sinceAsked: number; holding: boolean; recent: string[]; /** What they were asked to try at home, while they are doing it. */ doing?: string; past?: Past }

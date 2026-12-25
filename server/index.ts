@@ -196,7 +196,7 @@ const stepIn = (l: Lesson, b: any) => { const n = Number(b.step); if (!Number.is
 const momentIn = (b: any, step: number): Moment => ({
   step, stage: b.stage, line: String(b.line ?? '').slice(0, 500),
   history: (Array.isArray(b.history) ? b.history : []).slice(-4).map((h: any) => ({ heard: String(h.heard).slice(0, 400), said: String(h.said).slice(0, 600) })),
-  ...(b.doing ? { doing: text(b.doing, 600) } : {}), ...(b.paused === true ? { paused: true } : {}), camera: isFrame(b.frame),
+  ...(b.doing ? { doing: text(b.doing, 600) } : {}), ...(b.paused === true ? { paused: true } : {}), ...(b.redo ? { redo: text(b.redo, 300) } : {}), ...(SEEMS.some((x) => x === b.seems) ? { seems: String(b.seems) } : {}), camera: isFrame(b.frame),
 });
 /** The learner has gone quiet but may go on. An answer to what they said so far is begun, and kept only if that was all. */
 const begun = new Map<string, { heard: string; where: string; at: number; made: Ahead }>();
@@ -280,6 +280,7 @@ app.post('/api/lessons/:id/check', async (c) => {
 const text = (x: unknown, n: number) => String(x ?? '').slice(0, n);
 const learnerIn = (b: any): Learner => ({
     answers: (Array.isArray(b.learner?.answers) ? b.learner.answers : []).slice(-6).map((a: any) => ({ idea: text(a.idea, 100), skipped: !!a.skipped, ...(a.quiz === 'right' || a.quiz === 'wrong' ? { quiz: a.quiz } : {}), ...(a.picked ? { picked: text(a.picked, 120) } : {}), ...(a.explained ? { explained: text(a.explained, 400), verdict: a.verdict } : {}), ...(a.missing ? { missing: text(a.missing, 100) } : {}) })),
+    seemed: (Array.isArray(b.learner?.seemed) ? b.learner.seemed : []).slice(-4).map((x: any) => ({ idea: text(x.idea, 100), how: ['puzzled', 'bored', 'tired', 'drifting'].find((w) => w === x.how) ?? 'fine', times: Math.min(20, Number(x.times) || 1) })),
     said: (Array.isArray(b.learner?.said) ? b.learner.said : []).slice(-6).map((x: unknown) => text(x, 300)),
 });
 const writing = new Map<string, Promise<void>>();
@@ -313,12 +314,15 @@ app.post('/api/lessons/:id/log', async (c) => {
   return c.json({ ok: true });
 });
 
+const WITH = ['yes', 'drifting', 'no', 'unsure'] as const, SEEMS = ['fine', 'puzzled', 'bored', 'tired', 'pleased'] as const;
 /** One look through the learner's camera. The pictures are used once and never saved. */
 app.post('/api/lessons/:id/look', bodyLimit({ maxSize: 700_000 }), async (c) => {
   const l = load(c.req.param('id')), b = await c.req.json<any>(), n = (x: unknown) => Math.min(9999, Math.max(0, Math.round(Number(x) || 0)));
   const frames = (Array.isArray(b.frames) ? b.frames : []).filter(isFrame).slice(-2);
   if (!frames.length) throw new Oops('There was no picture.');
   const a: LookAsk = { frames, step: stepIn(l, b), stage: text(b.stage, 12), line: text(b.line, 400), quietFor: n(b.quietFor), sinceSpoke: n(b.sinceSpoke), sinceAsked: n(b.sinceAsked), holding: !!b.holding, recent: (Array.isArray(b.recent) ? b.recent : []).slice(-6).map((x: unknown) => text(x, 200)), ...(b.doing ? { doing: text(b.doing, 600) } : {}) };
+  const p = b.past, words = (x: unknown) => text(x, 200);
+  if (p) a.past = { seen: (Array.isArray(p.seen) ? p.seen : []).slice(-8).map((x: any) => ({ ago: n(x.ago), with: WITH.find((w) => w === x.with) ?? 'unsure', seems: SEEMS.find((w) => w === x.seems) ?? 'fine', here: !!x.here })), tries: n(p.tries), sinceTry: n(p.sinceTry), followed: words(p.followed), missed: (Array.isArray(p.missed) ? p.missed : []).slice(-4).map(words), mayChange: !!p.mayChange && a.stage === 'teach' };
   return c.json(await look(l, a));
 });
 

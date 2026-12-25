@@ -35,6 +35,10 @@ const PICTURES: Record<string, string> = {
   glance1: scene(person({ turn: 0.9, eyes: 'side', tilt: 3 })), glance2: scene(person({})),
   phone1: scene(person({ y: 215, tilt: 9, eyes: 'down', mouth: 'smile' }), arm('M470 420Q480 390 440 380', [432, 384]) + phone(415, 372)), phone2: scene(person({ y: 216, tilt: 10, eyes: 'down', mouth: 'smile' }), arm('M470 420Q480 390 440 380', [434, 386]) + phone(415, 372)),
   sleep1: scene(person({ y: 230, tilt: 24, eyes: 'shut' }), arm('M470 430Q490 380 420 330', [408, 316])), sleep2: scene(person({ y: 300, tilt: 38, eyes: 'shut' }), arm('M130 440Q260 400 420 436', [430, 436])),
+  think1: scene(person({ tilt: -5, eyes: 'up' }), arm('M460 420Q470 330 372 300', [360, 292])), think2: scene(person({ tilt: -4, eyes: 'up', x: 322 }), arm('M460 420Q470 330 374 300', [362, 292])),
+  // Cheek heavy on the fist, looking off to the side, a flat mouth, the other hand drumming on the desk.
+  bored1: scene(person({ y: 236, tilt: 26, eyes: 'side', turn: 0.3 }), arm('M480 440Q500 380 424 336', [410, 326]) + arm('M150 440L250 432', [262, 428])), bored2: scene(person({ y: 240, tilt: 28, eyes: 'side', turn: 0.4, mouth: 'frown' }), arm('M480 440Q500 382 426 340', [412, 330]) + arm('M150 440L250 428', [262, 420])),
+  yawn1: scene(person({ y: 200, tilt: -8, eyes: 'shut', mouth: 'open' }), arm('M460 420Q460 320 370 270', [352, 262])), yawn2: scene(person({ y: 206, tilt: -4, eyes: 'shut', mouth: 'open' })),
   gone1: scene(chair), gone2: scene(chair),
   hand1: scene(person({}), arm('M470 400L500 250', [502, 190]) + `<path d="M488 176l-6 -40M498 170l-1 -46M509 170l5 -44M519 178l12 -34" stroke="${SKIN}" stroke-width="11" stroke-linecap="round"/>`), hand2: scene(person({ x: 323 }), arm('M470 400L498 246', [500, 184]) + `<path d="M486 170l-6 -40M496 164l-1 -46M507 164l5 -44M517 172l12 -34" stroke="${SKIN}" stroke-width="11" stroke-linecap="round"/>`),
   lost1: scene(person({ tilt: -8, eyes: 'up', mouth: 'frown', brows: 'worried' }), arm('M460 400Q500 240 410 150', [396, 128])), lost2: scene(person({ tilt: 8, eyes: 'screen', mouth: 'frown', brows: 'worried' }), arm('M460 400Q500 250 412 160', [398, 138])),
