@@ -113,6 +113,8 @@
  "web": "Web se:",
  "onPage": "Page {n}",
  "pageOf": "{name} ka page {n}",
+ "openPage": "Page kholo",
+ "closePage": "Slide par wapas",
  "stopped": "Lesson ruk gaya. Yahin se aage badhne ke liye page reload karo.",
  "again": "Yeh nahi hua. Phir se try karo.",
  "video": "Video",

@@ -113,6 +113,8 @@
  "web": "From the web:",
  "onPage": "Page {n}",
  "pageOf": "Page {n} of {name}",
+ "openPage": "Open the page",
+ "closePage": "Back to the slide",
  "stopped": "The lesson stopped. Reload the page to carry on from here.",
  "again": "That didn’t work. Please try again.",
  "video": "Video",

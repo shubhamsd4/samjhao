@@ -22,7 +22,7 @@
 .desk:not(.gold) .controls button[aria-pressed=true] { background: #fff; color: var(--ink); }
 
 /* The lesson keeps out of the teacher's corner. */
-.live > main:has(> :is(.quiz-slide, .film-slide, .pageslide, .whole, .clip, .try-slide)) { padding-left: var(--beside); }
+.live > main:has(> :is(.quiz-slide, .film-slide, .pageslide, .whole, .clip, .try-slide, .open-page)) { padding-left: var(--beside); }
 .live > main:has(> .turn) { padding-right: calc(var(--side) + var(--wide) * .94); }
 .live > main:has(> .end) { padding-right: calc(var(--side) + var(--wide) * .9); }
 .live > main:has(> .prep) { padding-left: calc(var(--side) + var(--wide)); }

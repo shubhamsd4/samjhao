@@ -22,3 +22,6 @@ export const KindIcon = ({ of }: { of: 'pdf' | 'video' | 'topic' | 'voice' }) =>
 export const More = () => <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden fill="currentColor"><circle cx="5" cy="12" r="2.1" /><circle cx="12" cy="12" r="2.1" /><circle cx="19" cy="12" r="2.1" /></svg>;
 /** Each state has its own shape, so it never depends on colour alone. */
 export const StateIcon = ({ of }: { of: string }) => <svg {...base} width="22" height="22" strokeWidth="2.6">{of === 'now' ? <circle cx="12" cy="12" r="7" fill="currentColor" /> : of === 'done' || of === 'known' ? <path d="M4 13L9.5 18.5L20 6" /> : of === 'skipped' ? <path d="M5 6L12 12L5 18M13 6L20 12L13 18" /> : of === 'again' ? <path d="M19 12a7 7 0 1 1-2.2-5.1M19 3V7.5H14.5" /> : <circle cx="12" cy="12" r="7" />}</svg>;
+/** Opens something to its full size. */
+export const Grow = () => <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M14 4H20V10M20 4L13 11M10 20H4V14M4 20L11 13" /></svg>;
+export const Close = () => <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M5 5L19 19M19 5L5 19" /></svg>;

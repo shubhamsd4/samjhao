@@ -244,8 +244,8 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .crop.fig i { inset: auto 0 0; height: 7px; }
 .pageslide.some .crop:not(.lit) { opacity: .42; }
 .pageslide.some .crop.fig:not(.lit) { opacity: .75; }
-.whole { display: flex; justify-content: center; align-items: center; }
-.whole > div { position: relative; background: #fff; }
+.whole { display: flex; justify-content: safe center; align-items: center; }
+.whole > div { flex: none; position: relative; background: #fff; }
 .whole canvas { display: block; position: relative; mix-blend-mode: multiply; }
 .whole i { position: absolute; background: var(--gold); border-radius: 4px; }
 
@@ -358,8 +358,45 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .end li small { margin-left: auto; font-size: 14px; font-weight: 500; letter-spacing: 0; color: var(--quiet); text-align: right; }
 .end svg { flex: none; width: 32px; height: 32px; }
 
+/* A slide from the learner's own file. What is taught leads; the page stays in the background. */
+.origin.chip { flex: none; max-width: 60%; min-height: 40px; padding: 0 14px; border-radius: 22px; background: color-mix(in srgb, currentColor 9%, transparent); font-weight: 500; transition: background-color .15s; }
+.origin.chip:hover { background: color-mix(in srgb, currentColor 16%, transparent); }
+.origin.chip[aria-pressed=true] { background: var(--ink); color: #fff; }
+.origin.chip span { overflow: hidden; text-overflow: ellipsis; }
+.live .made-slide.sourced { display: grid; grid-template: minmax(0, 1fr) / calc(var(--wide) - 8px) minmax(0, 1fr) auto; }
+.book { flex: none; width: clamp(210px, 19vw, 320px); margin: 0 14px 0 0; display: flex; justify-content: center; align-items: center; }
+.book > button { position: relative; display: block; text-align: left; font-size: 14px; font-weight: 600; }
+.book canvas { display: block; mix-blend-mode: multiply; }
+.faded { display: block; overflow: hidden; border-radius: 8px; background: #fff; opacity: .5; transition: opacity .2s; }
+.faded canvas { width: 100%; height: 100%; }
+.book > button:hover .faded { opacity: .7; }
+.lens { position: absolute; left: -14px; padding: 6px 0; border-radius: 10px; overflow: hidden; background: #fff; box-shadow: 0 4px 14px #17132e29; animation: seen .3s ease-out both; }
+.mark { display: block; width: fit-content; overflow: hidden; background: #ffe291; }
+.more { display: flex; align-items: center; gap: 6px; height: 44px; }
+.book.line { width: 100%; margin: 0; }
+.book.line > button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 6px 14px; border-radius: 12px; background: #fdf6e4; }
+.book.line svg { flex: none; }
+.book.line svg:first-child { width: 17px; height: 22px; }
+.book.line button > span { flex: 1; min-width: 0; }
+.book.line .mark { border-radius: 3px; }
+/* Without room for a third column, the page is one line under the picture. */
+@media (max-width: 1180px) {
+  .live .made-slide.sourced { grid-template: minmax(0, 1fr) auto / calc(var(--wide) - 8px) minmax(0, 1fr); row-gap: 12px; }
+  .sourced > :first-child { grid-row: 1 / 3; }
+  .origin.chip { min-height: 44px; }
+  .sourced > .book { grid-column: 2; margin-bottom: 14px; }
+}
+.open-page { width: 100%; max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; overflow: hidden; border-radius: 12px; background: #fff; }
+.open-page .bar { flex: none; display: flex; justify-content: space-between; align-items: center; padding-left: 16px; font-size: 14px; }
+.open-page .bar button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
+.open-page .bar button:hover { background: var(--soft); }
+.open-page .bar svg { width: 20px; height: 20px; }
+.open-page > div:last-child { flex: 1; min-height: 0; }
+
 @media (max-width: 860px) {
   .live > main { overflow-y: auto; }
+  .origin.chip { min-height: 44px; }
+  .live .made-slide.sourced { display: flex; }
   .prep, .made-slide, .film-slide, .pageslide { flex-direction: column; justify-content: center; }
   .prep h1, .made-slide > h1, .side-note, .prep .side, .film-slide .screen, .film-slide blockquote { flex: 0 0 auto; width: 100%; }
   .origin.web i { display: none; }

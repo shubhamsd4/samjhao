@@ -67,9 +67,10 @@ export function WholePage({ lesson, cite, files }: { lesson: Lesson; cite: Cite;
   const [ref, { w, h }] = useSize(), page = pageOf(lesson, cite), canvas = useRef<HTMLCanvasElement>(null), scroller = useRef<HTMLDivElement>(null);
   const boxes = page?.blocks.filter((b) => cite.blocks.includes(b.id)).map((b) => pad(b.box)) ?? [];
   // Wide enough to read; it scrolls to the marked lines when it doesn't fit.
-  const width = Math.min(w, Math.max(900, h / (page?.ratio ?? 1.4)));
+  // On a phone one column fills the screen, because a whole page would be too small to read.
+  const first = boxes[0], fit = Math.min(w, Math.max(900, h / (page?.ratio ?? 1.4))), width = w < 600 && first ? Math.max(w, Math.min(w * 2.4, w / (first[2] - first[0] + 0.02))) : fit;
   useEffect(() => { let on = true; if (page && width) files.sheet(cite.sourceId, page.num).then((s) => { if (on && canvas.current) { paint(canvas.current, s, [0, 0, 1, 1], width); canvas.current.style.width = width + 'px'; } }, () => {}); return () => { on = false; }; }, [files, page, width]);
-  useEffect(() => { if (boxes.length && scroller.current && page) scroller.current.scrollTop = ((boxes[0][1] + boxes[0][3]) / 2) * width * page.ratio - h / 2; }, [width, h, cite]);
+  useEffect(() => { if (boxes.length && scroller.current && page) scroller.current.scrollTop = ((boxes[0][1] + boxes[0][3]) / 2) * width * page.ratio - h / 2; if (first && scroller.current) scroller.current.scrollLeft = (first[0] - 0.01) * width; }, [width, h, cite]);
   return <div ref={ref}><div ref={scroller} style={{ height: h, overflow: 'auto' }}><div className="whole"><div style={{ width, height: width * (page?.ratio ?? 1.4) }}>{boxes.map((b, i) => <i key={i} style={{ left: `${b[0] * 100}%`, top: `${b[1] * 100}%`, width: `${(b[2] - b[0]) * 100}%`, height: `${(b[3] - b[1]) * 100}%` }} />)}<canvas ref={canvas} role="img" aria-label={fill(words(lesson.lang).pageOf, { n: cite.label, name: cite.name })} /></div></div></div></div>;
 }
 
