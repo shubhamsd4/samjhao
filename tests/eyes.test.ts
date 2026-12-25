@@ -2,13 +2,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import fs from 'node:fs';
 import { Tutor, type ApiLike, type VoiceLike } from '../src/lib/tutor.ts';
 import { Eyes, PACE, change, type Shot } from '../src/lib/eyes.ts';
-import { PHRASES } from '../shared/phrases.ts';
 import { risky } from '../server/home.ts';
 import { plan } from '../server/look.ts';
 import type { Activity, Lesson, Line, Look, LookAsk, Past } from '../shared/types.ts';
 
 const line = (t: string): Line => ({ say: t, caption: t, focus: [] });
-const phrases = Object.fromEntries([...Object.keys(PHRASES), "hello"].map((k) => [k, line(k)])) as Record<keyof typeof PHRASES | "hello", Line>;
 const tick = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 const look = (d: Look['do'], t = ''): Look => ({ sees: '', do: d, ...(t ? { line: line(t) } : {}) });
 class FakeVoice implements VoiceLike {
@@ -29,7 +27,7 @@ async function start(over: Partial<ApiLike> = {}) {
   const t = new Tutor(voice, {
     reply: async (_i, heard, at, each, _s, frame) => { asked.push({ heard, line: at.line, history: at.history.map((h) => h.said), frame }); await new Promise((r) => setTimeout(r, 300)); const l = line('ANSWER'); each({ part: 'line', line: l }); each({ part: 'end', reply: { do: 'answer', heard, lines: [l], slides: [], from: 'made' } }); },
     judge: async () => ({ verdict: 'yes', line: line('JUDGED') }), draw: async () => {}, ...over,
-  }, phrases);
+  });
   t.setMic('on'); t.setCamera(true); void t.run(0);
   t.progress({ type: 'read', lesson }); t.progress({ type: 'ready', lesson });
   await tick(100);
@@ -86,7 +84,7 @@ describe('speaking up', () => {
   it('speaks at once while the learner is thinking about the quiz, and the quiz still works', async () => {
     const x = await start(); await x.quiz(); x.t.notice(look('say', 'SOCH LO')); await tick(10);
     expect(x.voice.said.at(-1)).toBe('SOCH LO'); await tick(2100); expect(x.t.state.view.kind).toBe('quiz');
-    x.t.pick(x.lesson.steps[0].quiz.answer); await tick(100); expect(x.voice.said.at(-1)).toBe('right');
+    x.t.pick(x.lesson.steps[0].quiz.answer); await tick(100); expect(x.voice.said.at(-1)).toBe(x.lesson.steps[0].quiz.right.say);
   });
   it('says nothing while paused', async () => {
     const x = await start(); x.t.togglePause(); expect(x.t.moment()).toBeNull(); x.t.notice(look('say', 'NO')); await tick(5000); expect(x.voice.said).not.toContain('NO');
@@ -177,7 +175,7 @@ describe('the camera', () => {
   it('measures change', () => { expect(change([1, 2], [1, 2])).toBe(0); expect(change([0, 10], [10, 0])).toBe(10); });
   it('looks when something changed, rarely when nothing did, and sends two pictures', async () => {
     const x = camera(); await x.eyes.on(); await tick(PACE.every * 3); expect(x.asks).toHaveLength(1); expect(x.asks[0].frames).toEqual(['p1', 'p3']);
-    await tick(20_000); expect(x.asks).toHaveLength(1); await tick(12_000); expect(x.asks).toHaveLength(2);
+    await tick(9000); expect(x.asks).toHaveLength(1); await tick(5000); expect(x.asks).toHaveLength(2);
     x.move(180); await tick(7500); expect(x.asks).toHaveLength(3);
   });
   it('has one look at a time, and drops an answer that came too late', async () => {
@@ -227,7 +225,7 @@ describe('remembering what the camera showed', () => {
     const wheres: { redo?: string }[] = [];
     const x = await start({ reply: async (_i, heard, at, each) => { wheres.push(at); expect(heard).toBe('(said nothing)'); await new Promise((r) => setTimeout(r, 900)); for (const t of ['ONE', 'TWO']) each({ part: 'line', line: line(t) }); each({ part: 'end', reply: { do: 'unclear' } }); } });
     x.t.notice(saw('change', 'AISE DEKHO', 'yes', 'puzzled', 'use a cricket ball')); await x.upTo(() => x.voice.said.includes(x.lines[1]), 'next line');
-    expect(x.voice.said).toEqual([x.lines[0], 'AISE DEKHO', 'ONE', 'TWO', 'back', x.lines[1]]);
+    expect(x.voice.said).toEqual([x.lines[0], 'AISE DEKHO', 'ONE', 'TWO', x.lines[1]]);
     expect(wheres).toMatchObject([{ redo: 'use a cricket ball' }]); expect(x.t.moment()!.past!.mayChange).toBe(false);
   });
   it('carries on when the other way of telling it never comes', async () => {
@@ -250,5 +248,19 @@ describe('remembering what the camera showed', () => {
     expect(first({ tries: 1, sinceTry: 60 }, 'drifting')).toBe('nothing'); expect(plan(p, 20).drifting).toMatch(/^"nothing"/); expect(first({ tries: 1, mayChange: false }, 'drifting')).toBe('ask');
     const seen = [{ ago: 60, with: 'yes' as const, seems: 'puzzled' as const, here: true }];
     expect(first({}, 'puzzled')).toBe('ask'); expect(first({ seen }, 'puzzled')).toBe('change'); expect(first({ seen: [{ ...seen[0], here: false }] }, 'puzzled')).toBe('ask');
+  });
+});
+
+describe('someone who has drifted off', () => {
+  const away = (t: string): Look => ({ ...look('ask', t), with: 'drifting', seems: 'fine' });
+  it('is still called when the lesson has just moved on to the quiz', async () => {
+    const x = await start(); await x.upTo(() => x.voice.said.length === x.lines.length, 'last line');
+    x.t.notice(away('ARRE IDHAR')); await x.upTo(() => x.voice.said.includes('ARRE IDHAR'), 'the call');
+  });
+  it('is seen during an answer, and called once the answer is over', async () => {
+    const x = await start({ reply: async (_i, heard, _a, each) => { for (const t of ['A1', 'A2']) each({ part: 'line', line: line(t) }); each({ part: 'end', reply: { do: 'answer', heard, lines: [], slides: [], from: 'made' } }); } });
+    await x.say('Light kya hai?'); await x.upTo(() => x.voice.said.includes('A1'), 'answer'); await tick(1700);
+    expect(x.t.moment()).not.toBeNull(); x.t.notice(away('ARRE IDHAR')); expect(x.voice.said).not.toContain('ARRE IDHAR');
+    await x.upTo(() => x.voice.said.includes('ARRE IDHAR'), 'the call'); expect(x.voice.said.indexOf('A2')).toBeLessThan(x.voice.said.indexOf('ARRE IDHAR'));
   });
 });

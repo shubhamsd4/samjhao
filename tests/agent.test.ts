@@ -23,22 +23,28 @@ describe('carrying it out', () => {
     const did: string[] = [], tools: Tools = {
       usual: async (w, t) => { did.push(`${w}: ${t}`); if (fails) throw new Error('no'); return { do: 'answer', heard: '', lines: [{ say: 'answer', caption: 'answer', focus: [] }], slides: [], from: 'made' }; },
       redo: async (h) => { did.push(`redo: ${h}`); return { do: 'answer', heard: '', lines: [], slides: [], from: 'made' }; },
-      style: async (w) => { did.push(`style: ${w}`); return true; }, order: (f, o) => { did.push(`order ${f} out ${o}`); }, tells: (t) => t.includes('B is right'),
+      style: async (w) => { did.push(`style: ${w}`); return true; }, order: (f, o) => { did.push(`order ${f} out ${o}`); }, tells: async (t) => t.includes('B is right'), brief: async (k) => ({ say: k, caption: k, focus: [] }),
     };
     const r = await act({ ...l, lang: 'en' } as Lesson, at(stage), 'heard', (x) => { if (x.part === 'line' || x.part === 'do') did.push(x.part === 'line' ? `says ${x.line.caption}` : x.act); }, Promise.resolve(tidy(p, l, at(stage))), tools);
     return { r, did };
   };
   it('brings a later idea forward before going to it, so the ones in between are not lost', async () => { const { r, did } = await run(made([['go_to', 2]])); expect(did).toEqual(['says x', 'order 2 out ']); expect(r).toMatchObject({ then: 'goto', to: 'c' }); });
-  it('says so when a step did not work, and still does the rest', async () => { const { r, did } = await run(made([['draw', -1, 'a ray'], ['slower'], ['next']]), 'teach', true); expect(did).toEqual(['says x', 'slides: a ray', 'says That did not work just now.', 'slower']); expect(r).toMatchObject({ then: 'next', agent: true }); });
-  it('never reads out the answer to a quiz', async () => { const { did } = await run({ ...made([]), say: 'I think B is right' }, 'quiz'); expect(did[0]).not.toContain('B is right'); });
+  it('says so when a step did not work, and still does the rest', async () => { const { r, did } = await run(made([['draw', -1, 'a ray'], ['slower'], ['next']]), 'teach', true); expect(did).toEqual(['says x', 'slides: a ray', 'says failed', 'slower']); expect(r).toMatchObject({ then: 'next', agent: true }); });
+  it('never reads out the answer to a quiz', async () => { const { did } = await run({ ...made([]), say: 'I think B is right' }, 'quiz'); expect(did).toEqual(['says hint']); });
   it('waits when they need a moment', async () => expect((await run(made([['pause']]))).r).toMatchObject({ stay: true }));
   it('leaves the lesson running when nothing was meant for the teacher', async () => expect((await run({ ...made([]), say: '' })).r).toEqual({ do: 'command', command: 'go' }));
 });
 
 describe('what goes to the backup agent', () => {
-  const a = (many: number, changed: number, cannot: number) => ({ many: { noul: many }, changed: { noul: changed }, cannot: { noul: cannot } });
-  it('leaves a clear request alone', () => expect(isUnusual(a(0.1, 0.1, 0.1), 0.9, 'glass mein speed kitni hai')).toBe(false));
-  it('takes a likely change of mind only when the words show it', () => { expect(isUnusual(a(0, 0.42, 0), 0.9, 'diagram banao, nahi chhodo, rehne do')).toBe(true); expect(isUnusual(a(0, 0.42, 0), 0.9, 'diagram banao')).toBe(false); });
+  const a = (many: number, changed: number, cannot: number, feeling = 0) => ({ feeling: { noul: feeling }, many: { noul: many }, changed: { noul: changed }, cannot: { noul: cannot } });
+  it('leaves a clear request alone', () => expect(isUnusual(a(0.1, 0.1, 0.1), 'ask', 0.9, 'glass mein speed kitni hai')).toBe(false));
+  it('takes a likely change of mind only when the words show it', () => { expect(isUnusual(a(0, 0.42, 0), 'slides', 0.9, 'diagram banao, nahi chhodo, rehne do')).toBe(true); expect(isUnusual(a(0, 0.42, 0), 'slides', 0.9, 'diagram banao')).toBe(false); });
+});
+
+describe('what has a path of its own', () => {
+  const a = { many: { noul: 0 }, changed: { noul: 0 }, cannot: { noul: 0 }, feeling: { noul: 0.75 } };
+  it('leaves a remark or a goodbye to that path, unless more was asked with it', () => { expect(isUnusual(a, 'chat', 0.8)).toBe(false); expect(isUnusual(a, 'rest', 0.8)).toBe(false); expect(isUnusual({ ...a, many: { noul: 0.9 } }, 'chat', 0.8)).toBe(true); });
+  it('takes a strong feeling seriously', () => expect(isUnusual(a, 'ask', 0.9)).toBe(true));
 });
 
 describe('something added or taken back', () => {

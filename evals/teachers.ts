@@ -1,4 +1,4 @@
-/** The five teachers: every voice, their manner, the gender of their verbs and their translated lines. `npx tsx evals/teachers.ts [voices|manner|gender|lines]` */
+/** The five teachers: every voice, their manner and the gender of their verbs. `npx tsx evals/teachers.ts [voices|manner|gender]` */
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -8,11 +8,10 @@ import { roman } from '../shared/roman.ts';
 import { TEACHERS, voiceOf, type Teacher } from '../shared/teachers.ts';
 import { claude, SKETCH } from '../server/claude.ts';
 import { voiceRules } from '../server/lesson.ts';
-import { phrases } from '../server/phrases.ts';
+import { cues } from '../server/cues.ts';
 import { chat, hearRecording, speech } from '../server/sarvam.ts';
 import { write } from '../server/write.ts';
-import TRANSLATED from '../server/translated.json' with { type: 'json' };
-import { suite } from './lib.ts';
+import { fixture, suite } from './lib.ts';
 
 const only = process.argv[2] ?? '', want = (part: string) => !only || only === part;
 const text = { type: 'string' }, obj = (properties: Record<string, unknown>) => ({ type: 'object', additionalProperties: false, required: Object.keys(properties), properties });
@@ -30,7 +29,7 @@ function alike(a: string, b: string): number {
 if (want('voices')) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'samjhao-teachers-'));
   await suite('teacher voices in every language', 0.95, LANGUAGES.flatMap((l) => TEACHERS.map((t) => ({ name: `${l.id} ${t.id} (${voiceOf(l.id, t.id).speaker})`, run: async () => {
-    const line = (await phrases(l.id, t.id)).hello, at = path.join(tmp, `${l.id}-${t.id}`);
+    const line = (await cues(null, ['hello'], { step: -1 }, { lang: l.id, teacher: t.id })).hello!, at = path.join(tmp, `${l.id}-${t.id}`);
     fs.writeFileSync(at + '.mp3', await speech(line.say, l.id, t.id));
     execFileSync('ffmpeg', ['-loglevel', 'error', '-i', at + '.mp3', '-ac', '1', '-ar', '16000', '-f', 's16le', at + '.pcm']);
     const raw = fs.readFileSync(at + '.pcm'), pcm = new Int16Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length));
@@ -63,25 +62,15 @@ if (want('manner')) {
 
 if (want('gender')) {
   const langs: Lang[] = ['hinglish', 'hi', 'mr', 'gu', 'pa'];
-  // A new line that scripts/translate.ts hasn't translated yet is worded afresh each time, so it can't be checked here.
-  const ready = new Set(Object.values(TRANSLATED).flatMap((x) => Object.values(x)));
   await suite('verb forms fit the teacher', 0.95, langs.flatMap((lang) => TEACHERS.map((t) => ({ name: `${lang} ${t.id}`, run: async () => {
-    const own = Object.values(await phrases(lang, t.id)).filter((x) => lang === 'hinglish' || ready.has(x.say));
+    const own = Object.values(await cues({ ...fixture('light'), lang, teacher: t.id }, ['hello', 'again', 'still', 'back', 'away'], { step: 1 }));
     const { say } = await chat<{ say: string }>({ label: 'teachers', maxTokens: 400, schema: obj({ say: text }), system: `The learner asks what you are doing and what you will do next. Answer in 3 full sentences about yourself, using "I" in the lesson's language: what you are doing now, what you like to do, what you will show next.\n${voiceRules(lang, t.id)}`, user: 'What are you doing, and what comes next?' });
-    const r = await ask<{ answer: string; lines: string; proof: string }>(`Text spoken by one person in ${language(lang).say}. Find the verb and adjective forms that show whether the SPEAKER is a man or a woman, such as रहा हूँ or रही हूँ. Ignore words about other people or things, forms that agree with an object, forms that are the same for everyone, and plural "we" forms. For ANSWER and for FIXED LINES say "man", "woman", "both" if they mix, or "none" if nothing shows it. Quote the words in proof.`, `ANSWER\n${say}\n\nFIXED LINES\n${own.map((x) => x.say).join('\n')}`, obj({ answer: { type: 'string', enum: ['man', 'woman', 'both', 'none'] }, lines: { type: 'string', enum: ['man', 'woman', 'both', 'none'] }, proof: text }));
+    const r = await ask<{ answer: string; lines: string; proof: string }>(`Text spoken by one person in ${language(lang).say}. Find the verb and adjective forms that show whether the SPEAKER is a man or a woman, such as रहा हूँ or रही हूँ. Ignore words about other people or things, forms that agree with an object, forms that are the same for everyone, and plural "we" forms. For ANSWER and for SHORT LINES say "man", "woman", "both" if they mix, or "none" if nothing shows it. Quote the words in proof.`, `ANSWER\n${say}\n\nSHORT LINES\n${own.map((x) => x.say).join('\n')}`, obj({ answer: { type: 'string', enum: ['man', 'woman', 'both', 'none'] }, lines: { type: 'string', enum: ['man', 'woman', 'both', 'none'] }, proof: text }));
     const right = t.man ? 'man' : 'woman';
     // The answer has to show it, except in Gujarati and Marathi, where many verbs with "I" are the same for everyone.
     const fine = (x: string, must: boolean) => x === right || (x === 'none' && !must);
-    return fine(r.answer, lang !== 'gu' && lang !== 'mr') && fine(r.lines, false) ? null : `answer ${r.answer}, fixed lines ${r.lines}, should be ${right} (${r.proof}): ${say}`;
+    return fine(r.answer, lang !== 'gu' && lang !== 'mr') && fine(r.lines, false) ? null : `answer ${r.answer}, short lines ${r.lines}, should be ${right} (${r.proof}): ${say}`;
   } }))), 4);
 }
 
-if (want('lines')) {
-  await suite('translated lines say the same as the English', 1, LANGUAGES.filter((l) => l.id !== 'en').map((l) => ({ name: l.id, run: async () => {
-    const at = l.id === 'hinglish' ? 0 : -1;
-    const rows = (await Promise.all((TEACHERS as Teacher[]).map(async (t) => { const p = await phrases(l.id, t.id); return (['hello', 'right', 'wrong', 'again', 'more'] as const).map((k) => `${t.id}.${k} | ${t[k][1]} | ${at === 0 ? t[k][0] : p[k].say}`); }))).flat();
-    const { problems } = await ask<{ problems: { line: string; why: string }[] }>(`Check spoken lines a teacher uses, translated from English into ${l.say}. Each row is: name | English | translation. List a row only if the translation adds a statement or question that isn't in the English, leaves out a part that matters, means something else, or has a real language mistake a native speaker would notice. Free, natural wording is right: a local word for friend, child or grandmother is fine, and so is "we will learn this with fun" for "we will have fun with this". An empty list is a good answer.`, rows.join('\n'), obj({ problems: { type: 'array', items: obj({ line: text, why: text }) } }));
-    return problems.length ? problems.map((p) => `${p.line}: ${p.why}`).join('\n     ') : null;
-  } })), 4);
-}
 process.exit();

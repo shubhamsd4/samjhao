@@ -9,10 +9,10 @@ import { mark, told, type Mark } from './marking.ts';
 import { FRESH, REAL, SITUATIONS, sceneOf, type Situation } from './situations.ts';
 import { open, OUT, scene, STOP, wait } from './stage.ts';
 
-const [run = 'run', only = ''] = process.argv.slice(2), AT_ONCE = 8, SET = process.env.SET ?? 'fifty';
-interface Got extends Mark { heard: string; group: string; route: string; agent: boolean; first: number; trace: string }
+const [run = 'run', only = ''] = process.argv.slice(2), AT_ONCE = 5, SET = process.env.SET ?? 'fifty';
+interface Got extends Mark { heard: string; group: string; route: string; agent: boolean; first: number; sound: number; trace: string }
 
-async function once(s: Situation, n: number): Promise<Pick<Got, 'heard' | 'group' | 'route' | 'agent' | 'first' | 'trace'>> {
+async function once(s: Situation, n: number): Promise<Pick<Got, 'heard' | 'group' | 'route' | 'agent' | 'first' | 'sound' | 'trace'>> {
   const x = await scene(`${run.replace(/\W/g, '')}-${SET}-${n}`, s.step ?? 1, s.at ?? 'teach'), t = x.s.tutor;
   x.speak(s.heard);
   if (!s.heard) await wait(300);
@@ -22,7 +22,7 @@ async function once(s: Situation, n: number): Promise<Pick<Got, 'heard' | 'group
   await wait(60);
   x.s.trace.push(x.end());
   t.close();
-  return { heard: s.heard, group: s.group, route: s.route, agent: x.s.agent, first: x.s.first, trace: x.s.trace.slice(0, 40).join('\n') };
+  return { heard: s.heard, group: s.group, route: s.route, agent: x.s.agent, first: x.s.first, sound: x.s.sound, trace: x.s.trace.slice(0, 40).join('\n') };
 }
 
 await open();
@@ -30,17 +30,18 @@ const before = spent(), got: Got[] = [], jobs = (SET === 'fresh' ? FRESH : SET =
 await Promise.all(Array.from({ length: AT_ONCE }, async () => {
   for (let j; (j = jobs.shift()); ) {
     if (spent() > STOP) { console.log(`Stopped: the shared total reached $${STOP}.`); return; }
-    try { const r = await once(j.s, j.n), m = process.env.NO_MARK ? { met: true, problems: [], ok: true, why: '' } : await mark(sceneOf(j.s), j.s.heard || '(a noise, no words)', j.s.should, r.trace); got[j.n] = { ...r, ...m }; }
-    catch (e) { got[j.n] = { heard: j.s.heard, group: j.s.group, route: j.s.route, met: false, problems: [], ok: false, why: 'threw: ' + (e as Error).message.slice(0, 200), agent: false, first: 0, trace: '' }; }
+    try { const r = await once(j.s, j.n), m = process.env.NO_MARK ? { met: true, problems: [], ok: true, kind: true, why: '' } : await mark(sceneOf(j.s), j.s.heard || '(a noise, no words)', j.s.should, r.trace); got[j.n] = { ...r, ...m }; }
+    catch (e) { got[j.n] = { heard: j.s.heard, group: j.s.group, route: j.s.route, met: false, problems: [], ok: false, kind: false, why: 'threw: ' + (e as Error).message.slice(0, 200), agent: false, first: 0, sound: 0, trace: '' }; }
   }
 }));
 const all = got.filter(Boolean), good = all.filter((g) => g.ok).length;
 const mid = (a: number[]) => { const s = a.filter(Boolean).sort((x, y) => x - y); return s[s.length >> 1] ?? 0; };
 for (const g of all) console.log(`${g.ok ? '✓' : '✗'} ${g.agent ? 'agent' : 'usual'}${g.route !== 'any' && (g.route === 'agent') !== g.agent ? ' (should be ' + g.route + ')' : ''} ${String(g.first).padStart(5)} ms  ${g.heard || '(noise)'}${g.ok ? '' : `\n      ${told(g)}`}`);
-console.log(`\n${run}, ${SET}: ${good}/${all.length} handled well (helped ${all.filter((g) => g.met).length}, nothing wrong in how it was said ${all.filter((g) => !g.problems.some((p) => p.serious)).length})`);
+console.log(`\n${run}, ${SET}: ${good}/${all.length} handled well, or ${all.filter((g) => g.kind).length} if a sight such as a bent pencil counts as a use (helped ${all.filter((g) => g.met).length}, nothing wrong in how it was said ${all.filter((g) => !g.problems.some((p) => p.serious)).length})`);
 for (const k of new Set(all.map((g) => g.group))) { const x = all.filter((g) => g.group === k); console.log(`  ${k}: ${x.filter((g) => g.ok).length}/${x.length}`); }
 const due = all.filter((g) => g.route === 'agent'), plain = all.filter((g) => g.route === 'usual');
 console.log(`reached the agent when it should: ${due.filter((g) => g.agent).length}/${due.length}; went there when it should not: ${plain.filter((g) => g.agent).length}/${plain.length}`);
-console.log(`first words, without the voice: agent ${mid(all.filter((g) => g.agent).map((g) => g.first))} ms, usual ${mid(all.filter((g) => !g.agent).map((g) => g.first))} ms (median). $${(spent() - before).toFixed(3)}`);
+console.log(`any words at all: ${mid(all.map((g) => g.sound))} ms (median)`);
+console.log(`first words of the reply, without the voice: agent ${mid(all.filter((g) => g.agent).map((g) => g.first))} ms, usual ${mid(all.filter((g) => !g.agent).map((g) => g.first))} ms (median). $${(spent() - before).toFixed(3)}`);
 fs.writeFileSync(path.join(OUT, `unusual-${run}${SET === 'fifty' ? '' : `-${SET}`}${only ? '-part' : ''}.json`), JSON.stringify(got, null, 1));
 process.exit(0);

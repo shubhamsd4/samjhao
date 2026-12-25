@@ -69,6 +69,10 @@ export interface Step {
   quick?: boolean;
   /** Planned as an idea where most people guess wrong, so the learner may guess first. */
   guess?: boolean;
+  /** False when there is nothing in it to work out, such as part of a story: it is told, and the lesson moves on without a question. */
+  check?: boolean;
+  /** What the learner can use elsewhere, in English. */
+  takeaway?: string;
   /** The slide is showing, but more of its lines are still being written. */
   more?: boolean;
   slide: Slide;
@@ -128,18 +132,20 @@ export type ReplyPart = { part: 'cite'; cite: Cite } | { part: 'line'; line: Lin
 /** What the learner's words mean, decided by the server when the browser can't tell on its own. */
 export type Reply =
   | { do: 'command'; command: Command }
-  | { do: 'answer'; heard: string; lines: Line[]; cite?: Cite; slides: MadeSlide[]; from: 'source' | 'made'; /** Where the lesson goes once this has been said. `to` is the idea or the option. */ then?: 'next' | 'quiz' | 'repeat' | 'goto' | 'pick'; to?: string; /** The backup agent dealt with it. */ agent?: boolean; /** The tutor asked something back, so it waits longer. */ asks?: boolean; /** The lesson stays paused, because they need time. */ stay?: boolean }
+  | { do: 'answer'; heard: string; lines: Line[]; cite?: Cite; slides: MadeSlide[]; from: 'source' | 'made'; /** Where the lesson goes once this has been said. `to` is the idea or the option. */ then?: 'next' | 'quiz' | 'repeat' | 'goto' | 'pick'; to?: string; /** The backup agent dealt with it. */ agent?: boolean; /** Only a few words back to a remark, so the lesson goes on with nothing more said. */ chat?: boolean; /** The tutor asked something back, so it waits longer. */ asks?: boolean; /** The lesson stays paused, because they need time. */ stay?: boolean }
   | { do: 'pick'; option: number }
   /** What they said was their guess, though it sounded like a question. */
   | { do: 'guess' }
+  /** It was meant for someone else, so nothing is said about it. */
+  | { do: 'aside' }
   | { do: 'unclear' };
 
 export type Command = 'stop' | 'go' | 'next' | 'back' | 'repeat' | 'slower' | 'faster' | 'page' | 'clip' | 'menu';
 
-export interface Judged { verdict: 'yes' | 'partly' | 'no'; score: number; line: Line; /** They said something else instead of explaining. */ other?: boolean }
+export interface Judged { verdict: 'yes' | 'partly' | 'no' | /** It wasn't meant for the teacher. */ 'aside'; score: number; line: Line; /** They said something else instead of explaining. */ other?: boolean }
 
 /** What the learner has shown so far. The next slides are written from this. */
-export interface Learner { answers: { idea: string; quiz?: 'right' | 'wrong'; picked?: string; explained?: string; verdict?: Judged['verdict']; skipped?: boolean; /** A simpler idea they lacked, which was taught on the spot. */ missing?: string }[]; said: string[]; /** What the camera suggested during an idea. Only a hint. */ seemed?: { idea: string; how: string; times: number }[] }
+export interface Learner { answers: { idea: string; quiz?: 'right' | 'wrong'; picked?: string; explained?: string; verdict?: Exclude<Judged['verdict'], 'aside'>; skipped?: boolean; /** A simpler idea they lacked, which was taught on the spot. */ missing?: string }[]; said: string[]; /** What the camera suggested during an idea. Only a hint. */ seemed?: { idea: string; how: string; times: number }[] }
 
 /** What comes back after the quick question that finds out why a learner is stuck. */
 export type CheckPart = { part: 'line'; line: Line } | { part: 'slide'; slide: MadeSlide; more?: boolean } | { part: 'steps'; steps: Step[] } | { part: 'end'; missing?: string };

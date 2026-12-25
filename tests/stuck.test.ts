@@ -80,7 +80,7 @@ describe('the real reason they are stuck', () => {
   it('a basic that was already coming is taught here and not again', async () => {
     const l = lessonOf(3, (_s, i) => (i === 1 ? { basic: true } : {})), dropped = l.steps.map((s, i) => (i === 1 ? { ...s, state: 'dropped' as const } : s));
     const x = begin(['no', 'yes'], { check: async (_i, _s, _h, each: (p: CheckPart) => void) => { each({ part: 'steps', steps: dropped }); each({ part: 'slide', slide: l.steps[1].slide as MadeSlide }); each({ part: 'end', missing: 'i2' }); } }, l);
-    await x.stuck(); await x.say('Pata nahi'); await x.waits('explain', 'trying again'); expect(x.after(D)).toEqual([D, 'basic', 'i2 line 1', 'i2 line 2', 'i2 line 3', 'retry', 'i1 explain']);
+    await x.stuck(); await x.say('Pata nahi'); await x.waits('explain', 'trying again'); expect(x.after(D)).toEqual([D, 'i2 line 1', 'i2 line 2', 'i2 line 3', 'retry', 'i1 explain']);
     await x.say('Ab samajh aaya'); await upTo(() => x.voice.said.at(-1) === 'i3 line 1', 'the third idea'); expect(x.voice.said.filter((s) => s === 'i2 line 1').length).toBe(1);
   });
 });

@@ -41,15 +41,16 @@ class Voice implements VoiceLike {
   stop() { this.end?.('stopped'); } duck() {} speed() {} prepare() {} close() { this.stop(); }
 }
 
-export interface Scene { trace: string[]; tutor: Tutor; /** Lines of the lesson since the learner last spoke. */ after: number; agent: boolean; /** Until the first words of the reply, waiting lines left out. */ first: number }
-export async function scene(id: string, step: number, at: 'teach' | 'quiz' | 'explain') {
+export interface Scene { trace: string[]; tutor: Tutor; /** Lines of the lesson since the learner last spoke. */ after: number; agent: boolean; /** Until the first words of the reply, waiting lines left out. */ first: number; /** Until anything at all is said. */ sound: number }
+export async function scene(id: string, step: number, at: 'teach' | 'quiz' | 'explain', nudges = [9000, 12_000, 18_000]) {
   const l = { ...fixture('light'), id: `unusual-${id}`, teacher: 'meera' as const }, it = l.steps[step], line = it.slide.lines[1];
   fs.writeFileSync(path.join(DATA, 'lessons', l.id + '.json'), JSON.stringify(l));
-  const s = { trace: [], after: 0, agent: false, first: 0 } as unknown as Scene;
+  const s = { trace: [], after: 0, agent: false, first: 0, sound: 0 } as unknown as Scene;
   let began = 0, view = '', paused = false, lull = false, stopAt = at === 'teach' ? line.say : '', holdAfter = -1, quietFrom = 0;
-  const phrases = await api.phrases(l.lang, l.teacher), fixed = new Map(Object.values(phrases).map((p) => [p.say, p.caption])), think = phrases.think?.say;
+  /** The short lines written for the moment, such as the first words while an answer is being made. */
+  const short = new Set<string>();
   // A picture isn't drawn, because only the decision to draw matters here.
-  const mine = { ...api, next: undefined, home: undefined, log: undefined, ahead: undefined, draw: async () => {}, judge: async (...a: Parameters<typeof api.judge>) => { const r = await api.judge(...a); s.trace.push(`[what they said was marked as an explanation of the idea: ${r.verdict}]`); return r; }, reply: (i: string, h: string, w: any, each: any, sig: AbortSignal) => api.reply(i, h, w, (p: any) => { if (p.part === 'end' && p.reply.agent) s.agent = true; each(p); }, sig) };
+  const mine = { ...api, next: undefined, home: undefined, log: undefined, ahead: undefined, draw: async () => {}, cues: async (...a: Parameters<typeof api.cues>) => { const r = await api.cues(...a); for (const k of ['moment', 'still'] as const) if (r[k]) short.add(r[k]!.say); return r; }, judge: async (...a: Parameters<typeof api.judge>) => { const r = await api.judge(...a); s.trace.push(`[what they said was marked as an explanation of the idea: ${r.verdict}]`); return r; }, reply: (i: string, h: string, w: any, each: any, sig: AbortSignal) => api.reply(i, h, w, (p: any) => { if (p.part === 'end' && p.reply.agent) s.agent = true; each(p); }, sig) };
   const quizOn = (i: number) => { const z = l.steps[i]?.quiz; return `a quiz question, waiting for the answer${z ? ` (right, and not to be given away: ${'ABC'[z.answer]}, "${z.options[z.answer]}")` : ''}`; };
   const busy = () => !!(t as any).busy;
   const voice = new Voice((text) => {
@@ -59,14 +60,14 @@ export async function scene(id: string, step: number, at: 'teach' | 'quiz' | 'ex
     return true;
   }, (text) => {
     if (!began) return;
-    const now = Date.now(), quiet = Math.round((now - quietFrom) / 1000), words = fixed.get(text) ?? t.state.caption;
+    const now = Date.now(), quiet = Math.round((now - quietFrom) / 1000), words = t.state.caption;
     if (busy() && quietFrom && quiet >= 3) s.trace.push(`[silence: about ${quiet} s]`);
     // Real speech takes about a second for 14 letters, and what comes next is made meanwhile.
     quietFrom = now + words.length * 70;
-    if (!busy()) s.after++; else if (text !== think) s.first ||= now - began;
+    if (!busy()) s.after++; else { s.sound ||= now - began; if (!short.has(text)) s.first ||= now - began; }
     s.trace.push(`${busy() ? 'TEACHER' : 'LESSON CARRIES ON, TEACHER'} (speed ${t.state.speed}): ${words}`);
   });
-  const t = s.tutor = new Tutor(voice, mine as any, phrases, { checkIn: 20, afterAnswer: 60, afterMark: 5, afterNudge: 60, unfinished: 60, picture: 10, page: 60, longestHold: 500 });
+  const t = s.tutor = new Tutor(voice, mine as any, { checkIn: 20, nudges, afterAnswer: 60, afterMark: 5, afterNudge: 60, unfinished: 60, picture: 10, page: 60, longestHold: 500 });
   t.setMic('on');
   t.subscribe(() => {
     if (!began) return;
@@ -89,7 +90,7 @@ export async function scene(id: string, step: number, at: 'teach' | 'quiz' | 'ex
   }
   await wait(20);
   /** From here on, everything is written down. */
-  const begin = () => { if (!began) view = t.state.view.kind === 'slide' ? `slide "${t.state.view.slide.title}"` : t.state.view.kind === 'quiz' ? quizOn(t.state.view.step) : t.state.view.kind; began = quietFrom = Date.now(); s.after = 0; s.first = 0; };
+  const begin = () => { if (!began) view = t.state.view.kind === 'slide' ? `slide "${t.state.view.slide.title}"` : t.state.view.kind === 'quiz' ? quizOn(t.state.view.step) : t.state.view.kind; began = quietFrom = Date.now(); s.after = 0; s.first = 0; s.sound = 0; };
   return {
     s, until, waits, begin,
     speak(heard: string) {

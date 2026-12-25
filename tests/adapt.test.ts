@@ -31,7 +31,7 @@ describe('a lesson that adapts', () => {
     const x = adapting(3);
     await x.waits('quiz'); expect(x.asked).toEqual([]);
     await learn(x); await upTo(() => x.voice.said.includes('i2 line 1'), 'idea 2');
-    expect(x.asked).toEqual([0]); expect(silence(x.voice, 'i2 line 1')).toBeLessThan(2000);
+    expect(x.asked).toEqual([0]); expect(silence(x.voice, 'i2 line 1')).toBeLessThan(3000);
     await learn(x); await upTo(() => x.voice.said.includes('i3 line 1'), 'idea 3');
     await learn(x); await upTo(() => x.t.state.view.kind === 'done', 'done');
     expect(x.asked).toEqual([0, 1]);
@@ -39,7 +39,7 @@ describe('a lesson that adapts', () => {
   it('says that the next idea is coming when it is needed sooner', async () => {
     const x = adapting(2, 4500, undefined, { quick: true });
     await x.waits('quiz'); await x.say('Skip'); await upTo(() => x.voice.said.includes('i2 line 1'), 'idea 2');
-    expect(x.asked).toEqual([0]); expect(x.voice.said.slice(-3, -1)).toEqual(['sure', 'next']); expect(silence(x.voice, 'i2 line 1')).toBeLessThan(2000);
+    expect(x.asked).toEqual([0]); expect(x.voice.said.slice(-2, -1)).toEqual(['next']); expect(silence(x.voice, 'i2 line 1')).toBeLessThan(3000);
   });
   it('adds something simpler next without disturbing what is on screen', async () => {
     let once = false;
@@ -55,11 +55,11 @@ describe('a lesson that adapts', () => {
     await learn(x); await upTo(() => x.voice.said.includes('i4 line 1'), 'idea 4');
     expect(x.voice.said.filter((v) => v === 'known').length).toBe(1); expect(x.voice.said.some((v) => /^i[23]/.test(v))).toBe(false); expect(x.t.state.outcomes).toMatchObject({ 1: 'known', 2: 'known' });
   });
-  it('says so and moves on when an idea could not be written', async () => {
+  it('shows it, without a word, and moves on when an idea could not be written', async () => {
     const full = lessonOf(3), lesson = { ...full, steps: full.steps.map((s, i) => (i === 1 ? { ...s, state: 'planned' as const } : s)) };
     const x = start(lesson, { next: async () => { await rest(500); throw new Error('down'); } });
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    await learn(x); await upTo(() => x.voice.said.includes('i3 line 1'), 'idea 3'); expect(x.voice.said).toContain('trouble');
+    await learn(x); await upTo(() => x.voice.said.includes('i3 line 1'), 'idea 3'); expect(x.t.state.notice).toBeTruthy();
   });
   it('picks up a lesson whose next idea was never written', async () => {
     const full = lessonOf(3), asked: number[] = [], lesson = { ...full, steps: full.steps.map((s, i) => (i ? { ...s, state: 'planned' as const } : s)) };

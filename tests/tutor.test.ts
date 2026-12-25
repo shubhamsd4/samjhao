@@ -1,11 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import fs from 'node:fs';
-import { Tutor, asksSomething, type ApiLike, type VoiceLike } from '../src/lib/tutor.ts';
-import { PHRASES } from '../shared/phrases.ts';
+import { pieces, Tutor, asksSomething, type ApiLike, type VoiceLike } from '../src/lib/tutor.ts';
 import type { Lesson, Line, ReplyPart } from '../shared/types.ts';
 
 const load = (n: string): Lesson => { const l = JSON.parse(fs.readFileSync(new URL(`../evals/fixtures/${n}.json`, import.meta.url), 'utf8')); l.steps = l.steps.slice(0, 2); return l; };
-const phrases = Object.fromEntries(Object.entries({ ...PHRASES, hello: ["HELLO", "HELLO"] }).map(([k, v]) => [k, { say: k, caption: v[1], focus: [] }])) as unknown as Record<keyof typeof PHRASES | "hello", Line>;
 
 class FakeVoice implements VoiceLike {
   said: string[] = []; playing = false; progress = 0; ducked = false;
@@ -23,10 +21,11 @@ function start(name = 'light', over: Partial<ApiLike> = {}) {
   vi.useFakeTimers();
   const voice = new FakeVoice(), lesson = load(name);
   const api: ApiLike = {
+    cues: async (_id, keys) => Object.fromEntries(keys.map((k) => [k, line(k)])),
     reply: async (_i, heard, _a, each) => { await new Promise((r) => setTimeout(r, 400)); const l = line('ANSWER ' + heard); each({ part: 'line', line: l }); each({ part: 'end', reply: { do: 'answer', heard, lines: [l], slides: [], from: 'made' } }); },
     judge: async () => ({ verdict: 'yes', line: line('JUDGED') }), draw: async () => {}, ...over,
   };
-  const t = new Tutor(voice, api, phrases);
+  const t = new Tutor(voice, api);
   t.setMic('on');
   const run = t.run(0);
   return { t, voice, lesson, run, say: async (text: string) => { t.onStart(); await tick(300); t.onPartial(text); await tick(300); t.onFinal(text); await tick(0); } };
@@ -122,7 +121,7 @@ describe('interrupting', () => {
   it.each(['Chalo', 'Aage badho', 'Aage chalte hain, chalo.'])('"ruko" pauses, and "%s" carries on from the same line', async (word) => {
     const x = await speaking(); await x.say('Ruko');
     expect(x.t.state.paused).toBe(true); const n = x.voice.said.length;
-    await tick(20000); expect(x.voice.said.slice(n)).toEqual(['whatsup']); // she asks once, then leaves them in peace
+    await tick(20000); expect(x.voice.said.slice(n)).toEqual(['pause']); // she asks once, then leaves them in peace
     await x.say(word); await tick(100);
     expect(x.t.state.paused).toBe(false); expect(x.voice.said.at(-1)).toBe(x.line2);
   });
@@ -136,10 +135,10 @@ describe('interrupting', () => {
     const x = await speaking(); await x.say('Pehla sawaal kya hai?'); await upTo(() => x.voice.said.at(-1) === 'ANSWER Pehla sawaal kya hai?', 'first'); await tick(500);
     await x.say('Doosra sawaal kya hai?'); await upTo(() => x.voice.said.includes('ANSWER Doosra sawaal kya hai?'), 'second');
   });
-  it('keeps talking through "haan", and says it is glad when the learner has understood', async () => {
+  it('keeps talking through "haan" and "samajh gaya"', async () => {
     const x = await speaking(), n = x.voice.said.length;
     await x.say('Haan'); expect(x.voice.playing).toBe(true); expect(x.voice.said.length).toBe(n); expect(x.voice.ducked).toBe(false);
-    await x.say('Achha samajh gaya'); expect(x.voice.playing).toBe(true); await upTo(() => x.voice.said.includes('great'), 'an acknowledgement');
+    await x.say('Achha samajh gaya'); expect(x.voice.playing).toBe(true); await tick(2100);
     expect(x.voice.said.filter((v) => v === x.line2).length).toBe(1);
   });
   it('waits for the rest of an unfinished sentence, even after a long pause', async () => {
@@ -187,12 +186,12 @@ describe('interrupting', () => {
     const x = await speaking(); await x.say('Diamond mein kya hota hai?');
     await upTo(() => x.t.state.mode === 'wait', 'room to talk'); await x.say('Aur paani mein kya hota hai?');
     await upTo(() => x.voice.said.includes('ANSWER Aur paani mein kya hota hai?') && x.t.state.mode === 'wait', 'second answer');
-    await x.say('Haan samajh gaya'); await tick(100); expect(x.voice.said.at(-1)).toBe('great'); await tick(2100); expect(x.voice.said.at(-1)).toBe(x.line2);
+    await x.say('Haan samajh gaya'); await tick(100); expect(x.voice.said.at(-1)).toBe(x.line2);
   });
   it('skips ahead, and shows the real page', async () => {
     const x = await speaking(); await x.say('Asli page dikhao'); expect(x.t.state.view.kind).toBe('page');
     await x.say('Wapas chalo'); await tick(2100); expect(x.t.state.view.kind).toBe('slide');
-    await x.say('Aage badho'); expect(x.voice.said.at(-1)).toBe('sure'); await tick(2100); expect(x.t.state.view.kind).toBe('quiz');
+    await x.say('Aage badho'); await tick(100); expect(x.t.state.view.kind).toBe('quiz');
   });
   it('recovers when the final words never arrive', async () => {
     const x = await speaking(); x.t.onStart(); x.t.onPartial('Diamond kya hai'); await tick(5100);
@@ -200,7 +199,7 @@ describe('interrupting', () => {
   });
   it('says so when the server fails, then carries on', async () => {
     const x = start('light', { reply: async () => { throw new Error('down'); } }); ready(x); await tick(3000);
-    await x.say('Diamond kya hai?'); await upTo(() => x.voice.said.includes('trouble'), 'trouble');
+    await x.say('Diamond kya hai?'); await upTo(() => !!x.t.state.notice, 'a message on the screen');
     await upTo(() => x.t.state.view.kind === 'quiz', 'carries on');
   });
   it('waits for the drawing it was asked for before explaining it, but not for ever', async () => {
@@ -228,7 +227,7 @@ describe('quiz', () => {
       const x = start(); ready(x); await upTo(() => x.t.state.view.kind === 'quiz', 'quiz'); expect(x.voice.playing).toBe(true);
       const right = x.lesson.steps[0].quiz.answer;
       if (how === 'say') await x.say('Option ' + 'ABC'[right]); else x.t.pick(right);
-      await tick(100); expect(x.t.state.view).toMatchObject({ kind: 'quiz', pick: right }); expect(x.voice.said.at(-1)).toBe('right'); x.t.close();
+      await tick(100); expect(x.t.state.view).toMatchObject({ kind: 'quiz', pick: right }); await upTo(() => x.voice.said.at(-1) === `opt${right}`, 'a reaction to that option'); x.t.close();
     }
   });
   it('answers a question during the quiz without ending it', async () => {
@@ -302,7 +301,19 @@ it('does not get stuck when the answer arrives while it is still saying "one sec
   let plays = 0; const play = x.voice.play.bind(x.voice);
   x.voice.play = (...a) => { if (++plays > 200) throw new Error('two lines keep cutting each other off'); return play(...a); };
   await x.say('Diamond mein kya hota hai?'); await tick(8000);
-  expect(plays).toBeLessThan(10); expect(x.voice.said.filter((v) => v === 'think').length).toBe(1); expect(x.voice.said.filter((v) => v === 'LATE ANSWER').length).toBe(1);
+  expect(plays).toBeLessThan(10); expect(x.voice.said.filter((v) => v === 'moment').length).toBe(1); expect(x.voice.said.filter((v) => v === 'LATE ANSWER').length).toBe(1);
+});
+
+describe('an idea with nothing to work out', () => {
+  it('is told without a question, and the next one is asked for meanwhile', async () => {
+    const asked: number[] = [], x = start('light', { next: async (_i, after) => { asked.push(after); } });
+    const none = { ask: '', say: '', options: [], answer: 0, right: x.lesson.steps[0].quiz.right, wrong: x.lesson.steps[0].quiz.wrong };
+    const l = { ...x.lesson, intro: [], steps: [{ ...x.lesson.steps[0], check: false, quiz: none }, x.lesson.steps[1], { ...x.lesson.steps[2], state: 'planned' as const }] };
+    const seen: string[] = []; x.t.subscribe(() => { const v = x.t.state.view; if ('step' in v) seen.push(`${v.kind} ${v.step}`); });
+    x.t.progress({ type: 'read', lesson: { ...l, steps: [] } }); x.t.progress({ type: 'ready', lesson: l });
+    await upTo(() => x.t.state.view.kind === 'quiz', 'the quiz of the second idea');
+    expect(seen).not.toContain('quiz 0'); expect(seen).not.toContain('explain 0'); expect(x.t.state.outcomes).toEqual({ 0: 'first' }); expect(asked).not.toContain(1);
+  });
 });
 
 describe('choosing an idea from the side bar', () => {
@@ -330,13 +341,14 @@ describe('choosing an idea from the side bar', () => {
     await upTo(() => y.t.state.view.kind === 'quiz' && y.t.state.mode === 'wait', 'quiz again'); await y.say(y.lesson.steps[0].quiz.options[y.lesson.steps[0].quiz.answer]); await upTo(() => y.t.state.view.kind === 'explain' && y.t.state.mode === 'wait', 'explain again'); const n = y.voice.said.length; await y.say('Light slow hoti hai isliye mudti hai');
     await upTo(() => y.t.state.view.kind === 'done', 'done again'); expect(y.voice.said.slice(n)).not.toContain(first(y, 1));
   });
-  it('writes an idea that was not written yet, and keeps marks with their ideas when one is added', async () => {
-    const asked: number[] = [];
-    const x = start('light', { next: async (_i, after, _l, each) => { asked.push(after); await new Promise((r) => setTimeout(r, 500)); const b = x.lesson.steps[1]; each({ type: 'plan', steps: [{ ...x.lesson.steps[0] }, { ...b, id: 'new', state: 'planned' }, { ...b, state: 'planned' }] }); each({ type: 'step', index: 1, step: { ...b, id: 'new', state: 'full' } }); } });
+  it('writes exactly the idea that was chosen, shows that it is coming, and keeps marks with their ideas when one is added', async () => {
+    const asked: unknown[] = [];
+    const x = start('light', { next: async (_i, after, _l, each, chosen) => { asked.push([after, chosen]); await new Promise((r) => setTimeout(r, 4000)); const b = x.lesson.steps[1]; if (asked.length === 1) { each({ type: 'plan', steps: [{ ...x.lesson.steps[0] }, { ...b, id: 'new', state: 'planned' }, { ...b, state: 'planned' }] }); each({ type: 'step', index: 1, step: { ...b, id: 'new', state: 'full' } }); } else each({ type: 'step', index: 2, step: { ...b, state: 'full' } }); } });
     const l = { ...x.lesson, steps: [x.lesson.steps[0], { ...x.lesson.steps[1], state: 'planned' as const }], intro: [] };
     x.t.progress({ type: 'read', lesson: { ...l, steps: [] } }); x.t.progress({ type: 'ready', lesson: l }); x.t.remember({ [l.steps[1].id]: 'missed' });
-    await tick(500); x.t.goTo(1); await tick(50); expect(x.t.state.mode).toBe('think'); await tick(1500);
-    expect(asked).toEqual([0]); expect(x.t.state.view).toMatchObject({ kind: 'slide', step: 1 }); expect(x.t.state.outcomes).toEqual({ 2: 'missed' });
+    await tick(500); x.t.goTo(1); await tick(50); expect(x.t.state.view).toMatchObject({ kind: 'soon', step: 1 }); expect(x.voice.said.at(-1)).toBe('soon'); await tick(3000); expect(x.t.state.mode).toBe('think'); await tick(6000);
+    // The first write put another idea in front, so the chosen one is asked for again.
+    expect(asked).toEqual([[0, true], [1, true]]); expect(x.t.state.view).toMatchObject({ kind: 'slide', step: 2 }); expect(x.t.state.outcomes).toEqual({ 2: 'missed' });
   });
   it('opens the side bar when asked, and waits', async () => {
     const x = start(); let opened = 0; x.t.onMenu = () => { opened++; x.t.togglePause(true); };
@@ -344,5 +356,20 @@ describe('choosing an idea from the side bar', () => {
     await x.say('Side bar kholo'); await tick(100); const n = x.voice.said.length; await tick(5000);
     expect(opened).toBe(1); expect(x.voice.said.length).toBe(n);
     x.t.togglePause(); await tick(50); expect(x.voice.said.at(-1)).toBe(first(x, 0));
+  });
+});
+
+describe('a long line', () => {
+  const long = 'Tumne sahi bataya ki product manager kya aur kyun banata hai. Kyun? Kyunki bina kaaran ke kaam adhoora rehta hai. Tumne user value, company goals aur tech feasibility ka balance bhi bataya. Kyun? Kyunki sirf ek pahlu se poora projekt nahi chalta. Ab aur dhyan do.';
+  it('is said in parts that fit the screen, with nothing lost', () => {
+    const all = pieces({ say: long, caption: long, focus: ['1'] });
+    expect(all.length).toBeGreaterThan(2); expect(all.every((x) => x.caption.length <= 110)).toBe(true);
+    expect(all.map((x) => x.caption).join(' ')).toBe(long); expect(all.every((x) => x.focus[0] === '1')).toBe(true);
+  });
+  it('stays whole when it is short, or when the two scripts split differently', () => {
+    expect(pieces({ say: 'a. b.', caption: 'a. b.', focus: [] })).toHaveLength(1);
+    expect(pieces({ say: 'Ek hi vaakya', caption: long, focus: [] })).toHaveLength(1);
+    const n = `The value is 1.5 here and it stays there for a long while. ${'Then it goes on and on. '.repeat(4)}`.trim();
+    expect(pieces({ say: n, caption: n, focus: [] }).map((x) => x.caption).join(' ')).toBe(n);
   });
 });

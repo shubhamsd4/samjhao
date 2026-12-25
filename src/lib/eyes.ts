@@ -8,7 +8,7 @@ export type EyesState = 'off' | 'asking' | 'on' | 'blocked' | 'missing';
 
 const WIDE = 512, SMALL = [32, 24] as const;
 /** `every` is how often a picture is taken, `gap` the least time between two looks and `calm` what it grows to while all is well, `rest` the longest while nothing changes, `wary` the longest while they seem to need something, `late` when an answer no longer counts. */
-export const PACE = { every: 1500, gap: 6000, calm: 18_000, rest: 30_000, wary: 12_000, late: 8000 };
+export const PACE = { every: 1500, gap: 6000, calm: 10_000, rest: 12_000, wary: 8000, late: 10_000 };
 /** How different two pictures are, 0 to 255. A person sitting still, with camera noise, is about 1 to 3. */
 export const change = (a: ArrayLike<number>, b: ArrayLike<number>) => { let n = 0; for (let i = 0; i < a.length; i++) n += Math.abs(a[i] - b[i]); return n / Math.max(1, a.length); };
 const MOVED = 6;
@@ -80,7 +80,9 @@ export class Eyes {
       if (mine === this.run) this.gap = l.do === 'nothing' && moved && !this.wary ? Math.min(PACE.calm, this.gap * 1.5) : PACE.gap;
       const after = mine === this.run ? this.tutor.moment() : null;
       // Too late, or the learner spoke, or the lesson went on: what was seen no longer fits.
-      if (!after || Date.now() - now > PACE.late || after.step !== m.step || after.stage !== m.stage || after.quietFor < m.quietFor) return;
+      if (!after || Date.now() - now > PACE.late || after.quietFor < m.quietFor) return;
+      // Someone who has drifted off is still away when the lesson moves on to its next part. Anything else was about that moment.
+      if (l.with !== 'drifting' && (after.step !== m.step || after.stage !== m.stage)) return;
       this.tutor.notice(l);
     }).catch((e: Error) => console.warn('camera:', e.message)).finally(() => { if (mine === this.run) this.busy = false; });
   }

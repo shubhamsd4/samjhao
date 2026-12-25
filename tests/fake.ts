@@ -2,11 +2,9 @@
 import fs from 'node:fs';
 import { expect, vi } from 'vitest';
 import { Tutor, type ApiLike, type Timing, type VoiceLike } from '../src/lib/tutor.ts';
-import { PHRASES } from '../shared/phrases.ts';
 import type { Lesson, Line, Step } from '../shared/types.ts';
 
 export const line = (t: string): Line => ({ say: t, caption: t, focus: [] });
-export const phrases = Object.fromEntries(Object.entries({ ...PHRASES, hello: ['HELLO', 'HELLO'] }).map(([k, v]) => [k, { say: k, caption: v[1], focus: [] }])) as unknown as Record<keyof typeof PHRASES | 'hello', Line>;
 export const tick = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 export const upTo = async (ok: () => boolean, what: string) => { for (let i = 0; i < 2000 && !ok(); i++) await tick(100); expect(ok(), `never reached: ${what}`).toBe(true); };
 
@@ -46,10 +44,11 @@ export function start(lesson: Lesson, over: Partial<ApiLike> = {}, from = 0, tim
   vi.useFakeTimers();
   const voice = new FakeVoice();
   const api: ApiLike = {
+    cues: async (_id, keys) => Object.fromEntries(keys.map((k) => [k, line(k)])),
     reply: async (_i, heard, _a, each) => { await new Promise((r) => setTimeout(r, 400)); const l = line('ANSWER ' + heard); each({ part: 'line', line: l }); each({ part: 'end', reply: { do: 'answer', heard, lines: [l], slides: [], from: 'made' } }); },
     judge: async () => ({ verdict: 'yes', line: line('JUDGED') }), draw: async () => {}, ...over,
   };
-  const t = new Tutor(voice, api, phrases, timing);
+  const t = new Tutor(voice, api, timing);
   t.setMic('on');
   const run = t.run(from);
   t.progress({ type: 'read', lesson: { ...lesson, steps: [] } }); t.progress({ type: 'ready', lesson });

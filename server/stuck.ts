@@ -3,9 +3,8 @@ import { claude, SKETCH } from './claude.ts';
 import { prism } from './sarvam.ts';
 import { finished, finishedItems, inside } from './partial.ts';
 import { loosen } from './write.ts';
-import { COMPARE, evidence, MADE_SCHEMA, madeTexts, polishTexts, spoken, toMade, VISUAL_GUIDE, voiceRules, wishRules, type RawMade } from './lesson.ts';
+import { COMPARE, evidence, MADE_SCHEMA, madeTexts, polishTexts, toMade, VISUAL_GUIDE, voiceRules, wishRules, type RawMade } from './lesson.ts';
 import { forScreen, forVoice } from './words.ts';
-import { PHRASES } from '../shared/phrases.ts';
 import { isUnsure } from '../shared/commands.ts';
 import type { CheckPart, Learner, Lesson, Line, Step } from '../shared/types.ts';
 
@@ -40,7 +39,7 @@ ${voiceRules(l.lang, l.teacher)}${wishRules(l.wishes)}`, `Lesson: ${l.title}\nTa
   })) as { missing_title: string; missing_about: string; think: string; ask: string; answer_words: string[]; knows: string; use_suspected: boolean };
   if (!r.ask.trim() || !r.missing_about.trim()) return null;
   // Naming the answer just before asking would make the question useless.
-  const own = spokenLine(r.think, l), think = !r.think.trim() || names(`${r.think} ${own.caption}`, r.answer_words) ? await spoken(PHRASES.maybe[0], PHRASES.maybe[1], l.lang) : own;
+  const own = spokenLine(r.think, l), think = names(`${r.think} ${own.caption}`, r.answer_words) ? { ...own, say: '', caption: '' } : own;
   return { title: r.missing_title.trim(), about: r.missing_about.trim(), knows: r.knows.trim(), think, ask: spokenLine(r.ask, l), ...(basic && r.use_suspected ? { basic: basic.id } : {}) };
 }
 

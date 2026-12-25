@@ -42,7 +42,8 @@ async function tab(w: number, h: number, blocked = false) {
     await p.setRequestInterception(true);
     p.on('request', async (r) => {
       const u = new URL(r.url()), json = (x: unknown) => r.respond({ status: 200, contentType: 'application/json', body: JSON.stringify(x) });
-      if (!u.pathname.startsWith('/api/') || u.pathname.startsWith('/api/phrases')) return r.continue();
+      if (!u.pathname.startsWith('/api/')) return r.continue();
+    if (u.pathname.endsWith('/cues')) return json({});
       if (u.pathname === '/api/speech') return r.respond({ status: 200, contentType: 'audio/wav', body: quiet });
       if (u.pathname === '/api/lessons') {
         const body = (await r.fetchPostData().catch(() => '')) ?? '', again = body.includes('name="from"');

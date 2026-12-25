@@ -49,9 +49,7 @@ export function App() {
     const voice = new Voice(lang, who), files = new Files(ask?.files ?? []);
     voice.unlock();
     const loud = { set: (_: number) => {} };
-    let tutor: Tutor;
-    try { tutor = new Tutor(voice, api, await api.phrases(lang, who)); } catch (e) { voice.close(); if (!gone()) setProblem((e as Error).message); return; }
-    if (gone()) { voice.close(); return; }
+    const tutor = new Tutor(voice, api);
     const mic = new Mic(lang, {
       start: () => tutor.onStart(), partial: (t) => tutor.onPartial(t), final: (t) => tutor.onFinal(t),
       level: (p) => { loud.set(p); tutor.onLevel(p); }, lost: (why) => tutor.setMic(why), back: () => tutor.setMic('on'),

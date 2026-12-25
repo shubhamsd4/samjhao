@@ -38,12 +38,12 @@ const TALKS: Talk[] = [
 const [run = 'run', only = ''] = process.argv.slice(2);
 interface Got { title: string; turns: (Mark & { said: string; trace: string })[]; whole: Mark['problems'] }
 async function play(k: Talk, n: number): Promise<Got> {
-  const x = await scene(`${run.replace(/\W/g, '')}-talk-${n}`, k.step, k.at ?? 'teach'), t = x.s.tutor, turns: { said: string; should: string; trace: string }[] = [];
+  const x = await scene(`${run.replace(/\W/g, '')}-talk-${n}`, k.step, k.at ?? 'teach', [2500, 2500, 2500]), t = x.s.tutor, turns: { said: string; should: string; trace: string }[] = [];
   for (const turn of k.turns) {
     const from = x.s.trace.length, quiet = 'quiet' in turn;
     if (quiet) {
       x.begin();
-      if (x.waits() || t.state.paused) { await wait(700); x.s.trace.push('[the teacher goes on waiting]'); }
+      if (x.waits() || t.state.paused) { await x.until(() => x.s.trace.length > from, 4500); await wait(100); if (x.s.trace.length === from) x.s.trace.push('[the teacher goes on waiting]'); }
       else { x.hold(4); (t as any).voice.stop(); await x.until(() => x.holding() || x.settled(), 30_000); }
     } else {
       x.hold(1); x.speak(turn.heard);

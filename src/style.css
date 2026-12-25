@@ -109,13 +109,15 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .floor { flex: none; padding: 14px var(--side) 0; display: flex; justify-content: space-between; align-items: flex-end; gap: 48px; transition: background-color .35s; }
 .floor.you { background: var(--you); color: #fff; --quiet: #dcd9ff; }
 .words { flex: 1; min-width: 0; }
-.caption { min-height: 73px; display: flex; align-items: flex-end; font-size: 28px; line-height: 1.3; font-weight: 500; letter-spacing: -.015em; text-wrap: pretty; }
+.caption { min-height: 73px; max-height: 5.3em; overflow: hidden; display: flex; align-items: flex-end; font-size: 28px; line-height: 1.3; font-weight: 500; letter-spacing: -.015em; text-wrap: pretty; }
 .hint { margin-top: 4px; min-height: 30px; font-size: 20px; line-height: 30px; color: var(--quiet); }
 .typing { width: 100%; height: 52px; border: 0; border-bottom: 3px solid currentColor; background: transparent; font-size: 26px; outline: 0; }
 .typing::placeholder { color: inherit; opacity: .65; }
 .controls { flex: none; display: flex; gap: 12px; }
 .controls button { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: color-mix(in srgb, currentColor 9%, transparent); font-size: 18px; font-weight: 700; letter-spacing: -.03em; transition: background-color .15s, transform .12s; }
 .controls button:hover { background: color-mix(in srgb, currentColor 16%, transparent); }
+.controls .end, .controls .end:hover { background: #c4281c; color: #fff; }
+.controls .end:hover { background: #a3160f; }
 .controls button:active { transform: scale(.94); }
 .controls button[aria-pressed=true] { background: var(--ink); color: #fff; }
 .you .controls button[aria-pressed=true], .film .controls button[aria-pressed=true] { background: #fff; color: var(--ink); }

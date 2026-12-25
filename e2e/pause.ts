@@ -36,8 +36,8 @@ const opening = async (w: number, h: number) => {
   await p.type('textarea, input[type=text]', topic); const t0 = await p.evaluate(() => performance.now()); await p.keyboard.press('Enter');
   ok(`${w} the tutor starts talking`, await until(p, `!!document.querySelector('.prep .opening')`)); await rest(4200); await shot('1-hook');
   ok(`${w} the first idea comes`, await until(p, `!document.querySelector('.prep') && !!document.querySelector('.made-slide, .art')`, 45_000)); const t1 = await p.evaluate(() => performance.now());
-  await rest(2500); await p.click(pause); await rest(1300); const asked = await text(p, '.caption'); await shot('2-paused'); ok(`${w} asks what happened`, /kya hua/i.test(asked), asked);
-  await rest(2500); await say('Phone aa gaya'); await until(p, `!/kya hua/i.test(document.querySelector('.caption')?.innerText ?? '') && !!document.querySelector('.caption')?.innerText && !!document.querySelector('${play.replace(/"/g, '\\"')}')`); await rest(2500);
+  await rest(2500); const told = await text(p, '.caption'); await p.click(pause); await rest(3000); const asked = await text(p, '.caption'); await shot('2-paused'); ok(`${w} asks what happened`, !!asked && asked !== told, asked);
+  await rest(2500); await say('Phone aa gaya'); await until(p, `document.querySelector('.caption')?.innerText !== ${JSON.stringify(asked)} && !!document.querySelector('.caption')?.innerText && !!document.querySelector('${play.replace(/"/g, '\\"')}')`); await rest(2500);
   await shot('3-phone'); ok(`${w} it stays paused with a kind word`, !!(await p.$(play)), await text(p, '.caption')); const kind = await text(p, '.caption'); await rest(6000); ok(`${w} and does not nag`, (await text(p, '.caption')) === kind && !!(await p.$(play)));
   await p.click(play); await rest(800); ok(`${w} the lesson goes on`, !!(await p.$(pause)) && (await text(p, '.caption')) !== kind); ok(`${w} no errors`, !errors.length, errors);
   console.log(`     first idea after ${((t1 - t0) / 1000).toFixed(1)}s`); (await captions()).forEach(([t, c]) => console.log(`     ${((t - t0) / 1000).toFixed(1).padStart(5)}  ${c}`)); await p.close();

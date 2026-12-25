@@ -1,4 +1,4 @@
-import type { PhraseKey } from '../../shared/phrases.ts';
+import type { Cue, CueAsk } from '../../shared/cues.ts';
 import type { TeacherId } from '../../shared/teachers.ts';
 import { snapshots, type Guessed } from './sketch.ts';
 import type { Activity, CheckPart, Judged, Learner, Lesson, Line, Look, LookAsk, Photo, Progress, ReplyPart } from '../../shared/types.ts';
@@ -24,7 +24,7 @@ async function read<T>(res: Response, each: (x: T) => void) {
   }
 }
 
-export interface Where { step: number; stage: string; line: string; history: { heard: string; said: string }[]; /** The activity they are trying at home. */ doing?: string; /** They spoke while the lesson was paused. */ paused?: boolean; /** How they came across on camera just now. */ seems?: string; /** The teacher tells the idea again by itself, like this. */ redo?: string }
+export interface Where { step: number; stage: string; line: string; history: { heard: string; said: string }[]; /** The option they picked in the quiz about this idea. */ picked?: number; /** The activity they are trying at home. */ doing?: string; /** They spoke while the lesson was paused. */ paused?: boolean; /** How they came across on camera just now. */ seems?: string; /** The teacher tells the idea again by itself, like this. */ redo?: string }
 
 export const api = {
   async create(input: { text: string; lang: string; teacher: TeacherId; files: File[]; voice?: Blob; from?: string }, each: (p: Progress) => void, signal: AbortSignal) {
@@ -38,13 +38,16 @@ export const api = {
     await read<Progress>(await fetch('/api/lessons', { method: 'POST', body: form, signal }), each);
   },
   lesson: async (id: string) => (await check(await fetch(`/api/lessons/${id}`))).json() as Promise<Lesson>,
-  phrases: async (lang: string, teacher: TeacherId) => (await check(await fetch(`/api/phrases/${lang}?teacher=${teacher}`))).json() as Promise<Record<PhraseKey | 'hello', Line>>,
+  /** How a teacher would greet someone, before there is a lesson. */
+  hello: async (lang: string, teacher: TeacherId) => (await check(await fetch(`/api/hello/${lang}?teacher=${teacher}`))).json() as Promise<Line>,
+  /** Short words for this moment. Ones that couldn't be written are missing. */
+  cues: async (id: string, keys: Cue[], ask: CueAsk) => (await check(await fetch(`/api/lessons/${id}/cues`, post({ keys, ...ask })))).json() as Promise<Partial<Record<Cue, Line>>>,
   async reply(id: string, heard: string, at: Where, each: (p: ReplyPart | { part: 'error' }) => void, signal: AbortSignal, frame?: string) {
     await read(await fetch(`/api/lessons/${id}/reply`, { ...post({ heard, ...at, frame }), signal }), each);
   },
   log: (id: string, heard: string, did: string) => { fetch(`/api/lessons/${id}/log`, post({ heard, did })).catch(() => {}); },
   /** Asks for the next idea to be written for this learner. */
-  next: async (id: string, after: number, learner: Learner, each: (p: Progress) => void) => read<Progress>(await fetch(`/api/lessons/${id}/next`, post({ after, learner })), each),
+  next: async (id: string, after: number, learner: Learner, each: (p: Progress) => void, chosen = false) => read<Progress>(await fetch(`/api/lessons/${id}/next`, post({ after, learner, chosen })), each),
   /** Something to try at home in this lesson, or null. */
   home: async (id: string) => (await check(await fetch(`/api/lessons/${id}/home`, { method: 'POST' }))).json() as Promise<Activity | null>,
   look: async (id: string, ask: LookAsk) => (await check(await fetch(`/api/lessons/${id}/look`, post(ask)))).json() as Promise<Look>,

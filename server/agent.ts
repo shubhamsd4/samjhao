@@ -11,16 +11,19 @@ const obj = (properties: Record<string, unknown>) => ({ type: 'object', addition
 const str = { type: 'string' };
 
 /** Asked together with the other quick questions about what was said, so it adds no wait. */
-export const UNUSUAL: Record<'many' | 'changed' | 'cannot', Question> = {
+export const UNUSUAL: Record<'many' | 'changed' | 'cannot' | 'feeling', Question> = {
   many: { type: 'noul', instructions: 'The learner asks the tutor for two or more DIFFERENT things to be done in one go, such as changing the speed and also explaining again, or answering something and then moving to another topic, or a quiz and also a certain topic. One question with a reason, one request described in detail, two words for the same request, or "yes, go on" is only one thing.' },
   changed: { type: 'noul', instructions: 'The learner asks for something and then takes it back, corrects it or replaces it within the same sentence, such as "do this, no wait, do that instead".' },
   cannot: { type: 'noul', instructions: 'The learner asks the tutor to do something that is not teaching, explaining, answering, drawing, quizzing or moving through the lesson: to set a timer or reminder, call, send, message, record, save, download, print, change the volume or its voice, open an app, play music, let someone else join, teach two people differently, be quiet, or say whether it is a person or an AI. Asking whether the tutor can see or hear them is not this.' },
+  feeling: { type: 'noul', instructions: 'The learner tells the tutor about a strong feeling of their own that gets in the way of learning: fear of failing or of a test, wanting to give up, thinking they are not good enough, sadness, shame, or being so bored that they want something else. Not a plain "I did not understand", not teasing or annoyance aimed at the tutor, and not being tired, hungry or called away.' },
 };
-export const UNUSUAL_FROM = { many: 0.6, changed: 0.57, cannot: 0.85 };
+export const UNUSUAL_FROM = { many: 0.6, changed: 0.57, cannot: 0.85, feeling: 0.7 };
 /** Whether something goes to the agent. `sure` is how certain the usual path is about what was wanted. */
-export const isUnusual = (a: Record<keyof typeof UNUSUAL_FROM, { noul: number }>, sure: number, heard = '') =>
+export const isUnusual = (a: Record<keyof typeof UNUSUAL_FROM, { noul: number }>, want: string, sure: number, heard = '') =>
+  // A passing remark, a goodbye or talk to someone else has its own path, unless more is asked in the same breath.
+  !(['chat', 'aside', 'rest'].includes(want) && sure >= 0.5 && a.many.noul < 0.6 && a.changed.noul < 0.57 && a.cannot.noul < 0.85 && a.feeling.noul < 0.85) && (
   // "No, leave it" in the words themselves makes a likely change of mind certain enough.
-  (a.changed.noul >= 0.35 && added(heard) === 'undone') || (Object.keys(UNUSUAL_FROM) as (keyof typeof UNUSUAL_FROM)[]).some((k) => a[k].noul >= UNUSUAL_FROM[k]) || sure < 0.35;
+  (a.changed.noul >= 0.35 && added(heard) === 'undone') || (Object.keys(UNUSUAL_FROM) as (keyof typeof UNUSUAL_FROM)[]).some((k) => a[k].noul >= UNUSUAL_FROM[k]) || sure < 0.35);
 
 const DO = ['answer', 'explain', 'draw', 'home', 'search', 'style', 'slower', 'faster', 'page', 'clip', 'plan_next', 'leave_out', 'go_to', 'next', 'quiz', 'repeat', 'pick', 'pause'] as const;
 export type Do = (typeof DO)[number];
@@ -56,7 +59,7 @@ At most one of these, only if they asked for it, and always last, because the le
 - repeat: says the interrupted sentence again.
 - pick: gives their answer to the quiz on screen. text = A, B or C.
 - pause: stops and waits until they come back or speak, however long it takes. Also when they want you to be quiet, or want to end for today.
-Without one of these the lesson carries on from where it was.${m.stage === 'explain' ? '\nThey were asked to explain the idea back and have not done so. If they would rather not, give the answer with "answer" and then next. For a hint, give it in say. The question is asked again by itself when no move is chosen.' : m.stage === 'quiz' ? '\nA quiz is on screen. If they gave an answer, use pick with the one they settled on. Otherwise never say or hint which option is right.' : ''}
+Without one of these the lesson carries on from where it was.${m.stage === 'explain' ? '\nThey were asked to explain the idea back and have not done so. If they would rather not, give the answer with "answer" and then next. For a hint, give it in say. The question is asked again by itself when no move is chosen.' : m.stage === 'quiz' ? '\nA quiz is on screen. If they gave an answer, use pick with the one they settled on. Otherwise never say or hint which option is right, in any words. Help with the general idea only.' : ''}
 
 say: what you say first, one to three short spoken sentences. The steps are carried out right after it, so say in a few words what comes, and never do the step's work here.
 - If nothing they said was meant for you, say is "" and steps is empty.
@@ -64,6 +67,8 @@ say: what you say first, one to three short spoken sentences. The steps are carr
 - Only the steps above exist. You cannot set timers or reminders, call, send or share anything, record, print, change the volume or your voice, open other things, or teach two people different things at once. If they asked for such a thing, say plainly that you cannot, and name the nearest thing that is true: they can turn up the volume on their own device, this lesson stays in their list and opens again where they left it, someone next to them can simply listen in. Never say or suggest that you did, will do or noted something that is not in steps.
 - You are an AI teacher. If they ask, say so. Never claim to be a person.
 - Only if they ask whether you can see them: ${m.camera ? 'yes, their camera is on and you see them' : 'no, because their own camera is off, and they can turn it on'}. Whether you can hear them: yes.
+- A worry or a low mood: first one sentence about exactly what they told you. Never call the subject easy, never tell them not to feel it. Then one small thing they can do right now, which a step can start.
+- Bored: change something at once with a step, such as a quiz as a challenge, something to try with their hands, or another style. Do not only ask.
 - If they are upset with you, stay calm and warm, and do not defend yourself. If they want quiet, use at most five words.
 asks: true only if say ends with a question you need answered before you can do anything. Then steps is empty. Ask only when you cannot tell what they want at all. If one reading is likely, take it.
 
