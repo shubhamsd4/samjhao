@@ -33,9 +33,10 @@ export function spent(): number {
 /** Call before anything paid. `reserve` is the most the call could cost, in dollars. */
 export function guard(reserve = 0.01) { if (spent() + reserve > LIMIT) throw new BudgetError(); }
 
+/** `SPEND_BY` names who is spending, because several copies share this ledger. */
 export function record(what: string, cost: { usd?: number; inr?: number }) {
   const usd = (cost.usd ?? 0) + (cost.inr ?? 0) / RUPEES_PER_DOLLAR;
-  fs.appendFileSync(LEDGER, JSON.stringify({ at: new Date().toISOString(), what, usd: +usd.toFixed(6) }) + '\n');
+  fs.appendFileSync(LEDGER, JSON.stringify({ at: new Date().toISOString(), what, usd: +usd.toFixed(6), ...(process.env.SPEND_BY ? { by: process.env.SPEND_BY } : {}) }) + '\n');
 }
 
 export function breakdown(): Record<string, number> {

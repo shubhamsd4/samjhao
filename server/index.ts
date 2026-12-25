@@ -23,6 +23,8 @@ import { PHOTO_FILE, photoAt } from './photos.ts';
 import { listen } from './listen.ts';
 import { language, type Lang } from '../shared/languages.ts';
 import { sameWords } from '../shared/same.ts';
+import { added } from '../shared/commands.ts';
+import { notAnExplanation } from './agent.ts';
 import type { CheckPart, Learner, Lesson, LookAsk, MadeSlide, Progress, ReplyPart, Source } from '../shared/types.ts';
 
 const PORT = Number(process.env.PORT || 3210);
@@ -208,7 +210,7 @@ const stepIn = (l: Lesson, b: any) => { const n = Number(b.step); if (!Number.is
 const momentIn = (b: any, step: number): Moment => ({
   step, stage: b.stage, line: String(b.line ?? '').slice(0, 500),
   history: (Array.isArray(b.history) ? b.history : []).slice(-4).map((h: any) => ({ heard: String(h.heard).slice(0, 400), said: String(h.said).slice(0, 600) })),
-  ...(b.doing ? { doing: text(b.doing, 600) } : {}), ...(b.paused === true ? { paused: true } : {}), ...(b.redo ? { redo: text(b.redo, 300) } : {}), ...(SEEMS.some((x) => x === b.seems) ? { seems: String(b.seems) } : {}), camera: isFrame(b.frame),
+  ...([0, 1, 2].includes(b.picked) && b.stage !== 'quiz' ? { picked: b.picked } : {}), ...(b.doing ? { doing: text(b.doing, 600) } : {}), ...(b.paused === true ? { paused: true } : {}), ...(b.redo ? { redo: text(b.redo, 300) } : {}), ...(SEEMS.some((x) => x === b.seems) ? { seems: String(b.seems) } : {}), camera: isFrame(b.frame),
 });
 /** The learner has gone quiet but may go on. An answer to what they said so far is begun, and kept only if that was all. */
 const begun = new Map<string, { heard: string; where: string; at: number; made: Ahead }>();
@@ -230,7 +232,9 @@ app.post('/api/lessons/:id/reply', async (c) => {
     try {
       const sees = isFrame(b.frame) ? describe(l, b.frame, heard) : undefined;
       sees?.catch((e) => console.error('camera:', e.message));
-      const pick = m.paused && m.stage !== 'quiz' ? null : m.stage === 'quiz' ? await whichOption(l, step, heard) : (m.stage === 'guess' || m.stage === 'check') && await isGuess(m.stage === 'guess' ? guessOf(l, step)?.ask.caption : doubts.get(`${l.id}/${step}`)?.ask.caption, heard) ? { do: 'guess' as const } : null;
+      // "A, and where is this used?" is an answer and a question, so it isn't taken for only one of them.
+      const more = m.stage === 'quiz' && added(heard, l.steps[step].quiz.options) === 'more';
+      const pick = more || (m.paused && m.stage !== 'quiz') ? null : m.stage === 'quiz' ? await whichOption(l, step, heard) : (m.stage === 'guess' || m.stage === 'check') && await isGuess(m.stage === 'guess' ? guessOf(l, step)?.ask.caption : doubts.get(`${l.id}/${step}`)?.ask.caption, heard) ? { do: 'guess' as const } : null;
       const was = JSON.stringify([l.wishes, l.lang, l.steps.map((s) => [s.id, s.state])]);
       let told = false;
       const say = (p: ReplyPart) => {
@@ -239,7 +243,7 @@ app.post('/api/lessons/:id/reply', async (c) => {
         tell(p);
       };
       // If the answer begun early went wrong, it is made again from the start.
-      const full = () => reply(l, m, heard, say, sees);
+      const full = () => reply(l, m, heard, say, sees, more ? { both: Promise.resolve({ want: 'ask', web: false, fresh: false, brief: false, odd: true }) } : undefined);
       tell({ part: 'end', reply: pick ?? await (use ? reply(l, m, heard, say, sees, use).catch((e) => { if (told || e.name === 'BudgetError') throw e; return full(); }) : full()) });
       if (was !== JSON.stringify([l.wishes, l.lang, l.steps.map((s) => [s.id, s.state])])) save(l);
     } catch (e) { console.error(e); tell({ part: 'error' }); }
@@ -250,7 +254,8 @@ app.post('/api/lessons/:id/reply', async (c) => {
 app.post('/api/lessons/:id/judge', async (c) => {
   const l = load(c.req.param('id')), b = await c.req.json<any>();
   const step = stepIn(l, b), heard = heardIn(b);
-  return c.json(await judge(l, step, heard, isFrame(b.frame) ? await describe(l, b.frame, heard).catch(() => '') : ''));
+  const other = notAnExplanation(l.steps[step].explain.ask.caption, heard), r = await judge(l, step, heard, isFrame(b.frame) ? await describe(l, b.frame, heard).catch(() => '') : '');
+  return c.json(r.verdict !== 'yes' && r.verdict !== 'aside' && (await other) ? { ...r, other: true } : r);
 });
 
 /** Compares the learner's guess with what really happened. Their drawing is used once and never saved. */

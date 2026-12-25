@@ -17,7 +17,7 @@ const HINT = 'Never say the answer, any part of it, or which option is right or 
 const JOB: Record<Cue, string> = {
   hello: 'Your first words to a learner you have not met: your name and, in your own manner, a light welcome to THIS topic. At most 14 words. Do not start teaching. If there is no topic, say what learning with you is like.',
   noted: 'They spoke before the lesson was ready. Show that you took in exactly what they said, and that the lesson is about to begin. At most 12 words. Do not answer it yet.',
-  moment: 'The first few words of a person who has just heard a QUESTION or a REQUEST and needs a second: turn to that very thing by naming it. The real answer follows by itself. At most 6 words. For someone who is lost or tired: a few kind words. For anything else (a remark about you, teasing, an insult, praise, thanks, a complaint, a cut-off bit): leave this empty, "". Never answer, never rate the question, never say what you did or will do, and never tell them to calm down, wait, listen or speak differently.',
+  moment: 'The first few words of a person who has just heard a QUESTION or a REQUEST and needs a second: turn to that very thing by naming it. The real answer follows by itself. At most 6 words. For someone who is lost or tired: a few kind words. For anything else (a remark about you, teasing, an insult, praise, thanks, a complaint, a cut-off bit): leave this empty, "". Never answer, never rate the question, never say what you did or will do, and never tell them to calm down, wait, listen or speak differently. If they want something done, only name the thing, without a verb of your own, because it may not be possible. It must sound finished by itself: never end on a joining word such as "but" or "so".',
   still: 'It is taking some seconds longer than expected. Say honestly and lightly that you are still on it, naming the thing. At most 9 words. No reason, no apology, and no promise such as "one second".',
   back: 'What they brought up has been dealt with. A short bridge back to what YOU WERE SAYING. At most 9 words. Do not begin explaining and do not mention their words again.',
   next: 'You have finished this idea. Lead into THE NEXT IDEA by its subject, while it is made ready. At most 12 words. Teach nothing yet.',
@@ -46,11 +46,15 @@ const JOB: Record<Cue, string> = {
   hold: `They said something during the quiz that can only be answered by giving it away. Say kindly that this one is theirs to find, and cheer them on. Do not hold the asking against them. At most 13 words. ${HINT}`,
   notsaid: 'What follows is your own knowledge, because the person in the recording did not speak about it. Say that in one short sentence, naming the person. At most 12 words. Give no facts.',
   notry: 'They want something to try at home, and nothing safe and simple fits this. Say that plainly, naming the subject. At most 14 words.',
+  hint: `They are stuck at QUESTION, or asked for help or a hint. One warm word that fits what they said, then a real way in: the general idea behind it in simpler words, or the same kind of thing in another everyday situation. At most 28 words. ${HINT}`,
+  failed: 'One thing they asked for just did not work out. Say that plainly, naming it, with no excuse and no promise. At most 11 words.',
+  later: 'They asked for several things, and the last of them would take too long now. Say that you leave that one for the moment and that they can ask again. At most 14 words.',
 };
 /** Nudges that say nothing about the subject. */
 const SAFE = {
   quiz1: 'They have said nothing for a while after QUESTION. Make it easier to begin: ask which of the three they would rule out first. At most 13 words. Say nothing about what any option says.',
   quiz2: 'Still nothing. Take away the fear of being wrong, and ask them to think aloud: what is QUESTION really asking for, in their own words? At most 18 words. Say nothing about what any option says.',
+  hint: 'They are stuck at QUESTION. One warm word that fits what they said, then ask them to say in their own words what QUESTION is about and what they are sure of so far. At most 20 words. Say nothing about what any option says.',
 };
 const job = (k: Cue, l: Lesson | null, a: CueAsk) => {
   const q = l?.steps[a.step]?.quiz;
@@ -61,7 +65,7 @@ const job = (k: Cue, l: Lesson | null, a: CueAsk) => {
 
 /** Writes what the teacher says at these moments. A line that can't be made, or that would give an answer away, is left out: then nothing is said. */
 export async function cues(l: Lesson | null, keys: Cue[], a: CueAsk, voice: { lang: Lesson['lang']; teacher?: Lesson['teacher'] } = l!, again = false): Promise<Partial<Record<Cue, Line>>> {
-  const s = l?.steps[a.step], next = l?.steps[a.next ?? -1], quiz = s?.quiz?.options?.length ? s.quiz : null, inQuiz = quiz && keys.some((k) => /^(quiz|opt|hold)/.test(k));
+  const s = l?.steps[a.step], next = l?.steps[a.next ?? -1], quiz = s?.quiz?.options?.length ? s.quiz : null, inQuiz = quiz && keys.some((k) => /^(quiz|opt|hold|hint)/.test(k));
   const str = { type: 'string' };
   try {
     const r = JSON.parse(await claude('cues', `You are a live voice teacher next to one learner. Write what you say at the moments listed. Each one is spoken aloud, by itself, at that moment.
@@ -73,17 +77,17 @@ ${voiceRules(voice.lang, voice.teacher)}${wishRules(l?.wishes)}
 Here a greeting, a warm word or praise is allowed where the moment asks for it. Your way of explaining (stories, "why?", jokes) is for explanations: here only your tone counts.
 
 THE MOMENTS
-${keys.map((k) => `${k}: ${again ? SAFE[k as 'quiz1' | 'quiz2'] : job(k, l, a)}`).join('\n')}`, `TOPIC: ${l?.title || l?.topic || l?.sources[0]?.name || '(none yet)'}${l?.kind === 'voice' ? `\nTHE PERSON IN THE RECORDING: ${l.sources[0].name}` : ''}${s ? `\nTHE IDEA NOW: ${s.idea}\nTold like this: ${s.slide?.lines?.map((x) => x.say).join(' ') ?? ''}` : ''}${next ? `\nTHE NEXT IDEA: ${next.idea}` : ''}${keys.includes('done') ? `\nTHE IDEAS: ${l?.steps.filter((x) => x.state !== 'dropped').map((x) => x.idea).join('; ')}` : ''}${inQuiz ? `\nQUESTION: ${quiz.ask} ${quiz.options.join(' / ')}\nRIGHT ANSWER, only for the moments that may tell it: ${quiz.options[quiz.answer]}` : ''}${keys.some((k) => /^(explain|more|retry)/.test(k)) && s?.explain ? `\nQUESTION: ${s.explain.ask.say}\nA FULL ANSWER, only for the moments that may tell it: ${s.explain.mustSay.join('; ')}` : ''}${a.line ? `\n${keys.some((k) => /^(check|guess)/.test(k)) ? 'QUESTION' : 'YOU WERE SAYING'}: ${a.line}` : ''}${a.heard ? `\nTHE LEARNER SAID: ${a.heard}` : ''}\nSAID LATELY: ${a.recent?.join(' | ') || 'nothing'}\n\n${inLang(voice.lang)}`, { eyes: true, quick: true, schema: { type: 'object', additionalProperties: false, required: keys, properties: Object.fromEntries(keys.map((k) => [k, str])) } })) as Record<Cue, string>;
+${keys.map((k) => `${k}: ${again ? SAFE[k as keyof typeof SAFE] : job(k, l, a)}`).join('\n')}`, `TOPIC: ${l?.title || l?.topic || l?.sources[0]?.name || '(none yet)'}${l?.kind === 'voice' ? `\nTHE PERSON IN THE RECORDING: ${l.sources[0].name}` : ''}${s ? `\nTHE IDEA NOW: ${s.idea}\nTold like this: ${s.slide?.lines?.map((x) => x.say).join(' ') ?? ''}` : ''}${next ? `\nTHE NEXT IDEA: ${next.idea}` : ''}${keys.includes('done') ? `\nTHE IDEAS: ${l?.steps.filter((x) => x.state !== 'dropped').map((x) => x.idea).join('; ')}` : ''}${inQuiz ? `\nQUESTION: ${quiz.ask} ${quiz.options.join(' / ')}\nRIGHT ANSWER, only for the moments that may tell it: ${quiz.options[quiz.answer]}` : ''}${keys.some((k) => /^(explain|more|retry)/.test(k)) && s?.explain ? `\nQUESTION: ${s.explain.ask.say}\nA FULL ANSWER, only for the moments that may tell it: ${s.explain.mustSay.join('; ')}` : ''}${a.line ? `\n${keys.some((k) => /^(check|guess)/.test(k)) ? 'QUESTION' : 'YOU WERE SAYING'}: ${a.line}` : ''}${a.heard ? `\nTHE LEARNER SAID: ${a.heard}` : ''}\nSAID LATELY: ${a.recent?.join(' | ') || 'nothing'}\n\n${inLang(voice.lang)}`, { eyes: true, quick: true, schema: { type: 'object', additionalProperties: false, required: keys, properties: Object.fromEntries(keys.map((k) => [k, str])) } })) as Record<Cue, string>;
     const told = (k: Cue, t: string) => !!quiz && (inQuiz || a.why === 'thinking') && k !== 'quiz3' && k !== `opt${quiz.answer}` && (revealsAnswer(t, quiz.options, quiz.answer) || worksOut(t, quiz.options));
     const out: Partial<Record<Cue, Line>> = Object.fromEntries(keys.flatMap((k) => { const say = forVoice(bare(r[k] ?? ''), voice.lang), caption = forScreen(say, voice.lang); return /[\p{L}]{2}/u.test(say) && say.length < 320 && !told(k, `${say} ${caption}`) ? [[k, { say, caption, focus: [] }]] : []; }));
     // A hint can settle the question without naming an option. There is time to look at that before it is needed.
-    const hints = (['quiz1', 'quiz2'] as const).filter((k) => out[k]);
+    const hints = (['quiz1', 'quiz2', 'hint'] as const).filter((k) => out[k]);
     if (quiz && hints.length) {
       const p = await prism(`A quiz question: "${quiz.ask}"\nOptions: ${quiz.options.join(' / ')}\nThe right one: ${quiz.options[quiz.answer]}\nA teacher gives hints before the learner has answered.\n${hints.map((k) => `${k}: "${out[k]!.caption}"`).join('\n')}`, Object.fromEntries(hints.map((k) => [k, { type: 'noul' as const, instructions: `The hint ${k} states the outcome itself, so no thinking is left: it says as a fact which way it turns out, the amount, or what the right option says. False if it only asks something, recalls a general fact, names what to look at, or gives a comparison from which the learner still has to work it out.` }])));
       hints.filter((k) => p[k].noul >= 0.6).forEach((k) => { delete out[k]; });
     }
     // For some questions every hint about the subject gives it away. Then the learner is helped to choose, without one.
-    const bad = (['quiz1', 'quiz2'] as const).filter((k) => keys.includes(k) && !out[k]);
+    const bad = (['quiz1', 'quiz2', 'hint'] as const).filter((k) => keys.includes(k) && !out[k]);
     if (quiz && bad.length && !again) Object.assign(out, await cues(l, bad, a, voice, true));
     return out;
   } catch (e) { console.error('cues:', (e as Error).message); return {}; }
