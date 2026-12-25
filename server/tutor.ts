@@ -144,7 +144,7 @@ export async function reply(l: Lesson, m: Moment, heard: string, tell: (p: Reply
   const system = (lang: Lang) => `You are the live voice tutor, in the middle of a lesson called "${l.title}". The learner just interrupted you by speaking. Speech recognition may have small mistakes; use the lesson to work out what they meant. Answer them.
 
 Reply in exactly this form, with nothing before or after it:
-SOURCE: the id of the one piece of MATERIAL that answers them, or none
+SOURCE: the id of the one piece of MATERIAL that answers them, ${person ? 'or same if they only want what you were saying explained again or are reacting to it, ' : ''}or none
 QUOTE: 5 to 20 words copied exactly from that piece, in its own language, or none
 SAY: first spoken sentence
 SAY: second spoken sentence, if needed
@@ -197,7 +197,7 @@ ${ask}`;
           if (!quiz && n < 2 && dodges(forScreen(value, lang) + ' ' + value)) { if (!said.length) dodged = true; return; }
           const say = forVoice(value, lang), line: Line = { say, caption: forScreen(say, lang), focus: cite?.blocks ?? [] };
           // Knowledge that isn't the person's own is never passed off as theirs.
-          if (!checked) { checked = true; if (!cite && !quiz && own) { said.push(own); send({ part: 'line', line: own }); } }
+          if (!checked) { checked = true; if (!cite && !quiz && own && !/^same$/i.test(sourceId)) { said.push(own); send({ part: 'line', line: own }); } }
           said.push(line);
           send({ part: 'line', line });
         }
@@ -248,7 +248,7 @@ ${ask}`;
   if (want !== 'ask' && want !== 'steer') return { do: 'command', command: want };
   // The learner's own material comes first. The web is used only when it doesn't have the answer.
   if (!quiz && (await both).web && hasClaude() && !(await first.done)?.cite) {
-    const wait = await spoken(PHRASES.looking[0], PHRASES.looking[1], l.lang), said: Line[] = [];
+    const wait = own ?? await spoken(PHRASES.looking[0], PHRASES.looking[1], l.lang), said: Line[] = [];
     tell({ part: 'line', line: wait });
     let read = 0;
     const rows = (t: string, all: boolean) => { const x = t.split('\n'), end = all ? x.length : x.length - 1; for (; read < end; read++) { const say = x[read].match(/^\W*SAY\W*:\s*(.*\S)/i)?.[1]; if (say && said.length < 3) { const s = forVoice(say, l.lang), line: Line = { say: s, caption: forScreen(s, l.lang), focus: [] }; said.push(line); tell({ part: 'line', line }); } } };

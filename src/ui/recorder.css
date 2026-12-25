@@ -1,0 +1,15 @@
+.recorder { flex: none; }
+.recorder.on { flex: 1; display: flex; align-items: center; gap: 20px; }
+.box .row:has(.recorder.on) > :not(.recorder) { display: none; }
+.recorder i { flex: none; width: 20px; height: 20px; margin-left: 26px; border-radius: 50%; background: #d3261b; animation: breathe 1.6s ease-in-out infinite; }
+.recorder p { flex: 1; display: flex; align-items: baseline; gap: 0 24px; font-size: 22px; line-height: 1.3; color: var(--muted); }
+.recorder b { min-width: 2.4em; font-size: clamp(26px, 2.5vw, 36px); font-weight: 600; letter-spacing: -.02em; color: var(--ink); }
+.files .note-icon { flex: none; display: grid; place-items: center; width: 72px; height: 72px; color: var(--you); }
+.start .from { margin-top: calc(clamp(36px, 8vh, 72px) * -1 + 20px); }
+.origin .note-name { white-space: normal; text-wrap: balance; }
+@media (max-width: 600px) {
+  .recorder p { flex-direction: column; font-size: 18px; }
+  .recorder i { margin-left: 16px; }
+  .files .note-icon { width: 44px; margin-right: 4px; }
+  .origin .note-name { font-size: 18px; line-height: 1.25; }
+}

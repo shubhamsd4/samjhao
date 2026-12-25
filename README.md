@@ -24,6 +24,8 @@ For production: `npm run build`, then `npm start`. It holds an open voice connec
 4. One quiz question, by voice or tap. After a wrong answer the idea is taught another way.
 5. You explain it back in your own words.
 
+Anyone can teach: record or add a voice note of up to 10 minutes, in any of the languages, and say whose voice it is. It becomes a lesson that teaches only what that person said and names them. Open its link to be taught in another language. Their voice is not copied.
+
 You can say: "ruko", "aage badho", "phir se bolo", "dheere bolo", "asli page dikhao", "iska diagram banao". Typing works too.
 
 ## Who does what
@@ -32,6 +34,7 @@ You can say: "ruko", "aage badho", "phir se bolo", "dheere bolo", "asli page dik
 |---|---|
 | Reading PDFs | Sarvam Document AI |
 | Listening, 12 languages | Sarvam Saaras v4 realtime |
+| Hearing voice notes | Sarvam Saaras v4 |
 | Speaking | Sarvam Bulbul v4 flash |
 | Understanding what you want | Sarvam Prism |
 | Live answers and marking explanations | Sarvam 105B (with Prism) |
@@ -39,7 +42,7 @@ You can say: "ruko", "aage badho", "phir se bolo", "dheere bolo", "asli page dik
 
 `SAMJHAO_WRITER=sarvam` writes lessons with Sarvam only. Claude Opus 5.6 needs 30-day data retention on your Anthropic account, and requests it declines are retried on another Claude model.
 
-Your PDFs, microphone audio and questions go to these services. PDFs, lessons and generated speech are kept in `.data/` on the server; microphone audio is not. YouTube captions are read through an unofficial route that could stop working.
+Your PDFs, microphone audio and questions go to these services. PDFs, lessons and generated speech are kept in `.data/` on the server; microphone audio is not. A voice note is turned into text and the sound is not kept. YouTube captions are read through an unofficial route that could stop working.
 
 ## Tests
 
@@ -51,6 +54,8 @@ npx tsx evals/teach.ts <lesson> 2     # re-teaches one idea with drawings and ti
 npx tsx e2e/look.ts <url> <lesson> out # pictures of slide, drawing, quiz and answer, on a silent microphone
 npx tsx e2e/sidebar.ts <url> <out>    # the side bar, addresses, keyboard and phone layout, free
 npx tsx e2e/clip.ts <url> <video lesson> <out> # the video clip fills its space at four sizes, free
+npx tsx evals/note.ts en              # a Marathi voice note taught in English, nothing added (paid, about $0.25, ffmpeg)
+npx tsx e2e/note.ts <url> <out>       # records, names, sends and opens the link in Chrome, free (add `real` for a paid run)
 npx tsx evals/judge.ts                # marking explanations (paid)
 npx tsx evals/voice.ts                # speaking and hearing in 12 languages (paid, app running, ffmpeg)
 npx tsx evals/lesson.ts light sky:en  # builds and checks lessons (paid, about $0.40 each)
