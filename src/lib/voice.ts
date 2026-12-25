@@ -1,4 +1,5 @@
 import { api } from './api.ts';
+import { Mouth } from './mouth.ts';
 
 /** Where a line can be played from while it is being made, and once it is finished. */
 interface Clip { live: Promise<string>; whole: Promise<string> }
@@ -11,6 +12,8 @@ export class Voice {
   private running = 0;
   private stopNow: (() => void) | null = null;
   private now = '';
+  private lips = new Mouth();
+  private sounding = false;
   constructor(private lang: string, private teacher: string) { this.audio.preservesPitch = true; }
 
   /** Browsers allow sound only after a tap, so this has to run inside one. */
@@ -36,6 +39,10 @@ export class Voice {
   /** How much of the current line has been spoken, from 0 to 1. */
   get progress() { const d = this.audio.duration, all = Number.isFinite(d) ? d : this.now.length / 13; return all ? Math.min(1, this.audio.currentTime / all) : 0; }
 
+  /** How far open the speaker's mouth is, from 0 to 1. Shut until there is something to hear. */
+  get mouth() { return this.stopNow && this.sounding && !this.audio.paused ? this.lips.open() : 0; }
+
+  /** `onStart` is called when the line is first heard, not when it is asked for. */
   async play(text: string, speed: number, onStart: () => void): Promise<'ended' | 'stopped'> {
     this.stop();
     let done!: (how: 'ended' | 'stopped') => void;
@@ -48,11 +55,14 @@ export class Voice {
     if (this.stopNow !== mine) return result;
     this.audio.volume = 1;
     this.now = text;
+    this.sounding = false;
+    let begun = false;
+    const start = () => { if (!begun && this.stopNow === mine) { begun = true; onStart(); } };
+    this.audio.onplaying = () => { if (this.stopNow !== mine) return; this.sounding = true; this.lips.follow(this.audio); start(); };
     this.audio.src = url;
     this.audio.playbackRate = this.audio.defaultPlaybackRate = speed;
-    const over = () => { if (this.stopNow === mine) { this.stopNow = null; done('ended'); } };
+    const over = () => { start(); if (this.stopNow === mine) { this.stopNow = null; done('ended'); } };
     this.audio.onended = this.audio.onerror = over;
-    onStart();
     const begin = () => this.audio.play().catch(() => { if (this.stopNow === mine) mine(); });
     if (url.startsWith('blob:')) await begin();
     else {

@@ -16,7 +16,7 @@ import { fill, langTag, words } from '../lib/words.ts';
 import { Drawer, Side, useWide, type SideProps } from './Side.tsx';
 import { Menu } from './icons.tsx';
 
-export interface Session { n: number; who: TeacherId; tutor: Tutor; files: Files; loud: { set: (x: number) => void }; names: string[]; text: string; voice: boolean }
+export interface Session { n: number; who: TeacherId; tutor: Tutor; files: Files; loud: { set: (x: number) => void }; names: string[]; text: string; voice: boolean; mouth: () => number }
 type Route = { at: 'start'; id: null } | { at: 'lesson'; id: string };
 /** Every place has its own address, so back, forward and reload all land where they should. */
 const here = (): Route => { const id = location.hash.match(/^#\/lesson\/([\w-]+)$/)?.[1]; return id ? { at: 'lesson', id } : { at: 'start', id: null }; };
@@ -59,7 +59,7 @@ export function App() {
     const abort = new AbortController();
     stop.current = () => { abort.abort(); mic.close(); tutor.close(); files.close(); stop.current = () => {}; };
     live.current = id;
-    setSession({ n: mine, who: teacher(who).id, tutor, files, loud, names: ask?.files.map((f) => f.name) ?? [], text: ask?.text ?? '', voice: !!ask?.voice });
+    setSession({ n: mine, who: teacher(who).id, tutor, files, loud, names: ask?.files.map((f) => f.name) ?? [], text: ask?.text ?? '', voice: !!ask?.voice, mouth: () => voice.mouth });
 
     const heard = mic.open();
     let from = 0;

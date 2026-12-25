@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { teacher, type TeacherId } from '../../shared/teachers.ts';
 import './teachers.css';
 
@@ -18,11 +18,31 @@ const LOOKS: Record<TeacherId, { skin: string; shade: string; brow: string; top:
   dadi: { skin: '#b9774a', shade: '#a06238', brow: SILVER, top: '#8c1f4f', back: bun(SILVER), hair: <path d={PARTED} fill={SILVER} />, over: GLASSES },
 };
 
+/** The mouth while a line is being told. It follows the voice, and shuts in the gaps between words. */
+function Lips({ mouth, open, shut }: { mouth: () => number; open: ReactNode; shut: ReactNode }) {
+  const a = useRef<SVGGElement>(null), b = useRef<SVGGElement>(null);
+  useEffect(() => {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let id = 0;
+    const move = () => {
+      if (!a.current || !b.current) return;
+      const x = mouth(), on = x > 0.06;
+      a.current.style.visibility = on ? 'visible' : 'hidden'; b.current.style.visibility = on ? 'hidden' : 'visible';
+      if (on) a.current.style.transform = `scaleY(${(0.25 + x).toFixed(2)})`;
+      id = requestAnimationFrame(move);
+    };
+    move();
+    return () => cancelAnimationFrame(id);
+  }, [mouth]);
+  return <><g ref={b} style={{ visibility: 'hidden' }}>{shut}</g><g ref={a} className="talk">{open}</g></>;
+}
+
 /** One teacher, drawn from the shoulders up. The head tips and the eyes move towards `at`. */
-export function Portrait({ id, talking = false, at = 'learner', box }: { id: TeacherId; talking?: boolean; at?: 'slide' | 'learner'; box: string }) {
+export function Portrait({ id, talking = false, mouth, at = 'learner', box }: { id: TeacherId; talking?: boolean; mouth?: () => number; at?: 'slide' | 'learner'; box: string }) {
   const k = LOOKS[id], line = { fill: 'none', strokeWidth: 7, strokeLinecap: 'round' } as const;
   // On Kabir's beard and dark lips alike, the open mouth needs its own edge to be seen.
-  const mouth = id === 'kabir' ? '#f0b9a0' : '#5a1a22';
+  const edge = id === 'kabir' ? '#f0b9a0' : '#5a1a22';
+  const shut = <path d={k.stern ? 'M-20 62 H20' : 'M-26 54 Q0 80 26 54'} stroke={edge} {...line} />;
   return (
     <svg className={`portrait ${at}`} viewBox={box} preserveAspectRatio="xMidYMin meet" aria-hidden>
       <g transform="translate(0 34)"><g className="head">{k.back}</g></g>
@@ -35,8 +55,7 @@ export function Portrait({ id, talking = false, at = 'learner', box }: { id: Tea
         <g className="eyes"><g className="blink"><ellipse cx="-38" cy="1" rx="9" ry="11" fill="#17132e" /><ellipse cx="38" cy="1" rx="9" ry="11" fill="#17132e" /></g></g>
         <path d={k.stern ? 'M-56 -36 Q-38 -38 -22 -28 M22 -28 Q38 -38 56 -36' : 'M-56 -32 Q-38 -42 -22 -32 M22 -32 Q38 -42 56 -32'} stroke={k.brow} {...line} />
         <path d="M0 12 q10 18 -4 22" stroke={k.shade} {...line} strokeWidth={6} />
-        {talking ? <path className="talk" d="M-25 52 Q0 60 25 52 Q18 84 0 84 Q-18 84 -25 52 Z" fill="#5a1a22" stroke={mouth} strokeWidth={id === 'kabir' ? 5 : 0} />
-          : <path d={k.stern ? 'M-20 62 H20' : 'M-26 54 Q0 80 26 54'} stroke={mouth} {...line} />}
+        {talking && mouth ? <Lips mouth={mouth} shut={shut} open={<path d="M-25 52 Q0 60 25 52 Q18 84 0 84 Q-18 84 -25 52 Z" fill="#5a1a22" stroke={edge} strokeWidth={id === 'kabir' ? 5 : 0} />} /> : shut}
         {k.over}
       </g></g>
     </svg>
@@ -44,7 +63,7 @@ export function Portrait({ id, talking = false, at = 'learner', box }: { id: Tea
 }
 
 /** The teacher in a live lesson. `at` is where the eyes point: up at the slide, or out at the learner. */
-export function Face({ name, id, talking, at }: { name: string; id: TeacherId; talking?: boolean; at?: 'slide' | 'learner' }) {
+export function Face({ name, id, talking, mouth, at }: { name: string; id: TeacherId; talking?: boolean; mouth?: () => number; at?: 'slide' | 'learner' }) {
   const t = teacher(id);
-  return <div className="face" role="img" aria-label={name} style={{ background: t.bg }}><Portrait id={t.id} talking={talking} at={at} box="-150 -140 300 300" /></div>;
+  return <div className="face" role="img" aria-label={name} style={{ background: t.bg }}><Portrait id={t.id} talking={talking} mouth={mouth} at={at} box="-150 -140 300 300" /></div>;
 }

@@ -1,4 +1,4 @@
-/** Choosing a teacher, and their face in a lesson, in real Chrome. Lessons and listening are faked; only the short hellos are really spoken. `npx tsx e2e/teachers.ts <url> <out folder> [desktop|phone|small-phone|tablet]` */
+/** Choosing a teacher, and their face in a lesson, in real Chrome. Lessons and listening are faked; nothing is paid for. `npx tsx e2e/teachers.ts <url> <out folder> [desktop|phone|small-phone|tablet]` */
 import fs from 'node:fs';
 import path from 'node:path';
 import puppeteer, { type Page } from 'puppeteer-core';
@@ -7,7 +7,7 @@ const [url = 'http://localhost:3252', out = 'evals/out/teachers', only = ''] = p
 fs.mkdirSync(out, { recursive: true });
 const base = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../evals/fixtures/light.json'), 'utf8'));
 const lesson = { ...base, id: 'aaa', kind: 'topic', teacher: 'rao', intro: [], steps: base.steps.map((s: any) => ({ ...s, state: 'full', slide: { ...s.slide, kind: 'made', cite: undefined, visual: { type: 'points', items: ['Light slows down in glass', 'It bends towards the normal'] } } })) };
-const wav = (() => { const n = 8000 * 4, b = Buffer.alloc(44 + n * 2); b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(8000, 24); b.writeUInt32LE(16000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40); return b; })();
+const wav = (() => { const n = 8000 * 4, b = Buffer.alloc(44 + n * 2); b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(8000, 24); b.writeUInt32LE(16000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40); for (let i = 0; i < n; i++) if (Math.floor(i / 8000) % 2 === 0) b.writeInt16LE(Math.round(9000 * Math.sin(i / 4)), 44 + i * 2); return b; })();
 const browser = await puppeteer.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
 let bad = 0;
 const ok = (what: string, yes: boolean, more: unknown = '') => { if (!yes) bad++; console.log(yes ? 'ok  ' : 'FAIL', what, yes ? '' : JSON.stringify(more)); };
@@ -52,7 +52,7 @@ for (const [name, w, h, calm] of [['desktop', 1440, 900, false], ['phone', 390, 
     if (u.pathname === '/api/speech') {
       const b = JSON.parse(r.postData()!);
       said.push(b);
-      return TEACHERS.some((t) => hello(t.name).say === b.text) ? r.continue() : r.respond({ status: 200, contentType: 'audio/wav', body: wav });
+      return void setTimeout(() => r.respond({ status: 200, contentType: 'audio/wav', body: wav }), 900);
     }
     return json(u.pathname === '/api/lessons/aaa' ? lesson : { ok: true, svg: null });
   });
@@ -61,17 +61,27 @@ for (const [name, w, h, calm] of [['desktop', 1440, 900, false], ['phone', 390, 
 
   await p.goto(url);
   await open();
-  ok('Meera is already chosen, with her line and no sound', (await chosen(p)) === 'Meera' && (await line(p)).includes('Meera') && !said.length, await line(p));
+  ok('Meera is already chosen, with her line and no sound', (await chosen(p)) === 'Meera' && (await line(p)).includes('Meera') && !(await p.$('.talk')), await line(p));
+  await rest(1200); ok('all five are ready before a tap', new Set(said.map((x) => x.teacher)).size === 5, said);
   await shot('1-choose');
   ok('no sideways scrolling', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   const tall = await p.evaluate(() => document.documentElement.scrollHeight);
   ok('fits without scrolling', h < 700 || tall <= h + 1, tall);
   for (const t of [...TEACHERS.slice(1), TEACHERS[0]]) {
+    const asked = said.length, at = Date.now();
     await press(p, t.name);
     const moved = await p.waitForSelector('.teachers [aria-pressed=true] .talk', { timeout: 15000 }).then(() => true, () => false);
-    const last = said.at(-1), now = { chosen: await chosen(p), line: await line(p), moved, last };
+    const last = said.find((x) => x.teacher === t.id), now = { chosen: await chosen(p), line: await line(p), moved, last };
     ok(`${t.name} is picked, speaks and shows the line`, now.chosen === t.name && moved && last?.teacher === t.id && last.text === hello(t.name).say && !!now.line, now);
+    // Fetching the voice takes 900 ms here, so anything quicker was ready before the tap.
+    ok('  at once, with nothing fetched again', said.length === asked && Date.now() - at < 850, [said.length - asked, Date.now() - at]);
     if (t.id === 'dadi') await shot('2-talking');
+    if (t.id === 'kabir' && !calm) {
+      // The clip is a second of sound, a second of silence, a second of sound.
+      const seen = await p.evaluate(() => new Promise<boolean[]>((done) => { const got: boolean[] = [], id = setInterval(() => { const m = document.querySelector<SVGElement>('.talk'); if (!m) return; got.push(m.style.visibility === 'visible'); if (got.length === 50) { clearInterval(id); done(got); } }, 50); }));
+      const s = seen.map((x) => (x ? 'O' : '-')).join('');
+      ok('  the mouth is open while there is sound and shut in the gap', /O{8,}-{14,}O{5,}/.test(s), s);
+    }
   }
   ok('the mouth closes when the hello ends', await p.waitForFunction(() => !document.querySelector('.talk'), { timeout: 15000 }).then(() => true, () => false));
   await press(p, 'Kabir'); await press(p, 'Zoya'); await press(p, 'Rao sir');

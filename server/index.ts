@@ -25,7 +25,7 @@ import { language, type Lang } from '../shared/languages.ts';
 import { sameWords } from '../shared/same.ts';
 import { added } from '../shared/commands.ts';
 import { notAnExplanation } from './agent.ts';
-import type { CheckPart, Learner, Lesson, LookAsk, MadeSlide, Progress, ReplyPart, Source } from '../shared/types.ts';
+import type { CheckPart, Learner, Lesson, Line, LookAsk, MadeSlide, Progress, ReplyPart, Source } from '../shared/types.ts';
 
 const PORT = Number(process.env.PORT || 3210);
 const LESSONS = path.join(DATA, 'lessons'), FILES = path.join(DATA, 'files');
@@ -67,8 +67,21 @@ app.onError((e, c) => {
 });
 
 app.get('/api/health', (c) => c.json({ ok: true, sarvam: !!sarvamKey(), claude: !!env('ANTHROPIC_API_KEY'), spent: +spent().toFixed(3), limit: LIMIT }));
-/** How a teacher would greet someone, for choosing one. */
-app.get('/api/hello/:lang', async (c) => { const line = (await cues(null, ['hello'], { step: -1 }, { lang: language(c.req.param('lang')).id, teacher: teacher(c.req.query('teacher')).id })).hello; if (!line) throw new Oops('The teacher can’t speak right now.'); return c.json(line); });
+/** How a teacher greets someone who is choosing one. Written once for each teacher and language and then kept, so a tap is answered at once. */
+const greeting = new Map<string, Promise<Line>>();
+async function greet(lang: Lang, who: ReturnType<typeof teacher>['id']): Promise<Line> {
+  const file = path.join(DATA, 'hellos', `${lang}-${who}.json`);
+  try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* not written yet */ }
+  const line = (await cues(null, ['hello'], { step: -1 }, { lang, teacher: who })).hello;
+  if (!line) throw new Oops('The teacher can’t speak right now.');
+  fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify(line));
+  return line;
+}
+app.get('/api/hello/:lang', async (c) => {
+  const lang = language(c.req.param('lang')).id, who = teacher(c.req.query('teacher')).id, key = `${lang}-${who}`;
+  if (!greeting.has(key)) greeting.set(key, greet(lang, who).finally(() => greeting.delete(key)));
+  return c.json(await greeting.get(key)!);
+});
 /** Short words for a moment in the lesson. Ones that couldn't be made are missing. */
 app.post('/api/lessons/:id/cues', async (c) => {
   const l = load(c.req.param('id')), b = await c.req.json<any>(), keys = [...new Set<Cue>((Array.isArray(b.keys) ? b.keys : []).filter((k: Cue) => CUES.includes(k)))].slice(0, 6);

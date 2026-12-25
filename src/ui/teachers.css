@@ -6,9 +6,8 @@
 .portrait.slide .eyes { transform: translate(5px, -11px); }
 .blink, .talk { transform-box: fill-box; transform-origin: center; }
 .blink { animation: blink 4.5s linear infinite; }
-.talk { transform-origin: top; animation: talk .55s ease-in-out infinite; }
+.talk { transform-origin: top; }
 @keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
-@keyframes talk { 0%, 100% { transform: scaleY(1); } 30% { transform: scaleY(.35); } 60% { transform: scaleY(1.2); } }
 
 /* In a lesson the face sits beside the captions, never on them. */
 .face { flex: none; width: 92px; height: 92px; margin-right: -24px; border-radius: 50%; overflow: hidden; }
