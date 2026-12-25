@@ -1,0 +1,14 @@
+/* The learner's own picture has its own place in the floor, so it never covers the lesson. */
+.self { flex: none; display: block; width: 136px; height: 102px; margin-right: -20px; border-radius: 14px; object-fit: cover; transform: scaleX(-1); background: #17132e; }
+.controls { flex-wrap: wrap; justify-content: flex-end; }
+/* Takes the width of the buttons and never widens them. */
+.camera-note { order: -1; width: 0; min-width: 100%; font-size: 16px; line-height: 20px; text-align: right; color: var(--quiet); }
+
+@media (max-width: 860px) {
+  .floor { position: relative; }
+  .floor:has(.self) .words { padding-right: 104px; }
+  .self { position: absolute; top: 14px; right: var(--side); width: 88px; height: 66px; margin: 0; border-radius: 10px; }
+  .controls { gap: 8px 10px; justify-content: center; }
+  .camera-note { font-size: 15px; text-align: center; }
+}
+@media (max-width: 380px) { .controls button { width: 54px; height: 54px; } }

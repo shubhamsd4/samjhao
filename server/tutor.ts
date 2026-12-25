@@ -1,6 +1,7 @@
 import { LANGUAGES, language, type Lang } from '../shared/languages.ts';
 import { claude, hasClaude, SKETCH } from './claude.ts';
 import { searchWeb } from './web.ts';
+import { activity, tried } from './home.ts';
 import { randomUUID } from 'node:crypto';
 import { chat, lines, prism } from './sarvam.ts';
 import { isFiller } from '../shared/commands.ts';
@@ -15,7 +16,7 @@ const obj = (properties: Record<string, unknown>) => ({ type: 'object', addition
 const str = { type: 'string' };
 
 export const HOLD = ['पहले खुद सोचो, फिर A, B या C चुनो।', 'Think it through yourself first, then choose A, B or C.'] as const;
-export interface Moment { step: number; stage: 'teach' | 'again' | 'quiz' | 'explain' | 'answer' | 'done'; line: string; history: { heard: string; said: string }[] }
+export interface Moment { step: number; stage: 'teach' | 'again' | 'quiz' | 'explain' | 'answer' | 'done' | 'home'; /** What they are trying at home right now. */ doing?: string; line: string; history: { heard: string; said: string }[] }
 
 const slideText = (s: Step['slide'], l: Lesson): string => s.kind === 'page' || (s.kind === 'made' && s.cite?.blocks.length) ? (s.kind === 'made' ? `A drawing: ${s.visual.type === 'diagram' ? s.visual.brief : s.visual.type === 'photo' ? `a photo of ${s.visual.shows}` : JSON.stringify(s.visual)}\nMade from this part of the page:\n` : '') + s.cite!.blocks.map((b) => findBlock(l.sources, b)).filter((x) => !!x).map((x) => blockLine(x.block)).join('\n')
   : s.kind === 'video' ? `Clip ${clock(s.start)} to ${clock(s.end)}: ${s.quote}` : `${s.title}: ${JSON.stringify({ ...s.visual, svg: undefined })}`;
@@ -40,10 +41,11 @@ export function relevant(l: Lesson, step: Step | undefined, question: string, li
 }
 const chunk = <T>(a: T[], n: number): T[][] => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
 
-const INTENTS: Record<Exclude<Command, 'menu'> | 'ask' | 'steer' | 'slides' | 'noise' | 'aside', string> = {
+const INTENTS: Record<Exclude<Command, 'menu'> | 'ask' | 'steer' | 'slides' | 'home' | 'noise' | 'aside', string> = {
   ask: 'Asks a question, says they are confused, asks for an explanation, an example, a reason or the answer, states a belief about the subject, answers or reacts to something the tutor said, says no or disagrees, or wants to know about something else',
   steer: 'Tells the tutor how to teach, now or from here on: in what style, language, depth or order, through what kind of examples, for what goal, what to leave out or cover instead, or how to question them. Also when they say what they like, dislike or need when learning, or ask for it to be told in some form. Also a short answer to the tutor asking about this',
   slides: 'Asks the tutor to make or show a new slide, picture, photo, diagram, drawing or chart',
+  home: 'Asks for something they can try, make, test or do with their own hands at home, such as an experiment or activity',
   stop: 'Wants the tutor to stop or wait, and says nothing else',
   go: 'Says yes, okay, understood, or let us continue',
   next: 'Wants to skip ahead to the next slide or topic',
@@ -138,6 +140,7 @@ export function rearrange(steps: Step[], at: number, order: number[], leaveOut: 
 /** Works out what the learner said in the middle of a lesson, and answers it. Each spoken line is handed to `tell` as soon as it is written. */
 export async function reply(l: Lesson, m: Moment, heard: string, tell: (p: ReplyPart) => void = () => {}, sees?: Promise<string>): Promise<Reply> {
   if (isFiller(heard)) return { do: 'unclear' };
+  if (m.stage === 'home' && m.doing) { const r = await tried(l, m.doing, heard, m.history, await sees?.catch(() => '')); if (r) { if (r.do === 'answer') r.lines.forEach((line) => tell({ part: 'line', line })); return r; } }
   const step = l.steps[m.step];
   const video = l.kind === 'video' || l.kind === 'voice', person = l.kind === 'voice' ? l.sources[0].name : '';
   const quiz = m.stage === 'quiz' && step ? step.quiz : null;
@@ -220,7 +223,8 @@ ${ask}`;
   };
   const first = compose(l.lang);
 
-  const want = await wanted;
+  let want = await wanted;
+  if (want === 'home' && quiz) want = 'ask';
   if (want === 'noise') return { do: 'unclear' };
   // Someone else in the room was meant, so the lesson just carries on.
   if (want === 'aside') return { do: 'command', command: 'go' };
@@ -243,6 +247,15 @@ ${ask}`;
       if ((s.now === 'explain' || (s.lasts && s.now === 'nothing')) && !quiz && step) { const redo = compose(lang, s.how || `Teach it again, the way they asked: "${heard}"`); redo.open(); said.push(...((await redo.done)?.said ?? [])); }
       return { do: 'answer', heard, lines: said, slides: [], from: 'made', ...(s.now === 'move' ? { then: 'next' as const } : {}) };
     }
+  }
+  if (want === 'home') {
+    // Choosing it and checking that it is safe takes ten seconds or more.
+    tell({ part: 'line', line: await spoken(PHRASES.tryout[0], PHRASES.tryout[1], l.lang) });
+    const a = await activity(l, m.step, heard).catch((e) => { if (e.name === 'BudgetError') throw e; console.error('home:', e.message); return null; });
+    if (a) { tell({ part: 'home', activity: a }); return { do: 'answer', heard, lines: a.lines, slides: [], from: 'made' }; }
+    const line = await spoken(PHRASES.notry[0], PHRASES.notry[1], l.lang);
+    tell({ part: 'line', line });
+    return { do: 'answer', heard, lines: [line], slides: [], from: 'made' };
   }
   if (want === 'slides') { tell({ part: 'making' }); return { do: 'answer', heard, lines: [], slides: await makeSlides(l, m, heard, (slide) => tell({ part: 'slide', slide })), from: 'made' }; }
   if (want !== 'ask' && want !== 'steer') return { do: 'command', command: want };

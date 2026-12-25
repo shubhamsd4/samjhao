@@ -1,6 +1,6 @@
 import type { PhraseKey } from '../../shared/phrases.ts';
 import type { TeacherId } from '../../shared/teachers.ts';
-import type { Judged, Learner, Lesson, Line, Look, LookAsk, Photo, Progress, ReplyPart } from '../../shared/types.ts';
+import type { Activity, Judged, Learner, Lesson, Line, Look, LookAsk, Photo, Progress, ReplyPart } from '../../shared/types.ts';
 
 async function check(res: Response): Promise<Response> {
   if (res.ok) return res;
@@ -23,7 +23,7 @@ async function read<T>(res: Response, each: (x: T) => void) {
   }
 }
 
-export interface Where { step: number; stage: string; line: string; history: { heard: string; said: string }[] }
+export interface Where { step: number; stage: string; line: string; history: { heard: string; said: string }[]; /** The activity they are trying at home. */ doing?: string }
 
 export const api = {
   async create(input: { text: string; lang: string; teacher: TeacherId; files: File[]; voice?: Blob; from?: string }, each: (p: Progress) => void, signal: AbortSignal) {
@@ -44,6 +44,8 @@ export const api = {
   log: (id: string, heard: string, did: string) => { fetch(`/api/lessons/${id}/log`, post({ heard, did })).catch(() => {}); },
   /** Asks for the next idea to be written for this learner. */
   next: async (id: string, after: number, learner: Learner, each: (p: Progress) => void) => read<Progress>(await fetch(`/api/lessons/${id}/next`, post({ after, learner })), each),
+  /** Something to try at home in this lesson, or null. */
+  home: async (id: string) => (await check(await fetch(`/api/lessons/${id}/home`, { method: 'POST' }))).json() as Promise<Activity | null>,
   look: async (id: string, ask: LookAsk) => (await check(await fetch(`/api/lessons/${id}/look`, post(ask)))).json() as Promise<Look>,
   judge: async (id: string, step: number, heard: string, frame?: string) => (await check(await fetch(`/api/lessons/${id}/judge`, post({ step, heard, frame })))).json() as Promise<Judged>,
   /** The picture arrives in pieces. Each call has everything drawn so far, and null means it couldn't be drawn. */

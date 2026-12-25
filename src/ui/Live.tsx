@@ -11,6 +11,7 @@ import { MadeSlide, Picture } from './MadeSlide.tsx';
 import { PageSlide, Sheets, WholePage } from './PageSlide.tsx';
 import { Wave } from './Wave.tsx';
 import { CameraButton, SelfView } from './Eyes.tsx';
+import { HomeTry } from './Home.tsx';
 import { Face } from './Face.tsx';
 
 export function Live({ session, home, menu }: { session: Session; home: () => void; menu: () => void }) {
@@ -43,7 +44,7 @@ export function Live({ session, home, menu }: { session: Session; home: () => vo
   // A question that is already the headline isn't repeated underneath.
   const headline = v.kind === 'quiz' ? s.lesson!.steps[v.step].quiz.ask : v.kind === 'explain' ? s.lesson!.steps[v.step].explain.ask.caption : '';
   const caption = listening ? heard : s.caption === headline ? '' : s.caption;
-  const look = v.kind === 'quiz' ? 'quiz' : v.kind === 'explain' || v.kind === 'done' ? 'you' : v.kind === 'clip' || (v.kind === 'slide' && v.slide.kind === 'video') ? 'film' : v.kind === 'page' ? 'page' : v.kind === 'slide' && v.slide.kind === 'made' ? 'made' : '';
+  const look = v.kind === 'quiz' ? 'quiz' : v.kind === 'explain' || v.kind === 'done' ? 'you' : v.kind === 'clip' || (v.kind === 'slide' && v.slide.kind === 'video') ? 'film' : v.kind === 'page' ? 'page' : (v.kind === 'slide' && v.slide.kind === 'made') || v.kind === 'home' ? 'made' : '';
   const floor = listening && look !== 'you' ? ' you' : '';
   const stroke = floor || look === 'you' ? (s.mode === 'think' ? '#ffc21a' : '#ffffff') : look === 'quiz' ? '#17132e' : look === 'made' ? '#2f22c9' : '#ffc21a';
   const step = 'step' in v ? v.step : -1, total = s.lesson?.steps.filter((x) => x && x.state !== 'dropped').length ?? 0;
@@ -88,12 +89,13 @@ function hint(s: State, t: ReturnType<typeof words>, noMic: boolean): string {
   if (noMic) return t.noMic;
   if (s.muted) return t.muted;
   if (s.mode === 'think') return s.view.kind === 'explain' ? t.checking : t.thinking;
-  if (s.holding) return t.paused;
+  if (s.holding) return t.holding;
   if (s.practising) return t.practise;
   if (s.view.kind === 'prep') return s.lesson?.note ?? '';
   if (s.view.kind === 'quiz') return s.view.pick === undefined ? t.quiz : '';
   if (s.view.kind === 'explain') return s.mode === 'wait' ? t.explain : '';
   if (s.view.kind === 'page') return t.page;
+  if (s.view.kind === 'home' && s.mode === 'wait') return t.trying;
   if (s.view.kind === 'done') return '';
   if (s.own && s.mode === 'wait') return t.more;
   return t.stop;
@@ -123,6 +125,7 @@ function Stage({ s, session: { files, tutor, names, text, voice }, home }: { s: 
       </div>
     );
   }
+  if (v.kind === 'home') return <HomeTry activity={v.activity} focus={s.focus} need={t.need} todo={t.todo} />;
   if (v.kind === 'page') return <WholePage lesson={l} cite={v.cite} files={files} />;
   if (v.kind === 'clip') { const x = clipOf(l.steps[v.step]); return x ? <Clip key={v.step} id={x.videoId} start={x.start} end={x.end} tutor={tutor} /> : null; }
   if (v.kind === 'slide') {
