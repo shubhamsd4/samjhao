@@ -1,4 +1,5 @@
 import type { Lang } from './languages.ts';
+import type { TeacherId } from './teachers.ts';
 
 export type Box = [number, number, number, number]; // x1,y1,x2,y2 as a share of the page, 0..1
 
@@ -8,7 +9,8 @@ export interface Moment { id: string; start: number; end: number; text: string }
 
 export interface Source {
   id: string;
-  kind: 'pdf' | 'video';
+  /** `voice` is a recording of a person explaining something. Its `name` is that person. */
+  kind: 'pdf' | 'video' | 'voice';
   name: string;
   pages: Page[];
   moments: Moment[];
@@ -33,7 +35,7 @@ export interface Cite { sourceId: string; name: string; page?: number; label?: s
 interface SlideBase { id: string; title: string; lines: Line[] }
 export interface PageSlide extends SlideBase { kind: 'page'; cite: Cite }
 export interface VideoSlide extends SlideBase { kind: 'video'; cite: Cite; videoId: string; start: number; end: number; quote: string }
-export interface MadeSlide extends SlideBase { kind: 'made'; visual: Visual }
+export interface MadeSlide extends SlideBase { kind: 'made'; visual: Visual; /** Set when the slide was made from a recording. */ cite?: Cite }
 export type Slide = PageSlide | VideoSlide | MadeSlide;
 
 export interface Quiz { ask: string; say: string; options: string[]; answer: number; right: Line; wrong: Line }
@@ -43,8 +45,15 @@ export interface Step {
   idea: string;
   /** Page or time in the source, for the list of ideas. */
   where: string;
-  /** Steps are written side by side. `slide` means it can be taught, `full` that its quiz is ready too. */
-  state: 'writing' | 'slide' | 'full' | 'dropped';
+  /** `planned` waits for the learner's last answer. `slide` means it can be taught, `full` that its quiz is ready too. `known` is left out because the learner already knows it. */
+  state: 'planned' | 'writing' | 'slide' | 'full' | 'dropped' | 'known';
+  /** What to teach, kept so the step can be written later. */
+  about?: string;
+  refs?: string[];
+  /** Something simpler that was added because this learner was missing it. */
+  basic?: boolean;
+  /** A short version for a learner who is doing well: no explaining back. */
+  quick?: boolean;
   /** The slide is showing, but more of its lines are still being written. */
   more?: boolean;
   slide: Slide;
@@ -58,7 +67,10 @@ export interface Lesson {
   id: string;
   title: string;
   lang: Lang;
-  kind: 'pdf' | 'video' | 'topic';
+  teacher: TeacherId;
+  kind: 'pdf' | 'video' | 'topic' | 'voice';
+  /** What the learner asked for. */
+  topic?: string;
   sources: Source[];
   steps: Step[];
   keyterms: string[];
@@ -73,6 +85,7 @@ export type Progress =
   | { type: 'idea'; index: number; step: Step }
   | { type: 'title'; title: string; keyterms: string[] }
   | { type: 'step'; index: number; step: Step }
+  | { type: 'plan'; steps: Step[] }
   | { type: 'ready'; lesson: Lesson }
   | { type: 'error'; message: string };
 
@@ -89,3 +102,10 @@ export type Reply =
 export type Command = 'stop' | 'go' | 'next' | 'back' | 'repeat' | 'slower' | 'faster' | 'page' | 'clip';
 
 export interface Judged { verdict: 'yes' | 'partly' | 'no'; score: number; line: Line }
+
+/** What the learner has shown so far. The next slides are written from this. */
+export interface Learner { answers: { idea: string; quiz?: 'right' | 'wrong'; picked?: string; explained?: string; verdict?: Judged['verdict']; skipped?: boolean }[]; said: string[] }
+
+/** What the teacher decides after looking at the learner. */
+export interface Look { sees: string; do: 'nothing' | 'say' | 'ask' | 'wait' | 'go'; line?: Line }
+export interface LookAsk { frames: string[]; step: number; stage: string; line: string; quietFor: number; sinceSpoke: number; sinceAsked: number; holding: boolean; recent: string[] }

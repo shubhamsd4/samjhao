@@ -4,7 +4,9 @@ import { guard, record } from './budget.ts';
 import { cleanSvg, svgProblems } from './svg.ts';
 
 const MODEL = 'claude-opus-5-6';
-const PRICE = { in: 4, out: 20 }; // dollars per million tokens
+/** Looks at the learner. It runs many times in a lesson, so it has to be quick and cost almost nothing. */
+const EYES = 'claude-haiku-5-5';
+const PRICE = { [MODEL]: { in: 4, out: 20 }, [EYES]: { in: 0.1, out: 0.5 } }; // dollars per million tokens
 
 let made: Anthropic | null = null;
 const client = () => (made ??= new Anthropic({
@@ -14,18 +16,19 @@ const client = () => (made ??= new Anthropic({
 }));
 export const hasClaude = () => !!env('ANTHROPIC_API_KEY');
 
-export async function claude(label: string, system: string, content: string | Anthropic.Beta.BetaContentBlockParam[], opts: { effort?: 'low' | 'medium' | 'high'; schema?: Record<string, unknown>; onText?: (soFar: string) => void } = {}): Promise<string> {
-  guard(0.12);
+export async function claude(label: string, system: string, content: string | Anthropic.Beta.BetaContentBlockParam[], opts: { effort?: 'low' | 'medium' | 'high'; eyes?: boolean; schema?: Record<string, unknown>; onText?: (soFar: string) => void } = {}): Promise<string> {
+  const model = opts.eyes ? EYES : MODEL;
+  guard(opts.eyes ? 0.005 : 0.12);
   const run = client().beta.messages.stream({
-    model: MODEL, max_tokens: 16000, system,
-    betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
+    model, max_tokens: opts.eyes ? 3000 : 16000, system,
+    ...(opts.eyes ? {} : { betas: ['server-side-fallback-2026-07-01' as const], fallbacks: 'default' as const }),
     output_config: { effort: opts.effort ?? 'low', ...(opts.schema ? { format: { type: 'json_schema' as const, schema: opts.schema } } : {}) },
     messages: [{ role: 'user', content }],
   });
   if (opts.onText) run.on('text', (_, soFar) => opts.onText!(soFar));
   const res = await run.finalMessage();
   const u = res.usage;
-  record(`claude:${label}`, { usd: ((u.input_tokens + (u.cache_creation_input_tokens ?? 0) * 1.25) * PRICE.in + u.output_tokens * PRICE.out) / 1e6 });
+  record(`claude:${label}`, { usd: ((u.input_tokens + (u.cache_creation_input_tokens ?? 0) * 1.25) * PRICE[model].in + u.output_tokens * PRICE[model].out) / 1e6 });
   if (res.stop_reason !== 'end_turn') throw new Error(`Claude stopped early: ${res.stop_reason}`);
   return res.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('');
 }

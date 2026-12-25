@@ -9,6 +9,8 @@ import { Captions, MicIcon, Open, Paper, Pause, Tick } from './icons.tsx';
 import { MadeSlide } from './MadeSlide.tsx';
 import { PageSlide, Sheets, WholePage } from './PageSlide.tsx';
 import { Wave } from './Wave.tsx';
+import { CameraButton, SelfView } from './Eyes.tsx';
+import { Face } from './Face.tsx';
 
 export function Live({ session, home }: { session: Session; home: () => void }) {
   const { tutor, files, loud } = session, s = useSyncExternalStore(tutor.subscribe, tutor.snapshot);
@@ -54,6 +56,7 @@ export function Live({ session, home }: { session: Session; home: () => void }) 
       </header>
       <main><Stage s={s} session={session} home={home} /></main>
       <div className={`floor${floor}`}>
+        <Face id={s.lesson?.teacher ?? 'meera'} talking={s.mode === 'speak' && !s.paused} at={s.mode === 'speak' && v.kind === 'slide' && !s.own ? 'slide' : 'learner'} />
         <div className="words">
           {typing || noMic ? (
             <form onSubmit={(e) => { e.preventDefault(); const f = field.current!; if (f.value.trim()) tutor.type(f.value); f.value = ''; setTyping(false); }}>
@@ -63,7 +66,9 @@ export function Live({ session, home }: { session: Session; home: () => void }) 
           ) : (s.captions || listening) && <div className="caption" aria-live="polite">{caption}</div>}
           <div className="hint">{s.error || hint(s, t, noMic)}</div>
         </div>
+        <SelfView tutor={tutor} />
         <div className="controls">
+          <CameraButton tutor={tutor} />
           <button aria-label={`Speed ${s.speed}×. Change speed`} title="Speed" onClick={() => tutor.cycleSpeed()}>{s.speed}×</button>
           <button aria-label="Captions" title={s.captions ? 'Hide captions' : 'Show captions'} aria-pressed={!s.captions} onClick={() => tutor.toggleCaptions()}><Captions off={!s.captions} /></button>
           <button aria-label={s.paused ? 'Carry on' : 'Pause'} title={s.paused ? 'Carry on' : 'Pause'} aria-pressed={s.paused} onClick={() => tutor.togglePause()}><Pause paused={s.paused} /></button>
@@ -82,6 +87,7 @@ function hint(s: State, t: ReturnType<typeof words>, noMic: boolean): string {
   if (noMic) return t.noMic;
   if (s.muted) return t.muted;
   if (s.mode === 'think') return s.view.kind === 'explain' ? t.checking : t.thinking;
+  if (s.holding) return t.paused;
   if (s.practising) return t.practise;
   if (s.view.kind === 'prep') return s.lesson?.note ?? '';
   if (s.view.kind === 'quiz') return s.view.pick === undefined ? t.quiz : '';
@@ -96,10 +102,10 @@ function hint(s: State, t: ReturnType<typeof words>, noMic: boolean): string {
 function Origin({ s }: { s: State }) {
   const l = s.lesson, v = s.view;
   if (!l || v.kind === 'prep' || v.kind === 'done') return null;
-  const made = <div className="origin">{l.kind === 'topic' ? 'Made for you, no source' : `Made for you, not in your ${l.kind === 'pdf' ? 'PDF' : 'video'}`}</div>;
+  const made = <div className="origin">{l.kind === 'topic' ? 'Made for you, no source' : l.kind === 'voice' ? `Made for you, not from ${l.sources[0].name}` : `Made for you, not in your ${l.kind === 'pdf' ? 'PDF' : 'video'}`}</div>;
   if (s.own) return made;
-  const c = s.cite ?? (v.kind === 'page' ? v.cite : v.kind === 'slide' && v.slide.kind !== 'made' ? v.slide.cite : v.kind === 'clip' ? (l.steps[v.step].slide as { cite?: typeof s.cite }).cite : undefined);
-  if (c) return <div className="origin"><span>{c.start !== undefined ? `Video, ${clockOf(c.start)}` : `${l.sources.length > 1 ? `${c.name.replace(/\.pdf$/i, '')}, page` : 'Page'} ${c.label}`}</span>{c.page && <Paper />}</div>;
+  const c = s.cite ?? (v.kind === 'page' ? v.cite : v.kind === 'slide' ? v.slide.cite : v.kind === 'clip' ? (l.steps[v.step].slide as { cite?: typeof s.cite }).cite : undefined);
+  if (c) return <div className="origin"><span>{l.kind === 'voice' ? `${c.name}, ${clockOf(c.start ?? 0)}` : c.start !== undefined ? `Video, ${clockOf(c.start)}` : `${l.sources.length > 1 ? `${c.name.replace(/\.pdf$/i, '')}, page` : 'Page'} ${c.label}`}</span>{c.page && <Paper />}</div>;
   return v.kind === 'slide' ? made : null;
 }
 
@@ -135,7 +141,7 @@ function Stage({ s, session: { files, tutor, names, text }, home }: { s: State; 
   if (v.kind === 'explain') return <div className="turn"><h1>{t.yourTurn}</h1><p>{l.steps[v.step].explain.ask.caption}</p></div>;
   return (
     <div className="end">
-      <ul style={{ display: 'contents' }}>{l.steps.map((x, i) => x.state !== 'full' ? null : <li key={x.id} style={{ '--i': i, animationDelay: `${i * 0.12}s` } as CSSProperties}>{s.outcomes[i] === 'first' || s.outcomes[i] === 'second' ? <Tick size={46} /> : <Open />}{x.idea}<small>{s.outcomes[i] === 'first' ? '' : s.outcomes[i] === 'second' ? t.second : s.outcomes[i] === 'missed' ? t.missed : t.skipped}</small></li>)}</ul>
+      <ul style={{ display: 'contents' }}>{l.steps.map((x, i) => x.state !== 'full' && x.state !== 'known' ? null : <li key={x.id} style={{ '--i': i, animationDelay: `${i * 0.12}s` } as CSSProperties}>{['first', 'second', 'known'].includes(s.outcomes[i]) ? <Tick size={46} /> : <Open />}{x.idea}<small>{s.outcomes[i] === 'first' ? '' : s.outcomes[i] === 'second' ? t.second : s.outcomes[i] === 'known' ? t.known : s.outcomes[i] === 'missed' ? t.missed : t.skipped}</small></li>)}</ul>
       <div><button className="plain" onClick={home}>{t.new}</button></div>
     </div>
   );

@@ -4,7 +4,11 @@ import { Mic } from '../lib/mic.ts';
 import { Tutor } from '../lib/tutor.ts';
 import { Voice } from '../lib/voice.ts';
 import { Files } from '../lib/pdf.ts';
+import type { Lesson } from '../../shared/types.ts';
 import { Live } from './Live.tsx';
+import { teacher, type TeacherId } from '../../shared/teachers.ts';
+import { Teachers } from './Teachers.tsx';
+import { LANGUAGES } from '../../shared/languages.ts';
 import { Start, type Ask } from './Start.tsx';
 
 export interface Session { tutor: Tutor; files: Files; loud: { set: (x: number) => void }; names: string[]; text: string }
@@ -19,14 +23,14 @@ export function App() {
   const stop = useRef<() => void>(() => {});
 
   /** Everything that needs a tap (sound and the microphone) starts here, inside the tap. */
-  const begin = useCallback(async (lang: string, ask: Ask | null, id: string | null) => {
+  const begin = useCallback(async (lang: string, who: TeacherId, ask: Ask | null, id: string | null) => {
     stop.current();
     setProblem('');
-    const voice = new Voice(lang), files = new Files(ask?.files ?? []);
+    const voice = new Voice(lang, who), files = new Files(ask?.files ?? []);
     voice.unlock();
     const loud = { set: (_: number) => {} };
     let tutor: Tutor;
-    try { tutor = new Tutor(voice, api, await api.phrases(lang)); } catch (e) { setProblem((e as Error).message); return; }
+    try { tutor = new Tutor(voice, api, await api.phrases(lang, who)); } catch (e) { setProblem((e as Error).message); return; }
     const mic = new Mic(lang, {
       start: () => tutor.onStart(), partial: (t) => tutor.onPartial(t), final: (t) => tutor.onFinal(t),
       level: (p) => loud.set(p), lost: (why) => tutor.setMic(why), back: () => tutor.setMic('on'),
@@ -65,23 +69,33 @@ export function App() {
 
   const home = () => { stop.current(); setSession(null); setLink(null); setLast(null); history.replaceState(null, '', location.pathname); };
   if (session) return <Live key={session.tutor.state.lesson?.id ?? 'new'} session={session} home={home} />;
-  if (link) return <Resume id={link} begin={(lang) => begin(lang, null, link)} home={home} problem={problem} />;
-  return <Start problem={problem} first={last} begin={(a) => { setLast(a); begin(a.lang, a, null); }} />;
+  if (link) return <Resume id={link} begin={(l, lang, who) => (lang === l.lang && who === teacher(l.teacher).id ? begin(lang, who, null, link) : begin(lang, who, { text: '', files: [], lang, teacher: who, from: link }, null))} home={home} problem={problem} />;
+  return <Start problem={problem} first={last} begin={(a) => { setLast(a); begin(a.lang, a.teacher, a, null); }} />;
 }
 
 /** After a reload the browser needs one tap before it allows sound. */
-function Resume({ id, begin, home, problem }: { id: string; begin: (lang: string) => void; home: () => void; problem: string }) {
-  const [lesson, setLesson] = useState<{ title: string; lang: string } | null>(null);
+function Resume({ id, begin, home, problem }: { id: string; begin: (l: Lesson, lang: string, who: TeacherId) => void; home: () => void; problem: string }) {
+  const [lesson, setLesson] = useState<Lesson | null>(null);
+  // Another language or teacher makes a new lesson from the same material.
+  const [lang, setLang] = useState(''), [who, setWho] = useState<TeacherId>('meera'), [picking, setPicking] = useState(false);
   const [lost, setLost] = useState('');
-  useEffect(() => { api.lesson(id).then(setLesson, (e: Error) => setLost(e.message)); }, [id]);
+  useEffect(() => { api.lesson(id).then((l) => { setLesson(l); setLang(l.lang); setWho(teacher(l.teacher).id); }, (e: Error) => setLost(e.message)); }, [id]);
+  if (picking) return <Teachers value={who} lang={lang} pick={setWho} close={() => setPicking(false)} />;
+  const by = lesson?.kind === 'voice' ? lesson.sources[0].name : '';
   return (
     <div className="start">
-      <header><b>Samjhao</b></header>
+      <header>
+        <b>Samjhao</b>
+        {lesson && <div className="choices"><button className="plain" onClick={() => setPicking(true)}>{teacher(who).name}</button><label>Teach me in
+          <select value={lang} onChange={(e) => setLang(e.target.value)}>{LANGUAGES.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select>
+        </label></div>}
+      </header>
       <main>
         <h1>{lost ? 'This lesson is gone.' : lesson?.title ?? ''}</h1>
+        {by && <p>From {by}’s recording</p>}
         {(lost || problem) && <p>{lost || problem}</p>}
         <div className="row" style={{ display: 'flex', gap: 28, alignItems: 'center' }}>
-          {lesson && <button className="big" onClick={() => begin(lesson.lang)}>Start</button>}
+          {lesson && <button className="big" onClick={() => begin(lesson, lang, who)}>Start</button>}
           <button className="plain" onClick={home}>Learn something else</button>
         </div>
       </main>

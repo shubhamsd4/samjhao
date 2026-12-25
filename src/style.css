@@ -178,3 +178,4 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .big { height: 80px; padding: 0 48px; border-radius: 40px; background: var(--you); color: #fff; font-size: 32px; font-weight: 600; letter-spacing: -.02em; }
 .plain { min-height: 48px; font-weight: 600; color: var(--you); }
 .live .plain { color: inherit; text-decoration: underline; text-underline-offset: 5px; }
+.choices { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 36px; }

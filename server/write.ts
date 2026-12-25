@@ -2,7 +2,7 @@ import { claude, hasClaude } from './claude.ts';
 import { chat, type Ask } from './sarvam.ts';
 
 /** Claude's schemas don't take length limits, so those stay in the prompt and are checked in code. */
-const loosen = (s: any): any => Array.isArray(s) ? s.map(loosen)
+export const loosen = (s: any): any => Array.isArray(s) ? s.map(loosen)
   : s && typeof s === 'object' ? Object.fromEntries(Object.entries(s).filter(([k]) => k !== 'maxItems' && k !== 'minItems').map(([k, v]) => [k, loosen(v)])) : s;
 
 /** Lesson writing: Claude first because accuracy matters most here, Sarvam 105B when Claude can't be reached. */

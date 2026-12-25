@@ -1,5 +1,6 @@
 import type { PhraseKey } from '../../shared/phrases.ts';
-import type { Judged, Lesson, Line, Progress, ReplyPart } from '../../shared/types.ts';
+import type { TeacherId } from '../../shared/teachers.ts';
+import type { Judged, Learner, Lesson, Line, Look, LookAsk, Progress, ReplyPart } from '../../shared/types.ts';
 
 async function check(res: Response): Promise<Response> {
   if (res.ok) return res;
@@ -25,20 +26,26 @@ async function read<T>(res: Response, each: (x: T) => void) {
 export interface Where { step: number; stage: string; line: string; history: { heard: string; said: string }[] }
 
 export const api = {
-  async create(input: { text: string; lang: string; files: File[] }, each: (p: Progress) => void, signal: AbortSignal) {
+  async create(input: { text: string; lang: string; teacher: TeacherId; files: File[]; voice?: Blob; from?: string }, each: (p: Progress) => void, signal: AbortSignal) {
     const form = new FormData();
     form.append('text', input.text);
     form.append('lang', input.lang);
+    form.append('teacher', input.teacher);
+    if (input.from) form.append('from', input.from);
+    if (input.voice) { form.set('text', ''); form.append('by', input.text); form.append('voice', input.voice, 'note.wav'); }
     input.files.forEach((f) => form.append('files', f));
     await read<Progress>(await fetch('/api/lessons', { method: 'POST', body: form, signal }), each);
   },
   lesson: async (id: string) => (await check(await fetch(`/api/lessons/${id}`))).json() as Promise<Lesson>,
-  phrases: async (lang: string) => (await check(await fetch(`/api/phrases/${lang}`))).json() as Promise<Record<PhraseKey, Line>>,
-  async reply(id: string, heard: string, at: Where, each: (p: ReplyPart | { part: 'error' }) => void, signal: AbortSignal) {
-    await read(await fetch(`/api/lessons/${id}/reply`, { ...post({ heard, ...at }), signal }), each);
+  phrases: async (lang: string, teacher: TeacherId) => (await check(await fetch(`/api/phrases/${lang}?teacher=${teacher}`))).json() as Promise<Record<PhraseKey | 'hello', Line>>,
+  async reply(id: string, heard: string, at: Where, each: (p: ReplyPart | { part: 'error' }) => void, signal: AbortSignal, frame?: string) {
+    await read(await fetch(`/api/lessons/${id}/reply`, { ...post({ heard, ...at, frame }), signal }), each);
   },
-  judge: async (id: string, step: number, heard: string) => (await check(await fetch(`/api/lessons/${id}/judge`, post({ step, heard })))).json() as Promise<Judged>,
+  /** Asks for the next idea to be written for this learner. */
+  next: async (id: string, after: number, learner: Learner, each: (p: Progress) => void) => read<Progress>(await fetch(`/api/lessons/${id}/next`, post({ after, learner })), each),
+  look: async (id: string, ask: LookAsk) => (await check(await fetch(`/api/lessons/${id}/look`, post(ask)))).json() as Promise<Look>,
+  judge: async (id: string, step: number, heard: string, frame?: string) => (await check(await fetch(`/api/lessons/${id}/judge`, post({ step, heard, frame })))).json() as Promise<Judged>,
   /** The picture arrives in pieces. Each call has everything drawn so far, and null means it couldn't be drawn. */
   draw: async (id: string, slide: string, each: (svg: string | null) => void) => read<{ svg: string | null }>(await fetch(`/api/lessons/${id}/draw/${slide}`, { method: 'POST' }), (x) => each(x.svg)),
-  speech: async (text: string, lang: string) => (await check(await fetch('/api/speech', post({ text, lang })))).blob(),
+  speech: async (text: string, lang: string, teacher: string) => (await check(await fetch('/api/speech', post({ text, lang, teacher })))).blob(),
 };

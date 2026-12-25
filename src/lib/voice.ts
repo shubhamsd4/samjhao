@@ -7,7 +7,7 @@ export class Voice {
   private queue: { text: string; run: () => Promise<void> }[] = [];
   private running = 0;
   private stopNow: (() => void) | null = null;
-  constructor(private lang: string) { this.audio.preservesPitch = true; }
+  constructor(private lang: string, private teacher: string) { this.audio.preservesPitch = true; }
 
   /** Browsers allow sound only after a tap, so this has to run inside one. */
   unlock() { this.audio.src = SILENCE; this.audio.play().catch(() => {}); }
@@ -16,7 +16,7 @@ export class Voice {
     let c = this.clips.get(text);
     if (!c) {
       c = new Promise((resolve, reject) => {
-        this.queue.push({ text, run: async () => { try { resolve(URL.createObjectURL(await api.speech(text, this.lang))); } catch (e) { this.clips.delete(text); reject(e); } } });
+        this.queue.push({ text, run: async () => { try { resolve(URL.createObjectURL(await api.speech(text, this.lang, this.teacher))); } catch (e) { this.clips.delete(text); reject(e); } } });
       });
       c.catch(() => {});
       this.clips.set(text, c);

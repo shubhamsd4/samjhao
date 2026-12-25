@@ -8,20 +8,32 @@ import { stream } from 'hono/streaming';
 import { bodyLimit } from 'hono/body-limit';
 import { DATA, ROOT, env } from './env.ts';
 import { LIMIT, spent } from './budget.ts';
-import { readPdf, speech, sarvamKey } from './sarvam.ts';
+import { hearRecording, readPdf, speech, sarvamKey } from './sarvam.ts';
 import { readVideo, videoId } from './youtube.ts';
-import { buildLesson, diagramSlides, draw, newLesson } from './lesson.ts';
+import { describe, isFrame, look } from './look.ts';
+import { advance, buildLesson, diagramSlides, draw, newLesson } from './lesson.ts';
 import { judge, reply, whichOption, type Moment } from './tutor.ts';
 import { phrases } from './phrases.ts';
 import { listen } from './listen.ts';
 import { language, type Lang } from '../shared/languages.ts';
-import type { Lesson, MadeSlide, Progress, ReplyPart, Source } from '../shared/types.ts';
+import { teacher } from '../shared/teachers.ts';
+import type { Learner, Lesson, LookAsk, MadeSlide, Progress, ReplyPart, Source } from '../shared/types.ts';
 
 const PORT = Number(process.env.PORT || 3210);
 const LESSONS = path.join(DATA, 'lessons'), FILES = path.join(DATA, 'files');
 fs.mkdirSync(LESSONS, { recursive: true });
 fs.mkdirSync(FILES, { recursive: true });
 const MAX_FILES = 5, MAX_BYTES = 25 * 1024 * 1024, MAX_PAGES = 40;
+
+const MAX_SPEECH = 10 * 60;
+/** The browser turns every recording into the same simple format before sending it. */
+function readWav(b: Buffer): Int16Array {
+  if (b.length < 44 || b.toString('latin1', 0, 4) !== 'RIFF' || b.readUInt32LE(24) !== 16000 || b.readUInt16LE(22) !== 1 || b.readUInt16LE(34) !== 16) throw new Oops('That recording could not be read.');
+  const pcm = new Int16Array(b.buffer.slice(b.byteOffset + 44, b.byteOffset + 44 + Math.floor((b.length - 44) / 2) * 2));
+  if (pcm.length > MAX_SPEECH * 16000) throw new Oops('Recordings can be up to 10 minutes long.');
+  if (pcm.length < 5 * 16000) throw new Oops('That recording is too short to teach from.');
+  return pcm;
+}
 
 const ID = /^[\w-]{6,40}$/;
 const open = new Map<string, Lesson>();
@@ -44,7 +56,7 @@ app.onError((e, c) => {
 });
 
 app.get('/api/health', (c) => c.json({ ok: true, sarvam: !!sarvamKey(), claude: !!env('ANTHROPIC_API_KEY'), spent: +spent().toFixed(3), limit: LIMIT }));
-app.get('/api/phrases/:lang', async (c) => c.json(await phrases(language(c.req.param('lang')).id)));
+app.get('/api/phrases/:lang', async (c) => c.json(await phrases(language(c.req.param('lang')).id, c.req.query('teacher'))));
 app.get('/api/lessons/:id', (c) => c.json(load(c.req.param('id'))));
 
 app.get('/api/lessons/:id/files/:source', (c) => {
@@ -59,7 +71,12 @@ app.post('/api/lessons', bodyLimit({ maxSize: MAX_FILES * MAX_BYTES }), async (c
   const text = String(form.get('text') ?? '').trim().slice(0, 500);
   const lang = language(String(form.get('lang') ?? '')).id as Lang;
   const files = form.getAll('files').filter((f): f is File => f instanceof File);
-  if (!text && !files.length) throw new Oops('Add a PDF, or type what you want to learn.');
+  const who = teacher(String(form.get('teacher') ?? '')).id;
+  // The same material taught again, in another language or by another teacher.
+  const old = form.get('from') ? load(String(form.get('from'))) : null;
+  const note = form.get('voice'), by = String(form.get('by') ?? '').replace(/\s+/g, ' ').trim().slice(0, 40) || 'Your teacher';
+  const pcm = note instanceof File ? readWav(Buffer.from(await note.arrayBuffer())) : null;
+  if (!text && !files.length && !pcm && !old) throw new Oops('Add a PDF, or type what you want to learn.');
   if (files.length > MAX_FILES) throw new Oops(`Add up to ${MAX_FILES} PDFs at a time.`);
   const pdfs = await Promise.all(files.map(async (f) => {
     if (f.size > MAX_BYTES) throw new Oops(`${f.name} is larger than 25 MB.`);
@@ -70,6 +87,7 @@ app.post('/api/lessons', bodyLimit({ maxSize: MAX_FILES * MAX_BYTES }), async (c
   const link = text.match(/\S*(?:youtube\.com|youtu\.be)\/\S+/i)?.[0], video = link ? videoId(link) : null;
   if (link && !video) throw new Oops('That YouTube link doesn’t point to a video.');
   if (!link && /^https?:\/\/\S+$/i.test(text)) throw new Oops('Only YouTube links work here. For a web page, save it as a PDF first.');
+  if (pcm && (pdfs.length || video)) throw new Oops('Use a recording, a video or PDFs, one kind at a time.');
   if (video && pdfs.length) throw new Oops('Use a video or PDFs, one kind at a time.');
 
   c.header('content-type', 'application/x-ndjson; charset=utf-8');
@@ -80,7 +98,12 @@ app.post('/api/lessons', bodyLimit({ maxSize: MAX_FILES * MAX_BYTES }), async (c
     const tell = (p: Progress) => { last = last.then(() => out.write(JSON.stringify(p) + '\n')).catch(() => {}); };
     try {
       let sources: Source[] = [];
-      if (video) sources = [await readVideo(video, 's1')];
+      if (old) sources = structuredClone(old.sources);
+      else if (pcm) {
+        const moments = (await hearRecording(pcm)).map((m, i) => ({ id: `m${i + 1}`, ...m }));
+        if (moments.map((m) => m.text).join(' ').split(/\s+/).length < 15) throw new Oops('There wasn’t enough speech in that recording to teach from.');
+        sources = [{ id: 's1', kind: 'voice', name: by, pages: [], moments }];
+      } else if (video) sources = [await readVideo(video, 's1')];
       else if (pdfs.length) {
         // The page limit is shared, so many files don't make one endless lesson.
         const each = Math.floor(MAX_PAGES / pdfs.length);
@@ -90,8 +113,9 @@ app.post('/api/lessons', bodyLimit({ maxSize: MAX_FILES * MAX_BYTES }), async (c
           return { id: `s${i + 1}`, kind: 'pdf', name: f.name, pages, moments: [], ...(total > pages.length ? { totalPages: total } : {}) };
         }));
       }
-      const focus = link ? text.replace(link, '').trim() : text;
-      const lesson = newLesson(sources, lang);
+      const focus = old ? old.topic ?? '' : link ? text.replace(link, '').trim() : text;
+      const lesson = newLesson(sources, lang, who);
+      if (old) for (const s of sources) { const f = path.join(FILES, `${old.id}-${s.id}.pdf`); if (fs.existsSync(f)) fs.copyFileSync(f, path.join(FILES, `${lesson.id}-${s.id}.pdf`)); }
       const cut = sources.filter((s) => s.totalPages);
       if (cut.length) lesson.note = cut.map((s) => `${s.name}: this lesson covers the first ${s.pages.length} of ${s.totalPages} pages.`).join(' ');
       pdfs.forEach((f, i) => fs.writeFileSync(path.join(FILES, `${lesson.id}-s${i + 1}.pdf`), f.bytes));
@@ -124,7 +148,7 @@ function drawing(l: Lesson, s: MadeSlide): Drawing {
     const mine: Drawing = d = { soFar: '', watchers: new Set(), done: Promise.resolve() };
     busy.set(key, mine);
     mine.done = draw(s, (svg) => { mine.soFar = svg; mine.watchers.forEach((w) => w(svg)); })
-      .then(() => { if (l.steps.every((x) => x.state === 'full' || x.state === 'dropped')) save(l); })
+      .then(() => { if (l.steps.every((x) => x.state !== 'writing' && x.state !== 'slide')) save(l); })
       .finally(() => busy.delete(key));
     mine.done.catch(() => {});
   }
@@ -165,11 +189,13 @@ app.post('/api/lessons/:id/reply', async (c) => {
     let last: Promise<unknown> = Promise.resolve();
     const tell = (p: ReplyPart | { part: 'error' }) => { last = last.then(() => out.write(JSON.stringify(p) + '\n')).catch(() => {}); };
     try {
+      const sees = isFrame(b.frame) ? describe(l, b.frame, heard) : undefined;
+      sees?.catch((e) => console.error('camera:', e.message));
       const pick = m.stage === 'quiz' ? await whichOption(l, step, heard) : null;
       tell({ part: 'end', reply: pick ?? await reply(l, m, heard, (p) => {
         if (p.part === 'slide') { extras.set(`${l.id}/${p.slide.id}`, p.slide); if (p.slide.visual.type === 'diagram') drawing(l, p.slide); }
         tell(p);
-      }) });
+      }, sees) });
     } catch (e) { console.error(e); tell({ part: 'error' }); }
     await last;
   });
@@ -177,13 +203,51 @@ app.post('/api/lessons/:id/reply', async (c) => {
 
 app.post('/api/lessons/:id/judge', async (c) => {
   const l = load(c.req.param('id')), b = await c.req.json<any>();
-  return c.json(await judge(l, stepIn(l, b), heardIn(b)));
+  const step = stepIn(l, b), heard = heardIn(b);
+  return c.json(await judge(l, step, heard, isFrame(b.frame) ? await describe(l, b.frame, heard).catch(() => '') : ''));
+});
+
+const text = (x: unknown, n: number) => String(x ?? '').slice(0, n);
+const writing = new Map<string, Promise<void>>();
+/** Writes the next idea, now that the learner has shown something about how they are doing. */
+app.post('/api/lessons/:id/next', async (c) => {
+  const l = load(c.req.param('id')), b = await c.req.json<any>(), after = Number(b.after);
+  if (!Number.isInteger(after) || after < -1 || after >= l.steps.length) throw new Oops('That part of the lesson was not found.');
+  const w: Learner = {
+    answers: (Array.isArray(b.learner?.answers) ? b.learner.answers : []).slice(-6).map((a: any) => ({ idea: text(a.idea, 100), skipped: !!a.skipped, ...(a.quiz === 'right' || a.quiz === 'wrong' ? { quiz: a.quiz } : {}), ...(a.picked ? { picked: text(a.picked, 120) } : {}), ...(a.explained ? { explained: text(a.explained, 400), verdict: a.verdict } : {}) })),
+    said: (Array.isArray(b.learner?.said) ? b.learner.said : []).slice(-6).map((x: unknown) => text(x, 300)),
+  };
+  c.header('content-type', 'application/x-ndjson; charset=utf-8');
+  return stream(c, async (out) => {
+    let last: Promise<unknown> = Promise.resolve();
+    const tell = (p: Progress) => {
+      last = last.then(() => out.write(JSON.stringify(p) + '\n')).catch(() => {});
+      if (p.type === 'step' && !p.step.more && p.step.state === 'slide' && p.step.slide.kind === 'made') drawing(l, p.step.slide);
+    };
+    try {
+      await writing.get(l.id);
+      const mine = advance(l, after, w, tell).finally(() => writing.delete(l.id));
+      writing.set(l.id, mine.catch(() => {}));
+      await mine;
+      save(l);
+    } catch (e) { console.error(e); tell({ type: 'error', message: (e as Error).name === 'BudgetError' ? (e as Error).message : 'The next part could not be written.' }); }
+    await last;
+  });
+});
+
+/** One look through the learner's camera. The pictures are used once and never saved. */
+app.post('/api/lessons/:id/look', bodyLimit({ maxSize: 700_000 }), async (c) => {
+  const l = load(c.req.param('id')), b = await c.req.json<any>(), n = (x: unknown) => Math.min(9999, Math.max(0, Math.round(Number(x) || 0)));
+  const frames = (Array.isArray(b.frames) ? b.frames : []).filter(isFrame).slice(-2);
+  if (!frames.length) throw new Oops('There was no picture.');
+  const a: LookAsk = { frames, step: stepIn(l, b), stage: text(b.stage, 12), line: text(b.line, 400), quietFor: n(b.quietFor), sinceSpoke: n(b.sinceSpoke), sinceAsked: n(b.sinceAsked), holding: !!b.holding, recent: (Array.isArray(b.recent) ? b.recent : []).slice(-6).map((x: unknown) => text(x, 200)) };
+  return c.json(await look(l, a));
 });
 
 app.post('/api/speech', async (c) => {
   const b = await c.req.json<any>(), text = String(b.text ?? '').trim();
   if (!text || text.length > 800) throw new Oops('That line can’t be spoken.');
-  return c.body(new Uint8Array(await speech(text, language(b.lang).id)), 200, { 'content-type': 'audio/mpeg', 'cache-control': 'no-store' });
+  return c.body(new Uint8Array(await speech(text, language(b.lang).id, String(b.teacher ?? ''))), 200, { 'content-type': 'audio/mpeg', 'cache-control': 'no-store' });
 });
 
 app.all('/api/*', (c) => c.json({ error: 'Not found.' }, 404));

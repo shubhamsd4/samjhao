@@ -4,6 +4,7 @@ import path from 'node:path';
 import { PDFDocument } from 'pdf-lib';
 import { DATA, env } from './env.ts';
 import { guard, record } from './budget.ts';
+import { voiceOf } from '../shared/teachers.ts';
 import { language } from '../shared/languages.ts';
 import type { Block, Box, Page } from '../shared/types.ts';
 
@@ -89,14 +90,14 @@ export async function lines(a: Omit<Ask, 'schema'>, onLine: (line: string) => vo
 }
 
 /** Speech for one line, saved on disk so the same line is only paid for once. Speed is changed in the browser. */
-export async function speech(text: string, lang: string): Promise<Buffer> {
-  const l = language(lang);
-  const key = createHash('sha256').update([l.voice, l.tts, text].join('|')).digest('hex').slice(0, 32);
+export async function speech(text: string, lang: string, who?: string): Promise<Buffer> {
+  const l = language(lang), v = voiceOf(l.id, who);
+  const key = createHash('sha256').update([v.speaker, v.pace, v.pitch, l.tts, text].join('|')).digest('hex').slice(0, 32);
   const dir = path.join(DATA, 'speech'), file = path.join(dir, key + '.mp3');
   if (fs.existsSync(file)) return fs.promises.readFile(file);
   guard();
   const res = await call('/text-to-speech', json({
-    model: 'bulbul:v4-flash', text: text.slice(0, 2400), language_code: l.tts, speaker: l.voice, pace: 0.95,
+    model: 'bulbul:v4-flash', text: text.slice(0, 2400), language_code: l.tts, speaker: v.speaker, pace: v.pace, ...(v.pitch ? { pitch: v.pitch } : {}),
     speech_sample_rate: 24000, output_audio_codec: 'mp3', enable_preprocessing: true,
   }));
   const audio = Buffer.from(((await res.json()) as any).audios[0], 'base64');
@@ -174,4 +175,50 @@ export function labelPages(pages: Page[]): Page[] {
   const gaps = new Set(pages.filter((p) => p.label).map((p) => Number(p.label) - p.num));
   const gap = gaps.size === 1 ? [...gaps][0] : 0;
   return pages.map((p) => ({ ...p, label: String(p.num + Math.max(gap, 0)) }));
+}
+
+const RATE = 16000;
+/** Cuts a recording into parts of at most 28 seconds, each at the quietest moment nearby, so no word is split. */
+export function cutAtQuiet(pcm: Int16Array, rate = RATE): [number, number][] {
+  const out: [number, number][] = [], win = rate / 10;
+  for (let from = 0; from < pcm.length;) {
+    if (pcm.length - from <= 28 * rate) { out.push([from, pcm.length]); break; }
+    let best = Infinity, at = from + 28 * rate;
+    for (let w = from + 16 * rate; w + 2 * win <= from + 28 * rate; w += win) {
+      let sum = 0;
+      for (let i = w; i < w + 2 * win; i++) sum += Math.abs(pcm[i]);
+      if (sum < best) { best = sum; at = w + win; }
+    }
+    out.push([from, at]);
+    from = at;
+  }
+  return out;
+}
+export function wav(pcm: Int16Array, rate = RATE): Buffer {
+  const h = Buffer.alloc(44), n = pcm.byteLength;
+  h.write('RIFF', 0); h.writeUInt32LE(36 + n, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22);
+  h.writeUInt32LE(rate, 24); h.writeUInt32LE(rate * 2, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(n, 40);
+  return Buffer.concat([h, Buffer.from(pcm.buffer, pcm.byteOffset, n)]);
+}
+
+/** Turns a person's recording into text with times. The language is recognised by itself. */
+export async function hearRecording(pcm: Int16Array): Promise<{ start: number; end: number; text: string }[]> {
+  const parts = cutAtQuiet(pcm), out: { start: number; end: number; text: string }[][] = [];
+  guard((parts.length * 0.5 * 0.49) / 85 + 0.01);
+  let next = 0;
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    for (let i = next++; i < parts.length; i = next++) {
+      const [a, b] = parts[i], form = new FormData();
+      form.append('file', new Blob([wav(pcm.slice(a, b)) as BlobPart], { type: 'audio/wav' }), 'part.wav');
+      form.append('model', 'saaras:v4'); form.append('mode', 'transcribe'); form.append('language_code', 'unknown');
+      const text = String(((await (await call('/speech-to-text', { method: 'POST', body: form })).json()) as any).transcript ?? '').trim();
+      record('sarvam:recording', { inr: ((b - a) / RATE / 60) * 0.49 });
+      // Two or three sentences at a time, with the time shared out by length.
+      const bits = text.match(/[^.?!।]+[.?!।]*/g)?.map((x) => x.trim()).filter(Boolean) ?? [], groups: string[] = [];
+      for (const x of bits) { if (groups.length && (groups.at(-1)! + x).length < 160) groups[groups.length - 1] += ' ' + x; else groups.push(x); }
+      let at = a / RATE; const per = (b - a) / RATE / Math.max(1, groups.join('').length);
+      out[i] = groups.map((t) => { const start = at; at += t.length * per; return { start, end: at, text: t }; });
+    }
+  }));
+  return out.flat();
 }
