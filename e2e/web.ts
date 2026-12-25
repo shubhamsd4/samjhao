@@ -1,0 +1,30 @@
+/** A web question in the middle of a lesson, then one that is interrupted while it searches. `npx tsx e2e/web.ts <url> <lesson> <out folder>` */
+import fs from 'node:fs';
+import puppeteer from 'puppeteer-core';
+const [url, id, out] = process.argv.slice(2);
+fs.mkdirSync(out, { recursive: true });
+const b = await puppeteer.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, defaultViewport: { width: 1440, height: 900 }, args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${new URL('../evals/out/e2e/silence.wav', import.meta.url).pathname}`] });
+const p = await b.newPage(), wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+let bad = 0;
+const check = (name: string, ok: boolean, note = '') => { if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', name, note); };
+p.on('pageerror', (e: any) => check('no page errors', false, e.message));
+const caption = () => p.$eval('.caption', (x) => x.textContent ?? '').catch(() => '');
+const say = async (t: string) => { await p.keyboard.press(t[0] as any); await p.waitForSelector('input.typing'); await p.type('input.typing', t.slice(1)); await p.keyboard.press('Enter'); };
+await p.goto(`${url}/#/lesson/${id}`);
+await p.waitForSelector('.big', { timeout: 20000 }); await p.click('.big');
+await p.waitForSelector('.made-slide', { timeout: 30000 }); await wait(2500);
+let t = Date.now();
+await say('Is saal ka physics Nobel Prize kisko mila?');
+await p.waitForFunction(() => /internet/i.test(document.querySelector('.caption')?.textContent ?? ''), { timeout: 8000 }).then(() => check('says it is looking online', true, `after ${Date.now() - t} ms`)).catch(() => check('says it is looking online', false));
+await p.waitForSelector('.origin.web', { timeout: 15000 }).catch(() => {});
+await p.waitForFunction(() => /Halzen/.test(document.querySelector('.caption')?.textContent ?? ''), { timeout: 10000 }).then(() => check('gives the answer', true, `after ${Date.now() - t} ms`)).catch(async () => check('gives the answer', false, await caption()));
+check('shows its source', !!(await p.$('.origin.web a')), await p.$eval('.origin', (x) => x.textContent ?? '').catch(() => ''));
+await p.screenshot({ path: `${out}/web-answer.png` as `${string}.png` });
+await say('ruko'); await wait(1200);
+await say('Aaj Delhi mein petrol ka daam kya hai?');
+await p.waitForFunction(() => /internet/i.test(document.querySelector('.caption')?.textContent ?? ''), { timeout: 8000 }).catch(() => {});
+await say('aage badho');
+const heard: string[] = [];
+for (t = Date.now(); Date.now() - t < 9000;) { heard.push(await caption()); await wait(150); }
+check('an interrupted search is dropped', !heard.some((x) => /petrol|₹/i.test(x)) && !(await p.$('.origin.web')), [...new Set(heard)].slice(0, 4).join(' / '));
+await b.close(); process.exit(bad ? 1 : 0);

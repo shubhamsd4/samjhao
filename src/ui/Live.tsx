@@ -104,7 +104,7 @@ function Origin({ s }: { s: State }) {
   if (!l || v.kind === 'prep' || v.kind === 'done') return null;
   const made = <div className="origin">{l.kind === 'topic' ? 'Made for you, no source' : l.kind === 'voice' ? `Made for you, not from ${l.sources[0].name}` : `Made for you, not in your ${l.kind === 'pdf' ? 'PDF' : 'video'}`}</div>;
   const sites = s.sites ?? (!s.cite && v.kind === 'slide' && v.slide.kind === 'made' ? v.slide.sites : undefined);
-  if (sites?.length) return <div className="origin web"><span>From the web: {sites.slice(0, 2).map((x, i) => <Fragment key={x.url}>{i > 0 && ', '}<a href={x.url} title={x.title} target="_blank" rel="noopener noreferrer">{x.name}</a></Fragment>)}</span></div>;
+  if (sites?.length) return <div className="origin web"><span>From the web: {sites.slice(0, 2).map((x, i) => { const link = <a href={x.url} title={x.title} target="_blank" rel="noopener noreferrer">{x.name}</a>; return i ? <i key={x.url}>, {link}</i> : <Fragment key={x.url}>{link}</Fragment>; })}</span></div>;
   if (s.own) return made;
   const c = s.cite ?? (v.kind === 'page' ? v.cite : v.kind === 'slide' ? v.slide.cite : v.kind === 'clip' ? (l.steps[v.step].slide as { cite?: typeof s.cite }).cite : undefined);
   if (c) return <div className="origin"><span>{l.kind === 'voice' ? `${c.name}, ${clockOf(c.start ?? 0)}` : c.start !== undefined ? `Video, ${clockOf(c.start)}` : `${l.sources.length > 1 ? `${c.name.replace(/\.pdf$/i, '')}, page` : 'Page'} ${c.label}`}</span>{c.page && <Paper />}</div>;

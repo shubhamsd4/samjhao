@@ -286,6 +286,7 @@ function polishRest({ quiz, again, explain }: Step, lang: Lang) {
 
 export const INTRO = {
   topic: { hinglish: 'इसके लिए कोई source नहीं है, तो यह slides मैंने खुद बनाई हैं।', en: 'There is no source for this one, so I made these slides myself.' },
+  recent: { hinglish: 'इसकी नई जानकारी internet से ली गई है।', en: 'The latest facts for this one come from the internet.' },
   pdf: { hinglish: 'यह lesson सीधे आपकी file से है।', en: 'This lesson comes straight from your file.' },
   video: { hinglish: 'यह lesson सीधे इस video से है।', en: 'This lesson comes straight from the video.' },
   voice: { hinglish: 'यह lesson सीधे एक recording से है।', en: 'This lesson comes straight from a recording.' },
@@ -356,9 +357,10 @@ async function fill(lesson: Lesson, i: number, tell: (p: Progress) => void, fit 
 export async function buildLesson(lesson: Lesson, topic: string, tell: (p: Progress) => void, all = false): Promise<Lesson> {
   const { sources, kind, lang, steps } = lesson;
   lesson.topic = topic;
-  lesson.intro = [await spoken(INTRO[kind].hinglish, INTRO[kind].en, lang)];
+  const recent = kind === 'topic' && !lesson.web && hasClaude() && await isRecent(topic), intro = INTRO[recent ? 'recent' : kind];
+  lesson.intro = [await spoken(intro.hinglish, intro.en, lang)];
   tell({ type: 'read', lesson });
-  if (kind === 'topic' && !lesson.web && await isRecent(topic)) lesson.web = await searchWeb('look up', 'You collect facts for a teacher who is about to plan a short lesson. Write 5 to 10 short plain English sentences with the facts that matter most, with names, dates and numbers.', `Topic of the lesson: ${topic}`).catch((e) => { if (e.name === 'BudgetError') throw e; console.error('web:', e.message); return null; }).then((w) => (w?.sites.length ? w : undefined));
+  if (recent) lesson.web = await searchWeb('look up', 'You collect facts for a teacher who is about to plan a short lesson. Write 5 to 10 short plain English sentences with the facts that matter most, with names, dates and numbers.', `Topic of the lesson: ${topic}`).catch((e) => { if (e.name === 'BudgetError') throw e; console.error('web:', e.message); return null; }).then((w) => (w?.sites.length ? w : undefined));
   const work: Promise<void>[] = [];
   const o = await outline(sources, topic, lang, lesson.teacher, (idea) => {
     if (!hasSource(sources, kind, idea)) return;

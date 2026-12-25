@@ -17,8 +17,8 @@ let bad = 0;
 for (const [w, h] of [[1440, 900], [1000, 680], [390, 844]]) {
   await p.setViewport({ width: w, height: h });
   await new Promise((r) => setTimeout(r, 900));
-  const m = await p.evaluate(() => { const i = document.querySelector<HTMLImageElement>('figure.photo img')!; return { img: document.querySelector('figure.photo img')!.getBoundingClientRect().toJSON(), credit: document.querySelector('figure.photo figcaption')!.getBoundingClientRect().toJSON(), floor: document.querySelector('.floor')!.getBoundingClientRect().toJSON(), ratio: i.width / i.height / (i.naturalWidth / i.naturalHeight), loaded: i.complete && i.naturalWidth > 0, wide: document.documentElement.scrollWidth > innerWidth, links: [...document.querySelectorAll<HTMLAnchorElement>('figcaption a')].map((a) => a.href), text: document.querySelector('figcaption')?.textContent }; });
-  const ok = m.loaded && Math.abs(m.ratio - 1) < 0.03 && !m.wide && m.credit.bottom <= m.floor.top && m.img.height > h * 0.25;
+  const m = await p.evaluate(() => { const i = document.querySelector<HTMLImageElement>('figure.photo img')!; return { img: document.querySelector('figure.photo img')!.getBoundingClientRect().toJSON(), credit: document.querySelector('figure.photo figcaption')!.getBoundingClientRect().toJSON(), floor: document.querySelector('.floor')!.getBoundingClientRect().toJSON(), origin: document.querySelector('.origin')?.getBoundingClientRect().right ?? 0, ratio: i.width / i.height / (i.naturalWidth / i.naturalHeight), loaded: i.complete && i.naturalWidth > 0, wide: document.documentElement.scrollWidth > innerWidth, links: [...document.querySelectorAll<HTMLAnchorElement>('figcaption a')].map((a) => a.href), text: document.querySelector('figcaption')?.textContent }; });
+  const ok = m.loaded && Math.abs(m.ratio - 1) < 0.03 && !m.wide && m.origin <= w - 12 && m.credit.bottom <= m.floor.top && m.img.height > h * 0.25;
   if (!ok) bad++;
   console.log(ok ? 'ok  ' : 'FAIL', `${w}x${h}`, `photo ${Math.round(m.img.width)}x${Math.round(m.img.height)}, credit "${m.text}", links ${m.links.join(' ')}`);
   await p.screenshot({ path: `${out}/photo-${w}.png` as `${string}.png` });
