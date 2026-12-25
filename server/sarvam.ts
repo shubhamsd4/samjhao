@@ -184,8 +184,10 @@ export function cutAtQuiet(pcm: Int16Array, rate = RATE): [number, number][] {
   const out: [number, number][] = [], win = rate / 10;
   for (let from = 0; from < pcm.length;) {
     if (pcm.length - from <= 28 * rate) { out.push([from, pcm.length]); break; }
+    // The last part is never left so short that nothing can be heard in it.
     let best = Infinity, at = from + 28 * rate;
-    for (let w = from + 16 * rate; w + 2 * win <= from + 28 * rate; w += win) {
+    const latest = Math.min(from + 28 * rate, pcm.length - 5 * rate);
+    for (let w = from + 16 * rate; w + 2 * win <= latest; w += win) {
       let sum = 0;
       for (let i = w; i < w + 2 * win; i++) sum += Math.abs(pcm[i]);
       if (sum < best) { best = sum; at = w + win; }
@@ -202,6 +204,14 @@ export function wav(pcm: Int16Array, rate = RATE): Buffer {
   return Buffer.concat([h, Buffer.from(pcm.buffer, pcm.byteOffset, n)]);
 }
 
+/** Two or three sentences at a time, with the time shared out by length. */
+export function timed(text: string, start: number, end: number): { start: number; end: number; text: string }[] {
+  const bits = text.trim().split(/(?<=[.?!।])\s+/).filter(Boolean), groups: string[] = [];
+  for (const x of bits) { if (groups.length && (groups.at(-1)! + x).length < 160) groups[groups.length - 1] += ' ' + x; else groups.push(x); }
+  let at = start; const per = (end - start) / Math.max(1, groups.join('').length);
+  return groups.map((t) => { const from = at; at += t.length * per; return { start: from, end: at, text: t }; });
+}
+
 /** Turns a person's recording into text with times. The language is recognised by itself. */
 export async function hearRecording(pcm: Int16Array): Promise<{ start: number; end: number; text: string }[]> {
   const parts = cutAtQuiet(pcm), out: { start: number; end: number; text: string }[][] = [];
@@ -214,11 +224,7 @@ export async function hearRecording(pcm: Int16Array): Promise<{ start: number; e
       form.append('model', 'saaras:v4'); form.append('mode', 'transcribe'); form.append('language_code', 'unknown');
       const text = String(((await (await call('/speech-to-text', { method: 'POST', body: form })).json()) as any).transcript ?? '').trim();
       record('sarvam:recording', { inr: ((b - a) / RATE / 60) * 0.49 });
-      // Two or three sentences at a time, with the time shared out by length.
-      const bits = text.match(/[^.?!।]+[.?!।]*/g)?.map((x) => x.trim()).filter(Boolean) ?? [], groups: string[] = [];
-      for (const x of bits) { if (groups.length && (groups.at(-1)! + x).length < 160) groups[groups.length - 1] += ' ' + x; else groups.push(x); }
-      let at = a / RATE; const per = (b - a) / RATE / Math.max(1, groups.join('').length);
-      out[i] = groups.map((t) => { const start = at; at += t.length * per; return { start, end: at, text: t }; });
+      out[i] = timed(text, a / RATE, b / RATE);
     }
   }));
   return out.flat();

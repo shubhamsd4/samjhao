@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Arrow, Cross, Paper, Plus } from './icons.tsx';
+import { Arrow, Cross, MicIcon, Paper, Plus } from './icons.tsx';
 import { Wave } from './Wave.tsx';
 import { teacher, type TeacherId } from '../../shared/teachers.ts';
 import { Recorder } from './Recorder.tsx';
-import { isAudio, toWav } from '../lib/note.ts';
+import { isAudio, toWav, wavSeconds } from '../lib/note.ts';
+import { clockOf } from '../lib/words.ts';
 
 export interface Ask { text: string; files: File[]; lang: string; teacher: TeacherId; voice?: Blob; from?: string }
 const MAX = 5;
@@ -11,18 +12,20 @@ const MAX = 5;
 export function Start({ begin, problem, first }: { begin: (a: Ask) => void; problem: string; first: Ask | null }) {
   const [text, setText] = useState(first?.text ?? ''), [files, setFiles] = useState<File[]>(first?.files ?? []), [over, setOver] = useState(false), [note, setNote] = useState('');
   const lang = localStorage.getItem('samjhao:lang') ?? 'hinglish', who = teacher(localStorage.getItem('samjhao:teacher') ?? '').id;
-  const [voice, setVoice] = useState<File | null>(null);
-  const pick = useRef<HTMLInputElement>(null);
+  const [voice, setVoice] = useState<Blob | null>(first?.voice ?? null);
+  const pick = useRef<HTMLInputElement>(null), field = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (voice) field.current?.focus(); }, [voice]);
   const ready = !!voice || files.length > 0 || text.trim().length > 1;
 
   const add = (list: FileList | File[]) => {
     const all = [...list], sound = all.find(isAudio);
-    if (sound) { setVoice(sound); setFiles([]); setNote(''); return; }
+    // The text box asks for the speaker's name next, so a topic typed before is cleared.
+    if (sound) { setNote(''); toWav(sound).then((w) => { setVoice(w); setFiles([]); setText(''); }, (e: Error) => setNote(e.message)); return; }
     const pdfs = all.filter((f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name));
     const fresh = pdfs.filter((f) => !files.some((x) => x.name === f.name && x.size === f.size));
     const big = fresh.find((f) => f.size > 25 * 1024 * 1024);
-    setNote(all.length > pdfs.length ? 'Only PDFs can be added.' : big ? `${big.name} is larger than 25 MB.` : files.length + fresh.length > MAX ? `Up to ${MAX} PDFs fit in one lesson.` : '');
-    setVoice(null);
+    setNote(all.length > pdfs.length ? 'Only PDFs and voice notes can be added.' : big ? `${big.name} is larger than 25 MB.` : files.length + fresh.length > MAX ? `Up to ${MAX} PDFs fit in one lesson.` : '');
+    if (voice) { setVoice(null); setText(''); }
     setFiles([...files, ...fresh.filter((f) => f !== big)].slice(0, MAX));
   };
   useEffect(() => {
@@ -31,9 +34,10 @@ export function Start({ begin, problem, first }: { begin: (a: Ask) => void; prob
     return () => removeEventListener('paste', paste);
   });
 
-  const go = async () => {
+  const go = () => {
     if (!ready) return;
-    try { begin({ text: text.trim(), files, lang, teacher: who, ...(voice ? { voice: await toWav(voice) } : {}) }); } catch (e) { setNote((e as Error).message); }
+    if (voice && !text.trim()) { setNote('Add the name of the person speaking.'); field.current?.focus(); return; }
+    begin({ text: text.trim(), files, lang, teacher: who, ...(voice ? { voice } : {}) });
   };
   return (
     <div className="start" onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={(e) => { if (!e.relatedTarget) setOver(false); }} onDrop={(e) => { e.preventDefault(); setOver(false); add(e.dataTransfer.files); }}>
@@ -48,11 +52,11 @@ export function Start({ begin, problem, first }: { begin: (a: Ask) => void; prob
                 ))}
               </ul>
             )}
-            {voice && <ul className="files"><li><span>{voice.name}</span><button type="button" aria-label="Remove the recording" title="Remove" onClick={() => setVoice(null)}><Cross /></button></li></ul>}
+            {voice && <ul className="files"><li><div className="note-icon"><MicIcon off={false} /></div><span>Voice note, {clockOf(wavSeconds(voice))}</span><button type="button" aria-label="Remove the voice note" title="Remove" onClick={() => { setVoice(null); setText(''); setNote(''); }}><Cross /></button></li></ul>}
             <div className="row">
-              <button type="button" className="round" aria-label="Add PDFs" title="Add PDFs" onClick={() => pick.current!.click()}><Plus /></button>
-              <input ref={pick} type="file" accept="application/pdf,.pdf,audio/*" multiple hidden onChange={(e) => { add(e.target.files!); e.target.value = ''; }} />
-              <input type="text" autoFocus maxLength={500} aria-label="What do you want to learn?" placeholder={voice ? 'Whose voice is it? Like Nani' : files.length ? 'Anything to focus on?' : 'Type a topic or paste a YouTube link'} value={text} onChange={(e) => setText(e.target.value)} />
+              <button type="button" className="round" aria-label="Add PDFs or a voice note" title="Add PDFs or a voice note" onClick={() => pick.current!.click()}><Plus /></button>
+              <input ref={pick} type="file" accept="application/pdf,.pdf,audio/*,.opus,.m4a" multiple hidden onChange={(e) => { add(e.target.files!); e.target.value = ''; }} />
+              <input ref={field} type="text" autoFocus maxLength={voice ? 40 : 500} aria-label={voice ? 'Whose voice is it?' : 'What do you want to learn?'} placeholder={voice ? 'Whose voice is it?' : files.length ? 'Anything to focus on?' : 'Type a topic or paste a YouTube link'} value={text} onChange={(e) => { setText(e.target.value); setNote(''); }} />
               {!ready && <Recorder done={(f) => add([f])} fail={setNote} />}
               {ready && <button type="submit" className="round go" aria-label="Start the lesson" title="Start the lesson"><Arrow /></button>}
             </div>

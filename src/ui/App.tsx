@@ -5,6 +5,7 @@ import { Tutor } from '../lib/tutor.ts';
 import { Voice } from '../lib/voice.ts';
 import { Files } from '../lib/pdf.ts';
 import { add, keep, lessons, placeOf, unlisted } from '../lib/shelf.ts';
+import { noteName } from '../lib/note.ts';
 import type { Lesson } from '../../shared/types.ts';
 import { Live } from './Live.tsx';
 import { teacher, type TeacherId } from '../../shared/teachers.ts';
@@ -15,7 +16,7 @@ import { Settings } from './Settings.tsx';
 import { Drawer, Side, useWide, type SideProps } from './Side.tsx';
 import { Menu } from './icons.tsx';
 
-export interface Session { n: number; who: TeacherId; tutor: Tutor; files: Files; loud: { set: (x: number) => void }; names: string[]; text: string }
+export interface Session { n: number; who: TeacherId; tutor: Tutor; files: Files; loud: { set: (x: number) => void }; names: string[]; text: string; voice: boolean }
 type Route = { at: 'start' | 'settings'; id: null } | { at: 'lesson'; id: string };
 /** Every place has its own address, so back, forward and reload all land where they should. */
 const here = (): Route => { const id = location.hash.match(/^#\/lesson\/([\w-]+)$/)?.[1]; return id ? { at: 'lesson', id } : { at: location.hash === '#/settings' ? 'settings' : 'start', id: null }; };
@@ -60,7 +61,7 @@ export function App() {
     const abort = new AbortController();
     stop.current = () => { abort.abort(); mic.close(); tutor.close(); files.close(); stop.current = () => {}; };
     live.current = id;
-    setSession({ n: mine, who: teacher(who).id, tutor, files, loud, names: ask?.files.map((f) => f.name) ?? [], text: ask?.text ?? '' });
+    setSession({ n: mine, who: teacher(who).id, tutor, files, loud, names: ask?.files.map((f) => f.name) ?? [], text: ask?.text ?? '', voice: !!ask?.voice });
 
     const heard = mic.open();
     const practised = localStorage.getItem('samjhao:practised') === '1';
@@ -128,13 +129,13 @@ function Resume({ id, begin, problem }: { id: string; begin: (l: Lesson, lang: s
   const [lost, setLost] = useState('');
   useEffect(() => { let on = true; api.lesson(id).then((l) => { if (on) { setLesson(l); setLang(l.lang); setWho(teacher(l.teacher).id); } }, (e: Error) => on && setLost(e.message)); return () => { on = false; }; }, [id]);
   if (picking) return <Teachers value={who} lang={lang} pick={setWho} close={() => setPicking(false)} />;
-  const by = lesson?.kind === 'voice' ? lesson.sources[0].name : '', entry = lessons().find((x) => x.id === id);
+  const by = lesson?.kind === 'voice' ? noteName(lesson.sources[0]) : '', entry = lessons().find((x) => x.id === id);
   const other = !!lesson && (lang !== lesson.lang || who !== teacher(lesson.teacher).id);
   return (
     <div className="start">
       <main>
         <h1 className="lesson-name">{lost ? 'This lesson is gone.' : entry?.name ?? lesson?.title ?? ''}</h1>
-        {by && <p>From {by}’s recording</p>}
+        {by && <p className="from">Made from {by}</p>}
         {(lost || problem) && <p>{lost || problem}</p>}
         {lesson && <>
           <div className="choices">

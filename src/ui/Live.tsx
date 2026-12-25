@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type CSSPr
 import { language } from '../../shared/languages.ts';
 import { roman } from '../../shared/roman.ts';
 import { clockOf, words } from '../lib/words.ts';
+import { noteName } from '../lib/note.ts';
 import { clipOf, type State } from '../lib/tutor.ts';
 import type { Session } from './App.tsx';
 import { Clip } from './Clip.tsx';
@@ -107,17 +108,17 @@ function Origin({ s }: { s: State }) {
   if (sites?.length) return <div className="origin web"><span>From the web: {sites.slice(0, 2).map((x, i) => { const link = <a href={x.url} title={x.title} target="_blank" rel="noopener noreferrer">{x.name}</a>; return i ? <i key={x.url}>, {link}</i> : <Fragment key={x.url}>{link}</Fragment>; })}</span></div>;
   if (s.own) return made;
   const c = s.cite ?? (v.kind === 'page' ? v.cite : v.kind === 'slide' ? v.slide.cite : v.kind === 'clip' ? (l.steps[v.step].slide as { cite?: typeof s.cite }).cite : undefined);
-  if (c) return <div className="origin"><span>{l.kind === 'voice' ? `${c.name}, ${clockOf(c.start ?? 0)}` : c.start !== undefined ? `Video, ${clockOf(c.start)}` : `${l.sources.length > 1 ? `${c.name.replace(/\.pdf$/i, '')}, page` : 'Page'} ${c.label}`}</span>{c.page && <Paper />}</div>;
+  if (c) return <div className="origin"><span className={l.kind === 'voice' ? 'note-name' : undefined}>{l.kind === 'voice' ? (s.cite ? `${c.name}, ${clockOf(c.start ?? 0)}` : `Made from ${noteName(l.sources[0])}`) : c.start !== undefined ? `Video, ${clockOf(c.start)}` : `${l.sources.length > 1 ? `${c.name.replace(/\.pdf$/i, '')}, page` : 'Page'} ${c.label}`}</span>{c.page && <Paper />}</div>;
   return v.kind === 'slide' ? made : null;
 }
 
-function Stage({ s, session: { files, tutor, names, text }, home }: { s: State; session: Session; home: () => void }) {
+function Stage({ s, session: { files, tutor, names, text, voice }, home }: { s: State; session: Session; home: () => void }) {
   const v = s.view, l = s.lesson, t = words(l?.lang ?? localStorage.getItem('samjhao:lang') ?? 'hinglish');
   if (v.kind === 'prep' || !l) {
     const ideas = l?.steps.filter((x) => x && x.state !== 'dropped') ?? [];
     return (
       <div className="prep">
-        <h1>{l?.title || (names.length ? t.reading(names.length) : /youtu/.test(text) ? t.watching : t.planning)}</h1>
+        <h1>{l?.title || (voice ? t.hearing : names.length ? t.reading(names.length) : /youtu/.test(text) ? t.watching : t.planning)}</h1>
         <div className="side">{ideas.length || !names.length ? <ol className="ideas">{ideas.map((x, i) => <li key={x.id} className={i === ideas.length - 1 && !l?.title ? 'now' : ''}><b>{x.idea}</b><span>{x.where}</span></li>)}</ol> : <Sheets files={files} count={names.length} />}</div>
       </div>
     );
