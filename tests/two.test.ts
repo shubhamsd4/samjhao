@@ -19,12 +19,13 @@ vi.mock('../server/claude.ts', async (real) => ({ ...(await real() as object), h
 import { Memory, DAY, memory, sameFact } from '../server/memory.ts';
 import { pickFacts, forFast, forLesson, factText } from '../server/context.ts';
 import { keepFacts, lookBack, question, wonder } from '../server/student.ts';
-import { readRow, teach } from '../server/fast.ts';
+import { readRow, teach, whoAnswers } from '../server/fast.ts';
 import { possible, runTool, TOOLS, type Hand } from '../server/tools.ts';
 import { decide } from '../server/deep.ts';
 import { readSkill, skills, skillsFor } from '../server/skills.ts';
 import { session, seen } from '../server/session.ts';
 import { lessonOf, start, tick, upTo, line } from './fake.ts';
+import { needsTime } from '../src/lib/tutor.ts';
 import type { ReplyPart } from '../shared/types.ts';
 import type { Moment } from '../server/tutor.ts';
 
@@ -98,8 +99,8 @@ describe('what the teacher sees', () => {
     expect(a.system).toBe(b.system); expect(a.user).not.toBe(b.user);
   });
   it('picks skills by the moment', () => {
-    expect(skillsFor(['quiz']).map((s) => s.name)).toEqual(['quiz', 'student']); expect(skillsFor(['teach', 'paused']).map((s) => s.name)).toContain('pause');
-    expect(skills().length).toBe(8); expect(() => readSkill('no header')).toThrow();
+    expect(skillsFor(['quiz']).map((s) => s.name)).toEqual(['deciding', 'quiz', 'student']); expect(skillsFor(['teach', 'paused']).map((s) => s.name)).toContain('pause');
+    expect(skills().length).toBe(9); expect(() => readSkill('no header')).toThrow();
   });
 });
 
@@ -223,4 +224,12 @@ describe('in the lesson', () => {
     for (const i of ['i1', 'i2']) { await upTo(() => t.state.view.kind === 'quiz' && (t.state.view as any).step === +i[1] - 1 && t.state.mode === 'wait', `${i} quiz`); t.pick(0); await waits('explain'); await say('because light slows down in glass'); }
     await waits('done'); await tick(5000); expect(went).toEqual(['i1 first', 'i2 first']); expect(over).toHaveLength(1); expect(voice.clashes).toBe(0); expect(at).toEqual(['start', 'right', 'end']);
   });
+});
+
+describe('who answers', () => {
+  it.each([['Light glass mein slow kyun hoti hai', 'haiku'], ['Thoda dheere bolo aur yeh cheez cricket ke example se samjhao', 'sonnet'], ['थोड़ा धीरे बोलो और यह चीज़ एक बार फिर समझाओ', 'sonnet'], ['aur batao', 'haiku']])('%s: %s', (heard, who) => expect(whoAnswers(heard)).toBe(who));
+});
+
+describe('time to think', () => {
+  it.each([['Kyunki ek minute ruko, batata hoon.', true], ['एक मिनट, सोचने दो', true], ['wait', true], ['Light glass mein ek minute mein bahut door jaati hai kyunki speed badalti hai', false], ['Kyunki light slow hoti hai', false]])('%s', (s, yes) => expect(needsTime(s)).toBe(yes));
 });

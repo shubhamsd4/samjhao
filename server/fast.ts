@@ -19,7 +19,12 @@ import { isFiller } from '../shared/commands.ts';
 import type { Cite, Lesson, Line, Reply, ReplyPart } from '../shared/types.ts';
 
 export type FastModel = 'sarvam' | 'haiku' | 'sonnet';
-export const FAST = (): FastModel => (env('SAMJHAO_FAST') === 'haiku' ? 'haiku' : 'sarvam');
+/** On the same fifty situations Haiku handled 37 well and Sarvam 105B 22. Sarvam begins to speak 0.9 s sooner. */
+export const FAST = (): FastModel => (!hasClaude() ? 'sarvam' : (['sarvam', 'sonnet'] as const).find((x) => x === env('SAMJHAO_FAST')) ?? 'haiku');
+
+/** Several wishes in one breath, or a change of mind, are worth a second more: Sonnet got 9 of 11 such requests right, Haiku 5. Everything else goes to the quicker model, which does as well there. */
+const JOINS = /(^|[^\p{L}\p{M}])(aur|and|phir|fir|pehle|then|first|but|lekin|par|nahi|nahin|actually|और|फिर|पहले|लेकिन|पर|नहीं|नही)(?![\p{L}\p{M}])/iu;
+export const whoAnswers = (heard: string): FastModel => (FAST() === 'haiku' && heard.trim().split(/\s+/).length >= 8 && JOINS.test(heard) ? 'sonnet' : FAST());
 
 /** Rows of a reply that is being written. Whoever reads it later still gets every row from the start. */
 export interface Thinking { each(f: (row: string) => void): Promise<void> }
@@ -58,7 +63,7 @@ const list = (tools: Tool[]) => [...tools.filter((t) => !t.deep).map((t) => `- $
 
 /** Starts on an answer before it is certain that the learner has finished. Nothing is said or done until it is used. */
 export function thinkAhead(l: Lesson, m: Moment, heard: string, s: Session): Thinking {
-  const seen = forFast(l, m, heard, s, list(possible({ l, m })), FORM), t = begin(seen.system, seen.user, FAST());
+  const seen = forFast(l, m, heard, s, list(possible({ l, m })), FORM), t = begin(seen.system, seen.user, whoAnswers(heard));
   return t;
 }
 
@@ -73,10 +78,12 @@ export function readRow(row: string): { tag: 'SOURCE' | 'QUOTE' | 'SAY'; value: 
   return { tag: tag as 'SAY', value: value.replace(/^["“](.*)["”]$/, '$1') };
 }
 /** With these the learner's words were an answer or not for the teacher, so nothing is said. */
-const SILENT = ['pick', 'their_answer', 'ignore', 'carry_on'];
+const SILENT = ['their_answer', 'ignore', 'carry_on'];
+/** "A, and where is this used?": an answer together with something else. Only then words are wanted next to the answer. */
+const both = (heard: string) => heard.trim().split(/\s+/).length > 6;
 const ALONE: Record<string, Extract<Reply, { do: 'command' }>['command']> = { next: 'next', repeat: 'repeat', slower: 'slower', faster: 'faster', show_page: 'page', show_clip: 'clip', carry_on: 'go' };
 
-export async function teach(l: Lesson, m: Moment, heard: string, tell: (p: ReplyPart) => void, s: Session, early?: Thinking, by: FastModel = FAST()): Promise<Reply> {
+export async function teach(l: Lesson, m: Moment, heard: string, tell: (p: ReplyPart) => void, s: Session, early?: Thinking, by: FastModel = whoAnswers(heard)): Promise<Reply> {
   if (isFiller(heard)) return { do: 'unclear' };
   const turn = newTurn(), t0 = Date.now(), quiz = m.stage === 'quiz' ? l.steps[m.step]?.quiz ?? null : null, asked = s.asked.at(-1)?.open ? s.asked.at(-1)! : null;
   const h: Hand = { turn, l, m, heard, s, tell, lines: [], slides: [], after: {} };
@@ -91,7 +98,7 @@ export async function teach(l: Lesson, m: Moment, heard: string, tell: (p: Reply
       await rows.each((row) => {
         const r = readRow(row);
         if (!r || dodged) return;
-        if (r.tag === 'DO') { if (wishes.length < 4 && !wishes.some((w) => w.name === r.wish.name)) wishes.push(r.wish); if (toolOf(r.wish.name)?.first || SILENT.includes(r.wish.name)) mute = true; return; }
+        if (r.tag === 'DO') { if (wishes.length < 4 && !wishes.some((w) => w.name === r.wish.name)) wishes.push(r.wish); if (toolOf(r.wish.name)?.first || SILENT.includes(r.wish.name) || (r.wish.name === 'pick' && !both(heard))) mute = true; return; }
         if (r.tag === 'SOURCE') { source = bareId(r.value); return; }
         if (r.tag === 'QUOTE') { cite = /^none\W*$/i.test(r.value) ? undefined : citeFor(l, source, r.value); if (cite && !quiz) tell({ part: 'cite', cite }); return; }
         const slow = wishes.some((w) => w.name === 'deep' || toolOf(w.name)?.speed === 'slow'), most = quiz || wishes.some((w) => w.name === 'just_talk') ? 2 : slow ? 1 : 3;
@@ -143,7 +150,7 @@ export async function teach(l: Lesson, m: Moment, heard: string, tell: (p: Reply
     const quick = wishes.filter((w) => toolOf(w.name)?.speed === 'quick' && !toolOf(w.name)!.first), slow = wishes.filter((w) => w.name === 'deep' || toolOf(w.name)?.speed === 'slow');
     for (const w of quick.filter((x) => !MOVES.includes(x.name))) await runTool(w.name, inputFor(toolOf(w.name)!, w.input), h);
     if (slow.length) await handOver(h, slow);
-    const moves = quick.filter((w) => MOVES.includes(w.name)), move = moves.find((w) => w.name === 'pause') ?? moves.find((w) => w.name === 'quiz') ?? moves.at(-1);
+    const moves = quick.filter((w) => MOVES.includes(w.name)), going = moves.filter((w) => w.name !== 'pause' && w.name !== 'carry_on'), move = going.find((w) => w.name === 'quiz') ?? going.at(-1) ?? moves.at(-1);
     if (move) await runTool(move.name, inputFor(toolOf(move.name)!, move.input), h);
     // "Quiz first, then the other one": the other idea is taught right after this one.
     const later = move?.name === 'quiz' ? moves.find((w) => w.name === 'go_to') : null;

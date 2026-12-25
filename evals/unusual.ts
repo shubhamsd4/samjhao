@@ -9,7 +9,7 @@ import { mark, told, type Mark } from './marking.ts';
 import { FRESH, REAL, SITUATIONS, sceneOf, type Situation } from './situations.ts';
 import { open, OUT, scene, STOP, wait } from './stage.ts';
 
-const [run = 'run', only = ''] = process.argv.slice(2), AT_ONCE = 5, SET = process.env.SET ?? 'fifty';
+const [run = 'run', only = ''] = process.argv.slice(2), AT_ONCE = Number(process.env.AT_ONCE || 5), SET = process.env.SET ?? 'fifty';
 interface Got extends Mark { heard: string; group: string; route: string; agent: boolean; first: number; sound: number; trace: string }
 
 async function once(s: Situation, n: number): Promise<Pick<Got, 'heard' | 'group' | 'route' | 'agent' | 'first' | 'sound' | 'trace'>> {
@@ -26,7 +26,7 @@ async function once(s: Situation, n: number): Promise<Pick<Got, 'heard' | 'group
 }
 
 await open();
-const before = spent(), got: Got[] = [], jobs = (SET === 'fresh' ? FRESH : SET === 'real' ? REAL : SITUATIONS).map((s, n) => ({ s, n })).filter(({ s }) => only.toLowerCase().split('|').some((x) => s.heard.toLowerCase().includes(x)));
+const before = spent(), got: Got[] = [], jobs = (SET === 'fresh' ? FRESH : SET === 'real' ? REAL : SITUATIONS).map((s, n) => ({ s, n })).filter(({ s, n }) => only.toLowerCase().split('|').some((x) => s.heard.toLowerCase().includes(x)) && (!process.env.PART || n % 3 === Number(process.env.PART)));
 await Promise.all(Array.from({ length: AT_ONCE }, async () => {
   for (let j; (j = jobs.shift()); ) {
     if (spent() > STOP) { console.log(`Stopped: the shared total reached $${STOP}.`); return; }
@@ -43,5 +43,5 @@ const due = all.filter((g) => g.route === 'agent'), plain = all.filter((g) => g.
 console.log(`reached the agent when it should: ${due.filter((g) => g.agent).length}/${due.length}; went there when it should not: ${plain.filter((g) => g.agent).length}/${plain.length}`);
 console.log(`any words at all: ${mid(all.map((g) => g.sound))} ms (median)`);
 console.log(`first words of the reply, without the voice: agent ${mid(all.filter((g) => g.agent).map((g) => g.first))} ms, usual ${mid(all.filter((g) => !g.agent).map((g) => g.first))} ms (median). $${(spent() - before).toFixed(3)}`);
-fs.writeFileSync(path.join(OUT, `unusual-${run}${SET === 'fifty' ? '' : `-${SET}`}${only ? '-part' : ''}.json`), JSON.stringify(got, null, 1));
+fs.writeFileSync(path.join(OUT, `unusual-${run}${SET === 'fifty' ? '' : `-${SET}`}${only ? '-part' : ''}${process.env.PART ? `-${process.env.PART}` : ''}.json`), JSON.stringify(got, null, 1));
 process.exit(0);

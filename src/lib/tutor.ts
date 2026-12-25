@@ -538,6 +538,9 @@ export class Tutor {
     if (!line) return;
     const ask: Line = line, mine = ++this.turn;
     this.busy = holder();
+    // The task that was just done leaves the screen, so that there is only one question at a time.
+    const v = this.state.view, st = v.kind === 'explain' || v.kind === 'quiz' ? this.stepAt(v.step) : null;
+    if (st) this.set({ view: { kind: 'slide', step: this.current, slide: st.slide }, focus: [], reached: st.slide.lines.length });
     this.resumeView = { view: this.state.view, focus: this.state.focus, caption: ask.caption, reached: this.state.reached };
     this.keepLately(ask);
     this.history.push({ heard: '(said nothing)', said: ask.caption });
@@ -886,7 +889,7 @@ export class Tutor {
       if (c && !((this.trying || this.wondering) && c === 'go')) { await this.obey(c, mine); return; }
       // After "what happened?", their words are first of all an answer to that.
       if (was) { await this.answer(text, mine, true); return; }
-      if ((want === 'explain' || want === 'guess' || want === 'check') && !asksSomething(text)) { this.give(want, text); return; }
+      if ((want === 'explain' || want === 'guess' || want === 'check') && !asksSomething(text) && !needsTime(text)) { this.give(want, text); return; }
       await this.answer(text, mine);
     } catch (e) {
       if (e instanceof Stale || mine !== this.turn) return;
@@ -1369,4 +1372,6 @@ const holder = () => { const d = later<void>(); return { promise: d.promise, res
 /** "Ho gaya", after drawing. */
 const isDone = (s: string) => /^\W*(ho gaya|ho gayi|bana diya|bas|done|finished|that s it|हो गया|बना दिया|बस)\W*(bas|done|hai|है)?\W*$/i.test(s.replace(/’|'/g, ' '));
 /** Telling an explanation apart from a question, while the learner is explaining. */
+/** "One minute, I'll tell you": not an answer yet. */
+export const needsTime = (s: string) => s.trim().split(/\s+/).length <= 9 && /(^|\s)((ek|do|one|two|a|एक|दो) (minute|min|second|sec|moment|मिनट|मिनिट|सेकंड)|ruko|ruk ja\w*|wait|hold on|sochne do|रुको|रुकिए|सोचने दो)([\s,.!?।]|$)/iu.test(s);
 export const asksSomething = (s: string) => /\?\s*$/.test(s) && s.split(/\s+/).length <= 12 && /(^|\s)(kya|kyun|kyon|kaise|kaunsa|kitn\w+|matlab|what|why|how|which|can you|hint|क्या|क्यों|कैसे|कितन\S*|मतलब)(\s|\?|$)/i.test(s);

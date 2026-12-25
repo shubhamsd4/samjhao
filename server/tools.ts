@@ -9,7 +9,7 @@ import { LIMIT, spent } from './budget.ts';
 import { activity } from './home.ts';
 import { prism } from './sarvam.ts';
 import { searchWeb } from './web.ts';
-import { memory } from './memory.ts';
+import { memory, wordsOf } from './memory.ts';
 import { factText } from './context.ts';
 import { keepFacts } from './student.ts';
 import { rearrange, reply, makeSlides, steer, tellsAnswer, givesAway, type Moment } from './tutor.ts';
@@ -82,7 +82,7 @@ export const TOOLS: Tool[] = [
   { name: 'repeat', speed: 'quick', takes: '', limit: 1, input: none, can: always, about: 'say the interrupted sentence again, because they did not hear it. Not for someone who did not understand', run: (h) => { h.after.then = 'repeat'; return ok(); } },
   { name: 'pick', speed: 'quick', takes: 'option', limit: 1, input: z.object({ option: z.enum(['A', 'B', 'C']) }), can: ({ m }) => m.stage === 'quiz', about: 'their answer to the quiz on screen: A, B or C', run: (h, i) => { h.after.then = 'pick'; h.after.to = i.option; return ok(); } },
   { name: 'their_answer', speed: 'quick', takes: '', limit: 1, input: none, can: ({ m }) => ['guess', 'explain', 'check'].includes(m.stage), about: 'what they said is their answer to the question you are waiting on', run: (h) => { h.after.answer = true; return ok(); } },
-  { name: 'pause', speed: 'quick', takes: '', limit: 1, input: none, can: always, about: 'stop and wait until they speak again: they need a moment or a break, want quiet, or are done for today', run: (h) => { h.after.stay = true; return ok(); } },
+  { name: 'pause', speed: 'quick', takes: '', limit: 1, input: none, can: always, about: 'stop the whole lesson until they speak again: they are going away, need a break, want quiet, or are done for today. Not when they also ask or want something', run: (h) => { h.after.stay = true; return ok(); } },
   { name: 'carry_on', speed: 'quick', takes: '', limit: 1, input: none, can: always, about: 'they only agree or want you to continue from where you were, and nothing has to be said', run: (h) => { h.after.command = 'go'; return ok(); } },
   { name: 'ignore', speed: 'quick', takes: '', limit: 1, input: none, can: always, about: 'their words were clearly not meant for you: talk with someone else in the room or on the phone, a TV, or a meaningless scrap. Then write no SAY line. Never for a question, an answer, "yaar", "bhai", or a complaint to you', run: (h) => { h.after.aside = true; return ok(); } },
   { name: 'just_talk', speed: 'quick', takes: '', limit: 1, input: none, can: always, about: 'your SAY line only answers a remark, a greeting, a joke, thanks, or something they told you about themselves, so the lesson goes on right after it', run: (h) => { h.after.chat = true; return ok(); } },
@@ -95,7 +95,7 @@ export const TOOLS: Tool[] = [
   { name: 'read_memory', speed: 'quick', takes: '', limit: 2, input: z.object({}).loose(), first: true, can: always, about: 'look up everything you know about them, when they ask what you know or remember about them, or refer to something you do not have here', run: (h) => { const f = memory().facts(h.s.student); return ok(f.length ? `Everything you know about them:\n${f.map((x) => `- ${factText(x)}`).join('\n')}\nThey can see and delete all of it under "What I know about you" on the home screen.` : 'You know nothing about them yet.'); } },
   { name: 'forget', speed: 'quick', takes: 'text', limit: 7, paid: true, input: words, first: true, can: always, about: 'delete something you know about them, when they ask you to forget it. What they want forgotten, or "everything"', run: forget },
   // ---- Slow: the deep teacher's.
-  { name: 'draw', speed: 'slow', takes: 'text', limit: 60, paid: true, input: words, can: always, about: 'make a new picture, diagram, chart or slide and explain it. What it should show, in full', run: (h, i) => draw(h, i.text) },
+  { name: 'draw', speed: 'slow', takes: 'text', limit: 60, paid: true, input: words, can: always, about: 'make a new picture, diagram, chart or slide and explain it. What it should show, in full, and in which language if they said so', run: (h, i) => draw(h, i.text) },
   { name: 'find_photo', speed: 'slow', takes: 'text', limit: 60, paid: true, input: words, can: () => hasClaude(), about: 'find a real photo of a real person, place, animal or thing and explain it. What it should show', run: (h, i) => draw(h, `Show a real photo of this, not a drawing: ${i.text}`) },
   { name: 'web_search', speed: 'slow', takes: 'text', limit: 25, paid: true, input: words, can: ({ m }) => hasClaude() && !waitingFor(m), about: 'look up a fact that changes or is recent: news, prices, scores, who holds an office now. The full question, with nothing about the learner in it', run: search },
   { name: 'teach_again', speed: 'slow', takes: 'text', limit: 40, paid: true, input: words, can: ({ l, m }) => !!l.steps[m.step] && !waitingFor(m), about: 'teach the idea on screen again in another way. How, in one English sentence, such as "with a cricket example" or "much shorter". Only for the idea on screen', run: async (h, i) => took(h, await reply(h.l, { ...h.m, paused: undefined, doing: undefined, redo: i.text }, h.heard, h.tell)) },
@@ -143,9 +143,9 @@ async function forget(h: Hand, i: { text: string }): Promise<Result> {
   if (!facts.length) return ok('There was nothing kept about them, and nothing will be kept from this.');
   const a = await prism(`A learner said to their teacher: "${h.heard}"\nThey want this forgotten: ${i.text}`, {
     all: { type: 'noul', instructions: 'They want everything the teacher knows about them forgotten, not one particular thing.' },
-    ...Object.fromEntries(facts.map((f) => [`f${f.id}`, { type: 'noul' as const, instructions: `They want exactly this forgotten: ${f.fact}` }])),
+    ...Object.fromEntries(facts.map((f) => [`f${f.id}`, { type: 'noul' as const, instructions: `What they want forgotten covers this fact, wholly or in part: ${f.fact}` }])),
   });
-  const gone = a.all.noul >= 0.8 ? facts : facts.filter((f) => a[`f${f.id}`].noul >= 0.6);
+  const gone = a.all.noul >= 0.8 ? facts : facts.filter((f) => a[`f${f.id}`].noul >= 0.5 || [...wordsOf(i.text)].some((w) => w.length > 3 && wordsOf(f.fact).has(w) && a[`f${f.id}`].noul >= 0.05));
   if (!gone.length) return no('It is not clear which thing they mean, so nothing was deleted. Ask them which one, naming nothing private.');
   memory().forget(h.s.student, gone.map((f) => f.id));
   h.s.touched = [];

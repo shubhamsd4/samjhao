@@ -8,9 +8,9 @@ import { Tutor, type VoiceLike } from '../src/lib/tutor.ts';
 import { fixture } from './lib.ts';
 
 export const OUT = path.join(import.meta.dirname, 'out');
-const DATA = path.join(OUT, 'unusual-data');
-/** Agreed for these evals. The app itself may go a little further. */
-export const STOP = 38;
+const DATA = path.join(OUT, `unusual-data-${process.env.EVAL_PORT || 3271}`);
+/** The build of the two teachers may use about 8 dollars, and began at 39.63. */
+export const STOP = 47;
 export const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Starts a server of its own, which stops again with this process. */
@@ -50,7 +50,7 @@ export async function scene(id: string, step: number, at: 'teach' | 'quiz' | 'ex
   /** The short lines written for the moment, such as the first words while an answer is being made. */
   const short = new Set<string>();
   // A picture isn't drawn, because only the decision to draw matters here.
-  const mine = { ...api, next: undefined, home: undefined, log: undefined, ahead: undefined, draw: async () => {}, cues: async (...a: Parameters<typeof api.cues>) => { const r = await api.cues(...a); for (const k of ['moment', 'still'] as const) if (r[k]) short.add(r[k]!.say); return r; }, judge: async (...a: Parameters<typeof api.judge>) => { const r = await api.judge(...a); s.trace.push(`[what they said was marked as an explanation of the idea: ${r.verdict}]`); return r; }, reply: (i: string, h: string, w: any, each: any, sig: AbortSignal) => api.reply(i, h, w, (p: any) => { if (p.part === 'end' && p.reply.agent) s.agent = true; each(p); }, sig) };
+  const mine = { ...api, wonder: undefined, went: undefined, over: undefined, quiet: undefined, next: undefined, home: undefined, log: undefined, ahead: undefined, draw: async () => {}, cues: async (...a: Parameters<typeof api.cues>) => { const r = await api.cues(...a); for (const k of ['moment', 'still'] as const) if (r[k]) short.add(r[k]!.say); return r; }, judge: async (...a: Parameters<typeof api.judge>) => { const r = await api.judge(...a); s.trace.push(`[what they said was marked as an explanation of the idea: ${r.verdict}]`); return r; }, reply: (i: string, h: string, w: any, each: any, sig: AbortSignal) => api.reply(i, h, w, (p: any) => { if (p.part === 'end' && p.reply.agent) s.agent = true; each(p); }, sig) };
   const quizOn = (i: number) => { const z = l.steps[i]?.quiz; return `a quiz question, waiting for the answer${z ? ` (right, and not to be given away: ${'ABC'[z.answer]}, "${z.options[z.answer]}")` : ''}`; };
   const busy = () => !!(t as any).busy;
   const voice = new Voice((text) => {
