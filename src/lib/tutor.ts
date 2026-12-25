@@ -1373,5 +1373,5 @@ const holder = () => { const d = later<void>(); return { promise: d.promise, res
 const isDone = (s: string) => /^\W*(ho gaya|ho gayi|bana diya|bas|done|finished|that s it|हो गया|बना दिया|बस)\W*(bas|done|hai|है)?\W*$/i.test(s.replace(/’|'/g, ' '));
 /** Telling an explanation apart from a question, while the learner is explaining. */
 /** "One minute, I'll tell you": not an answer yet. */
-export const needsTime = (s: string) => s.trim().split(/\s+/).length <= 9 && /(^|\s)((ek|do|one|two|a|एक|दो) (minute|min|second|sec|moment|मिनट|मिनिट|सेकंड)|ruko|ruk ja\w*|wait|hold on|sochne do|रुको|रुकिए|सोचने दो)([\s,.!?।]|$)/iu.test(s);
+export const needsTime = (s: string) => s.trim().split(/\s+/).length <= 9 && /(^|\s)((ek|do|one|two|a|एक|दो) (minute|min|second|sec|moment|मिनट|मिनिट|सेकंड)|ruko|ruk jao|ruk jaiye|wait|hold on|sochne do|रुको|रुकिए|सोचने दो)([\s,.!?।]|$)/iu.test(s);
 export const asksSomething = (s: string) => /\?\s*$/.test(s) && s.split(/\s+/).length <= 12 && /(^|\s)(kya|kyun|kyon|kaise|kaunsa|kitn\w+|matlab|what|why|how|which|can you|hint|क्या|क्यों|कैसे|कितन\S*|मतलब)(\s|\?|$)/i.test(s);

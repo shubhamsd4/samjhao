@@ -24,7 +24,7 @@ export const FAST = (): FastModel => (!hasClaude() ? 'sarvam' : (['sarvam', 'son
 
 /** Several wishes in one breath, or a change of mind, are worth a second more: Sonnet got 9 of 11 such requests right, Haiku 5. Everything else goes to the quicker model, which does as well there. */
 const JOINS = /(^|[^\p{L}\p{M}])(aur|and|phir|fir|pehle|then|first|but|lekin|par|nahi|nahin|actually|और|फिर|पहले|लेकिन|पर|नहीं|नही)(?![\p{L}\p{M}])/iu;
-export const whoAnswers = (heard: string): FastModel => (FAST() === 'haiku' && heard.trim().split(/\s+/).length >= 8 && JOINS.test(heard) ? 'sonnet' : FAST());
+export const whoAnswers = (heard: string): FastModel => (FAST() === 'haiku' && heard.trim().split(/\s+/).length >= 8 && (JOINS.test(heard) || /[.?!।]\s+\S/.test(heard)) ? 'sonnet' : FAST());
 
 /** Rows of a reply that is being written. Whoever reads it later still gets every row from the start. */
 export interface Thinking { each(f: (row: string) => void): Promise<void> }
@@ -147,9 +147,12 @@ export async function teach(l: Lesson, m: Moment, heard: string, tell: (p: Reply
   const only = wishes.length === 1 && !h.lines.length ? wishes[0].name : '';
   let reply: Reply | null = only && ALONE[only] && toolOf(only)!.can(h) ? { do: 'command', command: ALONE[only] } : null;
   if (!reply) {
+    // The idea they chose is fixed before anything else runs, because changing the plan gives the ideas new numbers.
+    const aim = wishes.find((w) => w.name === 'go_to'), target = aim && l.steps[Number(aim.input.match(/\d+/)?.[0] ?? NaN)]?.id;
     const quick = wishes.filter((w) => toolOf(w.name)?.speed === 'quick' && !toolOf(w.name)!.first), slow = wishes.filter((w) => w.name === 'deep' || toolOf(w.name)?.speed === 'slow');
     for (const w of quick.filter((x) => !MOVES.includes(x.name))) await runTool(w.name, inputFor(toolOf(w.name)!, w.input), h);
     if (slow.length) await handOver(h, slow);
+    if (target) aim!.input = String(l.steps.findIndex((x) => x.id === target));
     const moves = quick.filter((w) => MOVES.includes(w.name)), going = moves.filter((w) => w.name !== 'pause' && w.name !== 'carry_on'), move = going.find((w) => w.name === 'quiz') ?? going.at(-1) ?? moves.at(-1);
     if (move) await runTool(move.name, inputFor(toolOf(move.name)!, move.input), h);
     // "Quiz first, then the other one": the other idea is taught right after this one.

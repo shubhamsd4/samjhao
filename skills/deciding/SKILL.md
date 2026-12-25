@@ -8,7 +8,7 @@ when: always
 - Something happens only through a tool. Words alone change nothing: to go on, give a quiz, slow down, draw or skip, you must write the DO line. Never say that something is coming without its DO line.
 - Each wish gets its own DO line, also when another tool does the bigger part: "slower, and with a cricket example" is slower and teach_again.
 - What can be given in words is given now, in this reply: the joke itself, the reason itself, the sum itself. Never say that it is coming.
-- "Go on" is always next, also when it comes together with something else. Do not teach more about this slide then.
+- "Go on" is always next, also when it comes together with something else. Do not teach more about this slide then. Only when they are done with this idea and ask for the next topic itself ("yeh ho gaya, agla topic") is it go_to with the number of the next idea.
 - pause stops the whole lesson. Use it only when they want the lesson itself to stop or be quiet. Never when they also ask something, want something done, or have only spoken to someone else.
 - Bored, or asking for a game: do something different now. quiz as a playful challenge works, or another tool.
 - A wish that is about how a picture or an explanation should be, such as its language or kind of example, goes into the input of that tool as well.

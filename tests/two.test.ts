@@ -27,7 +27,7 @@ import { session, seen } from '../server/session.ts';
 import { lessonOf, start, tick, upTo, line } from './fake.ts';
 import { needsTime } from '../src/lib/tutor.ts';
 import type { ReplyPart } from '../shared/types.ts';
-import type { Moment } from '../server/tutor.ts';
+import { rearrange, type Moment } from '../server/tutor.ts';
 
 let who = 0;
 const student = () => `student-number-${++who}`.padEnd(20, '0');
@@ -142,6 +142,11 @@ describe('the fast teacher', () => {
     expect((await talk([['DO: go_to | 2', 'SAY: चलो।']])).r).toMatchObject({ then: 'goto', to: 'i3' });
     expect((await talk([['DO: go_to | 9', 'SAY: चलो।']])).r).not.toHaveProperty('then');
   });
+  it('goes to the idea they meant, also when the plan changes first', async () => {
+    const plan = TOOLS.find((t) => t.name === 'change_plan')!, run = plan.run;
+    plan.run = (h) => { rearrange(h.l.steps, 0, [2], [1]); return { ok: true, text: '' }; };
+    try { expect((await talk([['DO: change_plan | leave out the second', 'DO: go_to | 2', 'SAY: चलो।']])).r).toMatchObject({ then: 'goto', to: 'i3' }); } finally { plan.run = run; }
+  });
   it('takes an answer to the quiz, and says nothing with it', async () => { expect((await talk([['DO: pick | B', 'SAY: शाबाश!']], { stage: 'quiz' })).r).toEqual({ do: 'pick', option: 1 }); });
   it('does not say a line that gives the quiz away', async () => {
     let n = 0; ai.claude = (label) => (label === 'gives' ? JSON.stringify({ situation: 'x', gives: n++ < 2 }) : '{}');
@@ -227,9 +232,9 @@ describe('in the lesson', () => {
 });
 
 describe('who answers', () => {
-  it.each([['Light glass mein slow kyun hoti hai', 'haiku'], ['Thoda dheere bolo aur yeh cheez cricket ke example se samjhao', 'sonnet'], ['थोड़ा धीरे बोलो और यह चीज़ एक बार फिर समझाओ', 'sonnet'], ['aur batao', 'haiku']])('%s: %s', (heard, who) => expect(whoAnswers(heard)).toBe(who));
+  it.each([['Light glass mein slow kyun hoti hai', 'haiku'], ['Thoda dheere bolo aur yeh cheez cricket ke example se samjhao', 'sonnet'], ['थोड़ा धीरे बोलो और यह चीज़ एक बार फिर समझाओ', 'sonnet'], ['aur batao', 'haiku'], ['Haan mummy aa raha hoon do minute. Toh light slow kyun hoti hai?', 'sonnet']])('%s: %s', (heard, who) => expect(whoAnswers(heard)).toBe(who));
 });
 
 describe('time to think', () => {
-  it.each([['Kyunki ek minute ruko, batata hoon.', true], ['एक मिनट, सोचने दो', true], ['wait', true], ['Light glass mein ek minute mein bahut door jaati hai kyunki speed badalti hai', false], ['Kyunki light slow hoti hai', false]])('%s', (s, yes) => expect(needsTime(s)).toBe(yes));
+  it.each([['Kyunki ek minute ruko, batata hoon.', true], ['एक मिनट, सोचने दो', true], ['wait', true], ['Light glass mein ek minute mein bahut door jaati hai kyunki speed badalti hai', false], ['Kyunki light slow hoti hai', false], ['Ball ruk jaati hai', false]])('%s', (s, yes) => expect(needsTime(s)).toBe(yes));
 });
