@@ -1,0 +1,23 @@
+.known main { justify-content: flex-start; }
+.known h1 { margin-bottom: 8px; outline: none; }
+.known .lead { max-width: 60ch; margin-bottom: 24px; color: var(--muted); }
+.known .empty { padding: 20px; border-radius: 12px; background: var(--soft); }
+.known section { margin-bottom: 24px; }
+.known h2 { margin-bottom: 4px; font-size: 14px; line-height: 20px; font-weight: 600; }
+.known section ul { list-style: none; border-top: 1px solid #dfe1f0; }
+.known li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #dfe1f0; }
+.known li div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.known li small { display: block; color: var(--muted); font-size: 13px; line-height: 18px; }
+.known li .dot { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 10px; color: var(--muted); }
+.known li .dot:hover { background: var(--soft); color: #a3160f; }
+.known li .dot svg { width: 18px; height: 18px; }
+.known .all, .known .sure button { min-height: 44px; padding: 0 12px; border-radius: 10px; font-weight: 600; color: var(--you); }
+.known .all { align-self: flex-start; margin: 8px 0 0 -12px; color: #a3160f; }
+.known .all:hover, .known .sure button:hover { background: var(--soft); }
+.known .sure { margin-top: 8px; padding: 16px; border: 1px solid #dfe1f0; border-radius: 12px; }
+.known .sure div { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0 -12px; }
+.known .sure .danger { color: #a3160f; }
+.known .wrong { margin-bottom: 16px; color: #a3160f; }
+.side-bar .about { flex: none; margin-top: 8px; padding: 0 12px; min-height: var(--row); border-radius: 8px; text-align: left; font-weight: 500; }
+.side-bar .about:hover { background: #e4e6f4; }
+.side-bar .about[aria-current] { background: #dfe1f5; font-weight: 600; }

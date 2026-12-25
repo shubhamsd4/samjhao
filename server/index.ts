@@ -3,6 +3,7 @@ import path from 'node:path';
 import { getRequestListener } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { createServer } from 'node:http';
+import { randomUUID } from 'node:crypto';
 import { Hono, type Context } from 'hono';
 import { stream } from 'hono/streaming';
 import { bodyLimit } from 'hono/body-limit';
@@ -25,6 +26,14 @@ import { language, type Lang } from '../shared/languages.ts';
 import { sameWords } from '../shared/same.ts';
 import { added } from '../shared/commands.ts';
 import { notAnExplanation } from './agent.ts';
+import { teach, thinkAhead, FAST, type Thinking } from './fast.ts';
+import { decide, quiet } from './deep.ts';
+import { lookBack, question } from './student.ts';
+import { memory } from './memory.ts';
+import { forLesson } from './context.ts';
+import { session } from './session.ts';
+import { known } from './lesson.ts';
+import { ASK_AT, OUTCOMES, STUDENT_ID } from '../shared/student.ts';
 import type { CheckPart, Learner, Lesson, Line, LookAsk, MadeSlide, Progress, ReplyPart, Source } from '../shared/types.ts';
 
 const PORT = Number(process.env.PORT || 3210);
@@ -59,6 +68,18 @@ function load(id: string): Lesson {
 /** An error whose message is safe and useful to show to the learner. */
 class Oops extends Error { constructor(message: string, readonly status: 400 | 404 = 400) { super(message); } }
 
+/** The new way: a fast and a deep teacher who know the learner. SAMJHAO_TEACHER=one brings back the old one. */
+const TWO = env('SAMJHAO_TEACHER') !== 'one';
+/** Each browser has its own id, which only that browser knows. Without one, nothing is remembered. */
+const studentOf = (c: Context) => { const id = c.req.header('x-student') ?? ''; return STUDENT_ID.test(id) ? id : `nobody-${randomUUID()}`; };
+/** Has what is known about them ready for whoever writes this lesson. An interest is offered for every third idea at most, so the lesson isn't all about it. */
+function knowing(l: Lesson, student: string) {
+  if (!TWO) return;
+  let n = 0;
+  known.set(l.id, () => forLesson(student, l.title || l.topic || '', '', memory(), n++ % 3 === 1));
+  if (known.size > 300) known.delete(known.keys().next().value!);
+}
+
 const app = new Hono();
 app.onError((e, c) => {
   if (e instanceof Oops) return c.json({ error: e.message }, e.status);
@@ -66,7 +87,7 @@ app.onError((e, c) => {
   return c.json({ error: e.name === 'BudgetError' ? e.message : 'Something went wrong. Please try again.' }, 500);
 });
 
-app.get('/api/health', (c) => c.json({ ok: true, sarvam: !!sarvamKey(), claude: !!env('ANTHROPIC_API_KEY'), spent: +spent().toFixed(3), limit: LIMIT }));
+app.get('/api/health', (c) => c.json({ ok: true, sarvam: !!sarvamKey(), claude: !!env('ANTHROPIC_API_KEY'), spent: +spent().toFixed(3), limit: LIMIT, teacher: TWO ? `two, fast: ${FAST()}` : 'one' }));
 /** How a teacher greets someone who is choosing one. Written once for each teacher and language and then kept, so a tap is answered at once. */
 const greeting = new Map<string, Promise<Line>>();
 async function greet(lang: Lang, who: ReturnType<typeof teacher>['id']): Promise<Line> {
@@ -104,7 +125,7 @@ app.get('/api/photos/:file', (c) => {
 });
 
 app.post('/api/lessons', bodyLimit({ maxSize: MAX_FILES * MAX_BYTES }), async (c) => {
-  const form = await c.req.formData();
+  const form = await c.req.formData(), student = studentOf(c);
   const text = String(form.get('text') ?? '').trim().slice(0, 500);
   const lang = language(String(form.get('lang') ?? '')).id as Lang;
   const files = form.getAll('files').filter((f): f is File => f instanceof File);
@@ -158,6 +179,7 @@ app.post('/api/lessons', bodyLimit({ maxSize: MAX_FILES * MAX_BYTES }), async (c
       pdfs.forEach((f, i) => fs.writeFileSync(path.join(FILES, `${lesson.id}-s${i + 1}.pdf`), f.bytes));
       // The lesson is open from here on: questions work while later slides are still being written.
       open.set(lesson.id, lesson);
+      knowing(lesson, student);
       await buildLesson(lesson, focus, (p) => {
         tell(p);
         // The first picture is started at once, because it is the only one the learner could be left waiting for.
@@ -226,17 +248,17 @@ const momentIn = (b: any, step: number): Moment => ({
   ...([0, 1, 2].includes(b.picked) && b.stage !== 'quiz' ? { picked: b.picked } : {}), ...(b.doing ? { doing: text(b.doing, 600) } : {}), ...(b.paused === true ? { paused: true } : {}), ...(b.redo ? { redo: text(b.redo, 300) } : {}), ...(SEEMS.some((x) => x === b.seems) ? { seems: String(b.seems) } : {}), camera: isFrame(b.frame),
 });
 /** The learner has gone quiet but may go on. An answer to what they said so far is begun, and kept only if that was all. */
-const begun = new Map<string, { heard: string; where: string; at: number; made: Ahead }>();
+const begun = new Map<string, { heard: string; where: string; at: number; made?: Ahead; thinking?: Thinking }>();
 app.post('/api/lessons/:id/ahead', async (c) => {
   const l = load(c.req.param('id')), b = await c.req.json<any>(), heard = heardIn(b), m = momentIn(b, stepIn(l, b));
-  if (m.stage === 'teach' && !m.paused && !m.doing) begun.set(l.id, { heard, where: JSON.stringify([m, l.lang, l.wishes]), at: Date.now(), made: ahead(l, m, heard) });
+  if (m.stage === 'teach' && !m.paused && !m.doing) begun.set(l.id, { heard, where: JSON.stringify([m, l.lang, l.wishes]), at: Date.now(), ...(TWO ? { thinking: thinkAhead(l, m, heard, session(l.id, studentOf(c))) } : { made: ahead(l, m, heard) }) });
   return c.json({});
 });
 app.post('/api/lessons/:id/reply', async (c) => {
-  const l = load(c.req.param('id')), b = await c.req.json<any>(), heard = heardIn(b), step = stepIn(l, b);
+  const l = load(c.req.param('id')), b = await c.req.json<any>(), heard = heardIn(b), step = TWO && !l.steps.length ? 0 : stepIn(l, b);
   const m = momentIn(b, step), early = begun.get(l.id);
   begun.delete(l.id);
-  const use = early && !m.camera && Date.now() - early.at < 10_000 && early.where === JSON.stringify([m, l.lang, l.wishes]) && sameWords(early.heard, heard) && relevant(l, l.steps[step], early.heard) === relevant(l, l.steps[step], heard) ? early.made : undefined;
+  const use = early && !m.camera && Date.now() - early.at < 10_000 && early.where === JSON.stringify([m, l.lang, l.wishes]) && sameWords(early.heard, heard) && relevant(l, l.steps[step], early.heard) === relevant(l, l.steps[step], heard) ? early : undefined;
   if (process.env.SHOW_INTENT) console.log('ahead:', use ? 'used' : early ? 'not used' : 'none', early?.heard ?? '', '|', heard);
   c.header('content-type', 'application/x-ndjson; charset=utf-8');
   return stream(c, async (out) => {
@@ -247,7 +269,7 @@ app.post('/api/lessons/:id/reply', async (c) => {
       sees?.catch((e) => console.error('camera:', e.message));
       // "A, and where is this used?" is an answer and a question, so it isn't taken for only one of them.
       const more = m.stage === 'quiz' && added(heard, l.steps[step].quiz.options) === 'more';
-      const pick = more || (m.paused && m.stage !== 'quiz') ? null : m.stage === 'quiz' ? await whichOption(l, step, heard) : (m.stage === 'guess' || m.stage === 'check') && await isGuess(m.stage === 'guess' ? guessOf(l, step)?.ask.caption : doubts.get(`${l.id}/${step}`)?.ask.caption, heard) ? { do: 'guess' as const } : null;
+      const pick = more || !l.steps.length || (m.paused && m.stage !== 'quiz') ? null : m.stage === 'quiz' ? await whichOption(l, step, heard) : (m.stage === 'guess' || m.stage === 'check') && await isGuess(m.stage === 'guess' ? guessOf(l, step)?.ask.caption : doubts.get(`${l.id}/${step}`)?.ask.caption, heard) ? { do: 'guess' as const } : null;
       const was = JSON.stringify([l.wishes, l.lang, l.steps.map((s) => [s.id, s.state])]);
       let told = false;
       const say = (p: ReplyPart) => {
@@ -256,8 +278,8 @@ app.post('/api/lessons/:id/reply', async (c) => {
         tell(p);
       };
       // If the answer begun early went wrong, it is made again from the start.
-      const full = () => reply(l, m, heard, say, sees, more ? { both: Promise.resolve({ want: 'ask', web: false, fresh: false, brief: false, odd: true }) } : undefined);
-      tell({ part: 'end', reply: pick ?? await (use ? reply(l, m, heard, say, sees, use).catch((e) => { if (told || e.name === 'BudgetError') throw e; return full(); }) : full()) });
+      const full = () => TWO ? teach(l, m, heard, say, session(l.id, studentOf(c))) : reply(l, m, heard, say, sees, more ? { both: Promise.resolve({ want: 'ask', web: false, fresh: false, brief: false, odd: true }) } : undefined);
+      tell({ part: 'end', reply: pick ?? await (use?.thinking ? teach(l, m, heard, say, session(l.id, studentOf(c)), use.thinking) : use?.made ? reply(l, m, heard, say, sees, use.made).catch((e) => { if (told || e.name === 'BudgetError') throw e; return full(); }) : full()) });
       if (was !== JSON.stringify([l.wishes, l.lang, l.steps.map((s) => [s.id, s.state])])) save(l);
     } catch (e) { console.error(e); tell({ part: 'error' }); }
     await last;
@@ -315,7 +337,8 @@ const writing = new Map<string, Promise<void>>();
 app.post('/api/lessons/:id/next', async (c) => {
   const l = load(c.req.param('id')), b = await c.req.json<any>(), after = Number(b.after);
   if (!Number.isInteger(after) || after < -1 || after >= l.steps.length) throw new Oops('That part of the lesson was not found.');
-  const w = learnerIn(b);
+  const w = learnerIn(b), s = session(l.id, studentOf(c));
+  if (!known.has(l.id)) knowing(l, s.student);
   c.header('content-type', 'application/x-ndjson; charset=utf-8');
   return stream(c, async (out) => {
     let last: Promise<unknown> = Promise.resolve();
@@ -325,7 +348,7 @@ app.post('/api/lessons/:id/next', async (c) => {
     };
     try {
       await writing.get(l.id);
-      const mine = advance(l, after, w, tell, b.chosen === true).finally(() => writing.delete(l.id));
+      const mine = advance(l, after, w, tell, b.chosen === true, TWO ? (x, a, y) => decide(x, a, y, s) : undefined).finally(() => writing.delete(l.id));
       writing.set(l.id, mine.catch(() => {}));
       await mine;
       save(l);
@@ -333,6 +356,29 @@ app.post('/api/lessons/:id/next', async (c) => {
     await last;
   });
 });
+
+// ---------- The learner ----------
+
+/** What the teacher knows about whoever is asking. */
+app.get('/api/student', (c) => { const id = studentOf(c); return c.json({ facts: memory().facts(id).map(({ id, type, fact, at, about }) => ({ id, type, fact, at, about })), ideas: memory().record(id).length }); });
+app.delete('/api/student/facts/:fact', (c) => { if (!memory().forget(studentOf(c), [Number(c.req.param('fact'))])) throw new Oops('That was not found.', 404); return c.json({ ok: true }); });
+app.delete('/api/student', (c) => { memory().forgetAll(studentOf(c)); return c.json({ ok: true }); });
+/** One question about the learner, when this is a good moment for it. Mostly null. */
+app.post('/api/lessons/:id/wonder', async (c) => {
+  const l = load(c.req.param('id')), b = await c.req.json<any>(), at = ASK_AT.find((x) => x === b.at);
+  if (!TWO || !at) return c.json({ line: null });
+  return c.json({ line: await question(l, session(l.id, studentOf(c)), at, { step: Number.isInteger(b.step) ? b.step : -1, line: text(b.line, 400), recent: (Array.isArray(b.recent) ? b.recent : []).slice(-6).map((x: unknown) => text(x, 160)) }) });
+});
+/** How an idea went, for the lessons that come after this one. */
+app.post('/api/lessons/:id/went', async (c) => {
+  const l = load(c.req.param('id')), b = await c.req.json<any>(), st = l.steps.find((x) => x.id === b.step), how = OUTCOMES.find((x) => x === b.outcome), who = studentOf(c);
+  if (st && how) { session(l.id, who).went.set(st.id, how); if (!who.startsWith('nobody-')) memory().went(who, { lesson: l.id, step: st.id, title: l.title, idea: st.idea, outcome: how }); }
+  return c.json({ ok: true });
+});
+/** The lesson is over or was left: the deep teacher looks back at it, with nobody waiting. */
+app.post('/api/lessons/:id/over', (c) => { const l = load(c.req.param('id')); if (TWO) void lookBack(l, session(l.id, studentOf(c))); return c.json({ ok: true }); });
+/** Nobody has answered for a while. */
+app.post('/api/lessons/:id/quiet', async (c) => { const l = load(c.req.param('id')), b = await c.req.json<any>(); if (TWO && l.steps.length) void quiet(l, momentIn(b, stepIn(l, b)), session(l.id, studentOf(c))); return c.json({ ok: true }); });
 
 /** What was heard and what the tutor did about it. It stays on this computer, to find out why a reply went wrong. */
 app.post('/api/lessons/:id/log', async (c) => {

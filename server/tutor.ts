@@ -19,7 +19,7 @@ const str = { type: 'string' };
 
 export interface Moment { step: number; stage: 'teach' | 'again' | 'guess' | 'check' | 'quiz' | 'explain' | 'answer' | 'done' | 'home'; /** What they are trying at home right now. */ doing?: string; line: string; history: { heard: string; said: string }[]; /** They had paused the lesson, and were asked what happened. */ paused?: boolean; /** Which option they picked in the quiz about this idea, once it is over. */ picked?: number; /** Whether their camera is on. */ camera?: boolean; /** How they came across on camera just now. */ seems?: string; /** Nothing was asked: the teacher itself tells the idea again, like this. */ redo?: string }
 
-const slideText = (s: Step['slide'], l: Lesson): string => s.kind === 'page' || (s.kind === 'made' && s.cite?.blocks.length) ? (s.kind === 'made' ? `A drawing: ${s.visual.type === 'diagram' ? s.visual.brief : s.visual.type === 'photo' ? `a photo of ${s.visual.shows}` : JSON.stringify(s.visual)}\nMade from this part of the page:\n` : '') + s.cite!.blocks.map((b) => findBlock(l.sources, b)).filter((x) => !!x).map((x) => blockLine(x.block)).join('\n')
+export const slideText = (s: Step['slide'], l: Lesson): string => s.kind === 'page' || (s.kind === 'made' && s.cite?.blocks.length) ? (s.kind === 'made' ? `A drawing: ${s.visual.type === 'diagram' ? s.visual.brief : s.visual.type === 'photo' ? `a photo of ${s.visual.shows}` : JSON.stringify(s.visual)}\nMade from this part of the page:\n` : '') + s.cite!.blocks.map((b) => findBlock(l.sources, b)).filter((x) => !!x).map((x) => blockLine(x.block)).join('\n')
   : s.kind === 'video' ? `Clip ${clock(s.start)} to ${clock(s.end)}: ${s.quote}` : `${s.title}: ${JSON.stringify({ ...s.visual, svg: undefined })}`;
 
 const words = (s: string) => new Set(s.toLowerCase().match(/[\p{L}\p{M}\p{N}]{3,}/gu) ?? []);
@@ -139,10 +139,10 @@ export const worksOut = (text: string, options: string[]) => options.every((o) =
 /** "That isn't in this lesson": a tutor who says this has not listened. */
 export const dodges = (s: string) => /((is|iss|this|the|our|hamare) (lesson|topic|material|chapter)|(lesson|material|topic|chapter) (mein|me|ka|ke|का|में|के)).{0,40}(nahi|nahin|not|नहीं)|(cover|covered) (nahi|not|नहीं)|(mujhe|मुझे).{0,30}(yaad|pata|maloom|याद|पता|मालूम) (nahi|nahin|नहीं)|(yaad|याद) (nahi|nahin|नहीं) (hai|है)|(don't|do not) (remember|recall)|lesson (abhi|अभी|sirf|सिर्फ).{0,60}(cover|focus|about|baare|बारे)|(nahi|not|नहीं).{0,25}(part of|in) (this|the|our) (lesson|material)|(abhi|अभी)( to| toh)? (hum|ham|main|हम|मैं|nahi|नहीं).{0,60}(padh|focus|de pa|bata sak|continue|seekh|पढ़|दे पा|बता सक|सीख)|(hum|ham|हम)( dono| दोनों)? (yahan |यहाँ )?(abhi|अभी).{0,40}(padh|focus|पढ़)|baad mein (dekh|baat)|बाद में (देख|बात)|(can't|cannot|unable to) (give|answer|help|talk)|outside (this|the|our)/i.test(s);
 
-interface Steer { meaning: string; about_teaching: boolean; clear: boolean; question: string; say: string; lasts: boolean; wishes: string[]; now: 'explain' | 'move' | 'nothing'; how: string; language: Lang | 'same'; order: number[]; leave_out: number[] }
+export interface Steer { meaning: string; about_teaching: boolean; clear: boolean; question: string; say: string; lasts: boolean; wishes: string[]; now: 'explain' | 'move' | 'nothing'; how: string; language: Lang | 'same'; order: number[]; leave_out: number[] }
 
 /** The learner said how they want to be taught. The model decides what that changes; nothing here knows any particular request. */
-async function steer(l: Lesson, m: Moment, heard: string, early: (say: string, to: Steer['language']) => void): Promise<Steer> {
+export async function steer(l: Lesson, m: Moment, heard: string, early: (say: string, to: Steer['language']) => void): Promise<Steer> {
   const left = l.steps.map((s, i) => ({ s, i })).filter(({ s, i }) => i > m.step && s.state !== 'dropped' && s.state !== 'known');
   const ask = {
     label: 'steer', maxTokens: 1500, temperature: 0.1,
@@ -298,7 +298,7 @@ Then start straight with the explanation: do not announce it again and do not sa
         if (tag === 'SAY' && brief) value = value.split(/(?<=[.?!।])\s+/).filter((x, i) => !i || !/lesson|लेसन|पाठ/i.test(x)).join(' ');
         if (tag === 'SOURCE') sourceId = bareId(value);
         else if (tag === 'QUOTE') { cite = /^none\W*$/i.test(value) ? undefined : citeFor(l, sourceId, value); if (cite) send({ part: 'cite', cite }); }
-        else if (/[\p{L}\p{N}]{2}/u.test(value) && said.length < (how ? 5 : brief ? 1 : quiz ? 2 : 3)) {
+        else if (/[\p{L}\p{M}\p{N}]{2}/u.test(value) && said.length < (how ? 5 : brief ? 1 : quiz ? 2 : 3)) {
           if (n < (quiz ? 1 : 2) && dodges(forScreen(value, lang) + ' ' + value)) { if (!said.length) dodged = true; return; }
           const say = forVoice(value, lang), line: Line = { say, caption: forScreen(say, lang), focus: cite?.blocks ?? [] };
           // Knowledge that isn't the person's own is never passed off as theirs.
@@ -448,27 +448,29 @@ ${voiceRules(l.lang, l.teacher)}${wishRules(l.wishes)}`, `${m.history.length ? `
   // During a quiz nothing is said until the whole answer is known not to give the quiz away.
   if (quiz) done.said.forEach((line) => tell({ part: 'line', line }));
   return { do: 'answer', heard, lines: done.said, cite: done.cite, slides: [], from: done.cite ? 'source' : 'made' };
+}
 
-  function citeFor(lesson: Lesson, id: string, quote: string): Cite | undefined {
-    if (!quote) return undefined;
-    if (video) {
-      const src = lesson.sources[0], at = src.moments.findIndex((x) => x.id === id);
-      const near = at < 0 ? src.moments : src.moments.slice(Math.max(0, at - 1), at + 2);
-      if (!isExactQuote(quote, near.map((x) => x.text).join(' '))) return undefined;
-      const hit = at < 0 ? src.moments.find((x) => isExactQuote(quote, x.text)) : src.moments[at];
-      return hit && { sourceId: src.id, name: src.name, blocks: [], quote, start: hit.start, end: hit.end };
-    }
-    // A quote is shown only when its words really are in the source. The id may be slightly off, so search by the words.
-    const named = findBlock(lesson.sources, id);
-    const place = named && isExactQuote(quote, named.block.text) ? named
-      : lesson.sources.flatMap((s) => s.pages.flatMap((p) => p.blocks.map((b) => ({ source: s, page: p, block: b })))).find((x) => isExactQuote(quote, x.block.text));
-    // Tables and formulas are often quoted in another layout. There the numbers have to match, and no quote is shown.
-    if (!place && named && /table|formula|chart/.test(named.block.tag)) {
-      const inBlock = new Set(numbers(named.block.text)), said = numbers(quote);
-      if (said.length && said.every((x) => inBlock.has(x))) return { sourceId: named.source.id, name: named.source.name, page: named.page.num, label: named.page.label, blocks: [named.block.id] };
-    }
-    return place ? { sourceId: place.source.id, name: place.source.name, page: place.page.num, label: place.page.label, blocks: [place.block.id], quote } : undefined;
+/** Where a quote really stands in the source. Nothing when its words aren't there, so a source can't be made up. */
+export function citeFor(lesson: Lesson, id: string, quote: string): Cite | undefined {
+  const video = lesson.kind === 'video' || lesson.kind === 'voice';
+  if (!quote) return undefined;
+  if (video) {
+    const src = lesson.sources[0], at = src.moments.findIndex((x) => x.id === id);
+    const near = at < 0 ? src.moments : src.moments.slice(Math.max(0, at - 1), at + 2);
+    if (!isExactQuote(quote, near.map((x) => x.text).join(' '))) return undefined;
+    const hit = at < 0 ? src.moments.find((x) => isExactQuote(quote, x.text)) : src.moments[at];
+    return hit && { sourceId: src.id, name: src.name, blocks: [], quote, start: hit.start, end: hit.end };
   }
+  // A quote is shown only when its words really are in the source. The id may be slightly off, so search by the words.
+  const named = findBlock(lesson.sources, id);
+  const place = named && isExactQuote(quote, named.block.text) ? named
+    : lesson.sources.flatMap((s) => s.pages.flatMap((p) => p.blocks.map((b) => ({ source: s, page: p, block: b })))).find((x) => isExactQuote(quote, x.block.text));
+  // Tables and formulas are often quoted in another layout. There the numbers have to match, and no quote is shown.
+  if (!place && named && /table|formula|chart/.test(named.block.tag)) {
+    const inBlock = new Set(numbers(named.block.text)), said = numbers(quote);
+    if (said.length && said.every((x) => inBlock.has(x))) return { sourceId: named.source.id, name: named.source.name, page: named.page.num, label: named.page.label, blocks: [named.block.id] };
+  }
+  return place ? { sourceId: place.source.id, name: place.source.name, page: place.page.num, label: place.page.label, blocks: [place.block.id], quote } : undefined;
 }
 
 /** One to three new slides, made because the learner asked for them. */

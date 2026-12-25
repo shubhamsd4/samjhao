@@ -1,0 +1,89 @@
+/** What the teacher knows about each learner. One small database on this computer: facts, how each idea went, and what was said but not looked at yet. */
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import type { DatabaseSync } from 'node:sqlite';
+import { DATA } from './env.ts';
+import type { Fact, FactType, Outcome } from '../shared/student.ts';
+
+// Loaded this way because the test runner doesn't know this module yet.
+const { DatabaseSync: Database } = createRequire(import.meta.url)('node:sqlite') as { DatabaseSync: new (file: string) => DatabaseSync };
+
+export interface NewFact { type: FactType; fact: string; quote: string; /** How many days from now it is about, for a plan. */ days?: number; /** The fact this one takes the place of. */ replaces?: number }
+export interface Turn { id: number; lesson: string; heard: string; said: string; at: number }
+export interface Went { lesson: string; title: string; idea: string; outcome: Outcome; at: number }
+export const DAY = 86_400_000, MOST_FACTS = 60;
+
+const plain = (s: string) => s.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu)?.join(' ') ?? '';
+const LITTLE = new Set('a an the is are has have in on at of to with and or for they their them likes enjoys wants learner student'.split(' '));
+export const wordsOf = (s: string) => new Set(plain(s).split(' ').filter((w) => w.length > 2 && !LITTLE.has(w)).map((w) => w.replace(/(ing|es|s)$/, '')));
+/** Whether two facts say the same thing in nearly the same words. */
+export const sameFact = (a: string, b: string) => { const x = wordsOf(a), y = wordsOf(b), both = [...x].filter((w) => y.has(w)).length; return x.size > 0 && y.size > 0 && both / Math.max(x.size, y.size) >= 0.75; };
+/** Whether these words really were said. */
+export const wasSaid = (quote: string, heard: string[]) => { const q = plain(quote); return q.length > 1 && heard.some((h) => ` ${plain(h)} `.includes(` ${q} `)); };
+
+export class Memory {
+  private db: DatabaseSync;
+  constructor(file: string) {
+    this.db = new Database(file);
+    this.db.exec(`PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 3000; PRAGMA secure_delete = ON;
+      CREATE TABLE IF NOT EXISTS students (id TEXT PRIMARY KEY, profile TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS facts (id INTEGER PRIMARY KEY AUTOINCREMENT, student TEXT NOT NULL, type TEXT NOT NULL, fact TEXT NOT NULL, quote TEXT NOT NULL, at INTEGER NOT NULL, about INTEGER, used INTEGER NOT NULL DEFAULT 0);
+      CREATE TABLE IF NOT EXISTS ideas (student TEXT NOT NULL, lesson TEXT NOT NULL, step TEXT NOT NULL, title TEXT NOT NULL, idea TEXT NOT NULL, outcome TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (student, lesson, step));
+      CREATE TABLE IF NOT EXISTS turns (id INTEGER PRIMARY KEY AUTOINCREMENT, student TEXT NOT NULL, lesson TEXT NOT NULL, heard TEXT NOT NULL, said TEXT NOT NULL, at INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS asked (student TEXT NOT NULL, topic TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (student, topic));
+      CREATE INDEX IF NOT EXISTS facts_of ON facts (student); CREATE INDEX IF NOT EXISTS turns_of ON turns (student);`);
+  }
+  close() { this.db.close(); }
+  private meet(student: string) { this.db.prepare('INSERT OR IGNORE INTO students (id, at) VALUES (?, ?)').run(student, Date.now()); }
+
+  /** Newest first. A plan is kept for two weeks after its day, so that the teacher can still ask how it went. */
+  facts(student: string): Fact[] {
+    this.db.prepare('DELETE FROM facts WHERE student = ? AND about IS NOT NULL AND about < ?').run(student, Date.now() - 14 * DAY);
+    return this.db.prepare('SELECT id, type, fact, quote, at, about, used FROM facts WHERE student = ? ORDER BY at DESC, id DESC').all(student) as unknown as Fact[];
+  }
+  /** Keeps a fact. The same thing said again only becomes newer. Returns its number. */
+  save(student: string, f: NewFact): number {
+    this.meet(student);
+    const all = this.facts(student), old = all.find((x) => x.id === f.replaces) ?? all.find((x) => x.type === f.type && sameFact(x.fact, f.fact));
+    const about = f.type === 'plan' ? Date.now() + (f.days ?? 7) * DAY : null;
+    if (old) { this.db.prepare('UPDATE facts SET type = ?, fact = ?, quote = ?, at = ?, about = ? WHERE id = ? AND student = ?').run(f.type, f.fact, f.quote, Date.now(), about, old.id, student); this.retell(student); return old.id; }
+    const id = Number(this.db.prepare('INSERT INTO facts (student, type, fact, quote, at, about) VALUES (?, ?, ?, ?, ?, ?)').run(student, f.type, f.fact, f.quote, Date.now(), about).lastInsertRowid);
+    const extra = this.facts(student).slice(MOST_FACTS);
+    extra.forEach((x) => this.db.prepare('DELETE FROM facts WHERE id = ?').run(x.id));
+    return id;
+  }
+  /** Removes facts for good. The summary was made from them, so it goes too. */
+  forget(student: string, ids: number[]): number {
+    const n = ids.reduce((k, id) => k + Number(this.db.prepare('DELETE FROM facts WHERE id = ? AND student = ?').run(id, student).changes), 0);
+    // What was said and not looked at yet could bring the same fact back.
+    if (n) { this.retell(student); this.db.prepare('DELETE FROM turns WHERE student = ?').run(student); }
+    return n;
+  }
+  forgetAll(student: string) { for (const t of ['facts', 'ideas', 'turns', 'asked']) this.db.prepare(`DELETE FROM ${t} WHERE student = ?`).run(student); this.db.prepare('DELETE FROM students WHERE id = ?').run(student); }
+  used(ids: number[]) { ids.forEach((id) => this.db.prepare('UPDATE facts SET used = ? WHERE id = ?').run(Date.now(), id)); }
+
+  profile(student: string): string { return (this.db.prepare('SELECT profile FROM students WHERE id = ?').get(student) as { profile: string } | undefined)?.profile ?? ''; }
+  setProfile(student: string, text: string) { this.meet(student); this.db.prepare('UPDATE students SET profile = ? WHERE id = ?').run(text, student); }
+  private retell(student: string) { this.db.prepare("UPDATE students SET profile = '' WHERE id = ?").run(student); }
+
+  /** How an idea went. Later tries at the same idea count instead of earlier ones. */
+  went(student: string, w: Omit<Went, 'at'> & { step: string }) {
+    this.meet(student);
+    this.db.prepare('INSERT INTO ideas (student, lesson, step, title, idea, outcome, at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (student, lesson, step) DO UPDATE SET outcome = excluded.outcome, at = excluded.at').run(student, w.lesson, w.step, w.title, w.idea, w.outcome, Date.now());
+  }
+  record(student: string, limit = 200): Went[] { return this.db.prepare('SELECT lesson, title, idea, outcome, at FROM ideas WHERE student = ? ORDER BY at DESC LIMIT ?').all(student, limit) as unknown as Went[]; }
+  /** Ideas that did not land, newest first. */
+  weak(student: string, n = 3): Went[] { return this.record(student).filter((w) => w.outcome === 'missed').slice(0, n); }
+
+  /** Kept only until someone has looked for facts in it. */
+  heard(student: string, lesson: string, heard: string, said: string) { this.meet(student); this.db.prepare('INSERT INTO turns (student, lesson, heard, said, at) VALUES (?, ?, ?, ?, ?)').run(student, lesson, heard.slice(0, 500), said.slice(0, 400), Date.now()); }
+  unread(student: string): Turn[] { return (this.db.prepare('SELECT id, lesson, heard, said, at FROM turns WHERE student = ? ORDER BY id DESC LIMIT 40').all(student) as unknown as Turn[]).reverse(); }
+  read(student: string, upTo: number) { this.db.prepare('DELETE FROM turns WHERE student = ? AND id <= ?').run(student, upTo); }
+
+  /** What the teacher last tried to find out, so nobody is asked the same thing again soon. */
+  asked(student: string, topic: string) { this.meet(student); this.db.prepare('INSERT OR REPLACE INTO asked (student, topic, at) VALUES (?, ?, ?)').run(student, topic, Date.now()); }
+  askedAt(student: string, topic: string): number { return (this.db.prepare('SELECT at FROM asked WHERE student = ? AND topic = ?').get(student, topic) as { at: number } | undefined)?.at ?? 0; }
+}
+
+let mine: Memory | null = null;
+export const memory = (): Memory => (mine ??= new Memory(process.env.VITEST ? ':memory:' : path.join(DATA, 'memory.db')));

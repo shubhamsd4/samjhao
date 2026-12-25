@@ -2,6 +2,7 @@ import { fits } from '../../shared/types.ts';
 import { added, isNod, isUnderstood, isUnsure, isUnfinished, command, isFiller, spokenOption, withoutStop } from '../../shared/commands.ts';
 import type { Cue, CueAsk } from '../../shared/cues.ts';
 import type { Activity, CheckPart, Cite, Command, Learner, Look, LookAsk, Past, Seems, With, Lesson, Line, MadeSlide, Photo, Progress, Reply, ReplyPart, Site, Slide, Step } from '../../shared/types.ts';
+import type { AskAt, Outcome } from '../../shared/student.ts';
 import type { Where } from './api.ts';
 import type { Guessed } from './sketch.ts';
 
@@ -20,7 +21,7 @@ export type View =
   | { kind: 'done' };
 
 export type Mode = 'speak' | 'listen' | 'think' | 'wait';
-export type Outcome = 'first' | 'second' | 'skipped' | 'missed' | 'known';
+export type { Outcome };
 
 export interface State {
   lesson: Lesson | null;
@@ -65,6 +66,11 @@ export interface ApiLike {
   cues?(id: string, keys: Cue[], ask: CueAsk): Promise<Said>;
   next?(id: string, after: number, learner: Learner, each: (p: Progress) => void, chosen?: boolean): Promise<void>;
   home?(id: string): Promise<Activity | null>;
+  /** A question about the learner themselves, or null when this is no time for one. */
+  wonder?(id: string, at: AskAt, w: { step: number; line: string; recent: string[] }): Promise<Line | null>;
+  went?(id: string, step: string, outcome: Outcome): void;
+  over?(id: string): void;
+  quiet?(id: string, at: Where): void;
   guess?(id: string, step: number, g: Guessed): Promise<Line | null>;
   stuck?(id: string, step: number, learner: Learner): Promise<{ think: Line; ask: Line } | null>;
   check?(id: string, step: number, heard: string, each: (p: CheckPart | { part: 'error' }) => void): Promise<void>;
@@ -222,6 +228,7 @@ export class Tutor {
         // "Aage badho" here means: start teaching.
         await this.part(async () => {
           if (hello) await this.cue('hello');
+          await this.wonder('start');
           await this.sayAll(() => this.state.lesson!.intro, () => !this.opened && this.state.building);
         });
       }
@@ -265,6 +272,9 @@ export class Tutor {
         this.current = i;
         await this.teach(i);
         await this.offerHome(i);
+        const how = this.state.outcomes[i];
+        // Never between an idea that was only told and the next one, and never after a miss.
+        if (this.stepAt(i)?.check !== false && (how === 'first' || how === 'second') && this.stepAt(i + 1)) await this.part(() => this.wonder(how === 'first' ? 'right' : 'confused'));
       }
       await this.finish();
       return;
@@ -384,7 +394,7 @@ export class Tutor {
   /** Done drawing, or would rather just see. */
   guessDone() { if (this.state.guess?.open && (!this.busy || this.prompting)) { this.hush(); if (this.state.paused) this.set({ paused: false }); this.give('guess', ''); } }
 
-  private mark(i: number, o: Outcome) { this.set({ outcomes: { ...this.state.outcomes, [i]: o } }); }
+  private mark(i: number, o: Outcome) { const s = this.stepAt(i); if (s) this.api.went?.(this.state.lesson!.id, s.id, o); this.set({ outcomes: { ...this.state.outcomes, [i]: o } }); }
 
   /** Runs one part of a step. True when the learner asked to move on. */
   private async part(run: () => Promise<void>): Promise<boolean> {
@@ -511,8 +521,36 @@ export class Tutor {
 
   private async finish() {
     this.show({ kind: 'done' });
-    await this.part(async () => { await this.cue('done'); });
+    await this.part(async () => { await this.cue('done'); await this.wonder('end'); });
+    this.api.over?.(this.state.lesson!.id);
     for (;;) await this.part(async () => { await this.hear('end'); });
+  }
+
+  /** The question about themselves that the learner is looking at. */
+  private wondering = false;
+  /** Asks the learner something about themselves, if the server finds that this is the moment. Whatever they say is answered like anything else, and silence is fine too. */
+  private async wonder(at: AskAt) {
+    const l = this.state.lesson;
+    if (!l || !this.api.wonder || Date.now() - this.askedAt < 20_000) return;
+    let line: Line | null | undefined;
+    this.api.wonder(l.id, at, { step: this.current, line: this.state.caption, recent: this.lately }).then((x) => { line = x; }, (e) => { console.error(e); line = null; }).then(() => this.set({}));
+    await this.soon(() => line !== undefined, 4000);
+    if (!line) return;
+    const ask: Line = line, mine = ++this.turn;
+    this.busy = holder();
+    this.resumeView = { view: this.state.view, focus: this.state.focus, caption: ask.caption, reached: this.state.reached };
+    this.keepLately(ask);
+    this.history.push({ heard: '(said nothing)', said: ask.caption });
+    this.wondering = true;
+    this.log('(asks about them)', ask.caption);
+    (async () => {
+      this.voice.prepare([ask.say]);
+      await this.sayNowLine(ask, mine);
+      this.askedAt = this.spokeAt = Date.now();
+      await this.pauseFor(this.time.afterNudge, mine);
+      this.release();
+    })().catch((e) => { if (!(e instanceof Stale)) { console.error(e); if (mine === this.turn) this.release(); } });
+    try { await this.clear(); } finally { this.wondering = false; }
   }
 
   private show(view: View) {
@@ -646,6 +684,7 @@ export class Tutor {
   private async empty() {
     if (++this.unanswereds < 2) return;
     this.unanswereds = 0;
+    this.api.quiet?.(this.state.lesson!.id, this.where(this.state.view));
     const line = (await this.write(['away'])).away;
     if (this.state.paused || this.busy || this.closed || this.jump) return;
     this.stopped = Date.now();
@@ -844,7 +883,7 @@ export class Tutor {
       if (want === 'check' && (c === 'go' || (c !== 'next' && isUnsure(raw)))) { this.give('check', raw); return; }
       if (isFiller(text)) { this.log(raw, 'filler'); this.release(); if (was) this.set({ paused: true, mode: 'wait' }); return; }
       // "Haan" from someone who is busy trying something is an answer, not a wish to move on.
-      if (c && !(this.trying && c === 'go')) { await this.obey(c, mine); return; }
+      if (c && !((this.trying || this.wondering) && c === 'go')) { await this.obey(c, mine); return; }
       // After "what happened?", their words are first of all an answer to that.
       if (was) { await this.answer(text, mine, true); return; }
       if ((want === 'explain' || want === 'guess' || want === 'check') && !asksSomething(text)) { this.give(want, text); return; }
@@ -939,7 +978,7 @@ export class Tutor {
   private answering = false;
   private async answer(heard: string, mine: number, paused = false) {
     const lesson = this.state.lesson;
-    if (!lesson || !lesson.steps.length) { this.learner.said.push(heard); await this.sayNowFrom(this.write(['noted'], { heard }), 'noted', mine); this.release(); return; }
+    if (!lesson || (!lesson.steps.length && !this.wondering)) { this.learner.said.push(heard); await this.sayNowFrom(this.write(['noted'], { heard }), 'noted', mine); this.release(); return; }
     this.log(heard, 'answering');
     this.unanswered = heard;
     if (isUnfinished(heard)) { this.set({ mode: 'think', caption: '' }); await this.rest(this.time.unfinished); if (mine !== this.turn) throw new Stale(); }
@@ -1311,7 +1350,7 @@ export class Tutor {
   setError(error: string) { this.set({ error, building: false }); }
   /** A tap on the wave: carry on when paused, otherwise hush and listen. */
   tap() { if (this.state.paused) this.togglePause(); else if (this.lull) this.type(this.trying ? 'skip' : 'ok'); else if (this.state.mode === 'speak') this.togglePause(); }
-  close() { this.closed = true; this.turn++; clearTimeout(this.alarm); clearTimeout(this.finalTimer); this.abort?.abort(); this.busy?.resolve(); this.clipDone?.(); this.voice.close(); this.set({}); }
+  close() { if (!this.closed && this.state.lesson) this.api.over?.(this.state.lesson.id); this.closed = true; this.turn++; clearTimeout(this.alarm); clearTimeout(this.finalTimer); this.abort?.abort(); this.busy?.resolve(); this.clipDone?.(); this.voice.close(); this.set({}); }
 }
 
 /** Where an idea stands for this learner, for the list of ideas. */

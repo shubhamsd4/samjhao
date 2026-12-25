@@ -11,6 +11,8 @@ import { MadeSlide, Picture } from './MadeSlide.tsx';
 import { PageSlide, Sheets, WholePage } from './PageSlide.tsx';
 import { Wave } from './Wave.tsx';
 import { CameraButton, SelfView } from './Eyes.tsx';
+/** The two teachers don't see the learner for now. VITE_CAMERA=on brings the button back. */
+const CAMERA = import.meta.env.VITE_CAMERA === 'on';
 import { HomeTry } from './Home.tsx';
 import { Face } from './Face.tsx';
 import { Board, GuessNote } from './Guess.tsx';
@@ -73,7 +75,7 @@ export function Live({ session, home, menu }: { session: Session; home: () => vo
         </div>
         <SelfView tutor={tutor} t={t} />
         <div className="controls">
-          <CameraButton tutor={tutor} t={t} />
+          {CAMERA && <CameraButton tutor={tutor} t={t} />}
           <button aria-label={fill(t.speedLabel, { n: s.speed })} title={t.speed} onClick={() => tutor.cycleSpeed()}>{s.speed}×</button>
           <button aria-label={t.captions} title={s.captions ? t.hideCaptions : t.showCaptions} aria-pressed={!s.captions} onClick={() => tutor.toggleCaptions()}><Captions off={!s.captions} /></button>
           <button aria-label={s.paused ? t.carryOn : t.pause} title={s.paused ? t.carryOn : t.pause} aria-pressed={s.paused} onClick={() => tutor.togglePause()}><Pause paused={s.paused} /></button>

@@ -4,12 +4,12 @@ import type { Tutor } from '../lib/tutor.ts';
 import { ideaState } from '../lib/tutor.ts';
 import { Cross, More, Plus, StateIcon } from './icons.tsx';
 
-export interface SideProps { at: 'start' | 'lesson'; id: string | null; tutor: Tutor | null; fresh: () => void; open: (l: Shelved) => void; idea: (i: number) => void }
+export interface SideProps { at: 'start' | 'known' | 'lesson'; id: string | null; tutor: Tutor | null; fresh: () => void; about: () => void; open: (l: Shelved) => void; idea: (i: number) => void }
 const KIND = { pdf: 'PDF', video: 'Video', topic: 'Topic', voice: 'Voice note' };
 
 export const useWide = () => useSyncExternalStore((f) => { const m = matchMedia('(min-width: 1000px)'); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, () => matchMedia('(min-width: 1000px)').matches);
 
-export function Side({ at, id, tutor, fresh, open, idea, close }: SideProps & { close?: () => void }) {
+export function Side({ at, id, tutor, fresh, about, open, idea, close }: SideProps & { close?: () => void }) {
   const list = useSyncExternalStore(watch, lessons), [editing, setEditing] = useState('');
   return (
     <nav className="side-bar" aria-label="Lessons">
@@ -34,6 +34,7 @@ export function Side({ at, id, tutor, fresh, open, idea, close }: SideProps & { 
           })}</ul>
         )}
       </div>
+      <button className="about" aria-current={at === 'known' ? 'page' : undefined} onClick={about}>What I know about you</button>
       <p className="where">Lessons are remembered in this browser only.</p>
     </nav>
   );

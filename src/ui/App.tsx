@@ -10,6 +10,7 @@ import type { Lesson } from '../../shared/types.ts';
 import { Live } from './Live.tsx';
 import { teacher, type TeacherId } from '../../shared/teachers.ts';
 import { Teachers } from './Teachers.tsx';
+import { Known } from './Known.tsx';
 import { Start, type Ask } from './Start.tsx';
 import { Language } from './Language.tsx';
 import { fill, langTag, words } from '../lib/words.ts';
@@ -17,9 +18,9 @@ import { Drawer, Side, useWide, type SideProps } from './Side.tsx';
 import { Menu } from './icons.tsx';
 
 export interface Session { n: number; who: TeacherId; tutor: Tutor; files: Files; loud: { set: (x: number) => void }; names: string[]; text: string; voice: boolean; mouth: () => number }
-type Route = { at: 'start'; id: null } | { at: 'lesson'; id: string };
+type Route = { at: 'start' | 'known'; id: null } | { at: 'lesson'; id: string };
 /** Every place has its own address, so back, forward and reload all land where they should. */
-const here = (): Route => { const id = location.hash.match(/^#\/lesson\/([\w-]+)$/)?.[1]; return id ? { at: 'lesson', id } : { at: 'start', id: null }; };
+const here = (): Route => { const id = location.hash.match(/^#\/lesson\/([\w-]+)$/)?.[1]; return id ? { at: 'lesson', id } : { at: location.hash === '#/you' ? 'known' : 'start', id: null }; };
 
 export function App() {
   const [session, setSession] = useState<Session | null>(null);
@@ -70,13 +71,13 @@ export function App() {
         add(lesson);
         from = placeOf(id); tutor.progress({ type: 'read', lesson }); tutor.progress({ type: 'ready', lesson });
         if (before && !before.done) tutor.remember(before.marks);
-        heard.then((ok) => ok && mic.terms(lesson.keyterms));
+        heard.then((ok) => ok && mic.terms([...lesson.keyterms, lesson.title]));
       } catch { if (!gone()) leave(); return; } // The page for this lesson says why.
     } else {
       api.create(ask!, (p) => {
         tutor.progress(p);
         if (p.type === 'read') files.lesson = p.lesson.id;
-        if (p.type === 'title') heard.then((ok) => ok && mic.terms(p.keyterms));
+        if (p.type === 'title') heard.then((ok) => ok && mic.terms([...p.keyterms, p.title]));
         // The address changes only once the lesson is saved, so a reload never lands on something unfinished.
         if (p.type === 'ready') { add(p.lesson); live.current = p.lesson.id; history.pushState(null, '', `#/lesson/${p.lesson.id}`); setRoute(here()); }
         if (p.type === 'error' && !tutor.state.lesson?.steps.some((s) => s?.state === 'slide' || s?.state === 'full')) { leave(); setProblem(p.message); }
@@ -98,7 +99,7 @@ export function App() {
 
   const home = () => { shut(); setLast(null); setVisit((n) => n + 1); go('#/'); };
   const side: SideProps = {
-    at: route.at, id: session ? live.current : route.id, tutor, fresh: home,
+    at: route.at, id: session ? live.current : route.id, tutor, fresh: home, about: () => { held.current = null; setOpen(false); go('#/you'); },
     idea: (i) => { held.current = null; setOpen(false); tutor?.goTo(i); },
     open: (l) => {
       if (tutor && live.current === l.id) return shut();
@@ -113,7 +114,7 @@ export function App() {
       {wide ? <Side {...side} /> : <>{drawer}<header className="top"><button className="menu" aria-label="Your lessons" title="Your lessons" onClick={() => menu.current()}><Menu /></button><b>Samjhao</b></header></>}
       <div className="pane">
         {route.at === 'lesson' ? <Resume key={route.id} id={route.id} begin={(l, lang, who) => { if (lang === l.lang && who === teacher(l.teacher).id) begin(lang, who, null, l.id); else begin(lang, who, { text: '', files: [], lang, teacher: who, from: l.id }, null); }} problem={problem} />
-          : <Start key={visit} problem={problem} first={last} begin={(a) => { setLast(a); begin(a.lang, a.teacher, a, null); }} />}
+          : route.at === 'known' ? <Known /> : <Start key={visit} problem={problem} first={last} begin={(a) => { setLast(a); begin(a.lang, a.teacher, a, null); }} />}
       </div>
     </div>
   );

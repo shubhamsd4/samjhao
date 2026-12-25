@@ -90,3 +90,43 @@ export async function drawDiagram(d: DiagramAsk, onPart?: (svg: string) => void)
   }
   return null;
 }
+
+export interface LoopTool { name: string; description: string; input_schema: Record<string, unknown> }
+export interface ToolUse { id: string; name: string; input: unknown }
+/**
+ * The deep teacher's loop: it chooses tools, reads what came back, and goes on until it is done.
+ * `run` carries out one tool and says what happened. When it answers `stop`, no further call is made.
+ */
+export async function loop(label: string, system: string, user: string, tools: LoopTool[], run: (t: ToolUse) => Promise<{ text: string; ok: boolean; stop?: boolean }>, opts: { rounds?: number; ms?: number; effort?: 'low' | 'medium' } = {}): Promise<{ rounds: number; tools: string[]; text: string; ended: 'done' | 'stopped' | 'rounds' | 'time' }> {
+  const model = SKETCH, until = Date.now() + (opts.ms ?? 45_000), used: string[] = [];
+  const messages: Anthropic.Beta.BetaMessageParam[] = [{ role: 'user', content: user }];
+  let text = '';
+  for (let n = 1; ; n++) {
+    guard(0.05);
+    const left = until - Date.now();
+    if (left <= 0) return { rounds: n - 1, tools: used, text, ended: 'time' };
+    const res = await client().beta.messages.stream({
+      model, max_tokens: 6000, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default', output_config: { effort: opts.effort ?? 'low' },
+      system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
+      tools: tools as Anthropic.Beta.BetaTool[], messages,
+    }, { signal: AbortSignal.timeout(left) }).finalMessage();
+    const u = res.usage;
+    record(`claude:${label}`, { usd: ((u.input_tokens + (u.cache_creation_input_tokens ?? 0) * 1.25 + (u.cache_read_input_tokens ?? 0) * 0.1) * PRICE[model].in + u.output_tokens * PRICE[model].out) / 1e6 });
+    text = res.content.map((b) => (b.type === 'text' ? b.text : '')).join('').trim();
+    if (res.stop_reason === 'end_turn') return { rounds: n, tools: used, text, ended: 'done' };
+    if (res.stop_reason !== 'tool_use') throw new Error(`Claude stopped early: ${res.stop_reason}`);
+    const results: Anthropic.Beta.BetaToolResultBlockParam[] = [];
+    let stop = false;
+    // One after the other: a change to the plan has to be in place before something is taught with it.
+    for (const b of res.content) if (b.type === 'tool_use') {
+      used.push(b.name);
+      const r = await run({ id: b.id, name: b.name, input: b.input });
+      stop ||= !!r.stop;
+      results.push({ type: 'tool_result', tool_use_id: b.id, content: r.text || 'Done.', ...(r.ok ? {} : { is_error: true }) });
+    }
+    if (stop) return { rounds: n, tools: used, text, ended: 'stopped' };
+    if (n >= (opts.rounds ?? 4)) return { rounds: n, tools: used, text, ended: 'rounds' };
+    // The model's own turn goes back exactly as it came.
+    messages.push({ role: 'assistant', content: res.content as Anthropic.Beta.BetaContentBlockParam[] }, { role: 'user', content: results });
+  }
+}
