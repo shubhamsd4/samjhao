@@ -23,7 +23,9 @@ export function Live({ session, home, menu }: { session: Session; home: () => vo
 
   // The wave follows the learner's voice while they talk.
   useEffect(() => { loud.set = (p) => { if (tutor.state.mode === 'listen') wave.current?.style.setProperty('--loud', String(Math.min(1, 0.35 + p * 2.2))); }; return () => { loud.set = () => {}; }; }, [loud, tutor]);
-  const size = s.paused ? 0.03 : s.mode === 'speak' ? 0.7 : s.mode === 'listen' ? 0.6 : s.mode === 'think' ? 0.3 : 0.12;
+  // While the video talks, the teacher keeps quiet and watches it too.
+  const watching = s.view.kind === 'clip' && s.mode === 'speak' && !s.caption;
+  const size = s.paused ? 0.03 : watching ? 0.08 : s.mode === 'speak' ? 0.7 : s.mode === 'listen' ? 0.6 : s.mode === 'think' ? 0.3 : 0.12;
   useEffect(() => { wave.current?.style.setProperty('--loud', String(size)); }, [size]);
 
   // Any key starts typing, for a noisy room or a missing microphone.
@@ -59,7 +61,7 @@ export function Live({ session, home, menu }: { session: Session; home: () => vo
       </header>
       <main><Stage s={s} session={session} home={home} /></main>
       <div className={`floor${floor}`}>
-        <Face id={s.lesson?.teacher ?? session.who} talking={s.paused ? !!s.care?.aloud : s.mode === 'speak'} at={s.mode === 'speak' && v.kind === 'slide' && !s.own ? 'slide' : 'learner'} />
+        <Face id={s.lesson?.teacher ?? session.who} talking={s.paused ? !!s.care?.aloud : s.mode === 'speak' && !watching} at={watching || (s.mode === 'speak' && v.kind === 'slide' && !s.own) ? 'slide' : 'learner'} />
         <div className="words">
           {typing || noMic ? (
             <form onSubmit={(e) => { e.preventDefault(); const f = field.current!; if (f.value.trim()) tutor.type(f.value); f.value = ''; setTyping(false); }}>

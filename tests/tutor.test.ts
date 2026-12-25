@@ -236,6 +236,14 @@ describe('quiz', () => {
     const x = start('light'); await tick(500); expect(x.voice.said).toEqual([]);
     ready(x); await tick(100); expect(x.voice.said).toEqual(['INTRO']);
   });
+  it('says nothing while the clip plays, and speaks again only once it is paused or over', async () => {
+    const x = start('video'); let on = true; ready(x);
+    await upTo(() => x.t.state.view.kind === 'clip', 'clip'); x.t.attachClip((p) => { on = !p; });
+    const n = x.voice.said.length; await tick(20_000); expect(x.voice.said.length).toBe(n); expect(x.voice.playing).toBe(false); expect(x.t.state.caption).toBe('');
+    x.t.onStart(); await tick(300); x.t.onPartial('Yeh kya hai bataiye'); await tick(300); x.t.onFinal('Yeh kya hai bataiye');
+    for (let i = 0; i < 200; i++) { await tick(100); expect(on && x.voice.playing).toBe(false); }
+    expect(on).toBe(true); x.t.togglePause(); await tick(1200); expect(x.voice.playing).toBe(true); expect(on).toBe(false); x.t.togglePause(); await tick(50); expect(x.voice.playing).toBe(false); expect(on).toBe(true);
+  });
   it('plays the clip first in a video lesson, and pauses it when interrupted', async () => {
     const x = start('video'), calls: boolean[] = []; ready(x);
     await upTo(() => x.t.state.view.kind === 'clip', 'clip'); x.t.attachClip((p) => calls.push(p));
