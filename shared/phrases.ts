@@ -17,6 +17,9 @@ export const PHRASES = {
   known: ['यह तुम्हें आता है, तो सीधे आगे चलते हैं।', 'You already know this one, so let us skip ahead.'],
   basic: ['पहले एक छोटी सी basic चीज़ देखते हैं।', 'First, one small basic thing.'],
   notsaid: ['यह recording में नहीं है, पर इतना बता दूँ।', 'That is not in the recording, but here is what I know.'],
+  sure: ['ठीक है।', 'Okay.'],
+  great: ['बढ़िया।', 'Great.'],
+  noted: ['सुन लिया। Lesson बस तैयार हो रहा है।', 'I heard you. The lesson is almost ready.'],
   trouble: ['कुछ गड़बड़ हुई, फिर से बोलो।', 'Something went wrong. Please say it again.'],
 } as const;
 export type PhraseKey = keyof typeof PHRASES;

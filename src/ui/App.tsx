@@ -7,7 +7,7 @@ import { Files } from '../lib/pdf.ts';
 import type { Lesson } from '../../shared/types.ts';
 import { Live } from './Live.tsx';
 import { teacher, type TeacherId } from '../../shared/teachers.ts';
-import { Teachers } from './Teachers.tsx';
+import { Teachers, TEACHERS_READY } from './Teachers.tsx';
 import { LANGUAGES } from '../../shared/languages.ts';
 import { Start, type Ask } from './Start.tsx';
 
@@ -86,7 +86,7 @@ function Resume({ id, begin, home, problem }: { id: string; begin: (l: Lesson, l
     <div className="start">
       <header>
         <b>Samjhao</b>
-        {lesson && <div className="choices"><button className="plain" onClick={() => setPicking(true)}>{teacher(who).name}</button><label>Teach me in
+        {lesson && <div className="choices">{TEACHERS_READY && <button className="plain" onClick={() => setPicking(true)}>{teacher(who).name}</button>}<label>Teach me in
           <select value={lang} onChange={(e) => setLang(e.target.value)}>{LANGUAGES.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select>
         </label></div>}
       </header>

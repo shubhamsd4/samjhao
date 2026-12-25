@@ -41,6 +41,7 @@ export const api = {
   async reply(id: string, heard: string, at: Where, each: (p: ReplyPart | { part: 'error' }) => void, signal: AbortSignal, frame?: string) {
     await read(await fetch(`/api/lessons/${id}/reply`, { ...post({ heard, ...at, frame }), signal }), each);
   },
+  log: (id: string, heard: string, did: string) => { fetch(`/api/lessons/${id}/log`, post({ heard, did })).catch(() => {}); },
   /** Asks for the next idea to be written for this learner. */
   next: async (id: string, after: number, learner: Learner, each: (p: Progress) => void) => read<Progress>(await fetch(`/api/lessons/${id}/next`, post({ after, learner })), each),
   look: async (id: string, ask: LookAsk) => (await check(await fetch(`/api/lessons/${id}/look`, post(ask)))).json() as Promise<Look>,

@@ -35,10 +35,10 @@ export interface Cite { sourceId: string; name: string; page?: number; label?: s
 interface SlideBase { id: string; title: string; lines: Line[] }
 export interface PageSlide extends SlideBase { kind: 'page'; cite: Cite }
 export interface VideoSlide extends SlideBase { kind: 'video'; cite: Cite; videoId: string; start: number; end: number; quote: string }
-export interface MadeSlide extends SlideBase { kind: 'made'; visual: Visual; /** Set when the slide was made from a recording. */ cite?: Cite }
+export interface MadeSlide extends SlideBase { kind: 'made'; visual: Visual; /** Where the idea comes from in the source. The picture itself is drawn. */ cite?: Cite }
 export type Slide = PageSlide | VideoSlide | MadeSlide;
 
-export interface Quiz { ask: string; say: string; options: string[]; answer: number; right: Line; wrong: Line }
+export interface Quiz { ask: string; say: string; options: string[]; answer: number; right: Line; wrong: Line; /** The question as a picture. Its first part is the situation, its second part shows the answer. */ picture?: MadeSlide }
 
 export interface Step {
   id: string;
@@ -57,6 +57,8 @@ export interface Step {
   /** The slide is showing, but more of its lines are still being written. */
   more?: boolean;
   slide: Slide;
+  /** Played before the slide, when the lesson comes from a video. */
+  clip?: { videoId: string; start: number; end: number };
   quiz: Quiz;
   /** The same idea taught another way, used after a wrong answer. */
   again: MadeSlide;

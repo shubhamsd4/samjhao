@@ -6,7 +6,9 @@ import { cleanSvg, svgProblems } from './svg.ts';
 const MODEL = 'claude-opus-5-6';
 /** Looks at the learner. It runs many times in a lesson, so it has to be quick and cost almost nothing. */
 const EYES = 'claude-haiku-5-5';
-const PRICE = { [MODEL]: { in: 4, out: 20 }, [EYES]: { in: 0.1, out: 0.5 } }; // dollars per million tokens
+/** Draws the pictures: nearly as good as Opus here, at half the time and cost (evals/pictures.ts). */
+export const SKETCH = 'claude-sonnet-5-6';
+const PRICE = { [SKETCH]: { in: 2, out: 10 }, [MODEL]: { in: 4, out: 20 }, [EYES]: { in: 0.1, out: 0.5 } }; // dollars per million tokens
 
 let made: Anthropic | null = null;
 const client = () => (made ??= new Anthropic({
@@ -16,12 +18,12 @@ const client = () => (made ??= new Anthropic({
 }));
 export const hasClaude = () => !!env('ANTHROPIC_API_KEY');
 
-export async function claude(label: string, system: string, content: string | Anthropic.Beta.BetaContentBlockParam[], opts: { effort?: 'low' | 'medium' | 'high'; eyes?: boolean; schema?: Record<string, unknown>; onText?: (soFar: string) => void } = {}): Promise<string> {
-  const model = opts.eyes ? EYES : MODEL;
-  guard(opts.eyes ? 0.005 : 0.12);
+export async function claude(label: string, system: string, content: string | Anthropic.Beta.BetaContentBlockParam[], opts: { effort?: 'low' | 'medium' | 'high'; eyes?: boolean; model?: keyof typeof PRICE; schema?: Record<string, unknown>; onText?: (soFar: string) => void } = {}): Promise<string> {
+  const model = opts.model ?? (opts.eyes ? EYES : MODEL);
+  guard(model === EYES ? 0.005 : 0.12);
   const run = client().beta.messages.stream({
     model, max_tokens: opts.eyes ? 3000 : 16000, system,
-    ...(opts.eyes ? {} : { betas: ['server-side-fallback-2026-07-01' as const], fallbacks: 'default' as const }),
+    ...(model === EYES ? {} : { betas: ['server-side-fallback-2026-07-01' as const], fallbacks: 'default' as const }),
     output_config: { effort: opts.effort ?? 'low', ...(opts.schema ? { format: { type: 'json_schema' as const, schema: opts.schema } } : {}) },
     messages: [{ role: 'user', content }],
   });
@@ -33,19 +35,28 @@ export async function claude(label: string, system: string, content: string | An
   return res.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('');
 }
 
-export const DIAGRAM_RULES = `You draw one teaching diagram as SVG for a slide. Reply with the <svg> element only.
+export const DIAGRAM_RULES = `You are the best teacher in the world drawing on a board while you talk. Draw one picture as SVG that makes the idea obvious to someone who has never met it. Reply with the <svg> element only.
 
-Canvas: viewBox="0 0 860 640". No background rectangle; the slide behind it is sand coloured (#f7d98f).
-Colours: ink #17132e for lines and text, indigo #2f22c9 for the thing the lesson is about, white #ffffff for filled areas, marigold #ffc21a sparingly. Nothing else.
-Lines: 5 to 9 px, round caps. Text: font-size 26 to 40, font-weight 600, at least 14 px clear of lines and other text, fully inside the canvas. Use only the labels you are given, spelled exactly, each once.
-Make it physically and mathematically correct: directions, angles, proportions and order must be right. One simple picture, big, filling the canvas. No title.
-Draw like a teacher at a whiteboard: decide the layout in a few words, use round whole-number coordinates, place things by eye, and start drawing at once. Do not calculate exact geometry; the picture only has to look right and be true. At most 25 elements.
-Structure: put the drawing in groups <g data-part="1">, <g data-part="2"> and so on, one for each spoken line, in order. Each group holds only what that line introduces, so the picture builds up as the tutor speaks. Add data-draw="1" to the main strokes that should draw themselves.
-Allowed elements: g, path, line, rect, circle, ellipse, polyline, polygon, text, tspan. Draw arrowheads as small paths. No style, script, image, gradient, filter or animation.`;
+Canvas: viewBox="0 0 860 640". No background rectangle; the board behind it is a warm sand colour (#f7d98f).
+Draw the real things: a recognisable book, table, car, person, leaf or coin, in simple flat shapes, not boxes with words in them. Then show the idea on top of them with bold arrows, sizes and movement.
+Colours: ink #17132e for outlines and text, indigo #2f22c9 for the thing the idea is about (its arrows, its path), white #ffffff, marigold #ffc21a, sky #9bd0ff, leaf #2f9e6a, coral #f2643d, brown #a5683a for filling objects. The same thing keeps the same colour throughout. Nothing else.
+Lines: 5 to 9 px, round caps. Text: font-size 28 to 42, font-weight 700, ink or indigo, at least 14 px clear of lines and other text, fully inside the canvas. Use only the labels you are given, spelled exactly, each once, right next to what they name.
+It must be true: directions, angles, proportions and order. Bigger means more; equal amounts are drawn equal. One picture, big, filling the canvas, with nothing that doesn't help the idea. No title.
+Decide the layout in a few words, use round whole-number coordinates, place things by eye, and start drawing at once. At most 24 elements, one scene.
 
-export interface DiagramAsk { title: string; brief: string; labels: string[]; lines: string[] }
+Structure: groups <g data-part="1">, <g data-part="2"> and so on, one for each spoken line, in order. Each group holds only what that line introduces, so the picture builds up as it is spoken. Part 1 must already show the main object.
+Movement: show motion and change by moving things, not by describing them. Put these on an element or an inner <g> (never on a data-part group, never together with transform):
+- data-draw="1": the stroke draws itself. For arrows, paths and curves.
+- data-move="x y": travels that far from where it is drawn, again and again. For a car driving, a ball falling, particles spreading.
+- data-flow="1": a dashed line whose dashes run from its start to its end. For current, light, heat, water, money. Give it stroke-dasharray="18 14".
+- data-turn="degrees": swings or turns around its own centre. For a wheel, a pendulum, a door.
+- data-pulse="1": grows and shrinks slightly. For the one thing to look at now.
+Never draw faint copies to show motion; move the thing itself. Use movement on 1 to 4 things where the idea is about motion, flow or change. If the scene has something that is going somewhere (a lift, a car, a ball), it must move with data-move, together with everything on it. What stands still in reality stands still.
+Allowed elements: g, path, line, rect, circle, ellipse, polyline, polygon, text, tspan. Draw arrowheads as small filled paths. No style, script, image, gradient, filter or animation tags.`;
+
+export interface DiagramAsk { title: string; brief: string; labels: string[]; lines: string[]; quiz?: boolean }
 export const diagramPrompt = (d: DiagramAsk) =>
-  `Slide title: ${d.title}\nPicture to draw: ${d.brief}\nLabels: ${d.labels.map((l) => `"${l}"`).join(', ') || 'none'}\nSpoken lines:\n${d.lines.map((l, i) => `${i + 1}. ${l}`).join('\n')}`;
+  `${d.quiz ? 'This is the picture for a quiz question. Part 1 shows only the situation and must not give the answer away. Part 2 shows, on the same picture, why the answer is right, with one or two bold additions such as two equal arrows. At most 16 elements in all.\nQuestion: ' : 'Idea: '}${d.title}\nPicture to draw: ${d.brief}\nLabels: ${d.labels.map((l) => `"${l}"`).join(', ') || 'none'}\nSpoken lines:\n${d.lines.map((l, i) => `${i + 1}. ${l}`).join('\n')}`;
 
 /** Draws a diagram, checks it, and tries once more with the problems listed. Null when it still isn't right. */
 export async function drawDiagram(d: DiagramAsk, onPart?: (svg: string) => void): Promise<string | null> {
@@ -58,7 +69,7 @@ export async function drawDiagram(d: DiagramAsk, onPart?: (svg: string) => void)
     if (svg) { shown = cut; onPart(svg); }
   });
   for (let n = 0; n < 2; n++) {
-    const svg = cleanSvg(await claude('diagram', DIAGRAM_RULES, diagramPrompt(d) + note, { onText: n ? undefined : watch }));
+    const svg = cleanSvg(await claude('diagram', DIAGRAM_RULES, diagramPrompt(d) + note, { model: SKETCH, onText: n ? undefined : watch }));
     const bad = svg ? svgProblems(svg, d.lines.length) : ['It was not one complete <svg> element.'];
     if (svg && !bad.length) return svg;
     note = `\n\nYour last drawing had these problems, fix them:\n- ${bad.slice(0, 6).join('\n- ')}`;

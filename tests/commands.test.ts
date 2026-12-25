@@ -1,3 +1,4 @@
+import { dodges } from '../server/tutor.ts';
 import { describe, expect, it } from 'vitest';
 import { command, isFiller, spokenOption, withoutStop } from '../shared/commands.ts';
 
@@ -29,3 +30,8 @@ describe('spoken quiz answers', () => {
 });
 
 it('ignores fillers but not short answers', () => { for (const x of ['Umm woh', 'Hmm', 'Uh', 'a']) expect(isFiller(x)).toBe(true); for (const x of ['B', 'haan', 'Kya?', 'matlab kya'].slice(1)) expect(isFiller(x)).toBe(false); });
+
+describe('dodging a question', () => {
+  it.each(['Rainbow ka topic is lesson mein cover nahi hua hai.', 'Cricket ka example main abhi nahi de paungi, kyunki is lesson mein woh nahi hai.', 'Photosynthesis ka topic is lesson ka hissa nahi hai.', 'That is not part of this lesson.', 'Hum abhi light ka mudna padh rahe hain.'])('%s', (s) => expect(dodges(s)).toBe(true));
+  it.each(['Nahi, light glass mein slow hoti hai.', 'Ball swing isliye hoti hai kyunki ek side rough hoti hai.', 'Rainbow boondon mein light ke mudne se banta hai.', 'Exam mein yeh aksar aata hai, par main pakka nahi keh sakti.'])('%s is an answer', (s) => expect(dodges(s)).toBe(false));
+});

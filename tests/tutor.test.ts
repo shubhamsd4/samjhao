@@ -126,22 +126,73 @@ describe('interrupting', () => {
     await x.say(word); await tick(100);
     expect(x.t.state.paused).toBe(false); expect(x.voice.said.at(-1)).toBe(x.line2);
   });
-  it('a second question replaces the first', async () => {
-    const x = await speaking(); await x.say('Pehla sawaal kya hai?'); await tick(50); x.t.onPartial('Doosra'); await x.say('Doosra sawaal kya hai?');
-    await upTo(() => x.voice.said.includes('ANSWER Doosra sawaal kya hai?'), 'second answer');
+  it('joins a sentence that was cut in two by a pause', async () => {
+    const x = await speaking(); await x.say('Mujhe yeh samajh nahi aaya ki light'); await tick(100); x.t.onPartial('paani mein'); await x.say('paani mein slow kyun hoti hai?');
+    await upTo(() => x.voice.said.some((v) => v.startsWith('ANSWER')), 'one answer');
     await upTo(() => x.voice.said.at(-1) === x.line2, 'back to the line');
-    expect(x.voice.said).not.toContain('ANSWER Pehla sawaal kya hai?'); expect(x.voice.said).toContain('ANSWER Doosra sawaal kya hai?');
+    expect(x.voice.said.filter((v) => v.startsWith('ANSWER'))).toEqual(['ANSWER Mujhe yeh samajh nahi aaya ki light paani mein slow kyun hoti hai?']);
+  });
+  it('a new question after the answer has begun stands on its own', async () => {
+    const x = await speaking(); await x.say('Pehla sawaal kya hai?'); await upTo(() => x.voice.said.at(-1) === 'ANSWER Pehla sawaal kya hai?', 'first'); await tick(500);
+    await x.say('Doosra sawaal kya hai?'); await upTo(() => x.voice.said.includes('ANSWER Doosra sawaal kya hai?'), 'second');
+  });
+  it('keeps talking through "haan", and says it is glad when the learner has understood', async () => {
+    const x = await speaking(), n = x.voice.said.length;
+    await x.say('Haan'); expect(x.voice.playing).toBe(true); expect(x.voice.said.length).toBe(n); expect(x.voice.ducked).toBe(false);
+    await x.say('Achha samajh gaya'); expect(x.voice.playing).toBe(true); await upTo(() => x.voice.said.includes('great'), 'an acknowledgement');
+    expect(x.voice.said.filter((v) => v === x.line2).length).toBe(1);
+  });
+  it('waits for the rest of an unfinished sentence, even after a long pause', async () => {
+    const x = await speaking(); await x.say('Mujhe yeh samajh nahi aaya ki'); await tick(1300); await x.say('book ruki kyun rehti hai');
+    await upTo(() => x.voice.said.includes('back'), 'done'); expect(x.voice.said.filter((v) => v.startsWith('ANSWER'))).toEqual(['ANSWER Mujhe yeh samajh nahi aaya ki book ruki kyun rehti hai']);
+  });
+  it('a single word is answered, but only once it is complete', async () => {
+    const x = await speaking(); x.t.onStart(); x.t.onPartial('Kyun'); await tick(0); expect(x.voice.playing).toBe(true); expect(x.voice.ducked).toBe(true);
+    x.t.onFinal('Kyun?'); await upTo(() => x.voice.said.includes('ANSWER Kyun?'), 'answer');
+  });
+  it('"haan lekin..." still interrupts', async () => {
+    const x = await speaking(); x.t.onStart(); x.t.onPartial('Haan'); await tick(0); expect(x.voice.playing).toBe(true);
+    x.t.onPartial('Haan lekin diamond mein'); await tick(0); expect(x.voice.playing).toBe(false); x.t.onFinal('Haan lekin diamond mein kya hoga?');
+    await upTo(() => x.voice.said.includes('ANSWER Haan lekin diamond mein kya hoga?'), 'answer');
+  });
+  it('answers someone who uses the words of the line themselves', async () => {
+    const x = await speaking(), w = x.lesson.steps[0].slide.lines[1].caption.split(' '), own = `Matlab ${w.slice(-3).reverse().join(' ')} aur ${w[0]} hai`;
+    await x.say(own); await upTo(() => x.voice.said.includes(`ANSWER ${own}`), 'answer');
+  });
+  it('uses the words it heard when the final text is empty', async () => {
+    const x = await speaking(); x.t.onStart(); x.t.onPartial('Diamond kya hai'); await tick(300); x.t.onFinal('');
+    await upTo(() => x.voice.said.includes('ANSWER Diamond kya hai'), 'answer');
+  });
+  it('does not answer twice when the final text comes late', async () => {
+    const x = await speaking(); x.t.onStart(); x.t.onPartial('Diamond kya hai'); await tick(5100); x.t.onFinal('Diamond kya hai?');
+    await upTo(() => x.voice.said.includes('back') && x.voice.said.at(-1) === x.line2, 'back to the line'); expect(x.voice.said.filter((v) => v.startsWith('ANSWER')).length).toBe(1);
+  });
+  it('says that it heard something while the lesson is still being made', async () => {
+    const x = start(); await tick(100); x.t.progress({ type: 'read', lesson: { ...x.lesson, steps: [], intro: [] } }); await tick(100);
+    await x.say('Mujhe yeh cricket ke example se samjhao'); await upTo(() => x.voice.said.includes('noted'), 'noted');
+  });
+  it('asks for more when an explanation is only "haan"', async () => {
+    const x = start(); ready(x); await upTo(() => x.t.state.view.kind === 'quiz' && x.t.state.mode === 'wait', 'quiz'); x.t.pick(x.lesson.steps[0].quiz.answer);
+    await upTo(() => x.t.state.view.kind === 'explain' && x.t.state.mode === 'wait', 'explain'); await x.say('Haan'); await upTo(() => x.voice.said.at(-1) === 'more', 'asks for more');
+  });
+  it('marks the whole explanation when the learner pauses in the middle', async () => {
+    const heard: string[] = [], x = start('light', { judge: async (_i, _s, h) => { heard.push(h); await new Promise((r) => setTimeout(r, 800)); return { verdict: /mudti/.test(h) ? 'yes' : 'no', line: line('JUDGED') }; } });
+    ready(x); await upTo(() => x.t.state.view.kind === 'quiz' && x.t.state.mode === 'wait', 'quiz'); x.t.pick(x.lesson.steps[0].quiz.answer);
+    await upTo(() => x.t.state.view.kind === 'explain' && x.t.state.mode === 'wait', 'explain');
+    await x.say('Light glass mein slow hoti hai'); await tick(200); await x.say('isliye woh mudti hai');
+    await upTo(() => x.t.state.outcomes[0] !== undefined, 'marked');
+    expect(heard.at(-1)).toBe('Light glass mein slow hoti hai isliye woh mudti hai'); expect(x.t.state.outcomes[0]).toBe('first');
   });
   it('a question right after an answer is answered too, and "haan" returns at once', async () => {
     const x = await speaking(); await x.say('Diamond mein kya hota hai?');
     await upTo(() => x.t.state.mode === 'wait', 'room to talk'); await x.say('Aur paani mein kya hota hai?');
     await upTo(() => x.voice.said.includes('ANSWER Aur paani mein kya hota hai?') && x.t.state.mode === 'wait', 'second answer');
-    await x.say('Haan samajh gaya'); await tick(100); expect(x.voice.said.at(-1)).toBe(x.line2);
+    await x.say('Haan samajh gaya'); await tick(100); expect(x.voice.said.at(-1)).toBe('great'); await tick(2100); expect(x.voice.said.at(-1)).toBe(x.line2);
   });
   it('skips ahead, and shows the real page', async () => {
     const x = await speaking(); await x.say('Asli page dikhao'); expect(x.t.state.view.kind).toBe('page');
-    await x.say('Wapas chalo'); expect(x.t.state.view.kind).toBe('slide');
-    await x.say('Aage badho'); await tick(100); expect(x.t.state.view.kind).toBe('quiz');
+    await x.say('Wapas chalo'); await tick(2100); expect(x.t.state.view.kind).toBe('slide');
+    await x.say('Aage badho'); expect(x.voice.said.at(-1)).toBe('sure'); await tick(2100); expect(x.t.state.view.kind).toBe('quiz');
   });
   it('recovers when the final words never arrive', async () => {
     const x = await speaking(); x.t.onStart(); x.t.onPartial('Diamond kya hai'); await tick(5100);

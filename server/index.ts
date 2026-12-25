@@ -235,6 +235,13 @@ app.post('/api/lessons/:id/next', async (c) => {
   });
 });
 
+/** What was heard and what the tutor did about it. It stays on this computer, to find out why a reply went wrong. */
+app.post('/api/lessons/:id/log', async (c) => {
+  const id = load(c.req.param('id')).id, b = await c.req.json<any>();
+  fs.appendFileSync(path.join(DATA, 'turns.jsonl'), JSON.stringify({ at: new Date().toISOString(), lesson: id, heard: text(b.heard, 500), did: text(b.did, 700) }) + '\n');
+  return c.json({ ok: true });
+});
+
 /** One look through the learner's camera. The pictures are used once and never saved. */
 app.post('/api/lessons/:id/look', bodyLimit({ maxSize: 700_000 }), async (c) => {
   const l = load(c.req.param('id')), b = await c.req.json<any>(), n = (x: unknown) => Math.min(9999, Math.max(0, Math.round(Number(x) || 0)));

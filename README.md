@@ -46,6 +46,9 @@ Your PDFs, microphone audio and questions go to these services. PDFs, lessons an
 ```bash
 npm test                              # unit tests and simulated lessons, free
 npx tsx evals/reply.ts                # answers, intent, quiz (paid)
+npx tsx evals/react.ts                # reacts to what learners really say back (paid, about $0.02)
+npx tsx evals/teach.ts <lesson> 2     # re-teaches one idea with drawings and times it (paid, about $0.10)
+npx tsx e2e/look.ts <url> <lesson> out # pictures of slide, drawing, quiz and answer, on a silent microphone
 npx tsx evals/judge.ts                # marking explanations (paid)
 npx tsx evals/voice.ts                # speaking and hearing in 12 languages (paid, app running, ffmpeg)
 npx tsx evals/lesson.ts light sky:en  # builds and checks lessons (paid, about $0.40 each)
@@ -55,3 +58,5 @@ npx tsx e2e/edges.ts <lesson id>      # awkward cases in Chrome
 ```
 
 Estimated spending is logged in `.data/spend.jsonl`.
+
+If a reply seems lost, look in `.data/turns.jsonl`. It lists what was heard and what the tutor did about it. It stays on this computer.

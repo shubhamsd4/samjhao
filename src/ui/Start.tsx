@@ -3,7 +3,7 @@ import { LANGUAGES } from '../../shared/languages.ts';
 import { Arrow, Cross, Paper, Plus } from './icons.tsx';
 import { Wave } from './Wave.tsx';
 import { teacher, type TeacherId } from '../../shared/teachers.ts';
-import { Teachers } from './Teachers.tsx';
+import { Teachers, TEACHERS_READY } from './Teachers.tsx';
 import { Recorder } from './Recorder.tsx';
 import { isAudio, toWav } from '../lib/note.ts';
 
@@ -43,7 +43,7 @@ export function Start({ begin, problem, first }: { begin: (a: Ask) => void; prob
     <div className="start" onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={(e) => { if (!e.relatedTarget) setOver(false); }} onDrop={(e) => { e.preventDefault(); setOver(false); add(e.dataTransfer.files); }}>
       <header>
         <b>Samjhao</b>
-        <div className="choices"><button type="button" className="plain" onClick={() => setPicking(true)}>{teacher(who).name}</button>
+        <div className="choices">{TEACHERS_READY && <button type="button" className="plain" onClick={() => setPicking(true)}>{teacher(who).name}</button>}
         <label>Teach me in
           <select value={lang} onChange={(e) => { setLang(e.target.value); localStorage.setItem('samjhao:lang', e.target.value); }}>
             {LANGUAGES.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}

@@ -1,4 +1,4 @@
-import { command, isFiller, spokenOption, withoutStop } from '../../shared/commands.ts';
+import { isNod, isUnderstood, isUnfinished, command, isFiller, spokenOption, withoutStop } from '../../shared/commands.ts';
 import type { PhraseKey } from '../../shared/phrases.ts';
 import type { Cite, Command, Learner, Look, LookAsk, Lesson, Line, MadeSlide, Progress, Reply, ReplyPart, Slide, Step } from '../../shared/types.ts';
 import type { Where } from './api.ts';
@@ -46,11 +46,13 @@ export interface VoiceLike { playing: boolean; progress: number; play(text: stri
 export interface ApiLike {
   reply(id: string, heard: string, at: Where, each: (p: ReplyPart | { part: 'error' }) => void, signal: AbortSignal, frame?: string): Promise<void>;
   next?(id: string, after: number, learner: Learner, each: (p: Progress) => void): Promise<void>;
+  /** Keeps a local record of what was heard and what the tutor did about it. */
+  log?(id: string, heard: string, did: string): void;
   judge(id: string, step: number, heard: string, frame?: string): Promise<{ verdict: 'yes' | 'partly' | 'no'; line: Line }>;
   draw(id: string, slide: string, each: (svg: string | null) => void): Promise<void>;
 }
-export interface Timing { falseAlarm: number; finalWait: number; afterAnswer: number; practice: number; afterMark: number; afterNudge: number; longestHold: number }
-const TIMING: Timing = { falseAlarm: 1600, finalWait: 5000, afterAnswer: 2600, practice: 9000, afterMark: 500, afterNudge: 9000, longestHold: 120_000 };
+export interface Timing { falseAlarm: number; finalWait: number; afterAnswer: number; practice: number; afterMark: number; afterNudge: number; longestHold: number; unfinished: number }
+const TIMING: Timing = { falseAlarm: 1600, finalWait: 5000, afterAnswer: 2600, practice: 9000, afterMark: 500, afterNudge: 9000, longestHold: 120_000, unfinished: 2200 };
 
 /** Leaves the current part of the lesson. */
 class Jump extends Error { constructor(readonly to: 'next' | 'close') { super(to); } }
@@ -83,6 +85,13 @@ export class Tutor {
   private alarm?: ReturnType<typeof setTimeout>;
   private finalTimer?: ReturnType<typeof setTimeout>;
   private lastPartial = '';
+  /** Words the tutor hasn't answered yet. If the learner goes on talking, both parts are answered together. */
+  private unanswered = '';
+  /** Words that were acted on before the final text came, so a late final isn't handled twice. */
+  private forced = 0;
+  /** Most of the interrupted line was already said, so it isn't said again. */
+  private enough = false;
+  private cheer = false;
   private history: { heard: string; said: string }[] = [];
   private abort: AbortController | null = null;
   private closed = false;
@@ -196,19 +205,21 @@ export class Tutor {
     const step = () => this.stepAt(i)!;
     this.drawSoon(step().slide);
     this.lookAhead(i);
+    // The question's picture is drawn while the idea is still being explained.
+    this.until(() => step().state === 'full' || step().state === 'dropped').then(() => { if (step().quiz.picture) this.drawSoon(step().quiz.picture!); }).catch(() => {});
     await this.part(async () => {
       const s = step().slide;
-      if (s.kind === 'video') { await this.say(this.phrases.watch); await this.clip(i); }
+      if (clipOf(step())) { await this.say(this.phrases.watch); await this.clip(i); }
       this.show({ kind: 'slide', step: i, slide: s });
       this.voice.prepare(s.lines.map((x) => x.say));
       await this.sayAll(() => step().slide.lines, () => !!step().more);
     });
     await this.until(() => step().state === 'full' || step().state === 'dropped' || (!this.state.building && !this.pending));
     if (step().state !== 'full') return;
-    this.drawSoon(step().again);
     let known = false, seenAgain = false;
     const again = async () => {
       seenAgain = true;
+      this.drawSoon(step().again);
       await this.say(this.phrases.again);
       const s = step().again;
       this.show({ kind: 'slide', step: i, slide: s });
@@ -245,6 +256,8 @@ export class Tutor {
     const pick = await this.hear('quiz') as number;
     this.show({ kind: 'quiz', step: i, pick });
     const right = pick === q.answer;
+    // Drawn only when it is needed, while the tutor says what went wrong.
+    if (!right) this.drawSoon(this.stepAt(i)!.again);
     this.note({ quiz: right ? 'right' : 'wrong', picked: q.options[pick] });
     this.askNext(i);
     await this.say(right ? this.phrases.right : this.phrases.wrong);
@@ -261,7 +274,10 @@ export class Tutor {
       so = `${so} ${await this.hear('explain')}`.trim();
       this.set({ mode: 'think', caption: '' });
       let r;
-      try { r = await this.api.judge(this.state.lesson!.id, i, so, this.frame()); this.note({ explained: so, verdict: r.verdict }); } catch { await this.say(this.phrases.trouble); so = ''; continue; }
+      try { r = await this.api.judge(this.state.lesson!.id, i, so, this.frame()); 
+        // They went on explaining while the first part was being marked, so it is marked again as a whole.
+        while (this.busy || this.early?.kind === 'explain') { await this.clear(); if (this.early?.kind !== 'explain') break; so = `${so} ${this.early.value}`; this.early = null; this.skipLine = false; this.set({ mode: 'think', caption: '' }); r = await this.api.judge(this.state.lesson!.id, i, so, this.frame()); }
+        this.note({ explained: so, verdict: r.verdict }); } catch { await this.say(this.phrases.trouble); so = ''; continue; }
       if (r.verdict === 'yes') { await this.say(this.phrases.right); await this.say(r.line); return true; }
       if (n === 2) { await this.say(r.line); return false; }
       if (r.verdict === 'partly') { await this.say(r.line); if (n === 1) return true; await this.say(this.phrases.more); continue; }
@@ -307,7 +323,9 @@ export class Tutor {
       this.set({ caption: line.caption, mode: 'speak' });
       const how = await this.voice.play(line.say, this.state.speed, () => this.look(line)).catch(() => 'silent' as const);
       if (how === 'silent') { this.look(line); await this.rest(1500 + line.caption.length * 45); }
-      if (how !== 'stopped') { await this.clear(); return; }
+      if (how !== 'stopped') { await this.clear(); if (this.cheer) { this.cheer = false; await this.say(this.phrases.great); } return; }
+      await this.clear();
+      if (this.enough) { this.enough = false; return; }
     }
   }
   private look(line: Line) {
@@ -358,19 +376,26 @@ export class Tutor {
   };
   onPartial = (text: string) => {
     if (this.state.muted || this.closed || this.isEcho(text)) return;
+    if (this.nodding(text)) return;
     clearTimeout(this.alarm);
     this.lastPartial = text;
-    this.listenNow(text);
+    this.forced = 0;
+    // One word can still turn out to be "haan" or a cough, so the tutor only lowers its voice until there is more.
+    if (!this.teaching || /\s/.test(text) || command(text) === 'stop') this.listenNow(text); else this.voice.duck(true);
     clearTimeout(this.finalTimer);
-    this.finalTimer = setTimeout(() => this.onFinal(this.lastPartial), this.time.finalWait);
+    this.finalTimer = setTimeout(() => { this.onFinal(this.lastPartial); this.forced = Date.now(); }, this.time.finalWait);
   };
   onFinal = (text: string) => {
     clearTimeout(this.finalTimer);
     clearTimeout(this.alarm);
     if (this.closed) return;
+    if (this.forced && Date.now() - this.forced < 6000) { this.forced = 0; return; }
+    // Some finals come back empty although words were heard.
+    if (!text) text = this.lastPartial;
     this.lastPartial = '';
     if (this.state.muted) return this.release();
-    if (!text || this.isEcho(text)) { this.voice.duck(false); if (this.state.mode === 'listen') this.release(); return; }
+    if (text && this.nodding(text)) { this.voice.duck(false); if (isUnderstood(text)) this.cheer = true; this.log(text, 'kept talking'); return; }
+    if (!text || this.isEcho(text)) { this.voice.duck(false); if (text) this.log(text, 'taken for its own voice'); if (this.state.mode === 'listen') this.release(); return; }
     this.listenNow(text);
     this.heard(text);
   };
@@ -379,6 +404,7 @@ export class Tutor {
 
   private listenNow(text: string) {
     if (this.state.mode !== 'listen') {
+      this.enough = false;
       this.turn++;
       this.abort?.abort();
       if (!this.busy) this.busy = holder();
@@ -392,6 +418,11 @@ export class Tutor {
   }
   private lastProgress = 0;
 
+  /** The learner is only showing that they follow, while the tutor is teaching. */
+  private get teaching() { return this.voice.playing && !this.busy && !this.waiting && this.state.mode === 'speak'; }
+  private nodding(text: string) { return this.teaching && (isNod(text) || isUnderstood(text)); }
+  private log(heard: string, did: string) { const l = this.state.lesson; if (l) this.api.log?.(l.id, heard, did); }
+
   /** The microphone can pick up the tutor's own voice from the speakers. Words from the line being spoken don't count. */
   private isEcho(text: string): boolean {
     if (!this.voice.playing && this.state.view.kind !== 'clip') return false;
@@ -399,9 +430,14 @@ export class Tutor {
     const v = this.state.view, clip = v.kind === 'clip' ? this.clipText(v.step) : '';
     const said = new Set(words(`${this.state.caption} ${this.saying} ${clip}`)), heard = words(text);
     if (heard.length < 3 && !clip) return false;
-    return heard.length > 0 && heard.filter((w) => said.has(w)).length / heard.length >= 0.65;
+    const share = heard.filter((w) => said.has(w)).length / heard.length;
+    if (clip) return heard.length > 0 && share >= 0.65;
+    // Someone answering uses the same words in their own order. An echo repeats them in the tutor's order.
+    const line = [words(this.saying), words(this.state.caption)], pairs = heard.slice(1).map((w, i) => `${heard[i]} ${w}`);
+    const same = Math.max(...line.map((l) => { const has = new Set(l.slice(1).map((w, i) => `${l[i]} ${w}`)); return pairs.filter((p) => has.has(p)).length / pairs.length; }));
+    return share >= 0.8 && same >= 0.7;
   }
-  private clipText(i: number) { const s = this.stepAt(i)!.slide, src = this.state.lesson!.sources[0]; return s.kind === 'video' ? src.moments.filter((m) => m.end > s.start - 2 && m.start < s.end + 2).map((m) => m.text).join(' ') : ''; }
+  private clipText(i: number) { const s = clipOf(this.stepAt(i)!), src = this.state.lesson!.sources[0]; return s ? src.moments.filter((m) => m.end > s.start - 2 && m.start < s.end + 2).map((m) => m.text).join(' ') : ''; }
 
   /** Ends the interruption: the lesson goes back to where it was. */
   private release(back = true) {
@@ -418,7 +454,11 @@ export class Tutor {
 
   private async heard(raw: string) {
     this.heardAt = Date.now();
-    const mine = ++this.turn, text = withoutStop(raw);
+    const mine = ++this.turn, fresh = raw, before = this.unanswered;
+    this.unanswered = '';
+    // A pause for thought in the middle of a sentence doesn't make it two sentences.
+    if (before && !command(raw)) raw = `${before} ${raw}`;
+    const text = withoutStop(raw);
     const v = this.resumeView?.view ?? this.state.view;
     const want = this.waiting?.kind ?? (this.state.practising ? 'practice' : v.kind === 'quiz' && v.pick === undefined ? 'quiz' : v.kind === 'explain' ? 'explain' : null);
     try {
@@ -426,11 +466,12 @@ export class Tutor {
       const was = this.state.paused;
       if (was) this.set({ paused: false });
       let c = command(raw) ?? command(text);
+      if (c || want) this.log(raw, c ?? `answer to ${want}`);
       // While paused, "aage badho" means carry on, not skip.
       if (was && c === 'next' && !/next|skip|agl[ai]|अगल/i.test(raw)) c = 'go';
-      if (want === 'quiz') { const pick = spokenOption(text, this.stepAt(this.stepNow)!.quiz.options); if (pick !== null) { this.give('quiz', pick); return; } }
-      if (isFiller(text)) { this.release(); return; }
-      if (c) { await this.obey(c, mine); return; }
+      if (want === 'quiz') { const o = this.stepAt(this.stepNow)!.quiz.options, pick = spokenOption(fresh, o) ?? spokenOption(text, o); if (pick !== null) { this.give('quiz', pick); return; } }
+      if (isFiller(text)) { this.log(raw, 'filler'); this.release(); return; }
+      if (c) { await this.obey(c, mine, text); return; }
       if (want === 'explain' && !asksSomething(text)) { this.give('explain', text); return; }
       await this.answer(text, mine);
     } catch (e) {
@@ -452,11 +493,11 @@ export class Tutor {
   }
   private get stepNow(): number { const v = this.resumeView?.view ?? this.state.view; return 'step' in v ? v.step : Math.max(0, (this.state.lesson?.steps.length ?? 1) - 1); }
 
-  private async obey(c: Command, mine: number) {
+  private async obey(c: Command, mine: number, said = '') {
     if (c === 'stop') { this.release(); this.set({ paused: true, mode: 'wait' }); this.clipPause(true); return; }
-    if (c === 'next') { this.jump = new Jump('next'); this.clipDone?.(); this.release(false); return; }
+    if (c === 'next') { await this.sayNowLine(this.phrases.sure, mine); this.jump = new Jump('next'); this.clipDone?.(); this.release(false); return; }
     if (c === 'repeat') { this.rewind = this.lastProgress < 0.3; this.release(); if (this.waiting?.kind === 'quiz') this.again(this.stepAt(this.stepNow)!.quiz.say); else if (this.waiting?.kind === 'explain') this.again(this.stepAt(this.stepNow)!.explain.ask.say); return; }
-    if (c === 'slower' || c === 'faster') { this.setSpeed(Math.min(1.5, Math.max(0.65, +(this.state.speed + (c === 'slower' ? -0.2 : 0.25)).toFixed(2)))); this.release(); return; }
+    if (c === 'slower' || c === 'faster') { this.setSpeed(Math.min(1.5, Math.max(0.65, +(this.state.speed + (c === 'slower' ? -0.2 : 0.25)).toFixed(2)))); await this.sayNowLine(this.phrases.sure, mine); this.release(); return; }
     if (c === 'page') {
       const v = this.resumeView?.view ?? this.state.view, here = this.state.cite ?? ('step' in v ? this.citeOf(v.step) : undefined);
       if (here?.page) { this.set({ view: { kind: 'page', cite: here }, caption: '', mode: 'wait' }); await this.pauseFor(30_000, mine); }
@@ -464,10 +505,15 @@ export class Tutor {
       this.release();
       return;
     }
-    if (c === 'clip') { const i = this.stepNow; if (this.stepAt(i)?.slide.kind === 'video') await this.clip(i, mine); this.release(); return; }
+    if (c === 'clip') { const i = this.stepNow; if (this.stepAt(i) && clipOf(this.stepAt(i)!)) await this.clip(i, mine); this.release(); return; }
+    // "Haan" while the tutor waits for an answer: they are asked for it again.
+    if (c === 'go' && this.waiting?.kind === 'explain') await this.sayNowLine(this.phrases.more, mine);
+    else if (c === 'go' && this.waiting?.kind === 'quiz') await this.sayNowLine({ say: this.stepAt(this.stepNow)!.quiz.say, caption: this.stepAt(this.stepNow)!.quiz.ask, focus: [] }, mine);
+    else if (c === 'go' && isUnderstood(said)) await this.sayNowLine(this.phrases.great, mine);
+    else if (c === 'back') await this.sayNowLine(this.phrases.sure, mine);
     this.release();
   }
-  private citeOf(i: number) { const s = this.stepAt(i)?.slide; return s && s.kind !== 'made' ? s.cite : undefined; }
+  private citeOf(i: number) { return this.stepAt(i)?.slide.cite; }
   private again(say: string) { this.voice.play(say, this.state.speed, () => {}).catch(() => {}); }
 
   /** Says a line inside an answer. New speech ends the answer; a pause only holds it. */
@@ -495,7 +541,10 @@ export class Tutor {
 
   private async answer(heard: string, mine: number) {
     const lesson = this.state.lesson;
-    if (!lesson || !lesson.steps.length) { this.release(); return; }
+    if (!lesson || !lesson.steps.length) { this.learner.said.push(heard); await this.sayNowLine(this.phrases.noted, mine); this.release(); return; }
+    this.log(heard, 'answering');
+    this.unanswered = heard;
+    if (isUnfinished(heard)) { this.set({ mode: 'think', caption: '' }); await this.rest(this.time.unfinished); if (mine !== this.turn) throw new Stale(); }
     const v = this.resumeView!.view, slideNow = v.kind === 'slide' ? v.slide : null;
     this.set({ mode: 'think', caption: '', cite: undefined });
     const abort = this.abort = new AbortController();
@@ -516,8 +565,8 @@ export class Tutor {
         if (k >= parts.length) break;
         const p = parts[k];
         if (p.part === 'cite') this.showCite(p.cite, slideNow);
-        else if (p.part === 'making') { await this.sayNowLine(this.phrases.making, mine); if (k + 1 >= parts.length) this.set({ mode: 'think' }); }
-        else if (p.part === 'line') { if (!said.length && !this.state.cite) this.set({ own: true }); await this.sayNowLine(p.line, mine); said.push(p.line.caption); }
+        else if (p.part === 'making') { this.unanswered = ''; await this.sayNowLine(this.phrases.making, mine); if (k + 1 >= parts.length) this.set({ mode: 'think' }); }
+        else if (p.part === 'line') { this.unanswered = ''; if (!said.length && !this.state.cite) this.set({ own: true }); await this.sayNowLine(p.line, mine); said.push(p.line.caption); }
         else if (p.part === 'slide') {
           slides++;
           this.set({ view: { kind: 'slide', step: at.step, slide: p.slide }, focus: [], reached: 0, own: true });
@@ -526,9 +575,11 @@ export class Tutor {
       }
     } finally { clearTimeout(slow); }
     const r = end as Reply | null;
+    this.unanswered = '';
+    this.log(heard, said.length ? `answered: ${said.join(' ')}` : failed || !r ? 'failed' : r.do === 'command' ? r.command : r.do);
     if (!said.length) {
       if (failed || !r) await this.sayNowLine(this.phrases.trouble, mine);
-      else if (r.do === 'command') return this.obey(r.command, mine);
+      else if (r.do === 'command') return this.obey(r.command, mine, heard);
       else if (r.do === 'pick') { this.give('quiz', r.option); return; }
       else await this.sayNowLine(this.phrases.unclear, mine);
       if (!this.waiting) await this.pauseFor(this.time.afterAnswer * 1.5, mine);
@@ -538,14 +589,15 @@ export class Tutor {
     this.history.push({ heard, said: said.join(' ') });
     this.learner.said.push(heard);
     await this.pauseFor(this.time.afterAnswer * (slides ? 1.6 : 1), mine);
+    this.enough = !this.waiting && this.lastProgress >= 0.6;
     if (!this.waiting && this.state.view.kind !== 'done') await this.sayNowLine(this.phrases.back, mine);
     this.release();
   }
 
   /** The place an answer came from is lit up on the slide, or its page is shown when it's somewhere else. */
   private showCite(cite: Cite, slide: Slide | null) {
-    const here = slide?.kind === 'page' && slide.cite.sourceId === cite.sourceId && slide.cite.page === cite.page && cite.blocks.every((b) => slide.cite.blocks.includes(b));
-    this.set({ cite, own: false, ...(here || !cite.page ? { focus: cite.blocks } : { view: { kind: 'page', cite } as View, focus: cite.blocks }) });
+    const here = slide?.cite && slide.cite.sourceId === cite.sourceId && slide.cite.page === cite.page && cite.blocks.every((b) => slide.cite!.blocks.includes(b));
+    this.set({ cite, own: false, ...(here || !cite.page ? { focus: slide?.kind === 'page' ? cite.blocks : [] } : { view: { kind: 'page', cite } as View, focus: cite.blocks }) });
   }
 
   // ---------- Seeing the learner ----------
@@ -609,8 +661,8 @@ export class Tutor {
     const over = later<void>();
     this.clipDone = over.resolve;
     this.set({ view: { kind: 'clip', step: i }, mode: 'speak', caption: '', focus: [] });
-    const s = this.stepAt(i)!.slide;
-    const longest = s.kind === 'video' ? setTimeout(() => over.resolve(), (s.end - s.start) * 1000 + 180_000) : undefined;
+    const s = clipOf(this.stepAt(i)!);
+    const longest = s ? setTimeout(() => over.resolve(), (s.end - s.start) * 1000 + 180_000) : undefined;
     await over.promise;
     clearTimeout(longest);
     this.clipDone = null;
@@ -645,6 +697,8 @@ export class Tutor {
   close() { this.closed = true; this.turn++; clearTimeout(this.alarm); clearTimeout(this.finalTimer); this.abort?.abort(); this.busy?.resolve(); this.clipDone?.(); this.voice.close(); this.set({}); }
 }
 
+/** The part of the video an idea comes from. Older lessons keep it on the slide. */
+export const clipOf = (s: Step): { videoId: string; start: number; end: number } | undefined => s.clip ?? (s.slide.kind === 'video' ? s.slide : undefined);
 const holder = () => { const d = later<void>(); return { promise: d.promise, resolve: () => d.resolve() }; };
 /** Telling an explanation apart from a question, while the learner is explaining. */
 export const asksSomething = (s: string) => /\?\s*$/.test(s) && s.split(/\s+/).length <= 12 && /(^|\s)(kya|kyun|kyon|kaise|kaunsa|kitn\w+|matlab|what|why|how|which|can you|hint|क्या|क्यों|कैसे|कितन\S*|मतलब)(\s|\?|$)/i.test(s);

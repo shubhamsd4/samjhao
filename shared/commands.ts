@@ -26,6 +26,12 @@ export function command(heard: string): Command | null {
   return null;
 }
 
+/** "Haan", "achha", "hmm": the learner is following along. The tutor keeps talking, as a person would. */
+export const isNod = (heard: string) => /^ ((haan|han|haa|ha|ji|hmm+|hm|uh huh|mm+|achha|accha|acha|ok|okay|theek hai|thik hai|sahi|sahi hai|right|yes|yeah|yep|हाँ|हां|हा|जी|हम्म*|अच्छा|ठीक है|सही|सही है|ओके|ஆமா|ஆமாம்|சரி|అవును|సరే|হ্যাঁ|আচ্ছা|ঠিক আছে|हो|बरं|હા|બરાબર|ಹೌದು|ಸರಿ|അതെ|ശരി|ਹਾਂ|ਠੀਕ ਹੈ|ହଁ|ଠିକ ଅଛି) )+$/.test(norm(heard).replace(/ (?=\S)/g, ' ').replace(/ {2,}/g, ' '));
+/** "Mujhe yeh samajh nahi aaya ki...": more is coming, so the tutor waits for it. */
+export const isUnfinished = (heard: string) => !/\?\s*$/.test(heard) && / (ki|aur|ya|kyunki|kyonki|lekin|magar|matlab|agar|jab|jaise|toh agar|and|or|but|because|if|when|that|the|a|like|so|कि|और|या|क्योंकि|लेकिन|मगर|मतलब|अगर|जब|जैसे) $/.test(norm(heard)) && norm(heard).trim().includes(' ');
+export const isUnderstood = (heard: string) => norm(heard).trim().split(' ').length <= 6 && / (samajh (gaya|gayi|aa gaya|aaya)|samaj (gaya|gayi)|clear( hai)?|got it|understood|makes sense|समझ (गया|गयी|गई|आ गया|आया)|क्लियर) /.test(norm(heard)) && !/ (nahi|nahin|not|nhi|नहीं|kya|क्या|lekin|but|par|लेकिन|पर) /.test(norm(heard));
+
 /** "ruko, kitni slow?" becomes "kitni slow?", so the question isn't mixed with the interruption. */
 export const withoutStop = (s: string) => s.replace(/^\s*((ruko|rukiye|ruk|wait|stop|hold on|ek (minute|second|sec)|one (minute|second)|रुको|रुकिए|एक मिनट|एक सेकंड)(?![\p{L}\p{M}])[\s,.!।]*)+/iu, '').trim() || s.trim();
 

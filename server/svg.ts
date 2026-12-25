@@ -1,7 +1,7 @@
 /** Lets through only plain drawing markup, so a generated diagram can never run code or load anything. */
 const TAGS = new Set(['svg', 'g', 'path', 'line', 'rect', 'circle', 'ellipse', 'polyline', 'polygon', 'text', 'tspan', 'defs', 'marker', 'title']);
 const ATTRS = new Set(['viewbox', 'd', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'r', 'rx', 'ry', 'dx', 'dy', 'width', 'height', 'points', 'fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin',
-  'stroke-dasharray', 'opacity', 'fill-opacity', 'transform', 'text-anchor', 'dominant-baseline', 'font-size', 'font-weight', 'font-style', 'letter-spacing', 'id', 'data-part', 'data-draw', 'marker-end', 'marker-start', 'markerwidth', 'markerheight', 'refx', 'refy', 'orient', 'markerunits']);
+  'stroke-dasharray', 'opacity', 'fill-opacity', 'transform', 'text-anchor', 'dominant-baseline', 'font-size', 'font-weight', 'font-style', 'letter-spacing', 'id', 'data-part', 'data-draw', 'data-move', 'data-flow', 'data-turn', 'data-pulse', 'marker-end', 'marker-start', 'markerwidth', 'markerheight', 'refx', 'refy', 'orient', 'markerunits']);
 const CASED: Record<string, string> = { viewbox: 'viewBox', markerwidth: 'markerWidth', markerheight: 'markerHeight', refx: 'refX', refy: 'refY', markerunits: 'markerUnits' };
 
 export function cleanSvg(raw: string): string | null {
@@ -20,7 +20,7 @@ export function cleanSvg(raw: string): string | null {
     const attrs: string[] = [];
     for (const m of rest.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)) {
       const key = m[1].toLowerCase(), value = m[2] ?? m[3];
-      if (!ATTRS.has(key) || /javascript:|url\((?!#)|[<>]/i.test(value)) continue;
+      if (!ATTRS.has(key) || (key === 'data-move' && !/^-?\d+ -?\d+$/.test(value)) || (key === 'data-turn' && !/^-?\d+$/.test(value)) || /javascript:|url\((?!#)|[<>]/i.test(value)) continue;
       attrs.push(` ${CASED[key] ?? key}="${value.replace(/"/g, '&quot;')}"`);
     }
     return `<${tag}${tag === 'svg' ? ' xmlns="http://www.w3.org/2000/svg"' : ''}${attrs.join('')}${self ? '/' : ''}>`;

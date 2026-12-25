@@ -6,13 +6,14 @@ export function MadeSlide({ slide, focus, reached, svg }: { slide: Made; focus: 
   return <div className="made-slide"><h1>{slide.title}</h1><div className="pic"><Picture visual={slide.visual} focus={focus} reached={reached} svg={svg} title={slide.title} /></div></div>;
 }
 
-function Picture({ visual: v, focus, reached, svg, title }: { visual: Visual; focus: string[]; reached: number; svg?: string; title: string }) {
+export function Picture({ visual: v, focus, reached, svg, title }: { visual: Visual; focus: string[]; reached: number; svg?: string; title: string }) {
   const look = (i: number) => `${i < Math.max(reached, 1) ? 'in' : ''}${focus.includes(String(i + 1)) ? ' lit' : ''}`;
   if (v.type === 'points' || v.type === 'steps') return <ol className="list">{v.items.map((x, i) => <li key={i} className={look(i)}>{v.type === 'steps' && <em>{i + 1}</em>}{x}</li>)}</ol>;
   if (v.type === 'compare') { const top = Math.max(...v.items.map((x) => x.value)); return <ul className="bars">{v.items.map((x, i) => <li key={i} className={look(i)}><b>{x.display}</b><span>{v.unit} {x.label}</span><i style={{ width: `${Math.max(1, (x.value / top) * 100)}%` }} /></li>)}</ul>; }
   if (v.type === 'formula') return <><div className="formula">{formula(v.formula)}</div><ul className="list">{v.parts.map((x, i) => <li key={i} className={look(i)}>{x}</li>)}</ul></>;
   if (v.type === 'chart') return <Chart v={v} title={title} />;
   const art = svg || v.svg;
+  if (!art && !v.failed && svg !== '') return <div className="sketching" aria-label="Drawing"><i /><i /><i /></div>;
   if (art) return <Art svg={art} reached={reached} title={title} />;
   return <ul className={v.failed ? 'list' : 'list waiting'}>{v.labels.map((x, i) => <li key={i} className={look(i)}>{x}</li>)}</ul>;
 }
@@ -29,6 +30,8 @@ function Art({ svg, reached, title }: { svg: string; reached: number; title: str
     box.dataset.svg = svg.replace(/<\/svg>\s*$/, '');
     const s = box.querySelector('svg')!;
     s.setAttribute('role', 'img'); s.setAttribute('aria-label', title);
+    s.querySelectorAll<SVGElement>('[data-move]').forEach((x) => { const [dx, dy] = x.dataset.move!.split(' '); x.style.setProperty('--dx', `${dx}px`); x.style.setProperty('--dy', `${dy}px`); });
+    s.querySelectorAll<SVGElement>('[data-turn]').forEach((x) => x.style.setProperty('--by', `${x.dataset.turn}deg`));
     s.querySelectorAll('[data-draw]').forEach((x) => { if (!x.getAttribute('stroke-dasharray')) x.setAttribute('pathLength', '1'); else x.removeAttribute('data-draw'); });
   }, [svg]);
   useEffect(() => { ref.current!.querySelectorAll('[data-part]').forEach((g) => g.classList.toggle('in', Number(g.getAttribute('data-part')) <= Math.max(reached, 1))); }, [svg, reached]);

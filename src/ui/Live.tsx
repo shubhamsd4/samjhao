@@ -2,11 +2,11 @@ import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties }
 import { language } from '../../shared/languages.ts';
 import { roman } from '../../shared/roman.ts';
 import { clockOf, words } from '../lib/words.ts';
-import type { State } from '../lib/tutor.ts';
+import { clipOf, type State } from '../lib/tutor.ts';
 import type { Session } from './App.tsx';
 import { Clip } from './Clip.tsx';
 import { Captions, MicIcon, Open, Paper, Pause, Tick } from './icons.tsx';
-import { MadeSlide } from './MadeSlide.tsx';
+import { MadeSlide, Picture } from './MadeSlide.tsx';
 import { PageSlide, Sheets, WholePage } from './PageSlide.tsx';
 import { Wave } from './Wave.tsx';
 import { CameraButton, SelfView } from './Eyes.tsx';
@@ -121,17 +121,20 @@ function Stage({ s, session: { files, tutor, names, text }, home }: { s: State; 
     );
   }
   if (v.kind === 'page') return <WholePage lesson={l} cite={v.cite} files={files} />;
-  if (v.kind === 'clip') { const x = l.steps[v.step].slide; return x.kind === 'video' ? <Clip key={v.step} id={x.videoId} start={x.start} end={x.end} tutor={tutor} /> : null; }
+  if (v.kind === 'clip') { const x = clipOf(l.steps[v.step]); return x ? <Clip key={v.step} id={x.videoId} start={x.start} end={x.end} tutor={tutor} /> : null; }
   if (v.kind === 'slide') {
     const x = v.slide;
     if (x.kind === 'page') return <PageSlide key={x.id} lesson={l} cite={x.cite} focus={s.focus} files={files} />;
     if (x.kind === 'video') return <div className="film-slide" key={x.id}><blockquote>“{x.quote.replace(/^["“]|["”]$/g, '')}”</blockquote><div className="screen"><img src={`https://i.ytimg.com/vi/${x.videoId}/hqdefault.jpg`} alt="" style={{ objectFit: 'cover' }} /></div></div>;
+    // The real page is shown until the drawing has begun, so there is always something to look at.
+    if (x.cite?.page && x.visual.type === 'diagram' && !x.visual.svg && !x.visual.failed && s.pictures[x.id] === undefined) return <PageSlide key={`p${x.id}`} lesson={l} cite={x.cite} focus={[]} files={files} />;
     return <MadeSlide key={x.id} slide={x} focus={s.focus} reached={s.reached} svg={s.pictures[x.id]} />;
   }
   if (v.kind === 'quiz') {
-    const q = l.steps[v.step].quiz, done = v.pick !== undefined;
+    const q = l.steps[v.step].quiz, done = v.pick !== undefined, p = q.picture, art = p && p.visual.type === 'diagram' && !p.visual.failed && s.pictures[p.id] !== '';
     return (
-      <div className="quiz-slide"><h1>{q.ask}</h1>
+      <div className={`quiz-slide${art ? ' drawn' : ''}`}><h1>{q.ask}</h1>
+        {art && <div className="pic"><Picture visual={p.visual} focus={[]} reached={done ? 2 : 1} svg={s.pictures[p.id]} title={q.ask} /></div>}
         <div className="options">{q.options.map((o, i) => (
           <button key={i} disabled={done} className={done ? (i === q.answer ? 'right' : i === v.pick ? 'mine' : 'off') : ''} onClick={() => tutor.pick(i)}><b>{o}</b><span>{'ABC'[i]}{done && i === q.answer && <Tick size={52} />}</span></button>
         ))}</div>
