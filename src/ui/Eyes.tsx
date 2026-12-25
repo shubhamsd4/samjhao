@@ -17,8 +17,8 @@ export function CameraButton({ tutor }: { tutor: Tutor }) {
   useEffect(() => () => eyes.off(), [eyes]);
   return (
     <>
-      <button aria-label="Camera" aria-describedby="camera-note" title={on ? 'Turn the camera off' : 'Let your teacher see you'} aria-pressed={on} onClick={() => eyes.toggle()}><Icon off={!on} /></button>
-      <p className="camera-note" id="camera-note" aria-live="polite">{s === 'blocked' ? 'Camera blocked. Allow it in your browser.' : s === 'missing' ? 'No working camera was found.' : 'Pictures leave your device. We don’t save them.'}</p>
+      <button aria-label="Camera" title={on ? 'Turn the camera off' : 'Let your teacher see you. Pictures leave your device, and we don’t save them.'} aria-pressed={on} onClick={() => eyes.toggle()}><Icon off={!on} /></button>
+      {s !== 'off' && <p className="camera-note" aria-live="polite">{s === 'blocked' ? 'Camera blocked. Allow it in your browser.' : s === 'missing' ? 'No working camera was found.' : 'Pictures leave your device. We don’t save them.'}</p>}
     </>
   );
 }
