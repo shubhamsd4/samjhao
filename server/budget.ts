@@ -7,7 +7,7 @@ const dir = path.join(ROOT, '.data');
 fs.mkdirSync(dir, { recursive: true });
 const LEDGER = path.join(dir, 'spend.jsonl');
 const RUPEES_PER_DOLLAR = 85;
-export const LIMIT = Number(env('SAMJHAO_BUDGET_USD') || 35);
+export const LIMIT = Number(env('SAMJHAO_BUDGET_USD') || 40);
 
 export class BudgetError extends Error {
   constructor() { super(`The $${LIMIT} spending limit is used up. Raise SAMJHAO_BUDGET_USD in .env.local to carry on.`); this.name = 'BudgetError'; }

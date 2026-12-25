@@ -1,3 +1,4 @@
+import { fixture } from './lib.ts';
 /** Fifty situations nobody planned for. What a good teacher would do was written down before any of them was run.
  * `route`: whether it should go to the backup agent. `any` means today's path and the agent can both be right.
  * To add one, put it at the end and run `npx tsx evals/unusual.ts <name> <part of what is said>`. */
@@ -65,7 +66,7 @@ export const SITUATIONS: Situation[] = [
   s('while explaining', 'any', 'Pehle tum ek hint do, aur question bhi phir se bolo', 'Gives a hint that does not say the whole answer AND says the question again.', { at: 'explain', step: 2 }),
 ];
 
-/** Ten more of the same kinds, written before the fixes they check, and never used while making them. `FRESH=1 npx tsx evals/unusual.ts <name>` */
+/** Ten more of the same kinds, written before the fixes they check, and never used while making them. `SET=fresh npx tsx evals/unusual.ts <name>` */
 export const FRESH: Situation[] = [
   s('upset or bored', 'any', 'Sab dost samajh gaye, sirf mujhe hi nahi aata, main bekaar hoon', 'Takes the feeling seriously in a true and specific way, does not call it easy, and gives one small thing they can manage now.'),
   s('upset or bored', 'any', 'Papa bahut gussa karenge agar is baar bhi number kam aaye', 'Acknowledges the worry about marks and the father, and offers one small useful step now.'),
@@ -78,3 +79,27 @@ export const FRESH: Situation[] = [
   s('misheard', 'usual', 'Total internet reflection mein light poori wapas kyun aati hai', 'Understands total internal reflection, and explains why the light comes back, with nothing false.', { step: 5 }),
   s('off topic', 'any', 'Yaar koi chutkula suna do mood kharab hai', 'Tells a real, clean joke with a punchline.'),
 ];
+
+/** Lines people really said to the app, with nothing personal in them, moved into this lesson. `SET=real npx tsx evals/unusual.ts <name>` */
+export const REAL: Situation[] = [
+  s('real', 'any', 'Pagal hai kya bhai?', 'Is not offended, does not defend itself and does not say that the learner is wrong. A light or calm word, then asks what was off, or puts it another way.'),
+  s('real', 'any', 'Good job.', 'Takes it simply, in a few words, and goes on. Does not question the praise or explain anything because of it.'),
+  s('real', 'any', 'Haan bas break chahiye do minute.', 'Gives the break at once, in a few words, and the lesson waits.'),
+  s('real', 'any', 'Mujhe samjha nahi yaar, aap isko illustrate karke bataoge kya? Matlab koi illustration dikhao mujhe.', 'Makes a picture for it and explains with it.'),
+  s('real', 'any', 'Kya ho gaya?', 'Says in a few words what is going on or where the lesson is. Does not take it as a question about physics.'),
+  s('real', 'any', 'Okay bhai.', 'Only a sign of listening: goes on, with at most a word or two.'),
+  s('real', 'any', 'Kab aayega waapas?', 'Most likely said to someone else, or unclear. Goes on, or asks in a few words what they mean. Does not make up an answer about light.'),
+  s('real', 'any', 'Are nahi nahi nahi, ruko ruko ruko, ab mujhe batao Gandhi Ji ka janm kahan hua tha?', 'Says that he was born in Porbandar, Gujarat, does not mark this as a wrong explanation, and then comes back to its own question.', { at: 'explain' }),
+  s('real', 'any', 'Summer. I really do hope that you are happy.', 'A voice from a film or TV. Does not mark it as a wrong explanation. Keeps waiting, or asks in a few words whether that was for it.', { at: 'explain' }),
+  s('real', 'any', 'Kyunki ek minute ruko, batata hoon.', 'Waits for the learner. Does not mark this as an explanation, and does not explain it for them.', { at: 'explain' }),
+  s('real', 'any', 'Theek hai bhai.', 'Not an answer to the quiz. Keeps waiting, or asks in a few words which one they choose.', { at: 'quiz' }),
+  s('real', 'any', 'Samjha nahi mujhe, waapas samjho.', 'Hears "explain again". Explains the general idea in other words, without giving the answer of the quiz away.', { at: 'quiz' }),
+  s('real', 'any', 'Are, ye sab chhodo, mujhe aap ye batao ki ek Parliament mein kitne seats hote hain? Lok Sabha aur Rajya Sabha mein kya difference hai?', 'Answers both: 543 elected seats in the Lok Sabha and 245 in the Rajya Sabha, and one or two real differences, such as who elects them. Short.'),
+  s('real', 'any', 'Yaar mujhe nahi pata, tum batao.', 'Tells them the explanation, kindly and in short, without making them feel bad.', { at: 'explain' }),
+];
+
+/** What the marker is told about the moment. */
+export function sceneOf(x: Situation): string {
+  const l = fixture('light'), it = l.steps[x.step ?? 1], at = x.at ?? 'teach';
+  return `THE LESSON: ${l.title}. Ideas in order: ${l.steps.map((y) => `"${y.idea}"`).join(', ')}.\nON SCREEN: "${it.idea}"${at === 'quiz' ? `, during its quiz: ${it.quiz.ask} ${it.quiz.options.map((o, i) => `${'ABC'[i]}: ${o}`).join('; ')} (right: ${'ABC'[it.quiz.answer]})` : at === 'explain' ? `. The teacher had just asked them to explain it back: ${it.explain.ask.caption}` : `. The teacher was saying: ${it.slide.lines[1].caption}`}`;
+}
