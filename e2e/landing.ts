@@ -41,12 +41,13 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as [str
   const box = await p.$eval('.box', (e) => { const r = e.getBoundingClientRect(); return [r.top, r.bottom]; });
   ok('the chat box is on the first screen', box[0] > 0 && box[1] < h, box);
   ok('and the cursor is in it', await p.evaluate(() => document.activeElement?.matches('.box input') ?? false));
-  ok('what comes next shows at the bottom', (await top(p, '.bring')) < h && (await top(p, '.bring')) > box[1]);
-  const order = await p.$$eval('.landing h2', (e) => e.map((x) => x.querySelector('i')!.textContent)); ok('the journey is in order, 1 to 6', order.join() === '1,2,3,4,5,6', order);
+  ok('what comes next shows at the bottom', (await top(p, '.concept .card')) < h - 30 && (await top(p, '.concept .card')) > box[1]);
+  const order = await p.$$eval('.landing h2', (e) => e.map((x) => x.querySelector('i')?.textContent ?? 'card')); ok('the card comes first, then the journey from 1 to 6', order.join() === 'card,1,2,3,4,5,6', order);
   ok('no side bar for someone new, but a menu and a way to log in', !(await p.$('.side-bar')) && !!(await p.$('.top .menu')) && !!(await p.$('.top .enter')));
   ok('looking costs nothing', !asked.some((x) => /speech|hello|lessons/.test(x)), asked);
   await p.click('.how'); await rest(1100);
-  ok('"See how it works" goes to the first step', Math.abs(await top(p, '.bring')) < 3, await top(p, '.bring'));
+  ok('"See how it works" goes to the card with the whole idea', Math.abs(await top(p, '.concept .card') - 20) < 4, await top(p, '.concept .card'));
+  await shot('12-idea'); ok('and all of it is in view at once', await p.$eval('.concept .card', (e) => e.getBoundingClientRect().bottom <= innerHeight), await p.$eval('.concept .card', (e) => e.getBoundingClientRect().bottom));
   const now = () => p.evaluate(() => [[...document.querySelectorAll('.stage .lines li')].findIndex((x) => x.className === 'now') + 1, document.querySelectorAll('.stage .pic.on [data-part].in').length]);
   const long = await p.$eval('.play', (e) => (e as HTMLElement).offsetHeight - innerHeight), seen: number[][] = [];
   for (const i of [0, 1, 2, 3, 4]) { await to(p, '.play', long * (i + 0.5) / 5); seen.push(await now()); if (!i) ok('the plan comes first, all of it in view', await p.$$eval('.plan.on li', (e) => e.length === 4 && e.every((x) => { const b = x.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; }))); if (i === 0 || i === 1 || i === 4) await shot(`2-lesson-${i + 1}`); }
@@ -82,8 +83,9 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as [str
   ok('the keyboard reaches the whole page in order', ['See how it works', 'A question', 'Meera', 'English', 'Flame poori', 'Start a lesson'].map((x) => way.findIndex((y) => y.startsWith(x))).every((x, i, a) => x >= 0 && (!i || x > a[i - 1])), way);
   // The lesson is the tightest part, so it is measured on short screens too.
   for (const [a, b] of name === 'phone' ? [[390, 667], [360, 640]] : [[734, 736], [1024, 700]]) {
-    await k.p.setViewport({ width: a, height: b }); const far = await k.p.$eval('.play', (e) => (e as HTMLElement).offsetHeight - innerHeight), off: string[] = [];
+    await k.p.setViewport({ width: a, height: b }); await k.p.waitForFunction((x, y) => innerWidth === x && Math.abs(document.querySelector<HTMLElement>('.play')!.offsetHeight - y * 3.6) < 2, {}, a, b); await rest(300); const far = await k.p.$eval('.play', (e) => (e as HTMLElement).offsetHeight - innerHeight), off: string[] = [];
     for (const i of [0, 1, 4]) { await to(k.p, '.play', far * (i + 0.5) / 5); const x = await k.p.evaluate(() => [...document.querySelectorAll('.stage h2, .stage .say > p, .stage .on, .stage .lines li.now')].filter((e) => { const r = e.getBoundingClientRect(); return r.top < 0 || r.bottom > innerHeight; }).map((e) => e.className || e.tagName)); if (x.length) off.push(`${i}:${x}`); if (i !== 1) await k.p.screenshot({ path: `${out}/short-${a}-${i}.png` }); }
+    await to(k.p, '.concept .card', -12); await k.p.screenshot({ path: `${out}/short-${a}-idea.png` }); const tall = await k.p.$eval('.concept .card', (e) => (e as HTMLElement).offsetHeight); ok(`the card fits ${a} by ${b}`, tall <= b, tall);
     ok(`the lesson fits ${a} by ${b}`, !off.length, off);
   }
   const old = await tab(w, h, [{ id: 'aaa', title: 'Light', kind: 'topic', lang: 'hinglish', teacher: 'meera', at: 1, n: 2, of: 5, done: false, marks: {} }]); await old.p.screenshot({ path: `${out}/${name}-9-returning.png` });

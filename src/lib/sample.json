@@ -32,5 +32,20 @@
   "Pressure se boiling point badalta hai",
   "Band cooker mein steam ka kaam",
   "20 degree se itna fark kyun"
- ]
+ ],
+ "coin": {
+  "title": "Coin wahin kyun raha?",
+  "visual": {
+   "type": "diagram",
+   "brief": "A glass on a table, a card on its mouth, a coin on the card above the opening. Line 2: an arrow flicks the card quickly sideways. Line 3: the coin stays above the glass, then drops straight in. Line 4: label Inertia appears beside the coin.",
+   "labels": [
+    "Coin",
+    "Card",
+    "Tez flick",
+    "Inertia"
+   ],
+   "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 140 860 480\" font-weight=\"700\">\n<g data-part=\"1\">\n<path d=\"M130 540H730V575H130Z M180 575V625H210V575 M650 575V625H680V575\" fill=\"#a5683a\" stroke=\"#17132e\" stroke-width=\"7\" stroke-linejoin=\"round\"/>\n<path d=\"M340 282L360 537H480L500 282Z\" fill=\"#9bd0ff\" stroke=\"#17132e\" stroke-width=\"7\" stroke-linejoin=\"round\"/>\n<g data-move=\"270 0\">\n<path d=\"M295 263H545V282H295Z\" fill=\"#ffffff\" stroke=\"#17132e\" stroke-width=\"6\" stroke-linejoin=\"round\"/>\n</g>\n<g data-move=\"0 272\">\n<ellipse cx=\"420\" cy=\"247\" rx=\"46\" ry=\"15\" fill=\"#ffc21a\" stroke=\"#17132e\" stroke-width=\"6\"/>\n</g>\n<text x=\"355\" y=\"205\" font-size=\"34\" fill=\"#17132e\" text-anchor=\"middle\">Coin</text>\n<text x=\"290\" y=\"330\" font-size=\"34\" fill=\"#17132e\" text-anchor=\"middle\">Card</text>\n</g>\n<g data-part=\"2\">\n<path data-draw=\"1\" d=\"M75 272H245\" fill=\"none\" stroke=\"#2f22c9\" stroke-width=\"9\" stroke-linecap=\"round\"/>\n<path d=\"M281 272L241 250V294Z\" fill=\"#2f22c9\"/>\n<text x=\"165\" y=\"230\" font-size=\"36\" fill=\"#2f22c9\" text-anchor=\"middle\">Tez flick</text>\n</g>\n<g data-part=\"3\">\n<path data-draw=\"1\" d=\"M420 310V450\" fill=\"none\" stroke=\"#2f22c9\" stroke-width=\"9\" stroke-linecap=\"round\"/>\n<path d=\"M420 488L398 446H442Z\" fill=\"#2f22c9\"/>\n</g>\n<g data-part=\"4\">\n<g data-pulse=\"1\">\n<text x=\"564\" y=\"205\" font-size=\"42\" fill=\"#2f22c9\" text-anchor=\"middle\">Inertia</text>\n</g>\n</g>\n</svg>"
+  },
+  "line": "Ab card ko ungali se tezi se side mein flick keejie, card nikal jaata hai."
+ }
 }

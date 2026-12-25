@@ -17,6 +17,7 @@ interface Props { who: TeacherId; lang: string; pickTeacher: (t: TeacherId) => v
 export function Landing(p: Props) {
   return (
     <div className="landing">
+      <Concept />
       <Bring ask={p.ask} />
       <People {...p} />
       <Lesson />
@@ -31,6 +32,27 @@ const QUESTION = 'Pressure cooker mein khana jaldi kyun pakta hai?';
 
 /** Each part of the page is one step of the way. */
 const Step = ({ n, id, children }: { n: number; id: string; children: string }) => <h2 id={id}><i>{n}</i>{children}</h2>;
+
+/** The whole idea in one look: you ask, it draws and talks, you cut in. */
+function Concept() {
+  const c = sample.coin;
+  return (
+    <section className="concept" id="how" tabIndex={-1} aria-labelledby="l-what">
+      <div className="card">
+        <div className="say">
+          <h2 id="l-what">A teacher you can talk to</h2>
+          <p>Ask about anything and it becomes a live lesson. Your teacher talks, draws while explaining, and stops the moment you speak.</p>
+        </div>
+        <div className="scene" lang="hi-Latn">
+          <p className="me"><span className="sr">You: </span>Inertia kya hai?</p>
+          <div className="pic"><Picture visual={c.visual as Visual} focus={[]} reached={9} title={c.title} wait="" /></div>
+          <div className="said"><i style={{ background: teacher('meera').bg }}><Portrait id="meera" box="-150 -140 300 300" /></i><p><span className="sr">Meera: </span>{c.line}</p></div>
+          <p className="me"><span className="sr">You: </span>Ruko, coin kyun nahi gaya?</p>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 /** The lesson moves on as the page is scrolled: first the plan, then one more sentence and one more part of the drawing each time. */
 function Lesson() {
@@ -141,7 +163,7 @@ function Bring({ ask }: Pick<Props, 'ask'>) {
     { of: 'voice', name: 'A voice note', more: 'A recorded class or a friend’s explanation becomes a lesson.', go: () => ask({ file: true }) },
   ] as const;
   return (
-    <section className="bring" id="how" tabIndex={-1} aria-labelledby="l-bring">
+    <section className="bring" aria-labelledby="l-bring">
       <div className="in">
         <Step n={1} id="l-bring">You bring something to understand</Step>
         <p>Tap one to start with it.</p>
