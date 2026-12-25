@@ -203,6 +203,16 @@ describe('interrupting', () => {
     await x.say('Diamond kya hai?'); await upTo(() => x.voice.said.includes('trouble'), 'trouble');
     await upTo(() => x.t.state.view.kind === 'quiz', 'carries on');
   });
+  it('waits for the drawing it was asked for before explaining it, but not for ever', async () => {
+    const base = load('light').steps[0].again, made = { ...base, id: 'x2', visual: { type: 'diagram', brief: 'b', labels: ['a'] } } as any;
+    for (const comes of [true, false]) {
+      const x = start('light', { draw: async (_l: string, id: string, each: (svg: string | null) => void) => { if (id !== 'x2') return; await new Promise((r) => setTimeout(r, comes ? 7000 : 60_000)); each('<svg/>'); },
+        reply: async (_i, _h, _a, each: (p: ReplyPart) => void) => { each({ part: 'making' }); each({ part: 'slide', slide: made }); each({ part: 'end', reply: { do: 'answer', heard: '', lines: [], slides: [made], from: 'made' } }); } });
+      ready(x); await tick(3000); await x.say('Iska diagram banao na');
+      await upTo(() => x.voice.said.includes(made.lines[0].say), 'sets the scene'); await tick(4500); expect(x.voice.said).not.toContain(made.lines[1].say);
+      await upTo(() => x.voice.said.includes(made.lines[1].say), 'explains'); expect(x.t.state.pictures.x2).toBe(comes ? '<svg/>' : undefined);
+    }
+  });
   it('plays slides made on request one by one, then returns', async () => {
     const made = load('light').steps[0].again;
     const x = start('light', { reply: async (_i, _h, _a, each: (p: ReplyPart) => void) => { each({ part: 'making' }); await new Promise((r) => setTimeout(r, 3000)); each({ part: 'slide', slide: { ...made, id: 'x1' } }); each({ part: 'end', reply: { do: 'answer', heard: '', lines: [], slides: [made], from: 'made' } }); } });

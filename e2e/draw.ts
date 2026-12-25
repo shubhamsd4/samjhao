@@ -1,0 +1,33 @@
+/** Asking for an illustration while an idea is taught and in the middle of a quiz, in real Chrome. The voice is faked; the models are real (about 10 cents). `npx tsx e2e/draw.ts <url> <out folder> <saved lesson id>` */
+import fs from 'node:fs';
+import puppeteer from 'puppeteer-core';
+const [url, out, id] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true });
+const wav = (() => { const n = 8000 * 1.6, b = Buffer.alloc(44 + n * 2); b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(8000, 24); b.writeUInt32LE(16000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40); return b; })();
+const browser = await puppeteer.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
+let bad = 0;
+const ask = 'Mujhe samjha nahi yaar, aap isko illustrate karke bataoge kya? Matlab koi illustration dikhao mujhe.';
+await Promise.all(([['teach', 1440, 900], ['quiz', 1440, 900], ['teach', 390, 844]] as const).map(async ([stage, w, h]) => {
+  const name = `${w} ${stage}`, ok = (what: string, yes: boolean, more: unknown = '') => { if (!yes) bad++; console.log(yes ? 'ok  ' : 'FAIL', name, what, yes ? '' : JSON.stringify(more)); };
+  const p = await (await browser.createBrowserContext()).newPage(), errors: string[] = []; await p.setViewport({ width: w, height: h });
+  p.on('pageerror', (e: any) => errors.push(e.message));
+  await p.evaluateOnNewDocument(() => { (globalThis as any).__name = (f: unknown) => f; const Real = window.WebSocket; (window as any).WebSocket = new Proxy(Real, { construct(T, a: any) { if (!String(a[0]).includes('/api/listen')) return new T(a[0], a[1]); const s: any = { readyState: 1, send() {}, close() { s.readyState = 3; } }; setTimeout(() => s.onmessage?.({ data: '{"event":"session.begin"}' }), 60); return s; } }); (window as any).__t = []; let was = ''; setInterval(() => { const g = (q: string) => (document.querySelector(q) as HTMLElement)?.innerText?.replace(/\s+/g, ' ') ?? '', now = `${document.querySelector('.quiz-slide') ? 'QUIZ' : g('.made-slide h1, .made-slide h2') || '(no slide)'} | ${document.querySelector('.made-slide svg:not(.portrait), .made-slide img') ? 'picture' : 'no picture'} | ${g('.caption')}`; if (now !== was) { was = now; (window as any).__t.push([performance.now(), now]); } }, 100); });
+  await p.setRequestInterception(true);
+  p.on('request', (r) => { const u = new URL(r.url()); if (u.pathname === '/api/speech') return r.respond({ status: 200, contentType: 'audio/wav', body: wav }); if (u.pathname.endsWith('/log')) return r.respond({ status: 200, contentType: 'application/json', body: '{}' }); return r.continue(); });
+  const until = (f: string, ms: number) => p.waitForFunction(f, { timeout: ms }).then(() => true, () => false);
+  await p.goto(`${url}/#/lesson/${id}`); await p.waitForSelector('.big'); await p.click('.big');
+  await until(stage === 'quiz' ? `!!document.querySelector('.quiz-slide')` : `!!document.querySelector('.made-slide')`, 40_000); await new Promise((r) => setTimeout(r, 2500));
+  let titles: string[] = [];
+  p.on('response', async (r) => { if (r.url().endsWith('/reply')) { const t = await r.text().catch(() => ''); titles = t.split('\n').filter((x) => x.startsWith('{"part":"slide"')).map((x) => JSON.parse(x).slide.title); console.log(`     ${name}: ${t.split('\n').map((x) => x.match(/^\{"part":"(\w+)/)?.[1]).filter(Boolean).join(',')} ${JSON.stringify(titles)}`); } });
+  const t0 = Date.now(), p0 = await p.evaluate(() => performance.now());
+  await p.keyboard.press('M'); await p.waitForSelector('.typing'); await p.type('.typing', ask.slice(1)); await p.keyboard.press('Enter');
+  for (; !titles.length && Date.now() - t0 < 25_000;) await new Promise((r) => setTimeout(r, 200));
+  const drawn = titles.length > 0 && await until(`document.querySelector('.made-slide')?.innerText.replace(/\\s+/g, ' ').includes(${JSON.stringify(titles[0] ?? '-')}) && !!document.querySelector('.made-slide svg:not(.portrait), .made-slide img')`, 25_000);
+  ok(`the drawing they asked for after ${((Date.now() - t0) / 1000).toFixed(1)}s`, drawn, titles);
+  const there = await p.$eval('.caption', (e) => (e as HTMLElement).innerText).catch(() => ''); await new Promise((r) => setTimeout(r, 2600));
+  ok('it is there while the teacher explains', drawn && (await p.$eval('.caption', (e) => (e as HTMLElement).innerText).catch(() => '')) !== there, there);
+  await new Promise((r) => setTimeout(r, 200)); await p.screenshot({ path: `${out}/${w}-${stage}.png` as `${string}.png` });
+  if (stage === 'quiz') ok('the quiz comes back', await until(`!!document.querySelector('.quiz-slide')`, 25_000));
+  (await p.evaluate(() => (window as any).__t as [number, string][])).filter(([t]) => t > p0 - 500).slice(0, 22).forEach(([t, x]) => console.log(`     ${name} ${((t - p0) / 1000).toFixed(1).padStart(5)}  ${x.slice(0, 170)}`));
+  ok('no errors', !errors.length, errors); await p.close();
+}));
+await browser.close(); console.log(bad ? `${bad} failed` : 'All passed'); process.exit(bad ? 1 : 0);

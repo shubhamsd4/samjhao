@@ -68,8 +68,8 @@ export interface ApiLike {
   judge(id: string, step: number, heard: string, frame?: string): Promise<{ verdict: 'yes' | 'partly' | 'no'; line: Line }>;
   draw(id: string, slide: string, each: (svg: string | null, photo?: Photo) => void): Promise<void>;
 }
-export interface Timing { checkIn: number; falseAlarm: number; finalWait: number; afterAnswer: number; afterMark: number; afterNudge: number; longestHold: number; freshLook: number; trying: number; unfinished: number; guess: number }
-const TIMING: Timing = { checkIn: 700, falseAlarm: 1600, finalWait: 5000, afterAnswer: 2600, afterMark: 500, afterNudge: 9000, longestHold: 120_000, freshLook: 15_000, trying: 240_000, unfinished: 2200, guess: 20_000 };
+export interface Timing { checkIn: number; falseAlarm: number; finalWait: number; afterAnswer: number; afterMark: number; afterNudge: number; longestHold: number; freshLook: number; trying: number; unfinished: number; guess: number; picture: number }
+const TIMING: Timing = { checkIn: 700, falseAlarm: 1600, finalWait: 5000, afterAnswer: 2600, afterMark: 500, afterNudge: 9000, longestHold: 120_000, freshLook: 15_000, trying: 240_000, unfinished: 2200, guess: 20_000, picture: 12_000 };
 
 /** Leaves the current part of the lesson. */
 class Jump extends Error { constructor(readonly to: 'next' | 'close' | 'go') { super(to); } }
@@ -721,7 +721,7 @@ export class Tutor {
         else if (p.part === 'slide') {
           slides++;
           this.set({ view: { kind: 'slide', step: at.step, slide: p.slide }, focus: [], reached: 0, own: true });
-          for (const l of p.slide.lines) { await this.sayNowLine(l, mine); said.push(l.caption); }
+          for (const [n, l] of p.slide.lines.entries()) { if (n === 1) await this.drawn(p.slide, mine); await this.sayNowLine(l, mine); said.push(l.caption); }
         }
       }
     } finally { clearTimeout(slow); }
@@ -896,6 +896,16 @@ export class Tutor {
   private drawSoon(s: Slide | MadeSlide) {
     if (s.kind !== 'made' || (s.visual.type !== 'diagram' && s.visual.type !== 'photo') || (s.visual.type === 'photo' ? s.visual.photo : s.visual.svg) || this.state.photos[s.id] || this.state.pictures[s.id] || this.drawing.has(s.id)) return;
     this.drawing.set(s.id, this.api.draw(this.state.lesson!.id, s.id, (svg, photo) => { if (this.closed) return; if (photo) this.set({ photos: { ...this.state.photos, [s.id]: photo } }); else this.set({ pictures: { ...this.state.pictures, [s.id]: svg ?? '' } }); }).catch(() => {}));
+  }
+
+  /** They asked to be shown something, so the teacher sets the scene and then waits for the picture before explaining it. */
+  private async drawn(s: Slide | MadeSlide, mine: number) {
+    let over = false;
+    const seen = () => over || !!this.state.photos[s.id] || this.state.pictures[s.id] !== undefined;
+    const d = this.drawing.get(s.id);
+    if (!d) return;
+    d.finally(() => { over = true; });
+    for (let t = 0; t < this.time.picture && !seen(); t += 100) await this.pauseFor(100, mine);
   }
 
   // ---------- Controls ----------
