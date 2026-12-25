@@ -5,7 +5,7 @@ import { PDFDocument } from 'pdf-lib';
 import { DATA, env } from './env.ts';
 import { guard, record } from './budget.ts';
 import { voiceOf } from '../shared/teachers.ts';
-import { language } from '../shared/languages.ts';
+import { language, spokenIn } from '../shared/languages.ts';
 import type { Block, Box, Page } from '../shared/types.ts';
 
 const BASE = 'https://api.sarvam.ai';
@@ -91,6 +91,7 @@ export async function lines(a: Omit<Ask, 'schema'>, onLine: (line: string) => vo
 
 /** Speech for one line, saved on disk so the same line is only paid for once. Speed is changed in the browser. */
 export async function speech(text: string, lang: string, who?: string): Promise<Buffer> {
+  lang = spokenIn(text, language(lang).id);
   const l = language(lang), v = voiceOf(l.id, who);
   const key = createHash('sha256').update([v.speaker, v.pace, v.pitch, l.tts, text].join('|')).digest('hex').slice(0, 32);
   const dir = path.join(DATA, 'speech'), file = path.join(dir, key + '.mp3');

@@ -192,10 +192,12 @@ app.post('/api/lessons/:id/reply', async (c) => {
       const sees = isFrame(b.frame) ? describe(l, b.frame, heard) : undefined;
       sees?.catch((e) => console.error('camera:', e.message));
       const pick = m.stage === 'quiz' ? await whichOption(l, step, heard) : null;
+      const was = JSON.stringify([l.wishes, l.lang, l.steps.map((s) => [s.id, s.state])]);
       tell({ part: 'end', reply: pick ?? await reply(l, m, heard, (p) => {
         if (p.part === 'slide') { extras.set(`${l.id}/${p.slide.id}`, p.slide); if (p.slide.visual.type === 'diagram') drawing(l, p.slide); }
         tell(p);
       }, sees) });
+      if (was !== JSON.stringify([l.wishes, l.lang, l.steps.map((s) => [s.id, s.state])])) save(l);
     } catch (e) { console.error(e); tell({ part: 'error' }); }
     await last;
   });

@@ -1,3 +1,4 @@
+import { fits, wishesOf } from '../shared/types.ts';
 import TRANSLATED from './translated.json' with { type: 'json' };
 import { randomUUID } from 'node:crypto';
 import { chat } from './sarvam.ts';
@@ -50,6 +51,9 @@ export function tidyBlocks(sources: Source[], ids: string[]): { source: Source; 
 }
 
 // ---------- Writing rules shared by every prompt ----------
+
+/** What the learner asked for, in their own terms. The model works out what each wish means for the thing it is writing. */
+export const wishRules = (wishes: string[] = []) => (wishes.length ? `\nHOW THIS LEARNER ASKED TO BE TAUGHT, from now on:\n${wishes.map((w) => `- ${w}`).join('\n')}\nFollow every one of these in what you write now: the words, the scene, the examples, the depth and the questions. They never change facts, numbers or the asked format, and everything stays suitable for a school student. If a comparison they asked for stops being true at a point that could mislead, say so in a few words.\n` : '');
 
 export function voiceRules(lang: Lang, who?: TeacherId): string {
   const l = language(lang), t = teacher(who);
@@ -304,10 +308,13 @@ export async function spoken(hinglish: string, english: string, lang: Lang): Pro
 const hasSource = (sources: Source[], kind: Lesson['kind'], x: Idea) => kind === 'topic' || (kind === 'pdf' ? !!tidyBlocks(sources, x.refs) : x.refs.some((r) => sources[0].moments.some((m) => m.id === r)));
 
 /** Writes one step into the lesson, handing over each part as it is finished. */
-async function fill(lesson: Lesson, i: number, tell: (p: Progress) => void, fit = '') {
+async function fill(lesson: Lesson, i: number, tell: (p: Progress) => void, fit = '', old?: Step) {
   const { sources, lang, steps } = lesson, ideas = steps.map((s): Idea => ({ title: s.idea, about: s.about ?? s.idea, refs: s.refs ?? [] }));
-  const { basic, quick } = steps[i], kind = basic ? 'topic' : lesson.kind, keep = { id: steps[i].id, idea: steps[i].idea, ...(basic ? { basic } : {}), ...(quick ? { quick } : {}) };
-  steps[i] = { ...steps[i], state: 'writing' };
+  const { basic, quick } = steps[i], kind = basic ? 'topic' : lesson.kind, rev = steps[i].rev, tag = rev ? `${steps[i].id}-${rev}` : steps[i].id;
+  const keep = { id: steps[i].id, idea: steps[i].idea, wished: wishesOf(lesson), ...(rev ? { rev } : {}), ...(basic ? { basic } : {}), ...(quick ? { quick } : {}) };
+  steps[i] = { ...steps[i], ...keep, state: 'writing' };
+  // The learner may have the ideas put in another order while this one is being written.
+  const here = () => { i = steps.findIndex((s) => s.id === keep.id); return steps[i].state !== 'dropped'; };
   tell({ type: 'step', index: i, step: steps[i] });
   let owner = 0;
   for (let n = 1; ; n++) {
@@ -315,23 +322,26 @@ async function fill(lesson: Lesson, i: number, tell: (p: Progress) => void, fit 
       const s = await writeStep(ideas, i, basic ? [] : sources, lang, lesson.teacher, kind, lesson.topic ?? '', (slide, more, clip) => {
         // A second try must not swap a slide that is already being taught.
         owner ||= n;
-        if (owner !== n) return;
+        if (owner !== n || !here()) return;
         steps[i] = { ...steps[i], slide: named(slide), ...(clip ? { clip } : {}), state: 'slide', more };
         tell({ type: 'step', index: i, step: steps[i] });
       }, fit);
-      steps[i] = { ...s, ...keep, slide: owner === n ? named(s.slide) : steps[i].slide, again: { ...s.again, id: `a-${keep.id}` } };
-      if (steps[i].quiz.picture) steps[i].quiz.picture!.id = `q-${keep.id}`;
+      if (!here()) return;
+      steps[i] = { ...s, ...keep, slide: owner === n ? named(s.slide) : steps[i].slide, again: { ...s.again, id: `a-${tag}` } };
+      if (steps[i].quiz.picture) steps[i].quiz.picture!.id = `q-${tag}`;
       break;
     } catch (e) {
+      if (!here()) return;
       if (n < 2 && (e as Error).name !== 'BudgetError') continue;
       console.error(`idea ${i + 1} dropped:`, (e as Error).message);
-      steps[i] = { ...steps[i], state: 'dropped', more: false };
+      // An earlier version, written before the learner's wish, is better than losing the idea.
+      steps[i] = old ? { ...old, wished: keep.wished } : { ...steps[i], state: 'dropped', more: false };
       break;
     }
   }
   tell({ type: 'step', index: i, step: steps[i] });
   // Places move when a basic is added, so slides are named after their idea and not their place.
-  function named(s: Slide): Slide { return { ...s, id: `s-${keep.id}` }; }
+  function named(s: Slide): Slide { return { ...s, id: `s-${tag}` }; }
 }
 
 /**
@@ -391,10 +401,23 @@ Language for basic_title: ${language(lesson.lang).say}.`,
   return { known: r.known.filter((n) => left.some((x) => x.i === n)), basic, pace: r.pace, note: r.note.trim().slice(0, 500) };
 }
 
+/** Older lessons didn't keep which part of the source an idea came from, but its slide shows it. */
+function refsOf(l: Lesson, s: Step): string[] {
+  const c = s.slide.cite ?? (s.slide.kind === 'video' ? s.slide : undefined);
+  if (!c) return [];
+  if ('blocks' in c && c.blocks.length) return c.blocks;
+  return c.start === undefined ? [] : l.sources[0].moments.filter((m) => m.start >= c.start! - 0.1 && m.start < c.end!).map((m) => m.id).slice(0, 3);
+}
+
 /** Writes the next idea for this learner. It may skip ideas they know, or add something simpler first. */
 export async function advance(lesson: Lesson, after: number, w: Learner, tell: (p: Progress) => void): Promise<void> {
   const { steps, lang } = lesson;
-  if (steps.slice(after + 1).find((s) => s.state !== 'dropped' && s.state !== 'known')?.state !== 'planned') return;
+  const first = steps.findIndex((s, i) => i > after && s.state !== 'dropped' && s.state !== 'known');
+  if (first < 0) return;
+  // Written before the learner asked to be taught another way, so it is written again.
+  let old: Step | undefined;
+  if (['slide', 'full'].includes(steps[first].state) && !fits(steps[first], lesson)) { const s = steps[first]; if (s.state === 'full') old = s; steps[first] = { ...blank(first, { title: s.idea, about: s.about ?? `${s.idea}. ${s.slide.lines.map((x) => x.caption).join(' ')}`, refs: s.refs ?? refsOf(lesson, s) }, s.where, 'planned'), id: s.id, ...(s.basic ? { basic: true } : {}), rev: (s.rev ?? 0) + 1 }; }
+  if (steps[first].state !== 'planned') return;
   const p = await plan(lesson, after, w).catch((e): Plan => { if (e.name === 'BudgetError') throw e; console.error('plan:', e.message); return { known: [], basic: null, pace: 'normal', note: '' }; });
   p.known.forEach((i) => { steps[i] = { ...steps[i], state: 'known' }; });
   if (p.basic) {
@@ -407,7 +430,7 @@ export async function advance(lesson: Lesson, after: number, w: Learner, tell: (
   if (p.pace === 'quick' && !steps[i].basic) steps[i] = { ...steps[i], quick: true };
   const how = { quick: 'They are quick: use only 2 or 3 lines, go straight to the point, and make the quiz harder.', slow: 'They are finding this hard: use the simplest words, 4 or 5 lines, and one concrete example before the rule.', normal: '' }[p.pace];
   const fit = p.note || how ? `THIS LEARNER: ${[p.note, how].filter(Boolean).join(' ')} Fit the explanation, the example and the quiz to them, without mentioning that you are doing so.\n` : '';
-  await fill(lesson, i, tell, fit);
+  await fill(lesson, i, tell, fit + wishRules(lesson.wishes), i === first && old?.id === steps[i].id ? old : undefined);
 }
 
 export const newLesson = (sources: Source[], lang: Lang, who: TeacherId = 'meera'): Lesson => ({ id: randomUUID().slice(0, 12), title: '', lang, teacher: who, kind: sources[0]?.kind ?? 'topic', sources, steps: [], keyterms: [], intro: [] });

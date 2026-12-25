@@ -52,6 +52,10 @@ export interface Step {
   refs?: string[];
   /** Something simpler that was added because this learner was missing it. */
   basic?: boolean;
+  /** The learner's wishes this was written for, so it can be written again when they change. */
+  wished?: string;
+  /** Goes up each time the idea is written again, so an old picture is never shown for a new slide. */
+  rev?: number;
   /** A short version for a learner who is doing well: no explaining back. */
   quick?: boolean;
   /** The slide is showing, but more of its lines are still being written. */
@@ -73,6 +77,8 @@ export interface Lesson {
   kind: 'pdf' | 'video' | 'topic' | 'voice';
   /** What the learner asked for. */
   topic?: string;
+  /** How the learner asked to be taught from now on, in plain English, newest last. */
+  wishes?: string[];
   sources: Source[];
   steps: Step[];
   keyterms: string[];
@@ -80,6 +86,11 @@ export interface Lesson {
   intro: Line[];
   note?: string;
 }
+
+const wishesOf = (l: Pick<Lesson, 'wishes'>) => (l.wishes ?? []).join('\n');
+/** False when the learner has asked for another way of teaching since this idea was written. */
+export const fits = (s: Step, l: Pick<Lesson, 'wishes'>) => ['planned', 'dropped', 'known'].includes(s.state) || (s.wished ?? '') === wishesOf(l);
+export { wishesOf };
 
 /** Sent while a lesson is being made, so each part can be used as soon as it exists. */
 export type Progress =
@@ -92,12 +103,12 @@ export type Progress =
   | { type: 'error'; message: string };
 
 /** Sent while an answer is being written. */
-export type ReplyPart = { part: 'cite'; cite: Cite } | { part: 'line'; line: Line } | { part: 'making' } | { part: 'slide'; slide: MadeSlide } | { part: 'end'; reply: Reply };
+export type ReplyPart = { part: 'cite'; cite: Cite } | { part: 'line'; line: Line } | { part: 'making' } | { part: 'steer'; wishes: string[]; steps: Step[]; lang: Lang } | { part: 'slide'; slide: MadeSlide } | { part: 'end'; reply: Reply };
 
 /** What the learner's words mean, decided by the server when the browser can't tell on its own. */
 export type Reply =
   | { do: 'command'; command: Command }
-  | { do: 'answer'; heard: string; lines: Line[]; cite?: Cite; slides: MadeSlide[]; from: 'source' | 'made' }
+  | { do: 'answer'; heard: string; lines: Line[]; cite?: Cite; slides: MadeSlide[]; from: 'source' | 'made'; /** Moves on once this has been said. */ then?: 'next'; /** The tutor asked something back, so it waits longer. */ asks?: boolean }
   | { do: 'pick'; option: number }
   | { do: 'unclear' };
 

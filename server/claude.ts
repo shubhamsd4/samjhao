@@ -18,13 +18,14 @@ const client = () => (made ??= new Anthropic({
 }));
 export const hasClaude = () => !!env('ANTHROPIC_API_KEY');
 
-export async function claude(label: string, system: string, content: string | Anthropic.Beta.BetaContentBlockParam[], opts: { effort?: 'low' | 'medium' | 'high'; eyes?: boolean; model?: keyof typeof PRICE; schema?: Record<string, unknown>; onText?: (soFar: string) => void } = {}): Promise<string> {
+export async function claude(label: string, system: string, content: string | Anthropic.Beta.BetaContentBlockParam[], opts: { /** Answers straight away, for things said in a conversation. */ quick?: boolean; effort?: 'low' | 'medium' | 'high'; eyes?: boolean; model?: keyof typeof PRICE; schema?: Record<string, unknown>; onText?: (soFar: string) => void } = {}): Promise<string> {
   const model = opts.model ?? (opts.eyes ? EYES : MODEL);
   guard(model === EYES ? 0.005 : 0.12);
   const run = client().beta.messages.stream({
     model, max_tokens: opts.eyes ? 3000 : 16000, system,
     ...(model === EYES ? {} : { betas: ['server-side-fallback-2026-07-01' as const], fallbacks: 'default' as const }),
     output_config: { effort: opts.effort ?? 'low', ...(opts.schema ? { format: { type: 'json_schema' as const, schema: opts.schema } } : {}) },
+    ...(opts.quick && model === EYES ? { thinking: { type: 'disabled' as const } } : {}),
     messages: [{ role: 'user', content }],
   });
   if (opts.onText) run.on('text', (_, soFar) => opts.onText!(soFar));

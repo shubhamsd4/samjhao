@@ -63,3 +63,15 @@ it('marks an explanation only when both checks agree', () => {
   expect(verdictFrom([0.1, 0.1], [false, false], 0.1, false).verdict).toBe('no');
   expect(verdictFrom([0.9, 0.9], [true, true], 0.9, true).verdict).toBe('no');
 });
+
+describe('steering', async () => {
+  const { rearrange } = await import('../server/tutor.ts'), { spokenIn } = await import('../shared/languages.ts');
+  const steps = () => ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id, state: 'planned' })) as any[];
+  const go = (order: number[], out: number[], at = 1) => { const s = steps(); rearrange(s, at, order, out); return s.map((x) => x.id + (x.state === 'dropped' ? '-' : '')).join(' '); };
+  it('puts later ideas first, and never touches earlier ones', () => { expect(go([4], [])).toBe('a b e c d'); expect(go([4, 0, 1, 9, 4, 3], [])).toBe('a b e d c'); expect(go([], [])).toBe('a b c d e'); });
+  it('leaves ideas out', () => { expect(go([], [2])).toBe('a b c- d e'); expect(go([4], [3, 0])).toBe('a b e c d-'); });
+  it('speaks each line in the language it is written in', () => {
+    expect(spokenIn('Light glass में slow हो जाती है', 'hinglish')).toBe('hinglish'); expect(spokenIn('Light slows down when it enters the glass.', 'hinglish')).toBe('en');
+    expect(spokenIn('ஒளி கண்ணாடியில் மெதுவாகும்', 'hinglish')).toBe('ta'); expect(spokenIn('Refraction!', 'hinglish')).toBe('hinglish'); expect(spokenIn('Light slows down in glass.', 'en')).toBe('en'); expect(spokenIn('प्रकाश धीमा होता है', 'en')).toBe('hi');
+  });
+});

@@ -15,4 +15,10 @@ export const LANGUAGES = [
 ] as const;
 
 export type Lang = (typeof LANGUAGES)[number]['id'];
+/** The language a line is written in, told by its letters, so one answer in another language is also spoken in it. */
+export function spokenIn(text: string, lang: Lang): Lang {
+  const own = language(lang).script, other = LANGUAGES.find((l) => l.script !== 'Latin' && l.script !== own && (l.script !== 'Devanagari' || own !== 'Devanagari') && new RegExp(`\\p{Script=${l.script}}{2}`, 'u').test(text));
+  if (other) return other.script === 'Devanagari' ? 'hi' : other.id;
+  return own !== 'Latin' && /^[^\p{L}]*([a-z'’-]+[^\p{L}]+){3}/iu.test(text) && !/[^\u0000-\u024F\u2000-\u206F\u20B9]/u.test(text) ? 'en' : lang;
+}
 export const language = (id: string) => LANGUAGES.find((l) => l.id === id) ?? LANGUAGES[0];

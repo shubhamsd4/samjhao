@@ -1,3 +1,5 @@
+import { fits } from '../../shared/types.ts';
+import type { TeacherId } from '../../shared/teachers.ts';
 import { isNod, isUnderstood, isUnfinished, command, isFiller, spokenOption, withoutStop } from '../../shared/commands.ts';
 import type { PhraseKey } from '../../shared/phrases.ts';
 import type { Cite, Command, Learner, Look, LookAsk, Lesson, Line, MadeSlide, Progress, Reply, ReplyPart, Slide, Step } from '../../shared/types.ts';
@@ -45,6 +47,7 @@ export interface State {
 export interface VoiceLike { playing: boolean; progress: number; play(text: string, speed: number, onStart: () => void): Promise<'ended' | 'stopped'>; stop(): void; duck(on: boolean): void; speed(x: number): void; prepare(texts: string[]): void; close(): void }
 export interface ApiLike {
   reply(id: string, heard: string, at: Where, each: (p: ReplyPart | { part: 'error' }) => void, signal: AbortSignal, frame?: string): Promise<void>;
+  phrases?(lang: string, teacher: TeacherId): Promise<Record<PhraseKey, Line>>;
   next?(id: string, after: number, learner: Learner, each: (p: Progress) => void): Promise<void>;
   /** Keeps a local record of what was heard and what the tutor did about it. */
   log?(id: string, heard: string, did: string): void;
@@ -121,13 +124,15 @@ export class Tutor {
     if (!l) return;
     if (p.type === 'plan') return this.set({ lesson: { ...l, steps: p.steps } });
     if (p.type === 'title') return this.set({ lesson: { ...l, title: p.title, keyterms: p.keyterms } });
-    const steps = [...l.steps];
-    steps[p.index] = p.step;
+    // The ideas may have been put in another order since this was sent.
+    const steps = [...l.steps], known = p.type === 'step' ? steps.findIndex((s) => s?.id === p.step.id) : -1, at = known >= 0 ? known : p.index;
+    if (steps[at]?.state === 'dropped') return;
+    steps[at] = p.step;
     // A slide that is already showing grows as its lines arrive.
     const grown = (v: View): View => (v.kind === 'slide' && p.type === 'step' && v.slide.id === p.step.slide.id ? { ...v, slide: p.step.slide } : v);
     if (this.resumeView) this.resumeView.view = grown(this.resumeView.view);
     this.set({ lesson: { ...l, steps }, view: grown(this.state.view) });
-    if (p.type === 'step' && (p.index === this.firstOpen() || p.index === this.current)) this.voice.prepare(p.step.slide.lines.map((x) => x.say));
+    if (p.type === 'step' && (at === this.firstOpen() || at === this.current)) this.voice.prepare(p.step.slide.lines.map((x) => x.say));
   }
   private current = -1;
   private pending = 0;
@@ -139,14 +144,16 @@ export class Tutor {
   /** Asks for the next idea to be written, now that something is known about how the learner is doing. */
   private askNext(after: number) {
     const l = this.state.lesson;
-    if (!l || !this.api.next || this.pending || !this.stepAt(after + 1) || this.stepAt(after + 1)!.state !== 'planned') return;
+    if (!l || !this.api.next || this.pending || !this.needsWriting(after)) return;
     this.pending++;
     this.api.next(l.id, after, structuredClone(this.learner), (p) => { if (p.type !== 'error') this.progress(p); else throw new Error(p.message); })
-      .catch((e: Error) => { if (this.closed) return; console.error(e); const s = this.stepAt(after + 1); if (s?.state === 'planned' || s?.state === 'writing') { this.failed.add(after + 1); } })
+      .catch((e: Error) => { if (this.closed) return; console.error(e); const s = this.stepAt(after + 1); if (s?.state === 'planned' || s?.state === 'writing' || (s && !fits(s, this.state.lesson!))) { this.failed.add(after + 1); } })
       .finally(() => { this.pending--; this.set({}); });
   }
+  /** The next idea to teach hasn't been written, or was written before the learner asked for another way. */
+  private needsWriting(after: number) { const s = this.state.lesson!.steps.find((x, i) => i > after && x && x.state !== 'dropped' && x.state !== 'known'); return !!s && (s.state === 'planned' || (!!this.api.next && s.state !== 'writing' && !fits(s, this.state.lesson!))); }
   private failed = new Set<number>();
-  private settled(i: number) { return this.failed.has(i) || !['writing', 'planned'].includes(this.stepAt(i)?.state ?? 'planned'); }
+  private settled(i: number) { const s = this.stepAt(i); if (this.api.next && s && i > this.current && !this.failed.has(i) && !fits(s, this.state.lesson!)) return false; return this.failed.has(i) || !['writing', 'planned'].includes(this.stepAt(i)?.state ?? 'planned'); }
   private firstOpen() { return this.state.lesson!.steps.findIndex((s) => s?.state !== 'dropped'); }
 
   // ---------- Teaching ----------
@@ -526,7 +533,8 @@ export class Tutor {
       const how = await this.voice.play(line.say, this.state.speed, () => this.look(line)).catch(() => 'silent' as const);
       if (how === 'silent') { this.look(line); await this.rest(1500 + line.caption.length * 45); }
       if (mine !== this.turn || this.closed) throw new Stale();
-      if (how !== 'stopped') return;
+      // Only a pause says the line again. If something else cut it off, that is what should be heard.
+      if (how !== 'stopped' || !this.state.paused) return;
     }
   }
   /** Leaves room for the learner. Anything they say starts a new turn, which ends this one. */
@@ -551,11 +559,12 @@ export class Tutor {
     const parts: ReplyPart[] = [];
     let over = false, failed = false, end: Reply | null = null;
     const at: Where = { step: this.stepNow, stage: v.kind === 'quiz' && v.pick === undefined ? 'quiz' : v.kind === 'explain' ? 'explain' : 'teach', line: this.resumeView!.caption, history: this.history.slice(-4) };
-    this.api.reply(lesson.id, heard, at, (p) => { if (p.part === 'error') failed = true; else if (p.part === 'end') end = p.reply; else parts.push(p); if (p.part === 'line') this.voice.prepare([p.line.say]); if (p.part === 'slide') { this.drawSoon(p.slide); this.voice.prepare(p.slide.lines.map((x) => x.say)); } this.set({}); }, abort.signal, this.frame())
+    this.api.reply(lesson.id, heard, at, (p) => { if (p.part === 'error') failed = true; else if (p.part === 'end') end = p.reply; else if (p.part === 'steer') { if (mine === this.turn) this.steered(p); } else parts.push(p); if (p.part === 'line') this.voice.prepare([p.line.say]); if (p.part === 'slide') { this.drawSoon(p.slide); this.voice.prepare(p.slide.lines.map((x) => x.say)); } this.set({}); }, abort.signal, this.frame())
       .catch(() => { failed = true; }).finally(() => { over = true; this.set({}); });
 
     // Silence longer than this feels broken, so the tutor says it's thinking.
-    const slow = setTimeout(() => { if (!parts.length && mine === this.turn && this.state.mode === 'think') this.sayNowLine(this.phrases.think, mine).then(() => { if (!parts.length) this.set({ mode: 'think' }); }).catch(() => {}); }, 1500);
+    let filler: Promise<void> | null = null;
+    const slow = setTimeout(() => { if (!parts.length && mine === this.turn && this.state.mode === 'think') filler = this.sayNowLine(this.phrases.think, mine).then(() => { if (!parts.length) this.set({ mode: 'think' }); }).catch(() => {}); }, 1500);
     const said: string[] = [];
     let slides = 0;
     try {
@@ -563,6 +572,8 @@ export class Tutor {
         while (k >= parts.length && !over) { if (mine !== this.turn) throw new Stale(); await this.changed.promise; }
         if (mine !== this.turn) throw new Stale();
         if (k >= parts.length) break;
+        // Its "one second" is finished first, so the two never talk over each other.
+        if (filler) { await filler; filler = null; if (mine !== this.turn) throw new Stale(); }
         const p = parts[k];
         if (p.part === 'cite') this.showCite(p.cite, slideNow);
         else if (p.part === 'making') { this.unanswered = ''; await this.sayNowLine(this.phrases.making, mine); if (k + 1 >= parts.length) this.set({ mode: 'think' }); }
@@ -588,11 +599,23 @@ export class Tutor {
     }
     this.history.push({ heard, said: said.join(' ') });
     this.learner.said.push(heard);
-    await this.pauseFor(this.time.afterAnswer * (slides ? 1.6 : 1), mine);
+    if (r?.do === 'answer' && r.then === 'next') { this.jump = new Jump('next'); this.clipDone?.(); this.release(false); return; }
+    await this.pauseFor(r?.do === 'answer' && r.asks ? this.time.afterNudge : this.time.afterAnswer * (slides ? 1.6 : 1), mine);
     this.enough = !this.waiting && this.lastProgress >= 0.6;
     if (!this.waiting && this.state.view.kind !== 'done') await this.sayNowLine(this.phrases.back, mine);
     this.release();
   }
+
+  /** The learner asked to be taught another way: the rest of the lesson follows it. */
+  private steered(p: Extract<ReplyPart, { part: 'steer' }>) {
+    const l = this.state.lesson!, was = l.lang;
+    // The idea being taught stays as it is on screen.
+    this.set({ lesson: { ...l, wishes: p.wishes, lang: p.lang, steps: p.steps.map((s, i) => (i <= this.current ? l.steps[i] ?? s : s)) } });
+    if (p.lang !== was) this.api.phrases?.(p.lang, l.teacher).then((x) => { this.phrases = x; }).catch(() => {});
+    if (this.outcomeOf(this.current)) this.askNext(this.current);
+  }
+  /** The learner has answered this idea's quiz, so the next one may be written. */
+  private outcomeOf(i: number) { return !!this.learner.answers.find((a) => a.idea === this.stepAt(i)?.idea && (a.quiz || a.skipped)); }
 
   /** The place an answer came from is lit up on the slide, or its page is shown when it's somewhere else. */
   private showCite(cite: Cite, slide: Slide | null) {

@@ -245,3 +245,45 @@ describe('quiz and practice', () => {
   });
   it('tells questions from explanations', () => { expect(asksSomething('Iska matlab kya hai?')).toBe(true); expect(asksSomething('Light slow hoti hai isliye mudti hai')).toBe(false); });
 });
+
+describe('asking to be taught another way', () => {
+  const steering = (then?: 'next', wishes = ['Explain through music.'], shuffle = false) => {
+    const asked: number[] = [];
+    const x = start('light', {
+      reply: async (_i, heard, _a, each) => {
+        await new Promise((r) => setTimeout(r, 300));
+        const steps = structuredClone(x.t.state.lesson!.steps), l = line('SURE');
+        if (shuffle) steps.splice(1, 1, { ...steps[1], id: 'other', idea: 'Other', state: 'planned' }, steps[1]);
+        each({ part: 'steer', wishes, steps, lang: 'hinglish' }); each({ part: 'line', line: l });
+        each({ part: 'end', reply: { do: 'answer', heard, lines: [l], slides: [], from: 'made', ...(then ? { then } : {}) } });
+      },
+      next: async (_i, after, _w, each) => { asked.push(after); await new Promise((r) => setTimeout(r, 500)); const s = x.t.state.lesson!.steps[after + 1]; each({ type: 'step', index: after + 1, step: { ...s, state: 'full', wished: wishes.join('\n'), slide: { ...s.slide, id: 'new', lines: [line('NEW')] } as typeof s.slide } }); },
+    });
+    return { x, asked };
+  };
+  it('writes the next idea again for the new wish, and never teaches the old version', async () => {
+    const { x, asked } = steering(); ready(x);
+    const old = x.lesson.steps[1].slide.lines[0].say;
+    await upTo(() => x.voice.said.at(-1) === x.lesson.steps[0].slide.lines[1].say, 'line 2');
+    await x.say('Gaane se samjhate raho mujhe'); await upTo(() => x.voice.said.includes('SURE'), 'sure');
+    expect(asked).toEqual([]); expect(x.t.state.lesson!.wishes).toEqual(['Explain through music.']);
+    await upTo(() => x.t.state.view.kind === 'quiz' && x.t.state.mode === 'wait', 'quiz'); x.t.pick(x.lesson.steps[0].quiz.answer);
+    await upTo(() => x.t.state.view.kind === 'explain' && x.t.state.mode === 'wait', 'explain'); await x.say('Light slow hoti hai isliye mud jaati hai');
+    await upTo(() => x.voice.said.includes('NEW'), 'the new version'); expect(x.voice.said).not.toContain(old); expect(asked).toEqual([0]);
+  });
+  it('moves on to the idea they asked for', async () => {
+    const { x, asked } = steering('next', [], true); ready(x);
+    await upTo(() => x.voice.said.at(-1) === x.lesson.steps[0].slide.lines[1].say, 'line 2');
+    await x.say('Yeh rehne do woh doosra wala padhao'); await upTo(() => x.t.state.view.kind === 'quiz', 'quiz');
+    await x.say('Aage badho'); await upTo(() => x.voice.said.includes('NEW'), 'the other idea'); expect(asked).toEqual([0]);
+  });
+});
+
+it('does not get stuck when the answer arrives while it is still saying "one second"', async () => {
+  const x = start('light', { reply: async (_i, heard, _a, each) => { await new Promise((r) => setTimeout(r, 2200)); const l = line('LATE ANSWER'); each({ part: 'line', line: l }); each({ part: 'end', reply: { do: 'answer', heard, lines: [l], slides: [], from: 'made' } }); } });
+  ready(x); await upTo(() => x.voice.said.at(-1) === x.lesson.steps[0].slide.lines[1].say, 'line 2');
+  let plays = 0; const play = x.voice.play.bind(x.voice);
+  x.voice.play = (...a) => { if (++plays > 200) throw new Error('two lines keep cutting each other off'); return play(...a); };
+  await x.say('Diamond mein kya hota hai?'); await tick(8000);
+  expect(plays).toBeLessThan(10); expect(x.voice.said.filter((v) => v === 'think').length).toBe(1); expect(x.voice.said.filter((v) => v === 'LATE ANSWER').length).toBe(1);
+});
