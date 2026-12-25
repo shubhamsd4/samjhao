@@ -49,6 +49,8 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .dot { flex: none; display: grid; place-items: center; width: var(--row); height: var(--row); border-radius: 8px; color: var(--muted); }
 .dot svg { width: 18px; height: 18px; }
 .dot:hover { color: var(--ink); }
+.fold svg { transition: transform .2s ease-out; }
+.fold[aria-expanded=false] svg { transform: rotate(-90deg); }
 .edit { padding: 8px; border-radius: 10px; background: #fff; }
 .edit p { padding: 4px 4px 8px; }
 .edit input { width: 100%; height: 36px; padding: 0 10px; border: 1px solid #8a87a3; border-radius: 8px; background: #fff; }
