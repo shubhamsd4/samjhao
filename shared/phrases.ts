@@ -20,7 +20,7 @@ export const PHRASES = {
   notsaid: ['यह recording में नहीं है, पर इतना बता दूँ।', 'That is not in the recording, but here is what I know.'],
   tryout: ['एक second, घर पर करने लायक कुछ सोचते हैं।', 'One second, let me think of something you can try at home.'],
   notry: ['इसके लिए घर पर करने लायक कोई safe चीज़ नहीं है।', 'There is nothing safe to try at home for this one.'],
-  maybe: ['मुझे लगता है, इससे पहले की एक छोटी सी चीज़ अटकी है।', 'I think one small thing before this is in the way.'],
+  maybe: ['मुझे लगता है, इससे पहले की एक छोटी सी चीज़ अटकी है।', 'I think one small thing that comes before this is not clear yet.'],
   retry: ['अब वापस उसी सवाल पर चलते हैं।', 'Now, back to the same question.'],
   see: ['चलो, देखते हैं।', 'Let us see.'],
   sure: ['ठीक है।', 'Okay.'],
