@@ -173,17 +173,31 @@ function Bring({ ask }: Pick<Props, 'ask'>) {
   );
 }
 
-/** The next visit: the place they stopped at, and what the teacher remembers and can be told to forget. */
+/** Something the learner once told the teacher, and how it came back later. The answers are the teacher's own, shortened. */
+const TOLD: { told: string; when: string; back: string; said: string }[] = [
+  { told: 'Main spin bowler hoon.', when: 'Later, in a lesson on why a ball curves', back: 'Tumhari spin bowling mein', said: ' ball ki ubhri hui seam is hava ko pakadne mein aur madad kar sakti hai.' },
+  { told: 'Main guitar bajata hoon.', when: 'Later, in a lesson on why the sky is blue', back: 'Wavelength ko guitar ki string se samajhte hain.', said: ' Khuli string chhedo, toh us par ek lambi wave banti hai.' },
+  { told: 'Monday ko physics ka exam hai.', when: 'Later, when asked for more on inertia', back: 'Exam mein likho:', said: ' “Inertia is the property of a body by which it cannot by itself change its state of rest or uniform motion in a straight line.”' },
+];
+
+/** The next visit: what the teacher remembers, and the place they stopped at. */
 function After({ ask }: Pick<Props, 'ask'>) {
   return (
     <section className="next" aria-labelledby="l-next">
       <div className="in">
         <Step n={6} id="l-next">Next time, it remembers you</Step>
-        <p>You carry on from the idea you stopped at. If you told the teacher you play guitar, your next lesson can use it. Tell it to forget something and it will.</p>
-        <div className="talked" lang="hi-Latn">
-          <p className="heard"><span className="sr">You: </span>“Guitar wali baat bhool jao.”</p>
-          <div className="said"><i style={{ background: teacher('meera').bg }}><Portrait id="meera" box="-150 -140 300 300" /></i><p><span className="sr">Meera: </span>Theek hai, guitar wali baat main bhool jaati hoon.</p></div>
-        </div>
+        <p>Tell your teacher something once and later lessons can use it. You also carry on from the idea you stopped at.</p>
+        <ul className="told">
+          {TOLD.map((x) => (
+            <li key={x.told}>
+              <p className="heard" lang="hi-Latn"><span className="sr">You: </span>“{x.told}”</p>
+              <div className="said">
+                <i style={{ background: teacher('meera').bg }}><Portrait id="meera" box="-150 -140 300 300" /></i>
+                <div><small>{x.when}</small><p lang="hi-Latn"><span className="sr">Meera: </span><mark>{x.back}</mark>{x.said}</p></div>
+              </div>
+            </li>
+          ))}
+        </ul>
         <button className="big" onClick={() => ask()}>Start a lesson</button>
         <footer>Samjhao is an AI teacher and can get things wrong, so check anything important. You can see and delete everything it remembers about you.</footer>
       </div>

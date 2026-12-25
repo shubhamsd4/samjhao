@@ -65,7 +65,7 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as [str
   await p.evaluate(() => document.querySelector<HTMLElement>('.tongues [lang=ta]')!.click()); await rest(400);
   ok('a language changes the page and the chat box', (await p.$eval('.start h1', (e) => e.textContent)) === 'என்ன புரியணும்?' && (await p.$eval('.start select', (e) => (e as HTMLSelectElement).value)) === 'ta');
   await to(p, '.tongues', -200); await shot('7-languages'); await p.evaluate(() => document.querySelector<HTMLElement>('.tongues [lang=hi-Latn]')!.click());
-  await to(p, '.next'); await shot('11-next'); await to(p, '.bring'); await shot('8-start-with');
+  await to(p, '.next'); await shot('11-next'); ok('step 6 shows three things the teacher remembered', (await p.$$('.told li mark')).length === 3 && !/bhool/i.test(await p.$eval('.next', (e) => e.textContent!))); await to(p, '.bring'); await shot('8-start-with');
   await p.evaluate(() => document.querySelector<HTMLElement>('.bring li button')!.click()); await rest(1300);
   ok('the example goes into the chat box, ready to send', /^Pressure cooker/.test(await typed(p)) && (await p.evaluate(() => scrollY)) < 2 && !!(await p.$('.box .go')), [await typed(p), await p.evaluate(() => scrollY)]);
   await to(p, '.bring'); const [files] = await Promise.all([p.waitForFileChooser(), p.evaluate(() => document.querySelectorAll<HTMLElement>('.bring li button')[1].click())]);
