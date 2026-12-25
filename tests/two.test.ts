@@ -1,3 +1,4 @@
+import { unfit } from '../server/cues.ts';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /** What the models would say. Each test sets its own. */
@@ -237,4 +238,8 @@ describe('who answers', () => {
 
 describe('time to think', () => {
   it.each([['Kyunki ek minute ruko, batata hoon.', true], ['एक मिनट, सोचने दो', true], ['wait', true], ['Light glass mein ek minute mein bahut door jaati hai kyunki speed badalti hai', false], ['Kyunki light slow hoti hai', false], ['Ball ruk jaati hai', false]])('%s', (s, yes) => expect(needsTime(s)).toBe(yes));
+});
+
+describe('first words while the answer is made', () => {
+  it.each([['Joke sunane ka wakt abhi nahi hai.', true], ['Gandhi Ji ka janm kahan hua tha, woh', true], ['Illustration ke baare mein poochha hai,', true], ['Pool wale part, quiz aur behen dono ke liye...', true], ['जोक अभी नहीं।', true], ['Diamond ki chamak.', false], ['हीरे की चमक।', false]])('%s left out: %s', (t, yes) => expect(unfit(t)).toBe(yes));
 });

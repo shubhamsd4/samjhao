@@ -63,6 +63,9 @@ const job = (k: Cue, l: Lesson | null, a: CueAsk) => {
   return JOB[k];
 };
 
+/** The first words are written before the answer exists, so they can't know what is possible: a refusal may be followed by the very thing. Half a sentence sounds broken. */
+export const unfit = (t: string) => /(^|[^\p{L}\p{M}])(nahi|nahin|नहीं|नही|not|no|cannot|can't|won't|don't)(?![\p{L}\p{M}])/iu.test(t) || /([,:;…-]|\.\.)\s*$/u.test(t.trim()) || /(^|\s)(aur|toh|ki|woh|wo|ke liye|and|then|that|और|तो|कि|वो|वह|के लिए)\s*[.।]?$/iu.test(t.trim());
+
 /** Writes what the teacher says at these moments. A line that can't be made, or that would give an answer away, is left out: then nothing is said. */
 export async function cues(l: Lesson | null, keys: Cue[], a: CueAsk, voice: { lang: Lesson['lang']; teacher?: Lesson['teacher'] } = l!, again = false): Promise<Partial<Record<Cue, Line>>> {
   // The line that fills a wait knows nothing of what is remembered, so it stays out of talk about that.
@@ -83,7 +86,7 @@ Here a greeting, a warm word or praise is allowed where the moment asks for it. 
 THE MOMENTS
 ${keys.map((k) => `${k}: ${again ? SAFE[k as keyof typeof SAFE] : job(k, l, a)}`).join('\n')}`, `TOPIC: ${l?.title || l?.topic || l?.sources[0]?.name || '(none yet)'}${l?.kind === 'voice' ? `\nTHE PERSON IN THE RECORDING: ${l.sources[0].name}` : ''}${s ? `\nTHE IDEA NOW: ${s.idea}\nTold like this: ${s.slide?.lines?.map((x) => x.say).join(' ') ?? ''}` : ''}${next ? `\nTHE NEXT IDEA: ${next.idea}` : ''}${keys.includes('done') ? `\nTHE IDEAS: ${l?.steps.filter((x) => x.state !== 'dropped').map((x) => x.idea).join('; ')}` : ''}${inQuiz ? `\nQUESTION: ${quiz.ask} ${quiz.options.join(' / ')}\nRIGHT ANSWER, only for the moments that may tell it: ${quiz.options[quiz.answer]}` : ''}${keys.some((k) => /^(explain|more|retry)/.test(k)) && s?.explain ? `\nQUESTION: ${s.explain.ask.say}\nA FULL ANSWER, only for the moments that may tell it: ${s.explain.mustSay.join('; ')}` : ''}${a.line ? `\n${keys.some((k) => /^(check|guess)/.test(k)) ? 'QUESTION' : 'YOU WERE SAYING'}: ${a.line}` : ''}${a.heard ? `\nTHE LEARNER SAID: ${a.heard}` : ''}\nSAID LATELY: ${a.recent?.join(' | ') || 'nothing'}\n\n${inLang(voice.lang)}`, { eyes: true, quick: true, schema: { type: 'object', additionalProperties: false, required: keys, properties: Object.fromEntries(keys.map((k) => [k, str])) } })) as Record<Cue, string>;
     const told = (k: Cue, t: string) => !!quiz && (inQuiz || a.why === 'thinking') && k !== 'quiz3' && k !== `opt${quiz.answer}` && (revealsAnswer(t, quiz.options, quiz.answer) || worksOut(t, quiz.options));
-    const out: Partial<Record<Cue, Line>> = Object.fromEntries(keys.flatMap((k) => { const say = forVoice(bare(r[k] ?? ''), voice.lang), caption = forScreen(say, voice.lang); return /[\p{L}]{2}/u.test(say) && say.length < 320 && !told(k, `${say} ${caption}`) ? [[k, { say, caption, focus: [] }]] : []; }));
+    const out: Partial<Record<Cue, Line>> = Object.fromEntries(keys.flatMap((k) => { const say = forVoice(bare(r[k] ?? ''), voice.lang), caption = forScreen(say, voice.lang); return /[\p{L}]{2}/u.test(say) && say.length < 320 && !(k === 'moment' && (unfit(say) || unfit(caption))) && !told(k, `${say} ${caption}`) ? [[k, { say, caption, focus: [] }]] : []; }));
     // A hint can settle the question without naming an option. There is time to look at that before it is needed.
     const hints = (['quiz1', 'quiz2', 'hint'] as const).filter((k) => out[k]);
     if (quiz && hints.length) {
