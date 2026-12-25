@@ -29,11 +29,13 @@ class Voice implements VoiceLike {
   constructor(private stopAt: string, private said: (t: string) => void) {}
   play(text: string, _s: number, on: () => void) {
     this.stop();
+    const hold = text === this.stopAt;
+    if (hold) this.stopAt = '';
     return new Promise<'ended' | 'stopped'>((r) => {
       this.playing = true; this.said(text); on();
       const done = (h: 'ended' | 'stopped') => { if (this.end !== done) return; clearTimeout(t); this.end = null; this.playing = false; r(h); };
       this.end = done;
-      const t = setTimeout(() => done('ended'), text === this.stopAt ? 1e8 : 25);
+      const t = setTimeout(() => done('ended'), hold ? 1e8 : 25);
     });
   }
   stop() { this.end?.('stopped'); } duck() {} speed() {} prepare() {} close() { this.stop(); }
@@ -47,7 +49,7 @@ async function once(s: Situation, n: number): Promise<Omit<Got, 'ok' | 'why'>> {
   let began = 0, first = 0, agent = false, after = 0, t!: Tutor;
   const phrases = await api.phrases(l.lang, l.teacher), fixed = new Map(Object.values(phrases).map((p) => [p.say, p.caption])), think = phrases.think.say;
   // A picture isn't drawn, because only the decision to draw matters here.
-  const mine = { ...api, next: undefined, home: undefined, log: undefined, ahead: undefined, draw: async () => {}, reply: (id: string, h: string, w: any, each: any, sig: AbortSignal) => api.reply(id, h, w, (p: any) => { if (p.part === 'end' && p.reply.agent) agent = true; each(p); }, sig) };
+  const mine = { ...api, next: undefined, home: undefined, log: undefined, ahead: undefined, draw: async () => {}, judge: async (...a: Parameters<typeof api.judge>) => { const r = await api.judge(...a); trace.push(`[what they said was marked as an explanation of the idea: ${r.verdict}]`); return r; }, reply: (id: string, h: string, w: any, each: any, sig: AbortSignal) => api.reply(id, h, w, (p: any) => { if (p.part === 'end' && p.reply.agent) agent = true; each(p); }, sig) };
   const voice = new Voice(at === 'teach' ? line.say : '', (text) => {
     if (!began) return;
     const busy = !!(t as any).busy;
@@ -57,11 +59,14 @@ async function once(s: Situation, n: number): Promise<Omit<Got, 'ok' | 'why'>> {
   });
   t = new Tutor(voice, mine as any, phrases, { checkIn: 20, afterAnswer: 60, afterMark: 5, afterNudge: 60, unfinished: 60, picture: 10, longestHold: 500 });
   t.setMic('on');
-  let view = '', paused = false;
+  let view = '', paused = false, lull = false;
   t.subscribe(() => {
     if (!began) return;
     const v = t.state.view, now = v.kind === 'slide' ? `slide "${v.slide.title}"${l.steps.some((x) => x.slide.id === v.slide.id || x.again.id === v.slide.id) ? '' : ' (new, made for this request)'}` : v.kind === 'page' ? `page ${v.cite.label} of the book` : v.kind === 'quiz' ? (v.pick === undefined ? 'a quiz question, waiting for the answer' : `quiz, answer taken: ${'ABC'[v.pick]}`) : v.kind;
     if (now !== view) { view = now; trace.push(`[screen: ${now}]`); }
+    const quiet = !!(t as any).lull && !!(t as any).busy && t.state.mode === 'wait';
+    if (quiet && !lull) trace.push('[the teacher waits a few seconds for the learner, who says nothing more]');
+    lull = quiet;
     if (t.state.paused !== paused) { paused = t.state.paused; trace.push(paused ? '[the lesson is paused]' : '[the lesson is no longer paused]'); }
   });
   void t.run(step);
