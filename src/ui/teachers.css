@@ -1,0 +1,55 @@
+/* Faces */
+.portrait { display: block; overflow: visible; }
+.portrait .head { transform-origin: 0 120px; transition: transform .5s ease-out; }
+.portrait .eyes { transition: transform .3s ease-out; }
+.portrait.slide .head { transform: rotate(5deg); }
+.portrait.slide .eyes { transform: translate(5px, -11px); }
+.blink, .talk { transform-box: fill-box; transform-origin: center; }
+.blink { animation: blink 4.5s linear infinite; }
+.talk { transform-origin: top; animation: talk .55s ease-in-out infinite; }
+@keyframes blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+@keyframes talk { 0%, 100% { transform: scaleY(1); } 30% { transform: scaleY(.35); } 60% { transform: scaleY(1.2); } }
+
+/* In a lesson the face sits beside the captions, never on them. */
+.face { flex: none; width: 92px; height: 92px; margin-right: -24px; border-radius: 50%; overflow: hidden; }
+.face .portrait { width: 100%; height: 100%; }
+
+/* Choosing a teacher */
+.teachers { min-height: 100dvh; display: flex; flex-direction: column; }
+.teachers h1 { padding: 48px var(--side) 24px; font-size: clamp(48px, 7cqw, 88px); line-height: .96; font-weight: 600; letter-spacing: -.045em; }
+.teachers .row { flex: 1 1 380px; max-height: min(620px, 68cqw); display: grid; grid-template-columns: repeat(5, 1fr); align-items: end; }
+.teachers .row button { position: relative; height: calc(100% - 30px); min-height: 340px; min-width: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; text-align: left; transition: height .25s ease-out; }
+.teachers .row button[aria-pressed=true] { height: 100%; }
+.teachers .row button:focus-visible { outline-offset: -5px; }
+.who { display: block; padding: 20px 16px 0 22px; }
+.who b, .who span { display: block; }
+.who b { padding-right: 40px; font-size: clamp(28px, 3.2cqw, 40px); line-height: 1.1; font-weight: 600; letter-spacing: -.035em; }
+.who span { margin-top: 6px; font-size: 20px; line-height: 1.25; }
+.teachers .portrait { flex: none; width: 100%; aspect-ratio: 300 / 420; }
+.teachers .row i { position: absolute; top: 18px; right: 16px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--you); color: #fff; }
+.foot { padding: 24px var(--side) 32px; display: flex; justify-content: space-between; align-items: center; gap: 24px 48px; }
+.foot .line { min-height: 37px; font-size: 28px; line-height: 1.3; font-weight: 500; letter-spacing: -.015em; }
+.foot .tip { margin-top: 4px; font-size: 20px; color: var(--muted); }
+.foot .big { flex: none; }
+
+@media (max-width: 999px) { .teachers h1 { padding-top: 92px; } }
+@container (max-width: 700px) {
+  .teachers h1 { padding-bottom: 20px; font-size: 46px; }
+  .teachers .row { flex: 0 0 auto; max-height: none; grid-template-columns: 1fr; }
+  .teachers .row button, .teachers .row button[aria-pressed=true] { height: 100px; min-height: 0; flex-direction: row; align-items: center; }
+  .who { padding: 0 0 0 var(--side); max-width: calc(100% - 150px); }
+  .who b { padding: 0; font-size: 28px; }
+  .who span { margin-top: 2px; font-size: 18px; }
+  .teachers .portrait { position: absolute; top: 6px; right: 58px; width: 94px; }
+  .teachers .row i { top: 28px; right: var(--side); }
+  /* Done stays in reach on a short screen. */
+  .foot { position: sticky; bottom: 0; gap: 20px; padding-block: 14px 18px; background: var(--paper); }
+  .foot .line { min-height: 78px; display: flex; align-items: flex-end; font-size: 20px; }
+  .foot .tip { font-size: 17px; }
+  .foot .big { height: 56px; padding: 0 26px; font-size: 22px; }
+}
+@media (max-width: 860px) {
+  .floor { position: relative; }
+  .face { position: absolute; left: var(--side); top: 16px; width: 56px; height: 56px; margin: 0; }
+  .face ~ .words { padding-left: 70px; }
+}

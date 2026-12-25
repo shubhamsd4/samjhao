@@ -8,14 +8,14 @@ import { add, keep, lessons, placeOf, unlisted } from '../lib/shelf.ts';
 import type { Lesson } from '../../shared/types.ts';
 import { Live } from './Live.tsx';
 import { teacher, type TeacherId } from '../../shared/teachers.ts';
-import { Teachers, TEACHERS_READY } from './Teachers.tsx';
+import { Teachers } from './Teachers.tsx';
 import { LANGUAGES, language } from '../../shared/languages.ts';
 import { Start, type Ask } from './Start.tsx';
 import { Settings } from './Settings.tsx';
 import { Drawer, Side, useWide, type SideProps } from './Side.tsx';
 import { Menu } from './icons.tsx';
 
-export interface Session { n: number; tutor: Tutor; files: Files; loud: { set: (x: number) => void }; names: string[]; text: string }
+export interface Session { n: number; who: TeacherId; tutor: Tutor; files: Files; loud: { set: (x: number) => void }; names: string[]; text: string }
 type Route = { at: 'start' | 'settings'; id: null } | { at: 'lesson'; id: string };
 /** Every place has its own address, so back, forward and reload all land where they should. */
 const here = (): Route => { const id = location.hash.match(/^#\/lesson\/([\w-]+)$/)?.[1]; return id ? { at: 'lesson', id } : { at: location.hash === '#/settings' ? 'settings' : 'start', id: null }; };
@@ -60,7 +60,7 @@ export function App() {
     const abort = new AbortController();
     stop.current = () => { abort.abort(); mic.close(); tutor.close(); files.close(); stop.current = () => {}; };
     live.current = id;
-    setSession({ n: mine, tutor, files, loud, names: ask?.files.map((f) => f.name) ?? [], text: ask?.text ?? '' });
+    setSession({ n: mine, who: teacher(who).id, tutor, files, loud, names: ask?.files.map((f) => f.name) ?? [], text: ask?.text ?? '' });
 
     const heard = mic.open();
     const practised = localStorage.getItem('samjhao:practised') === '1';
@@ -139,7 +139,7 @@ function Resume({ id, begin, problem }: { id: string; begin: (l: Lesson, lang: s
         {lesson && <>
           <div className="choices">
             <button className="big" onClick={() => begin(lesson, lang, who)}>{other ? 'Make the new lesson' : entry && !entry.done && entry.n > 1 ? `Carry on from ${entry.n} of ${entry.of}` : 'Start'}</button>
-            {TEACHERS_READY && <button className="plain" onClick={() => setPicking(true)}>{teacher(who).name}</button>}
+            <button className="plain" onClick={() => setPicking(true)}>Teacher: {teacher(who).name}</button>
             <label>Teach me in
               <select value={lang} onChange={(e) => setLang(e.target.value)}>{LANGUAGES.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select>
             </label>
