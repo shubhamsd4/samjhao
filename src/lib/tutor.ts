@@ -193,6 +193,10 @@ export class Tutor {
         // After going back to an earlier idea, what is already behind the learner isn't taught again.
         if (i !== chosen && this.state.outcomes[i]) continue;
         if (!this.settled(i)) {
+          this.askNext(i - 1);
+          // Said while the idea is still being written, so there is no silence.
+          if (this.current >= 0 && i !== chosen) await this.part(() => this.say(this.phrases.next));
+          if (!this.settled(i)) this.set({ mode: 'think', caption: '' });
           await this.until(() => !this.pending || this.settled(i));
           this.askNext(i - 1);
           if (!this.settled(i)) this.set({ mode: 'think', caption: '' });
@@ -524,6 +528,8 @@ export class Tutor {
   private async obey(c: Command, mine: number, said = '') {
     if (c === 'stop') { this.release(); this.set({ paused: true, mode: 'wait' }); this.clipPause(true); return; }
     if (c === 'menu') { this.release(); this.onMenu(); return; }
+    // The next idea is asked for before the learner is answered, because now it is needed at once.
+    if (c === 'next' && this.waiting?.kind === 'quiz') { this.note({ skipped: true }); this.askNext(this.current); }
     if (c === 'next') { await this.sayNowLine(this.phrases.sure, mine); this.jump = new Jump('next'); this.clipDone?.(); this.release(false); return; }
     if (c === 'repeat') { this.rewind = this.lastProgress < 0.3; this.release(); if (this.waiting?.kind === 'quiz') this.again(this.stepAt(this.stepNow)!.quiz.say); else if (this.waiting?.kind === 'explain') this.again(this.stepAt(this.stepNow)!.explain.ask.say); return; }
     if (c === 'slower' || c === 'faster') { this.setSpeed(Math.min(1.5, Math.max(0.65, +(this.state.speed + (c === 'slower' ? -0.2 : 0.25)).toFixed(2)))); await this.sayNowLine(this.phrases.sure, mine); this.release(); return; }
