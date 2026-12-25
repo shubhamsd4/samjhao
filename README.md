@@ -2,8 +2,6 @@
 
 A live voice tutor. Give it PDFs, a YouTube link or any topic. It teaches the main ideas aloud on slides made from the real page or clip, and stops the moment you speak.
 
-Built for the Sarvam Year-End Hackathon, track "Learn a New Skill".
-
 ## Run it
 
 Needs Node 22+, a Sarvam key and an Anthropic key.
