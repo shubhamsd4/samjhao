@@ -1,6 +1,7 @@
 /** Turns Devanagari into the Latin spelling people use on WhatsApp, and common Latin-letter Hindi back into Devanagari. */
 
 const WORDS: Record<string, string> = {
+  या: 'ya', नोट: 'note', नोटों: 'noton', जवान: 'jawan', वकील: 'vakeel', समुद्र: 'samudra',
   है: 'hai', हैं: 'hain', हूँ: 'hoon', हूं: 'hoon', हो: 'ho', था: 'tha', थी: 'thi', थे: 'the', में: 'mein', मैं: 'main', से: 'se', को: 'ko', का: 'ka', की: 'ki', के: 'ke', पर: 'par', और: 'aur', तो: 'toh', यह: 'yeh', ये: 'ye', वह: 'woh', वो: 'woh', यही: 'yahi', वही: 'wahi',
   नहीं: 'nahi', ना: 'na', न: 'na', क्या: 'kya', क्यों: 'kyun', क्यूँ: 'kyun', क्योंकि: 'kyunki', हाँ: 'haan', हां: 'haan', भी: 'bhi', ही: 'hi', जी: 'ji', इसलिए: 'isliye', लिए: 'liye', लिये: 'liye', कोई: 'koi', कई: 'kai', कुछ: 'kuch', बहुत: 'bahut', पहले: 'pehle', पहला: 'pehla', पहली: 'pehli', पहुँच: 'pahunch',
   कहते: 'kehte', कहता: 'kehta', कहती: 'kehti', रहता: 'rehta', रहती: 'rehti', रहते: 'rehte', रहना: 'rehna', कहना: 'kehna', कहा: 'kaha', रहा: 'raha', रही: 'rahi', रहे: 'rahe', यहाँ: 'yahan', यहां: 'yahan', वहाँ: 'wahan', वहां: 'wahan', कहाँ: 'kahan', कहां: 'kahan', जहाँ: 'jahan', जहां: 'jahan',

@@ -35,7 +35,7 @@ try {
       const u = new URL(r.url());
       if (u.pathname === '/api/speech') { said.push(JSON.parse(r.postData() ?? '{}').text); return r.respond({ status: 200, contentType: 'audio/wav', body: wav }); }
       if (u.pathname.endsWith('/look')) { looks.push(r.postData()?.length ?? 0); if (name !== 'desktop') return r.respond({ status: 200, contentType: 'application/json', body: '{"sees":"","do":"nothing"}' }); return r.continue(); }
-      if (/\/(draw|log|home)\b/.test(u.pathname)) return r.respond({ status: 200, contentType: 'application/json', body: 'null' });
+      if (/^\/api\/.*\/(draw|log|home)\b/.test(u.pathname)) return r.respond({ status: 200, contentType: 'application/json', body: 'null' });
       return r.continue();
     });
     p.on('response', async (r) => { if (r.url().endsWith('/look') && name === 'desktop') { const x = await r.json().catch(() => null); console.log('     look:', JSON.stringify(x)); line ||= x?.line?.caption ?? ''; } });
@@ -43,7 +43,7 @@ try {
     const live = () => p.evaluate(() => (window as any).__cams.flatMap((s: MediaStream) => s.getTracks()).filter((t: MediaStreamTrack) => t.readyState === 'live').length);
     const box = (s: string) => p.$eval(s, (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; });
     const apart = (a: number[], b: number[]) => a[2] <= b[0] + 1 || b[2] <= a[0] + 1 || a[3] <= b[1] + 1 || b[3] <= a[1] + 1;
-    await p.goto(`${url}/#/lesson/${ID}`); await p.waitForSelector('.big'); await p.click('.big'); await p.waitForSelector('.live .made-slide'); await rest(600);
+    await p.goto(`${url}/#/lesson/${ID}`); await p.waitForSelector('.big', { timeout: 15000 }).catch(async (e) => { await shot('0-stuck'); console.log(errors, await p.evaluate(() => document.body.innerText.slice(0, 300))); throw e; }); await p.click('.big'); await p.waitForSelector('.live .made-slide'); await rest(600);
     ok('off at first, no camera opened', !(await p.$('.self')) && (await p.evaluate(() => (window as any).__cams.length)) === 0); await shot('1-off');
     await p.click('[aria-label=Camera]'); await p.waitForSelector('.self'); await rest(700);
     ok('on: the small picture shows', (await live()) === 1 && (await p.$eval('.self', (v) => (v as HTMLVideoElement).videoWidth > 0)));
