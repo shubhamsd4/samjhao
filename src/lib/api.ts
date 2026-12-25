@@ -2,7 +2,7 @@ import type { Cue, CueAsk } from '../../shared/cues.ts';
 import type { TeacherId } from '../../shared/teachers.ts';
 import { snapshots, type Guessed } from './sketch.ts';
 import { student, type Known } from './student.ts';
-import type { AskAt, Outcome } from '../../shared/student.ts';
+import type { AskAt, FactType, Outcome } from '../../shared/student.ts';
 import type { Activity, CheckPart, Judged, Learner, Lesson, Line, Look, LookAsk, Photo, Progress, ReplyPart } from '../../shared/types.ts';
 
 async function check(res: Response): Promise<Response> {
@@ -57,6 +57,8 @@ export const api = {
   quiet: (id: string, at: Where) => { fetch(`/api/lessons/${id}/quiet`, post(at)).catch(() => {}); },
   /** What the teacher knows about this learner. */
   known: async () => (await check(await fetch('/api/student', { headers: me() }))).json() as Promise<{ facts: Known[]; ideas: number }>,
+  /** `days` from today, for something coming up. */
+  tell: async (type: FactType, words: string, days?: number) => { await check(await fetch('/api/student/facts', post({ type, fact: words, days }))); },
   /** Gives back the words as they were kept. */
   rewrite: async (fact: number, words: string) => ((await (await check(await fetch(`/api/student/facts/${fact}`, { ...post({ fact: words }), method: 'PATCH' }))).json()) as { fact: string }).fact,
   forget: async (fact: number) => { await check(await fetch(`/api/student/facts/${fact}`, { method: 'DELETE', headers: me() })); },

@@ -33,7 +33,7 @@ import { memory } from './memory.ts';
 import { forLesson } from './context.ts';
 import { session } from './session.ts';
 import { known } from './lesson.ts';
-import { ASK_AT, MOST_WORDS, OUTCOMES, STUDENT_ID } from '../shared/student.ts';
+import { ASK_AT, FACT_TYPES, MOST_WORDS, OUTCOMES, STUDENT_ID } from '../shared/student.ts';
 import type { CheckPart, Learner, Lesson, Line, LookAsk, MadeSlide, Progress, ReplyPart, Source } from '../shared/types.ts';
 
 const PORT = Number(process.env.PORT || 3210);
@@ -366,11 +366,25 @@ app.post('/api/lessons/:id/next', async (c) => {
 
 /** What the teacher knows about whoever is asking. */
 app.get('/api/student', (c) => { const id = studentOf(c); return c.json({ facts: memory().facts(id).map(({ id, type, fact, quote, at, about }) => ({ id, type, fact, at, about, edited: quote === fact })), ideas: memory().record(id).length }); });
-app.patch('/api/student/facts/:fact', async (c) => {
-  const fact = String((await c.req.json<any>())?.fact ?? '').replace(/\s+/g, ' ').trim();
-  if (!/[\p{L}\p{N}]/u.test(fact)) throw new Oops('Write something first, or delete it instead.');
+/** Something the learner writes about themselves. */
+function factIn(b: any): string {
+  const fact = String(b?.fact ?? '').replace(/\s+/g, ' ').trim();
+  if (!/[\p{L}\p{N}]/u.test(fact)) throw new Oops('Write something first.');
   if (fact.length > MOST_WORDS) throw new Oops(`Keep it under ${MOST_WORDS} letters.`);
   if (NEVER.test(fact)) throw new Oops('That looks private, such as health, money, religion or a phone number, so it isn’t kept here.');
+  return fact;
+}
+app.post('/api/student/facts', async (c) => {
+  const b = await c.req.json<any>(), fact = factIn(b), type = FACT_TYPES.find((t) => t === b?.type), days = Number(b?.days), id = c.req.header('x-student') ?? '';
+  if (!type) throw new Oops('Choose what it is about.');
+  if (type === 'plan' && !(b.days !== null && Number.isInteger(days) && days >= 0 && days <= 400)) throw new Oops('Choose a day from today up to a year from now.');
+  if (!STUDENT_ID.test(id)) throw new Oops('This browser could not be recognised, so nothing was kept.');
+  // Written on purpose, so it is its own quote, like something put right.
+  memory().save(id, { type, fact, quote: fact, ...(type === 'plan' ? { days } : {}) });
+  return c.json({ ok: true });
+});
+app.patch('/api/student/facts/:fact', async (c) => {
+  const fact = factIn(await c.req.json<any>());
   if (!memory().edit(studentOf(c), Number(c.req.param('fact')), fact)) throw new Oops('That was not found.', 404);
   return c.json({ fact });
 });
