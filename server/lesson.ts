@@ -450,7 +450,11 @@ Language for basic_title: ${language(lesson.lang).say}.`,
   const basic = r.needs_basic && r.basic_title.trim() && r.basic_about.trim() && !lesson.steps[after]?.basic && !lesson.steps[after]?.helped ? { title: r.basic_title.trim(), about: r.basic_about.trim() } : null;
   // An idea is left out only for something the learner really said, and never most of the lesson at once.
   const plain = (s: string) => s.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu)?.join(' ') ?? '', theirs = plain([...w.said, ...w.answers.flatMap((a) => a.explained ?? [])].join(' '));
-  const known = [...new Set(r.known.filter((k) => plain(k.their_words).split(' ').length > 2 && theirs.includes(plain(k.their_words))).map((k) => k.idea))].filter((n) => left.some((x) => x.i === n)).slice(0, 2);
+  const maybe = [...new Set(r.known.filter((k) => plain(k.their_words).split(' ').length > 2 && theirs.includes(plain(k.their_words))).map((k) => k.idea))].filter((n) => left.some((x) => x.i === n)).slice(0, 2);
+  const steps = (i: number) => `${lesson.steps[i].idea}. ${lesson.steps[i].about ?? ''}`.trim();
+  // Leaving out something they don't know is worse than teaching something they do, so each idea is checked again by itself.
+  const sure = maybe.length ? await prism(`A learner in a live lesson said, in Hindi, English or a mix:\n${[...w.answers.flatMap((x) => x.explained ?? []), ...w.said].map((x) => `"${x}"`).join('\n')}`, Object.fromEntries(maybe.map((i) => [`i${i}`, { type: 'noul' as const, instructions: `The learner's own words state this point itself, or say that they already know it: ${steps(i)}. Words about a related or more general point are not enough.` }]))).catch(() => null) : null;
+  const known = maybe.filter((i) => (sure?.[`i${i}`]?.noul ?? 0) >= 0.6);
   return { known, basic, pace: r.pace, note: r.note.trim().slice(0, 500) };
 }
 
