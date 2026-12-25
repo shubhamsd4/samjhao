@@ -42,7 +42,8 @@ export async function act(l: Lesson, m: Moment, heard: string, tell: (p: ReplyPa
     const text = s.text.trim(), now = (i: number) => l.steps.findIndex((x) => x.id === ids[i]);
     // Moves cost no time, so they are never given up.
     if (s.do === 'next' || s.do === 'quiz' || s.do === 'repeat') { more = { then: s.do }; continue; }
-    if (s.do === 'go_to') { more = { then: 'goto', to: ids[s.idea] }; continue; }
+    // Moved to right after this one first, so the ideas in between are still taught afterwards.
+    if (s.do === 'go_to') { if (s.idea > m.step) use.order([now(s.idea)], []); more = { then: 'goto', to: ids[s.idea] }; continue; }
     if (s.do === 'pick') { more = { then: 'pick', to: text.toUpperCase() }; continue; }
     if (s.do === 'pause') { more = { stay: true }; continue; }
     if (s.do === 'plan_next') { use.order([now(s.idea)], []); continue; }

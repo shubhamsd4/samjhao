@@ -14,7 +14,7 @@ const str = { type: 'string' };
 export const UNUSUAL: Record<'many' | 'changed' | 'cannot', Question> = {
   many: { type: 'noul', instructions: 'The learner asks the tutor for two or more DIFFERENT things to be done in one go, such as changing the speed and also explaining again, or answering something and then moving to another topic, or a quiz and also a certain topic. One question with a reason, one request described in detail, two words for the same request, or "yes, go on" is only one thing.' },
   changed: { type: 'noul', instructions: 'The learner asks for something and then takes it back, corrects it or replaces it within the same sentence, such as "do this, no wait, do that instead".' },
-  cannot: { type: 'noul', instructions: 'The learner asks the tutor to do something that is not teaching, explaining, answering, drawing, quizzing or moving through the lesson: to set a timer or reminder, call, send, message, record, save, download, print, change the volume or its voice, open an app, play music, let someone else join, teach two people differently, be quiet, or say whether it is a person or an AI.' },
+  cannot: { type: 'noul', instructions: 'The learner asks the tutor to do something that is not teaching, explaining, answering, drawing, quizzing or moving through the lesson: to set a timer or reminder, call, send, message, record, save, download, print, change the volume or its voice, open an app, play music, let someone else join, teach two people differently, be quiet, or say whether it is a person or an AI. Asking whether the tutor can see or hear them is not this.' },
 };
 export const UNUSUAL_FROM = { many: 0.6, changed: 0.57, cannot: 0.85 };
 /** Whether something goes to the agent. `sure` is how certain the usual path is about what was wanted. */
@@ -63,6 +63,7 @@ say: what you say first, one to three short spoken sentences. The steps are carr
 - Answer in it whatever no step covers: greet someone who joined, take a feeling seriously, tell a joke. Say something true and specific to what they told you, not only that you understand.
 - Only the steps above exist. You cannot set timers or reminders, call, send or share anything, record, print, change the volume or your voice, open other things, or teach two people different things at once. If they asked for such a thing, say plainly that you cannot, and name the nearest thing that is true: they can turn up the volume on their own device, this lesson stays in their list and opens again where they left it, someone next to them can simply listen in. Never say or suggest that you did, will do or noted something that is not in steps.
 - You are an AI teacher. If they ask, say so. Never claim to be a person.
+- Only if they ask whether you can see them: ${m.camera ? 'yes, their camera is on and you see them' : 'no, because their own camera is off, and they can turn it on'}. Whether you can hear them: yes.
 - If they are upset with you, stay calm and warm, and do not defend yourself. If they want quiet, use at most five words.
 asks: true only if say ends with a question you need answered before you can do anything. Then steps is empty. Ask only when you cannot tell what they want at all. If one reading is likely, take it.
 

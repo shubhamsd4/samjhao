@@ -59,7 +59,7 @@ cases.push(
   } },
   { name: 'another idea is taught first', run: async () => {
     const l = fixture('light'), want = l.steps[4], { r, said } = await ask(l, `Yeh rehne do, pehle ${want.idea} wala padha do`);
-    return l.steps[2].id !== want.id ? `next is ${l.steps[2].idea}, not ${want.idea} | ${said}` : r.do === 'answer' && r.then === 'next' ? null : `does not move on: ${said}`;
+    return l.steps[2].id !== want.id ? `next is ${l.steps[2].idea}, not ${want.idea} | ${said}` : r.do === 'answer' && (r.then === 'next' || (r.then === 'goto' && r.to === want.id)) ? null : `does not move on: ${said}`;
   } },
   { name: 'questions about the subject are not steering', run: async () => {
     const l = fixture('light');
