@@ -34,6 +34,7 @@ async function tab(w: number, h: number, shelf: unknown[] | null) {
     if (u.pathname === '/api/speech') return r.respond({ status: 200, contentType: 'audio/wav', body: wav });
     if (id && /\/draw\//.test(u.pathname)) return json({ svg: null });
     if (id && u.pathname.endsWith(id)) return LESSONS[id] ? json(LESSONS[id]) : json({ error: 'This lesson was not found.' }, 404);
+    if (u.pathname === '/api/student' && r.method() === 'GET') return json({ facts: [{ id: 1, type: 'plan', fact: 'Has a board exam coming up.', at: 1 }, { id: 2, type: 'interest', fact: 'Plays a lot of cricket.', at: 2 }], ideas: 0 });
     return json({ ok: true });
   });
   return { p, errors };
@@ -51,7 +52,7 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as [str
   if (only && only !== name) continue;
   console.log(`\n${name}`);
   const phone = name === 'phone', shot = async (p: Page, n: string) => { await rest(350); await p.screenshot({ path: `${out}/${name}-${n}.png` as `${string}.png` }); };
-  const { p, errors } = await tab(w, h, SHELF);
+  const { p, errors } = await tab(w, h, SHELF); p.setDefaultTimeout(6000);
   const openBar = async () => { if (!(await p.$('.side-bar'))) { await p.click('.menu'); await p.waitForSelector('.side-bar'); await rest(250); } };
   await p.goto(url); await p.waitForSelector('.box'); await shot(p, '1-start');
   ok('no sideways scrolling', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -90,12 +91,12 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as [str
   ok('no errors in the page', !errors.length, errors); await p.close();
 
   const e = await tab(w, h, null); await e.p.goto(url); await e.p.waitForSelector('.box'); if (phone) { await e.p.click('.menu'); await e.p.waitForSelector('.side-bar'); }
-  ok('an empty list has one short line', (await text(e.p, '.shelf')).trim() === 'Lessons you start will show up here.'); await shot(e.p, '10-empty'); await e.p.close();
+  ok('an empty list has one short line', (await text(e.p, '.shelf > p')).trim() === 'Lessons you start will show up here.'); await shot(e.p, '10-empty'); await e.p.close();
 
   // Keyboard only.
-  const k = (await tab(w, h, SHELF)).p; await k.goto(url); await k.waitForSelector('.box'); await k.evaluate(() => (document.activeElement as HTMLElement)?.blur());
+  const k = (await tab(w, h, SHELF)).p; k.setDefaultTimeout(6000); await k.goto(url); await k.waitForSelector('.box'); await k.evaluate(() => (document.activeElement as HTMLElement)?.blur());
   const reach = async (want: string) => { for (let i = 0; i < 30; i++) { if (await k.evaluate((t) => { const a = document.activeElement as HTMLElement; return (a?.innerText + ' ' + a?.ariaLabel).includes(t); }, want)) return true; await k.keyboard.press('Tab'); } return false; };
-  await k.focus(phone ? '.menu' : '.new'); if (phone) { await k.keyboard.press('Enter'); await rest(300); }
+  await k.focus(phone ? '.menu' : '.new'); if (phone) { await k.keyboard.press('Enter'); await rest(300); } else for (const _ of [1, 2]) { await k.keyboard.down('Shift'); await k.keyboard.press('Tab'); await k.keyboard.up('Shift'); }
   ok('keyboard reaches a lesson', await reach('Light and refraction')); await k.keyboard.press('Enter'); await k.waitForSelector('.live .made-slide'); await rest(200);
   await k.focus('.live .menu'); await k.keyboard.press('Enter'); await k.waitForSelector('.path'); ok('keyboard reaches an idea', await reach(S[3].idea)); await k.keyboard.press('Enter'); await rest(400);
   ok('keyboard jumps there', (await place(k)) === `${S.length} mein se 4`, await place(k)); await k.close();

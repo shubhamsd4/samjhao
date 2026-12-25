@@ -28,27 +28,55 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .menu:hover { background: color-mix(in srgb, currentColor 16%, transparent); }
 .top .menu { width: 44px; height: 44px; background: none; }
 .top .menu svg { width: 22px; height: 22px; }
-.side-bar { --row: 36px; flex: none; position: sticky; top: 0; width: 264px; height: 100dvh; padding: 12px 8px; display: flex; flex-direction: column; background: #f1f2fa; color: var(--ink); font-size: 14px; line-height: 20px; }
+.side-bar { --row: 36px; flex: none; position: sticky; top: 0; width: 288px; height: 100dvh; padding: 12px; display: flex; flex-direction: column; background: #f1f2fa; color: var(--ink); font-size: 14px; line-height: 20px; }
 .side-bar :focus-visible { outline-width: 2px; outline-color: var(--you); outline-offset: -2px; }
 .side-bar .new:focus-visible { outline-offset: 2px; }
-.brand { display: flex; justify-content: space-between; align-items: center; min-height: 40px; padding: 0 0 0 12px; margin-bottom: 8px; font-size: 18px; letter-spacing: -.02em; }
-.side-bar .new { flex: none; display: flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; border-radius: 10px; background: var(--you); color: #fff; font-weight: 600; transition: background-color .15s; }
-.side-bar .new:hover { background: #251ab0; }
+.brand { display: flex; justify-content: space-between; align-items: center; min-height: 40px; padding: 0 0 0 4px; margin-bottom: 8px; font-size: 18px; letter-spacing: -.02em; }
+.side-bar .new { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 40px; margin-top: 12px; border-radius: 10px; background: #dfe1f5; color: var(--you); font-weight: 600; transition: background-color .15s; }
+.side-bar .new:hover { background: #d2d5f1; }
+.side-bar .new.only { margin-top: 0; background: var(--you); color: #fff; }
+.side-bar .new.only:hover { background: #251ab0; }
 .side-bar .new svg { width: 18px; height: 18px; }
-.side-bar h2 { padding: 24px 12px 4px; font-size: 13px; line-height: 20px; font-weight: 500; color: var(--muted); }
-.shelf { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #c9cbe2 transparent; }
-.shelf > p, .where { padding: 4px 12px; color: var(--muted); font-size: 13px; }
-.where { flex: none; padding-top: 12px; }
+/* The lesson they were in last comes first: carrying on is what most visits are for. */
+.last { position: relative; border-radius: 14px; background: #fff; box-shadow: 0 1px 3px #17132e1f; }
+.last > .go { display: block; width: 100%; padding: 14px; border-radius: 14px; text-align: left; }
+.last > .go > b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; padding-right: 32px; font-size: 17px; line-height: 22px; font-weight: 600; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.last > .go > span:last-child { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.last em { display: flex; align-items: center; gap: 2px; font-style: normal; font-weight: 600; color: var(--you); }
+.last em svg { width: 16px; height: 16px; transition: transform .15s; }
+.last > .go:hover em svg { transform: translateX(2px); }
+.last > .dot { position: absolute; top: 8px; right: 8px; }
+.last .edit { border-radius: 14px; }
+.ideas-bar { display: flex; gap: 3px; margin-top: 12px; }
+.ideas-bar i { flex: 1; height: 6px; border-radius: 3px; background: #dfe1f0; }
+.ideas-bar .past { background: var(--you); }
+.ideas-bar .here { background: var(--gold); }
+.mini { flex: none; display: block; width: 36px; height: 36px; border-radius: 50%; overflow: hidden; }
+.mini svg { display: block; width: 100%; height: 100%; }
+.side-bar .about { flex: none; display: flex; align-items: center; gap: 10px; min-height: 60px; margin-top: 8px; padding: 8px; border-radius: 12px; text-align: left; }
+.side-bar .about:hover { background: #e4e6f4; }
+.side-bar .about[aria-current] { background: #dfe1f5; }
+.about > span { flex: 1; min-width: 0; }
+.about b { display: block; font-weight: 600; }
+.about small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.about em { flex: none; min-width: 24px; padding: 0 7px; border-radius: 12px; background: var(--soft); color: var(--you); font-style: normal; font-size: 13px; line-height: 24px; font-weight: 600; text-align: center; }
+.side-bar h2 { padding: 20px 4px 4px; font-size: 13px; line-height: 20px; font-weight: 500; color: var(--muted); }
+.shelf { flex: 1; min-height: 0; margin: 0 -12px; padding: 2px 12px 12px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #c9cbe2 transparent; }
+.shelf > p, .where { padding: 8px 4px 0; color: var(--muted); font-size: 13px; }
 .entry { display: flex; align-items: center; border-radius: 8px; }
 .entry:hover { background: #e4e6f4; }
-.entry.here { background: #dfe1f5; }
-.entry .go { flex: 1; min-width: 0; padding: 8px 0 8px 12px; text-align: left; }
+.entry .go { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 8px 0 8px 4px; text-align: left; }
+.entry .go > span { min-width: 0; }
+.entry .go > i { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; background: #e4e6f4; color: var(--muted); }
+.entry:hover .go > i { background: #fff; }
+@media (hover: hover) and (min-width: 1000px) { .entry .dot { opacity: 0; } .entry:hover .dot, .entry .dot:focus-visible { opacity: 1; } }
 .entry b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
-.entry.here b { font-weight: 600; }
 .side-bar small { display: block; font-size: 13px; line-height: 18px; color: var(--muted); }
 .dot { flex: none; display: grid; place-items: center; width: var(--row); height: var(--row); border-radius: 8px; color: var(--muted); }
 .dot svg { width: 18px; height: 18px; }
 .dot:hover { color: var(--ink); }
+.fold { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; padding: 0 14px; border-top: 1px solid #e6e8f4; font-weight: 600; }
+.fold svg { width: 18px; height: 18px; color: var(--muted); }
 .fold svg { transition: transform .2s ease-out; }
 .fold[aria-expanded=false] svg { transform: rotate(-90deg); }
 .edit { padding: 8px; border-radius: 10px; background: #fff; }
@@ -57,16 +85,16 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .edit div { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .edit button { min-height: var(--row); padding: 0 8px; border-radius: 8px; font-weight: 600; color: var(--you); }
 .edit .danger { color: #a3160f; }
-.path { margin: 4px 0 8px 12px; }
+.path { padding: 0 6px 8px; }
 .path button { display: flex; gap: 8px; width: 100%; min-height: var(--row); padding: 8px; border-radius: 8px; text-align: left; }
-.path button:not(:disabled):hover { background: #e4e6f4; }
+.path button:not(:disabled):not(.now):hover { background: #eef0fa; }
 .path button:disabled { cursor: default; }
 .path svg { flex: none; width: 18px; height: 18px; margin-top: 1px; }
 .path .now { background: var(--gold); font-weight: 600; }
 .path .now small { color: #4d3b00; }
 .path small { font-weight: 500; }
 .path .done svg, .path .known svg { color: var(--you); }
-.drawer { width: min(300px, 86vw); height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #f1f2fa; }
+.drawer { width: min(320px, 88vw); height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #f1f2fa; }
 .drawer[open] { animation: slide .2s ease-out; }
 .drawer::backdrop { background: #17132e80; }
 .drawer .side-bar { width: 100%; }

@@ -8,6 +8,8 @@ export interface Shelved {
   id: string; title: string; kind: Lesson['kind']; lang: Lang; teacher: TeacherId;
   /** When it was added, for the order. */
   at: number;
+  /** When it was last opened. */
+  seen?: number;
   /** The idea they stopped at, counted as the learner sees it. */
   n: number; of: number; done: boolean;
   /** How each idea went, by its id. */
@@ -29,7 +31,7 @@ export function lessons(): Shelved[] {
 }
 function write(next: Shelved[]) {
   // A full or blocked store must never stop a lesson.
-  try { localStorage.setItem(KEY, JSON.stringify(next.sort((a, b) => b.at - a.at))); } catch (e) { console.error(e); }
+  try { localStorage.setItem(KEY, JSON.stringify(next.sort((a, b) => (b.seen ?? b.at) - (a.seen ?? a.at)))); } catch (e) { console.error(e); }
   listeners.forEach((f) => f());
 }
 /** Changes made in another tab count too. */
@@ -56,6 +58,8 @@ export function keep(l: Lesson, step: number, outcomes: Record<number, Outcome>,
   const next: Shelved = { ...old, title: l.title, lang: l.lang, teacher: l.teacher, ...(step >= 0 ? counted(l, step) : {}), done, marks };
   if (JSON.stringify(next) !== JSON.stringify(old)) write(lessons().map((x) => (x.id === l.id ? next : x)));
 }
+/** Opening a lesson brings it to the top. */
+export function touch(id: string, seen = Date.now()) { write(lessons().map((x) => (x.id === id ? { ...x, seen } : x))); }
 export function rename(id: string, name: string) { write(lessons().map((x) => (x.id === id ? { ...x, name: name.trim().slice(0, 80) || undefined } : x))); }
 export function remove(id: string) { localStorage.removeItem(PLACE + id); write(lessons().filter((x) => x.id !== id)); }
 /** Lessons that were begun before there was a list. */

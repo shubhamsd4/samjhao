@@ -4,7 +4,7 @@ import { Mic } from '../lib/mic.ts';
 import { Tutor } from '../lib/tutor.ts';
 import { Voice } from '../lib/voice.ts';
 import { Files } from '../lib/pdf.ts';
-import { add, keep, lessons, placeOf, unlisted } from '../lib/shelf.ts';
+import { add, keep, lessons, placeOf, unlisted, touch } from '../lib/shelf.ts';
 import { noteName } from '../lib/note.ts';
 import type { Lesson } from '../../shared/types.ts';
 import { Live } from './Live.tsx';
@@ -68,7 +68,7 @@ export function App() {
       try {
         const lesson = await api.lesson(id), before = lessons().find((x) => x.id === id);
         if (gone()) return;
-        add(lesson);
+        add(lesson); touch(id);
         from = placeOf(id); tutor.progress({ type: 'read', lesson }); tutor.progress({ type: 'ready', lesson });
         if (before && !before.done) tutor.remember(before.marks);
         heard.then((ok) => ok && mic.terms([...lesson.keyterms, lesson.title]));
