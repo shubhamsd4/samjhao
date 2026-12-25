@@ -219,11 +219,14 @@ export class Tutor {
       // Said while the first slide is being written, so it never adds to the wait.
       if (from === 0) {
         // Someone who has met this teacher doesn't need the name again.
-        if (hello) await this.cue('hello');
-        await this.sayAll(() => this.state.lesson!.intro, () => !this.opened && this.state.building);
+        // "Aage badho" here means: start teaching.
+        await this.part(async () => {
+          if (hello) await this.cue('hello');
+          await this.sayAll(() => this.state.lesson!.intro, () => !this.opened && this.state.building);
+        });
       }
       if (!this.firstReady()) this.set({ mode: 'think', caption: '' });
-      await this.awaited(() => this.firstReady() || !this.state.building);
+      while (await this.part(() => this.awaited(() => this.firstReady() || !this.state.building)));
       if (this.state.error && !this.firstReady()) return;
       }
       for (; ; i++) {
@@ -267,7 +270,9 @@ export class Tutor {
       return;
     } catch (e) {
       if (e instanceof Jump && e.to === 'go') { this.jump = null; const at = this.state.lesson!.steps.findIndex((s) => s?.id === this.goal); if (at >= 0) i = at; chosen = i; continue; }
-      if (e instanceof Jump) return;
+      if (e instanceof Jump && e.to === 'close') return;
+      // A wish to move on never ends the lesson, unless there is nothing left. An idea already begun isn't told again.
+      if (e instanceof Jump) { this.jump = null; if (!this.state.building && !this.stepAt(i)) return; if (this.current === i) i++; continue; }
       console.error(e);
       this.set({ error: 'The lesson stopped. Reload the page to carry on from here.' });
       return;
