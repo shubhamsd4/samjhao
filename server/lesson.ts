@@ -447,7 +447,7 @@ Language for basic_title: ${language(lesson.lang).say}.`,
   type Raw = { known: { idea: number; their_words: string }[]; needs_basic: boolean; basic_title: string; basic_about: string; pace: Plan['pace']; note: string };
   const r = hasClaude() ? JSON.parse(await claude('plan', ask.system, ask.user, { eyes: true, quick: true, schema: loosen(ask.schema) })) as Raw : await chat<Raw>(ask);
   // Two basics in a row would turn the lesson into another one.
-  const basic = r.needs_basic && r.basic_title.trim() && r.basic_about.trim() && !lesson.steps[after]?.basic ? { title: r.basic_title.trim(), about: r.basic_about.trim() } : null;
+  const basic = r.needs_basic && r.basic_title.trim() && r.basic_about.trim() && !lesson.steps[after]?.basic && !lesson.steps[after]?.helped ? { title: r.basic_title.trim(), about: r.basic_about.trim() } : null;
   // An idea is left out only for something the learner really said, and never most of the lesson at once.
   const plain = (s: string) => s.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu)?.join(' ') ?? '', theirs = plain([...w.said, ...w.answers.flatMap((a) => a.explained ?? [])].join(' '));
   const known = [...new Set(r.known.filter((k) => plain(k.their_words).split(' ').length > 2 && theirs.includes(plain(k.their_words))).map((k) => k.idea))].filter((n) => left.some((x) => x.i === n)).slice(0, 2);

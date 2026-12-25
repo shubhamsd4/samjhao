@@ -59,6 +59,8 @@ export interface Step {
   refs?: string[];
   /** Something simpler that was added because this learner was missing it. */
   basic?: boolean;
+  /** What this learner was missing for the idea has been taught on the spot, so nothing simpler is added after it. */
+  helped?: boolean;
   /** The learner's wishes this was written for, so it can be written again when they change. */
   wished?: string;
   /** Goes up each time the idea is written again, so an old picture is never shown for a new slide. */

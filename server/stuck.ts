@@ -55,12 +55,15 @@ export async function has(d: Doubt, heard: string): Promise<boolean> {
 
 /** Teaches only the missing piece when it was missing, and otherwise explains the idea another way. */
 export async function mend(l: Lesson, step: number, d: Doubt, heard: string, tell: (p: CheckPart) => void): Promise<void> {
-  const s = l.steps[step], knows = await has(d, heard), at = d.basic ? l.steps.findIndex((x) => x.id === d.basic) : -1, basic = at > step ? l.steps[at] : undefined;
-  if (basic && basic.state !== 'dropped') {
-    // It is dealt with here, so it isn't taught a second time as the next idea.
+  const s = l.steps[step];
+  // The next idea is being planned meanwhile. This tells it not to add a basic of its own.
+  s.helped = true;
+  const knows = await has(d, heard), at = l.steps.findIndex((x, i) => i > step && x.state !== 'dropped' && x.state !== 'known'), basic = l.steps[at]?.basic ? l.steps[at] : undefined;
+  if (basic) {
+    // Whatever its name, it was added for the same misses. They are dealt with here, so it isn't taught as the next idea too.
     l.steps[at] = { ...basic, state: 'dropped', more: false };
     tell({ part: 'steps', steps: l.steps });
-    if (!knows && basic.state === 'full' && basic.slide.kind === 'made') { tell({ part: 'slide', slide: basic.slide }); return tell({ part: 'end', missing: d.title }); }
+    if (!knows && basic.id === d.basic && basic.state === 'full' && basic.slide.kind === 'made') { tell({ part: 'slide', slide: basic.slide }); return tell({ part: 'end', missing: d.title }); }
   }
   const id = 'x' + randomUUID().slice(0, 8);
   const show = (r: RawMade, whole: boolean) => { const m = toMade(r, id), t = madeTexts(m); polishTexts(t.lines, t.screen, l.lang); tell({ part: 'slide', slide: m, ...(whole ? {} : { more: true }) }); };
