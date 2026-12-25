@@ -16,7 +16,7 @@ const obj = (properties: Record<string, unknown>) => ({ type: 'object', addition
 const str = { type: 'string' };
 
 export const HOLD = ['पहले खुद सोचो, फिर A, B या C चुनो।', 'Think it through yourself first, then choose A, B or C.'] as const;
-export interface Moment { step: number; stage: 'teach' | 'again' | 'guess' | 'check' | 'quiz' | 'explain' | 'answer' | 'done' | 'home'; /** What they are trying at home right now. */ doing?: string; line: string; history: { heard: string; said: string }[]; /** They had paused the lesson, and were asked what happened. */ paused?: boolean; /** Whether their camera is on. */ camera?: boolean }
+export interface Moment { step: number; stage: 'teach' | 'again' | 'guess' | 'check' | 'quiz' | 'explain' | 'answer' | 'done' | 'home'; /** What they are trying at home right now. */ doing?: string; line: string; history: { heard: string; said: string }[]; /** They had paused the lesson, and were asked what happened. */ paused?: boolean; /** Whether their camera is on. */ camera?: boolean; /** How they came across on camera just now. */ seems?: string; /** Nothing was asked: the teacher itself tells the idea again, like this. */ redo?: string }
 
 const slideText = (s: Step['slide'], l: Lesson): string => s.kind === 'page' || (s.kind === 'made' && s.cite?.blocks.length) ? (s.kind === 'made' ? `A drawing: ${s.visual.type === 'diagram' ? s.visual.brief : s.visual.type === 'photo' ? `a photo of ${s.visual.shows}` : JSON.stringify(s.visual)}\nMade from this part of the page:\n` : '') + s.cite!.blocks.map((b) => findBlock(l.sources, b)).filter((x) => !!x).map((x) => blockLine(x.block)).join('\n')
   : s.kind === 'video' ? `Clip ${clock(s.start)} to ${clock(s.end)}: ${s.quote}` : `${s.title}: ${JSON.stringify({ ...s.visual, svg: undefined })}`;
@@ -230,14 +230,14 @@ ${l.sources.length ? relevant(l, step, heard) : '(none: this lesson has no sourc
 
 ON SCREEN: ${step ? `${step.idea}\n${slideText(step.slide, l)}` : 'end of lesson'}
 YOU WERE SAYING: ${m.line || '(nothing)'}${quiz ? `\nQUIZ ON SCREEN: ${quiz.ask} ${quiz.options.map((o, i) => `${'ABC'[i]}: ${o}`).join('; ')}` : ''}
-EARLIER: ${m.history.slice(-4).map((h) => `Learner: ${h.heard} | You: ${h.said}`).join('\n') || 'nothing'}${seen ? `\nTHROUGH THE CAMERA: ${seen}` : ''}
+EARLIER: ${m.history.slice(-4).map((h) => `Learner: ${h.heard} | You: ${h.said}`).join('\n') || 'nothing'}${seen ? `\nTHROUGH THE CAMERA: ${seen}` : ''}${m.seems && m.seems !== 'fine' ? `\nTHEY SEEMED ${m.seems.toUpperCase()} just now. It is only a guess: let it set your tone and how simply you say it, and never mention it.` : ''}
 
 THE LEARNER SAID: ${heard}
 
 ${ask}`;
 
   // The answer is written while the intent is still being decided, so a question never waits for that decision.
-  const both = use?.both ?? wants(heard, m), wanted = both.then((x) => x.want);
+  const both = m.redo ? Promise.resolve({ want: 'steer' as const, web: false }) : use?.both ?? wants(heard, m), wanted = both.then((x) => x.want);
   wanted.catch(() => {});
   const own = person ? await spoken(PHRASES.notsaid[0], PHRASES.notsaid[1], l.lang) : null;
   /** Writes the spoken answer. Nothing is handed over until `open` is called. */
@@ -293,6 +293,8 @@ Then start straight with the explanation: do not announce it again and do not sa
     done.catch(() => {});
     return { done, open: (to = tell) => { out = to; open = true; held.splice(0).forEach(out); } };
   };
+  // The teacher saw that this way of telling it isn't working, and has already said that it will try another.
+  if (m.redo) { const r = compose(l.lang, m.redo); r.open(); const said = (await r.done)?.said ?? []; return said.length ? { do: 'answer', heard, lines: said, slides: [], from: 'made' } : { do: 'unclear' }; }
   const first = use?.first ?? compose(l.lang);
   if (keep) {
     let told: [string, Steer['language']] | null = null, on: ((say: string, to: Steer['language']) => void) | null = null;

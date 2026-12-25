@@ -4,7 +4,8 @@ import { Tutor, type ApiLike, type VoiceLike } from '../src/lib/tutor.ts';
 import { Eyes, PACE, change, type Shot } from '../src/lib/eyes.ts';
 import { PHRASES } from '../shared/phrases.ts';
 import { risky } from '../server/home.ts';
-import type { Activity, Lesson, Line, Look, LookAsk } from '../shared/types.ts';
+import { plan } from '../server/look.ts';
+import type { Activity, Lesson, Line, Look, LookAsk, Past } from '../shared/types.ts';
 
 const line = (t: string): Line => ({ say: t, caption: t, focus: [] });
 const phrases = Object.fromEntries([...Object.keys(PHRASES), "hello"].map((k) => [k, line(k)])) as Record<keyof typeof PHRASES | "hello", Line>;
@@ -197,5 +198,57 @@ describe('the camera', () => {
   it('stops a camera that opens after it was turned off again', async () => { const x = camera(); const p = x.eyes.on(); x.eyes.off(); await p; expect(x.closed()).toBe(1); expect(x.eyes.state).toBe('off'); expect(x.tutor.setCamera).not.toHaveBeenCalledWith(true); });
   it.each([['NotAllowedError', 'blocked'], ['NotFoundError', 'missing']])('%s leaves it %s', async (name, state) => {
     const tutor = { setCamera: vi.fn() } as never, e = new Eyes(tutor, async () => look('nothing'), async () => { throw Object.assign(new Error('x'), { name }); }); await e.on(); expect(e.state).toBe(state);
+  });
+});
+
+describe('remembering what the camera showed', () => {
+  const saw = (d: Look['do'], t: string, w: Look['with'], seems: Look['seems'] = 'fine', how?: string): Look => ({ ...look(d, t), with: w, seems, ...(how ? { how } : {}) });
+  it('counts the tries to win attention back, and starts again after waiting for them', async () => {
+    const x = await start();
+    expect(x.t.moment()!.past).toMatchObject({ tries: 0, sinceTry: 9999, seen: [], mayChange: true });
+    x.t.notice(saw('ask', 'IDHAR DEKHO', 'drifting')); await x.upTo(() => x.voice.said.includes('IDHAR DEKHO'), 'first try');
+    await x.upTo(() => !!x.t.moment(), 'lesson goes on');
+    expect(x.t.moment()!.past).toMatchObject({ tries: 1 }); expect(x.t.moment()!.past!.sinceTry).toBeLessThan(30);
+    x.t.notice(saw('ask', 'KAUNSA PART', 'yes', 'puzzled')); await x.upTo(() => x.voice.said.includes('KAUNSA PART'), 'question'); await x.upTo(() => !!x.t.moment(), 'lesson goes on');
+    expect(x.t.moment()!.past!.tries).toBe(1);
+    x.t.notice(saw('wait', 'MAIN YAHIN HOON', 'drifting')); await x.upTo(() => x.t.state.holding, 'waiting');
+    expect(x.t.moment()!.past!.tries).toBe(0);
+  });
+  it('knows the last thing they followed and what they missed, but one look away is not missing it', async () => {
+    const x = await start(), [a, b, c] = x.lesson.steps[0].slide.lines.map((l) => l.caption);
+    x.t.notice(saw('nothing', '', 'yes')); expect(x.t.moment()!.past).toMatchObject({ followed: a, missed: [] });
+    x.t.notice(saw('nothing', '', 'drifting')); expect(x.t.moment()!.past!.missed).toEqual([]);
+    await x.upTo(() => x.t.state.caption === b, 'second line'); x.t.notice(saw('nothing', '', 'drifting'));
+    await x.upTo(() => x.t.state.caption === c || x.t.state.view.kind !== 'slide', 'third line');
+    expect(x.t.moment()!.past).toMatchObject({ followed: a, missed: [b] });
+    x.t.notice(saw('nothing', '', 'yes')); expect(x.t.moment()!.past!.missed).toEqual([]);
+  });
+  it('tells the idea another way once, then goes on, and says so to nobody', async () => {
+    const wheres: { redo?: string }[] = [];
+    const x = await start({ reply: async (_i, heard, at, each) => { wheres.push(at); expect(heard).toBe('(said nothing)'); await new Promise((r) => setTimeout(r, 900)); for (const t of ['ONE', 'TWO']) each({ part: 'line', line: line(t) }); each({ part: 'end', reply: { do: 'unclear' } }); } });
+    x.t.notice(saw('change', 'AISE DEKHO', 'yes', 'puzzled', 'use a cricket ball')); await x.upTo(() => x.voice.said.includes(x.lines[1]), 'next line');
+    expect(x.voice.said).toEqual([x.lines[0], 'AISE DEKHO', 'ONE', 'TWO', 'back', x.lines[1]]);
+    expect(wheres).toMatchObject([{ redo: 'use a cricket ball' }]); expect(x.t.moment()!.past!.mayChange).toBe(false);
+  });
+  it('carries on when the other way of telling it never comes', async () => {
+    const x = await start({ reply: async () => { throw new Error('down'); } });
+    x.t.notice(saw('change', 'AISE DEKHO', 'drifting', 'fine', 'cricket')); await x.upTo(() => x.voice.said.includes(x.lines[1]), 'next line');
+    expect(x.voice.said).toEqual([x.lines[0], 'AISE DEKHO', x.lines[1]]);
+  });
+  it('the learner can interrupt it', async () => {
+    const x = await start({ reply: async (_i, heard, _a, each) => { each({ part: 'line', line: line(heard === '(said nothing)' ? 'LONG STORY' : 'ANSWER') }); each({ part: 'end', reply: { do: 'answer', heard, lines: [], slides: [], from: 'made' } }); } });
+    x.t.notice(saw('change', 'AISE DEKHO', 'drifting', 'fine', 'cricket')); await x.upTo(() => x.voice.said.includes('LONG STORY'), 'story');
+    await x.say('Ruko, yeh glass kya hai?'); await x.upTo(() => x.voice.said.includes('ANSWER'), 'answer'); await x.upTo(() => x.voice.said.includes(x.lines[1]), 'next line');
+  });
+  it('forgets everything when the camera is turned off', async () => {
+    const x = await start(); x.t.notice(saw('nothing', '', 'drifting')); expect(x.t.moment()!.past!.seen).toHaveLength(1);
+    x.t.setCamera(false); expect(x.t.moment()!.past).toMatchObject({ seen: [], tries: 0, followed: '', missed: [] });
+  });
+  it('tries something else each time', () => {
+    const p: Past = { seen: [], tries: 0, sinceTry: 9999, followed: '', missed: [], mayChange: true }, first = (x: Partial<Past>, k: 'drifting' | 'puzzled' | 'tired') => plan({ ...p, ...x })[k].match(/^"(\w+)"/)![1];
+    expect([0, 1, 2, 3, 7].map((tries) => first({ tries }, 'drifting'))).toEqual(['ask', 'change', 'ask', 'wait', 'wait']);
+    expect(first({ tries: 1, sinceTry: 60 }, 'drifting')).toBe('nothing'); expect(plan(p, 20).drifting).toMatch(/^"nothing"/); expect(first({ tries: 1, mayChange: false }, 'drifting')).toBe('ask');
+    const seen = [{ ago: 60, with: 'yes' as const, seems: 'puzzled' as const, here: true }];
+    expect(first({}, 'puzzled')).toBe('ask'); expect(first({ seen }, 'puzzled')).toBe('change'); expect(first({ seen: [{ ...seen[0], here: false }] }, 'puzzled')).toBe('ask');
   });
 });
