@@ -5,6 +5,3 @@
 .recorder p { flex: 1; display: flex; align-items: baseline; gap: 0 12px; font-size: 14px; line-height: 20px; color: var(--muted); }
 .recorder b { min-width: 2.4em; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); }
 .origin .note-name { white-space: normal; text-wrap: balance; }
-@media (max-width: 600px) {
-  .origin .note-name { font-size: 18px; line-height: 1.25; }
-}

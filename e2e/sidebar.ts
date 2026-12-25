@@ -70,7 +70,10 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as [str
   ok('jumps to a chosen idea', (await place(p)) === `${S.length} mein se 5` && !(await paused(p)), await place(p));
   ok('focus stays on the page after a jump', await p.evaluate(() => !document.querySelector('dialog[open]')));
   await p.click('.menu'); await p.waitForSelector('.side-bar'); await click(p, 'sky blue'); await rest(900);
-  ok('switches lessons while speaking', (await place(p)) === `${S.length} mein se 1` && (await hash(p)) === '#/lesson/bbb', await text(p, '.live header')); ok('only one microphone is on', (await mics(p)) === 1, await mics(p));
+  ok('switches lessons while speaking', (await place(p)) === `${S.length} mein se 1` && (await hash(p)) === '#/lesson/bbb', await text(p, '.live header')); 
+  // The old one closes and the new one opens within a moment. After that it has to stay at one.
+  for (let i = 0; i < 25 && (await mics(p)) !== 1; i++) await rest(200);
+  await rest(600); ok('only one microphone is on', (await mics(p)) === 1, await mics(p));
   await p.goBack(); await rest(500); ok('back goes to the first lesson and stops the second', (await hash(p)) === '#/lesson/aaa' && (await mics(p)) === 0 && !!(await p.$('.big')), await hash(p));
   ok('its place was kept', (await text(p, '.big')).includes(`${S.length} mein se 5`), await text(p, '.big')); await shot(p, '5-come-back');
   await p.goForward(); await rest(500); ok('forward goes to the second', (await hash(p)) === '#/lesson/bbb' && (await text(p, 'h1')).includes('sky'));

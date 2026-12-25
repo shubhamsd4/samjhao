@@ -1,45 +1,20 @@
 /* The learner's own picture has its own place in the floor, so it never covers the lesson. */
-.self { flex: none; display: block; width: 136px; height: 102px; margin-right: -20px; border-radius: 14px; object-fit: cover; transform: scaleX(-1); background: #17132e; }
+.self { flex: none; display: block; width: 88px; height: 66px; border-radius: 10px; object-fit: cover; transform: scaleX(-1); background: #17132e; }
 .controls { flex-wrap: wrap; justify-content: flex-end; }
 /* Takes the width of the buttons and never widens them. */
-.camera-note { order: -1; width: 0; min-width: 100%; font-size: 16px; line-height: 20px; text-align: right; color: var(--quiet); }
+.camera-note { order: -1; width: 0; min-width: 100%; font-size: 13px; line-height: 18px; text-align: right; color: var(--quiet); }
 
-/* With the camera on, a middle-sized window would leave the words a thin column. */
-@media (min-width: 861px) and (max-width: 1400px) {
-  .floor:has(.self) { gap: 24px; }
-  .floor:has(.self) .caption { font-size: 24px; }
-  .floor:has(.self) .face { margin-right: 0; }
-  .camera-note { font-size: 15px; }
-  .floor:has(.self) .controls { gap: 8px; }
-  .floor:has(.self) .controls button { width: 50px; height: 50px; }
-  .self { margin-right: 0; }
-}
-@media (min-width: 861px) and (max-width: 1120px) {
-  .floor, .floor:has(.self) { flex-wrap: wrap; gap: 10px 24px; }
-  .floor .words { flex-basis: calc(100% - 120px); }
-  .floor:has(.self) .self { width: 104px; height: 78px; }
-  .floor .controls { margin-left: auto; }
-  .floor .face { margin-right: 0; width: 72px; height: 72px; }
-  .quiz-slide.drawn .options { gap: 8px; }
-  .quiz-slide.drawn .options button { min-height: 60px; padding: 8px 18px; }
-  .quiz-slide.drawn .options b { font-size: 19px; }
-}
 @media (max-width: 860px) {
   .floor { position: relative; }
-  .floor:has(.self) .words { padding-right: 104px; }
-  .self { position: absolute; top: 14px; right: var(--side); width: 88px; height: 66px; margin: 0; border-radius: 10px; }
-  .controls { gap: 8px 10px; justify-content: center; }
-  .camera-note { font-size: 15px; text-align: center; }
+  .floor:has(.self) .words { padding-right: 92px; }
+  .self { position: absolute; top: 12px; right: var(--side); width: 80px; height: 60px; }
+  .controls { justify-content: center; }
+  .camera-note { text-align: center; }
 }
-@media (max-width: 480px) { .controls { gap: 8px; } .controls button { width: 50px; height: 50px; } }
-@media (max-width: 370px) { .controls { gap: 3px; } .controls button { width: 44px; height: 44px; } }
 /* On a phone the words need the width, so the learner's picture takes the teacher's place. */
 @media (max-width: 480px) {
-  .caption { font-size: 19px; max-height: 7.9em; }
-  .face { width: 46px; height: 46px; }
-  .face ~ .words { padding-left: 58px; }
+  .caption { max-height: 175px; }
   .floor:has(.self) .face { display: none; }
   .floor:has(.self) .words { padding: 0 72px 0 0; }
   .self { width: 60px; height: 60px; }
 }
-@media (max-width: 370px) { .caption { font-size: 18px; } }

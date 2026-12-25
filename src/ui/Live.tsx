@@ -81,7 +81,7 @@ export function Live({ session, home, menu }: { session: Session; home: () => vo
           <button className="end" aria-label={t.end} title={t.end} onClick={home}><EndCall /></button>
         </div>
       </div>
-      <button ref={wave} className={`wave${floor}`} aria-label={s.paused ? t.carryOn : t.pauseSpeak} tabIndex={-1} onClick={() => tutor.tap()}><Wave color={stroke} width={look === 'quiz' && !floor ? 6 : 9} still={s.paused} /></button>
+      <button ref={wave} className={`wave${floor}`} aria-label={s.paused ? t.carryOn : t.pauseSpeak} tabIndex={-1} onClick={() => tutor.tap()}><Wave color={stroke} width={look === 'quiz' && !floor ? 4 : 5} still={s.paused} /></button>
     </div>
   );
 }
