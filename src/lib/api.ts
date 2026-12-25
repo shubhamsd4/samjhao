@@ -44,7 +44,7 @@ export const api = {
   },
   log: (id: string, heard: string, did: string) => { fetch(`/api/lessons/${id}/log`, post({ heard, did })).catch(() => {}); },
   /** Asks for the next idea to be written for this learner. */
-  next: async (id: string, after: number, learner: Learner, each: (p: Progress) => void) => read<Progress>(await fetch(`/api/lessons/${id}/next`, post({ after, learner })), each),
+  next: async (id: string, after: number, learner: Learner, each: (p: Progress) => void, chosen = false) => read<Progress>(await fetch(`/api/lessons/${id}/next`, post({ after, learner, chosen })), each),
   /** Something to try at home in this lesson, or null. */
   home: async (id: string) => (await check(await fetch(`/api/lessons/${id}/home`, { method: 'POST' }))).json() as Promise<Activity | null>,
   look: async (id: string, ask: LookAsk) => (await check(await fetch(`/api/lessons/${id}/look`, post(ask)))).json() as Promise<Look>,

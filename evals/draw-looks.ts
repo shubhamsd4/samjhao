@@ -35,6 +35,8 @@ const PICTURES: Record<string, string> = {
   glance1: scene(person({ turn: 0.9, eyes: 'side', tilt: 3 })), glance2: scene(person({})),
   phone1: scene(person({ y: 215, tilt: 9, eyes: 'down', mouth: 'smile' }), arm('M470 420Q480 390 440 380', [432, 384]) + phone(415, 372)), phone2: scene(person({ y: 216, tilt: 10, eyes: 'down', mouth: 'smile' }), arm('M470 420Q480 390 440 380', [434, 386]) + phone(415, 372)),
   sleep1: scene(person({ y: 230, tilt: 24, eyes: 'shut' }), arm('M470 430Q490 380 420 330', [408, 316])), sleep2: scene(person({ y: 300, tilt: 38, eyes: 'shut' }), arm('M130 440Q260 400 420 436', [430, 436])),
+  // A phone below the edge of the picture: only the lowered head and eyes give it away.
+  low1: scene(person({ y: 226, tilt: 6, eyes: 'down' }), arm('M470 440L430 470', [424, 478])), low2: scene(person({ y: 228, tilt: 7, eyes: 'down' }), arm('M470 440L428 472', [422, 480])),
   think1: scene(person({ tilt: -5, eyes: 'up' }), arm('M460 420Q470 330 372 300', [360, 292])), think2: scene(person({ tilt: -4, eyes: 'up', x: 322 }), arm('M460 420Q470 330 374 300', [362, 292])),
   // Cheek heavy on the fist, looking off to the side, a flat mouth, the other hand drumming on the desk.
   bored1: scene(person({ y: 236, tilt: 26, eyes: 'side', turn: 0.3 }), arm('M480 440Q500 380 424 336', [410, 326]) + arm('M150 440L250 432', [262, 428])), bored2: scene(person({ y: 240, tilt: 28, eyes: 'side', turn: 0.4, mouth: 'frown' }), arm('M480 440Q500 382 426 340', [412, 330]) + arm('M150 440L250 428', [262, 420])),

@@ -293,7 +293,7 @@ app.post('/api/lessons/:id/next', async (c) => {
     };
     try {
       await writing.get(l.id);
-      const mine = advance(l, after, w, tell).finally(() => writing.delete(l.id));
+      const mine = advance(l, after, w, tell, b.chosen === true).finally(() => writing.delete(l.id));
       writing.set(l.id, mine.catch(() => {}));
       await mine;
       save(l);
@@ -318,7 +318,10 @@ app.post('/api/lessons/:id/look', bodyLimit({ maxSize: 700_000 }), async (c) => 
   const a: LookAsk = { frames, step: stepIn(l, b), stage: text(b.stage, 12), line: text(b.line, 400), quietFor: n(b.quietFor), sinceSpoke: n(b.sinceSpoke), sinceAsked: n(b.sinceAsked), holding: !!b.holding, recent: (Array.isArray(b.recent) ? b.recent : []).slice(-6).map((x: unknown) => text(x, 200)), ...(b.doing ? { doing: text(b.doing, 600) } : {}) };
   const p = b.past, words = (x: unknown) => text(x, 200);
   if (p) a.past = { seen: (Array.isArray(p.seen) ? p.seen : []).slice(-8).map((x: any) => ({ ago: n(x.ago), with: WITH.find((w) => w === x.with) ?? 'unsure', seems: SEEMS.find((w) => w === x.seems) ?? 'fine', here: !!x.here })), tries: n(p.tries), sinceTry: n(p.sinceTry), followed: words(p.followed), missed: (Array.isArray(p.missed) ? p.missed : []).slice(-4).map(words), mayChange: !!p.mayChange && a.stage === 'teach' };
-  return c.json(await look(l, a));
+  const seen = await look(l, a);
+  // What was decided, never what was seen, so it can be found out why the teacher spoke or stayed quiet.
+  fs.appendFileSync(path.join(DATA, 'turns.jsonl'), JSON.stringify({ at: new Date().toISOString(), lesson: l.id, heard: '(look)', did: `${a.stage}: ${seen.with} ${seen.seems}, ${seen.do}${seen.line ? `: ${seen.line.caption}` : ''}` }) + '\n');
+  return c.json(seen);
 });
 
 /** Something to try at home, looked for once in each lesson. */

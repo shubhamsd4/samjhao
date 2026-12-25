@@ -69,6 +69,10 @@ export interface Step {
   quick?: boolean;
   /** Planned as an idea where most people guess wrong, so the learner may guess first. */
   guess?: boolean;
+  /** False when there is nothing in it to work out, such as part of a story: it is told, and the lesson moves on without a question. */
+  check?: boolean;
+  /** What the learner can use elsewhere, in English. */
+  takeaway?: string;
   /** The slide is showing, but more of its lines are still being written. */
   more?: boolean;
   slide: Slide;

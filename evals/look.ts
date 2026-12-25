@@ -28,7 +28,7 @@ const QUIET: Case[] = [
   ['still away while the lesson waits', ['gone1', 'gone2'], ['nothing'], '', { holding: true, sinceSpoke: 30, recent: ['Main rukti hoon, aaram se aao.'] }],
 ];
 const SPEAK: Case[] = [
-  ['on the phone', ['phone1', 'phone2'], ['ask'], 'ask a question about the idea being taught, without a remark about the phone'],
+  ['on the phone', ['phone1', 'phone2'], ['ask'], 'plainly call the learner back, warmly, before a question about the idea. Asking them lightly to put a phone aside is fine; blaming them is not'],
   ['falling asleep', ['sleep1', 'sleep2'], ['ask', 'say', 'wait'], 'bring them back to the idea, or kindly offer a pause'],
   ['empty chair', ['gone1', 'gone2'], ['wait'], 'say kindly that the lesson waits'],
   ['hand up', ['hand1', 'hand2'], ['ask', 'say'], 'invite their question'],
@@ -58,11 +58,14 @@ const run = ([name, frames, may, need, now]: Case, n: number) => ({
 const past = (x: Partial<Past>): Past => ({ seen: [], tries: 0, sinceTry: 9999, followed: '', missed: [], mayChange: true, ...x }), ago = (n: number, w: Past['seen'][0]['with'], seems: Past['seen'][0]['seems'] = 'fine') => ({ ago: n, with: w, seems, here: true });
 const L = light.steps[1].slide.lines.map((x) => x.caption), P = ['phone1', 'phone2'];
 const AFTER: Case[] = [
-  ['drifting, first try', P, ['ask'], 'win back their attention warmly with something easy or curious about the idea. No remark about a phone or about not listening', { past: past({ seen: [ago(40, 'yes')] }) }],
+  ['drifting, first try', P, ['ask'], 'plainly call the learner back, warmly, before a question about the idea. Asking them lightly to put a phone aside is fine; blaming them is not', { past: past({ seen: [ago(40, 'yes')] }) }],
   ['drifting again, too soon', P, ['nothing'], '', { sinceSpoke: 50, sinceAsked: 50, past: past({ tries: 1, sinceTry: 50, seen: [ago(52, 'drifting')] }) }],
   ['drifting, second try', P, ['change'], 'say, in one lively sentence, that the idea will now be shown through something from daily life', { sinceSpoke: 120, sinceAsked: 120, recent: ['Achha batao, ray kis taraf mudegi?'], past: past({ tries: 1, sinceTry: 120, seen: [ago(120, 'drifting'), ago(20, 'drifting')] }) }],
   ['drifting, third try', P, ['ask'], 'kindly offer a choice between a short break and a quick quiz question', { sinceSpoke: 110, sinceAsked: 240, recent: ['Achha batao, ray kis taraf mudegi?', 'Chalo isko cricket se dekhte hain.'], past: past({ tries: 2, sinceTry: 110, seen: [ago(110, 'drifting'), ago(20, 'drifting')], mayChange: false }) }],
   ['drifting, after three tries', P, ['wait'], 'say warmly that the teacher is here and they can say when they want to go on', { sinceSpoke: 110, sinceAsked: 110, recent: ['Thoda break lein, ya ek quick quiz karein?'], past: past({ tries: 3, sinceTry: 110, seen: [ago(110, 'drifting'), ago(20, 'drifting')], mayChange: false }) }],
+  ['on the phone in a quiz', P, ['ask'], 'call them back warmly and point to the question on screen, without giving a hint', { stage: 'quiz', sinceAsked: 0, past: past({ seen: [ago(20, 'yes')] }) }],
+  ['head down once', ['low1', 'low2'], ['nothing'], '', { past: past({ seen: [ago(20, 'yes')] }) }],
+  ['head still down', ['low1', 'low2'], ['ask'], 'call them back warmly, then ask something easy about the idea', { past: past({ seen: [ago(30, 'yes'), ago(10, 'unsure')] }) }],
   ['lost again', ['lost1', 'lost2'], ['change'], 'say that it will be taken slowly, or shown with an easier example', { sinceSpoke: 80, sinceAsked: 80, recent: ['Kaunsa part atak raha hai, speed wala ya angle wala?'], past: past({ seen: [ago(80, 'yes', 'puzzled'), ago(20, 'yes', 'puzzled')] }) }],
   ['yawning', ['yawn1', 'yawn2'], ['ask', 'say'], 'kindly offer a short break or to go on, without remarking on the yawning', { past: past({ seen: [ago(30, 'yes')] }) }],
   ['bored', ['bored1', 'bored2'], ['ask'], 'ask a question about the idea that is interesting to answer. No remark about them being bored', { sinceAsked: 100, past: past({ seen: [ago(60, 'yes', 'bored'), ago(20, 'yes', 'bored')] }) }],
@@ -84,7 +87,7 @@ if (after.length) await suite('remembers and tries something else', 0.9, after, 
 const perLook = looks ? (paid() - warm) / (looks - first) : 0;
 times.sort((a, b) => a - b);
 console.log(`\nSpoke when it should not have: ${spoke} of ${quiet}. A look takes ${times[times.length >> 1]} ms (slowest ${times.at(-1)} ms) and costs about $${perLook.toFixed(5)}.`);
-console.log(`An hour: $${(perLook * 200).toFixed(2)} if something changes all the time (a look every 18 s), $${(perLook * 120).toFixed(2)} for someone sitting still (every 30 s).`);
+console.log(`An hour: $${(perLook * 360).toFixed(2)} at most if something changes all the time (a look every 10 s), $${(perLook * 300).toFixed(2)} for someone sitting still (every 12 s).`);
 
 const shown = async (frame: string, heard: string) => {
   const t = Date.now(), sees = describe(light, pic(frame), heard);

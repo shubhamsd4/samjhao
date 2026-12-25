@@ -6,7 +6,7 @@ import { noteName } from '../lib/note.ts';
 import { clipOf, type State } from '../lib/tutor.ts';
 import type { Session } from './App.tsx';
 import { Clip } from './Clip.tsx';
-import { Captions, Menu, MicIcon, Open, Paper, Pause, Tick } from './icons.tsx';
+import { Captions, EndCall, Menu, MicIcon, Open, Paper, Pause, Tick } from './icons.tsx';
 import { MadeSlide, Picture } from './MadeSlide.tsx';
 import { PageSlide, Sheets, WholePage } from './PageSlide.tsx';
 import { Wave } from './Wave.tsx';
@@ -78,6 +78,7 @@ export function Live({ session, home, menu }: { session: Session; home: () => vo
           <button aria-label="Captions" title={s.captions ? 'Hide captions' : 'Show captions'} aria-pressed={!s.captions} onClick={() => tutor.toggleCaptions()}><Captions off={!s.captions} /></button>
           <button aria-label={s.paused ? 'Carry on' : 'Pause'} title={s.paused ? 'Carry on' : 'Pause'} aria-pressed={s.paused} onClick={() => tutor.togglePause()}><Pause paused={s.paused} /></button>
           <button aria-label="Mute your microphone" title={s.muted ? 'Turn your microphone on' : 'Mute your microphone'} aria-pressed={s.muted || noMic} disabled={noMic} onClick={() => tutor.setMuted(!s.muted)}><MicIcon off={s.muted || noMic} /></button>
+          <button className="end" aria-label="End the lesson" title="End lesson" onClick={home}><EndCall /></button>
         </div>
       </div>
       <button ref={wave} className={`wave${floor}`} aria-label={s.paused ? 'Carry on' : 'Pause and speak'} tabIndex={-1} onClick={() => tutor.tap()}><Wave color={stroke} width={look === 'quiz' && !floor ? 6 : 9} still={s.paused} /></button>
@@ -95,6 +96,7 @@ function hint(s: State, t: ReturnType<typeof words>, noMic: boolean): string {
   if (s.mic === 'offline') return t.offline;
   if (noMic) return t.noMic;
   if (s.muted) return t.muted;
+  if (s.view.kind === 'soon') return t.making;
   if (s.mode === 'think') return s.view.kind === 'explain' ? t.checking : t.thinking;
   if (s.holding) return t.holding;
   if (guessOn(s)?.open) return svgOn(s) ? t.guess : t.guessSay;
@@ -123,6 +125,8 @@ function Origin({ s }: { s: State }) {
 
 function Stage({ s, session: { files, tutor, names, text, voice }, home }: { s: State; session: Session; home: () => void }) {
   const v = s.view, l = s.lesson, t = words(l?.lang ?? localStorage.getItem('samjhao:lang') ?? 'hinglish');
+  // The idea they chose is being written.
+  if (v.kind === 'soon' && l) return <div className="prep"><h1 aria-live="polite">{l.steps[v.step].idea}</h1></div>;
   if (v.kind === 'prep' || !l) {
     const ideas = l?.steps.filter((x) => x && x.state !== 'dropped') ?? [];
     // What the tutor opens with is the first thing to look at, too.

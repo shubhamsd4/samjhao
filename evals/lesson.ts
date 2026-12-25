@@ -25,9 +25,9 @@ function faults(l: Lesson): string[] {
   const bad: string[] = [], L = language(l.lang);
   for (const [i, s] of l.steps.entries()) {
     const n = `idea ${i + 1}: `; if (s.state !== 'full') { bad.push(n + s.state); continue; }
-    if (s.quiz.options.length !== 3 || new Set(s.quiz.options.map((o) => o.toLowerCase())).size !== 3) bad.push(n + 'quiz options ' + s.quiz.options.join(' | '));
+    if (s.check !== false && (s.quiz.options.length !== 3 || new Set(s.quiz.options.map((o) => o.toLowerCase())).size !== 3)) bad.push(n + 'quiz options ' + s.quiz.options.join(' | '));
     if (s.slide.lines.length < 2 || s.slide.lines.length > 6) bad.push(n + s.slide.lines.length + ' lines');
-    if (!s.explain.mustSay.length) bad.push(n + 'nothing to mark the explanation by');
+    if (s.check !== false && !s.explain.mustSay.length) bad.push(n + 'nothing to mark the explanation by');
     if (s.slide.kind === 'page') { const pg = l.sources.find((x) => x.id === (s.slide as any).cite.sourceId)?.pages.find((x) => x.num === (s.slide as any).cite.page); if (!s.slide.cite.blocks.every((b) => pg?.blocks.some((k) => k.id === b))) bad.push(n + 'shows something that is not on the page'); if (!s.slide.lines.some((x) => x.focus.length)) bad.push(n + 'nothing highlighted'); }
     for (const x of [...s.slide.lines, ...s.again.lines, s.quiz.right, s.quiz.wrong, s.explain.ask]) { if (L.roman && hasIndic(x.caption)) bad.push(n + 'caption not in Latin letters: ' + x.caption); if (!['en', 'hinglish'].includes(L.id) && !hasIndic(x.say)) bad.push(n + 'not in ' + L.name + ': ' + x.say); if (/\[|\]|\*\*|undefined/.test(x.say)) bad.push(n + 'stray marks: ' + x.say); }
   }
