@@ -5,6 +5,7 @@ import { ideaState } from '../lib/tutor.ts';
 import { api } from '../lib/api.ts';
 import type { Known as Fact } from '../lib/student.ts';
 import { teacher, type TeacherId } from '../../shared/teachers.ts';
+import { Account } from './Account.tsx';
 import { Portrait } from './Face.tsx';
 import { Cross, Down, KindIcon, More, Next, Plus, StateIcon } from './icons.tsx';
 
@@ -53,7 +54,7 @@ export function Side({ at, id, tutor, fresh, about, open, idea, close }: SidePro
         </>}
       </div>
       <Remembers at={at} who={top?.teacher} about={about} />
-      <p className="where">Lessons are saved in this browser only.</p>
+      <Account making={!!tutor && !id} />
     </nav>
   );
 }

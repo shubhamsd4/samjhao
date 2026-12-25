@@ -67,6 +67,23 @@ export class Memory {
     return n;
   }
   forgetAll(student: string) { for (const t of ['facts', 'ideas', 'turns', 'asked']) this.db.prepare(`DELETE FROM ${t} WHERE student = ?`).run(student); this.db.prepare('DELETE FROM students WHERE id = ?').run(student); }
+  /** Someone who was not logged in now is. What was learned about them comes along; where both know something, the newer counts. */
+  move(from: string, to: string) {
+    if (from === to || !this.db.prepare('SELECT 1 FROM students WHERE id = ?').get(from)) return;
+    this.meet(to);
+    const had = this.facts(to);
+    for (const f of this.facts(from)) {
+      const old = had.find((x) => x.type === f.type && sameFact(x.fact, f.fact));
+      if (old && old.at >= f.at) continue;
+      if (old) this.db.prepare('DELETE FROM facts WHERE id = ?').run(old.id);
+      this.db.prepare('UPDATE facts SET student = ? WHERE id = ?').run(to, f.id);
+    }
+    this.facts(to).slice(MOST_FACTS).forEach((x) => this.db.prepare('DELETE FROM facts WHERE id = ?').run(x.id));
+    this.db.prepare('INSERT INTO ideas (student, lesson, step, title, idea, outcome, at) SELECT ?, lesson, step, title, idea, outcome, at FROM ideas WHERE student = ? ON CONFLICT (student, lesson, step) DO UPDATE SET outcome = excluded.outcome, at = excluded.at WHERE excluded.at > ideas.at').run(to, from);
+    this.db.prepare('INSERT INTO asked (student, topic, at) SELECT ?, topic, at FROM asked WHERE student = ? ON CONFLICT (student, topic) DO UPDATE SET at = max(at, excluded.at)').run(to, from);
+    this.db.prepare('UPDATE turns SET student = ? WHERE student = ?').run(to, from);
+    this.forgetAll(from); this.retell(to);
+  }
   used(ids: number[]) { ids.forEach((id) => this.db.prepare('UPDATE facts SET used = ? WHERE id = ?').run(Date.now(), id)); }
 
   profile(student: string): string { return (this.db.prepare('SELECT profile FROM students WHERE id = ?').get(student) as { profile: string } | undefined)?.profile ?? ''; }

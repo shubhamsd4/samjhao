@@ -5,6 +5,7 @@ import { Tutor } from '../lib/tutor.ts';
 import { Voice } from '../lib/voice.ts';
 import { Files } from '../lib/pdf.ts';
 import { add, keep, lessons, placeOf, unlisted, touch } from '../lib/shelf.ts';
+import { start } from '../lib/account.ts';
 import { noteName } from '../lib/note.ts';
 import type { Lesson } from '../../shared/types.ts';
 import { Live } from './Live.tsx';
@@ -25,7 +26,7 @@ const here = (): Route => { const id = location.hash.match(/^#\/lesson\/([\w-]+)
 export function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [route, setRoute] = useState(here);
-  const [problem, setProblem] = useState('');
+  const [problem, setProblem] = useState(() => (new URLSearchParams(location.search).get('login') === 'failed' ? 'You could not be logged in. Please try again.' : ''));
   const [last, setLast] = useState<Ask | null>(null);
   const [open, setOpen] = useState(false), [visit, setVisit] = useState(0), wide = useWide();
   const stop = useRef<() => void>(() => {}), run = useRef(0), live = useRef<string | null>(null);
@@ -39,6 +40,7 @@ export function App() {
   }, [leave]);
   const go = useCallback((to: string) => { if (location.hash !== to) history.pushState(null, '', to); arrive(); }, [arrive]);
   useEffect(() => { addEventListener('hashchange', arrive); return () => removeEventListener('hashchange', arrive); }, [arrive]);
+  useEffect(() => { if (location.search) history.replaceState(null, '', location.pathname + location.hash); start(); }, []);
   // Lessons begun before there was a list are added to it once.
   useEffect(() => { unlisted().forEach((id) => api.lesson(id).then((l) => add(l, 0), () => {})); }, []);
 

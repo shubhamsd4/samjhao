@@ -33,7 +33,8 @@ import { memory } from './memory.ts';
 import { forLesson } from './context.ts';
 import { session } from './session.ts';
 import { known } from './lesson.ts';
-import { ASK_AT, FACT_TYPES, MOST_WORDS, OUTCOMES, STUDENT_ID } from '../shared/student.ts';
+import { guestOf, login, userOf } from './login.ts';
+import { ASK_AT, FACT_TYPES, MOST_WORDS, OUTCOMES } from '../shared/student.ts';
 import type { CheckPart, Learner, Lesson, Line, LookAsk, MadeSlide, Progress, ReplyPart, Source } from '../shared/types.ts';
 
 const PORT = Number(process.env.PORT || 3210);
@@ -70,8 +71,8 @@ class Oops extends Error { constructor(message: string, readonly status: 400 | 4
 
 /** The new way: a fast and a deep teacher who know the learner. SAMJHAO_TEACHER=one brings back the old one. */
 const TWO = env('SAMJHAO_TEACHER') !== 'one';
-/** Each browser has its own id, which only that browser knows. Without one, nothing is remembered. */
-const studentOf = (c: Context) => { const id = c.req.header('x-student') ?? ''; return STUDENT_ID.test(id) ? id : `nobody-${randomUUID()}`; };
+/** Someone who is logged in is the same learner everywhere. Anyone else is known by the id their browser made, which only that browser knows. Without one, nothing is remembered. */
+const studentOf = (c: Context) => userOf(c)?.student ?? guestOf(c) ?? `nobody-${randomUUID()}`;
 /** Has what is known about them ready for whoever writes this lesson. An interest is offered for every third idea at most, so the lesson isn't all about it. */
 function knowing(l: Lesson, student: string) {
   if (!TWO) return;
@@ -86,6 +87,8 @@ app.onError((e, c) => {
   console.error(e);
   return c.json({ error: e.name === 'BudgetError' ? e.message : 'Something went wrong. Please try again.' }, 500);
 });
+
+login(app);
 
 app.get('/api/health', (c) => c.json({ ok: true, sarvam: !!sarvamKey(), claude: !!env('ANTHROPIC_API_KEY'), spent: +spent().toFixed(3), limit: LIMIT, teacher: TWO ? `two, fast: ${FAST()}` : 'one' }));
 /** How a teacher greets someone who is choosing one. Written once for each teacher and language and then kept, so a tap is answered at once. */
@@ -375,10 +378,10 @@ function factIn(b: any): string {
   return fact;
 }
 app.post('/api/student/facts', async (c) => {
-  const b = await c.req.json<any>(), fact = factIn(b), type = FACT_TYPES.find((t) => t === b?.type), days = Number(b?.days), id = c.req.header('x-student') ?? '';
+  const b = await c.req.json<any>(), fact = factIn(b), type = FACT_TYPES.find((t) => t === b?.type), days = Number(b?.days), id = userOf(c)?.student ?? guestOf(c);
   if (!type) throw new Oops('Choose what it is about.');
   if (type === 'plan' && !(b.days !== null && Number.isInteger(days) && days >= 0 && days <= 400)) throw new Oops('Choose a day from today up to a year from now.');
-  if (!STUDENT_ID.test(id)) throw new Oops('This browser could not be recognised, so nothing was kept.');
+  if (!id) throw new Oops('This browser could not be recognised, so nothing was kept.');
   // Written on purpose, so it is its own quote, like something put right.
   memory().save(id, { type, fact, quote: fact, ...(type === 'plan' ? { days } : {}) });
   return c.json({ ok: true });

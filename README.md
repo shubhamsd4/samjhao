@@ -14,7 +14,15 @@ cp .env.example .env.local   # add your keys
 npm run dev                  # http://localhost:3210
 ```
 
-For production: `npm run build`, then `npm start`. It holds an open voice connection, so it needs an ordinary Node server, not serverless functions. There are no accounts: anyone who can open the address spends your keys, so put a login in front before sharing it.
+For production: `npm run build`, then `npm start`. It holds an open voice connection, so it needs an ordinary Node server, not serverless functions. Anyone who can open the address can start a lesson without logging in, and spends your keys: `SAMJHAO_BUDGET_USD` is what stops them.
+
+### Logging in
+
+People can log in with Google to keep their lessons and what the teacher knows about them, on every device. Without the two keys below, everyone is a guest.
+
+1. In the [Google Cloud console](https://console.cloud.google.com/auth/clients), make an OAuth client of the type "Web application".
+2. Add this redirect address: `http://localhost:3210/api/auth/google/back` (with your own port). Once it is online, add `https://your-address/api/auth/google/back` too, and set `SAMJHAO_URL=https://your-address`.
+3. Put `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env.local` and restart.
 
 ## What happens in a lesson
 

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { removeAccount, useAccount } from '../lib/account.ts';
 import { api } from '../lib/api.ts';
 import type { Known as Fact } from '../lib/student.ts';
 import { MOST_WORDS, type FactType } from '../../shared/student.ts';
@@ -64,10 +65,11 @@ function Tell({ done, close }: { done: () => Promise<void>; close: () => void })
 
 /** Everything the teacher remembers about this learner, in plain sight. They can add to it, and put right or delete each thing. */
 export function Known() {
-  const [facts, setFacts] = useState<Fact[] | null>(null), [problem, setProblem] = useState(''), [asking, setAsking] = useState<Fact | 'all' | null>(null), [open, setOpen] = useState<number | 'new' | null>(null), [said, setSaid] = useState('');
+  const [facts, setFacts] = useState<Fact[] | null>(null), [problem, setProblem] = useState(''), [asking, setAsking] = useState<Fact | 'all' | 'account' | null>(null), [open, setOpen] = useState<number | 'new' | null>(null), [said, setSaid] = useState('');
+  const { user } = useAccount();
   const head = useRef<HTMLHeadingElement>(null), main = useRef<HTMLElement>(null);
   const load = () => { setProblem(''); api.known().then((k) => setFacts(k.facts), () => setProblem('This can’t be shown right now. Check that the tutor is running.')); };
-  useEffect(load, []);
+  useEffect(load, [user?.id]);
   // The side bar shows how much there is.
   useEffect(() => { if (facts) dispatchEvent(new Event('samjhao:facts')); }, [facts]);
   const gone = (what: string) => { setAsking(null); setSaid(what); requestAnimationFrame(() => head.current?.focus()); };
@@ -99,8 +101,10 @@ export function Known() {
           );
         })}
         {facts && <button className="all" onClick={() => { setSaid(''); setAsking('all'); }}>Delete everything</button>}
+        {user && <button className="all" onClick={() => { setSaid(''); setAsking('account'); }}>Delete my account</button>}
+        {asking === 'account' && <Sure title="Delete your account?" yes="Delete my account" close={() => setAsking(null)} act={removeAccount}><p>Your account, your list of lessons and all your teacher knows about you will be deleted. This can’t be undone.</p></Sure>}
         {asking === 'all' && <Sure title="Delete everything?" yes="Delete everything" close={() => setAsking(null)} act={() => api.forgetAll().then(() => { setFacts([]); setOpen(null); gone('Everything is deleted.'); })}><p>Your teacher will forget all they know about you, and how your lessons went. This can’t be undone. Your lessons stay in the list.</p></Sure>}
-        {asking && asking !== 'all' && <Sure title="Delete this?" yes="Delete" close={() => setAsking(null)} act={() => api.forget(asking.id).then(() => { setFacts((all) => all!.filter((x) => x.id !== asking.id)); gone('Deleted.'); })}><p className="quote">{asking.fact}</p><p>Your teacher will forget it. This can’t be undone.</p></Sure>}
+        {asking && typeof asking === 'object' && <Sure title="Delete this?" yes="Delete" close={() => setAsking(null)} act={() => api.forget(asking.id).then(() => { setFacts((all) => all!.filter((x) => x.id !== asking.id)); gone('Deleted.'); })}><p className="quote">{asking.fact}</p><p>Your teacher will forget it. This can’t be undone.</p></Sure>}
       </main>
     </div>
   );

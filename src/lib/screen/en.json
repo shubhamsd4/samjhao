@@ -59,6 +59,7 @@
  "skipped": "skipped",
  "known": "you knew this",
  "new": "Learn something else",
+ "logIn": "Log in to save this lesson",
  "menu": "Your lessons and the ideas in this one",
  "speed": "Speed",
  "speedLabel": "Speed {n}×. Change speed",
