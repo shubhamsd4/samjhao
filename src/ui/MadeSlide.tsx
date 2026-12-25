@@ -2,8 +2,9 @@ import { Fragment, useEffect, useRef, type ReactNode } from 'react';
 import type { MadeSlide as Made, Photo, Visual } from '../../shared/types.ts';
 
 /** A slide the tutor made. Its picture builds up as each sentence is spoken. */
-export function MadeSlide({ slide, focus, reached, svg, photo }: { slide: Made; focus: string[]; reached: number; svg?: string; photo?: Photo }) {
-  return <div className="made-slide"><h1>{slide.title}</h1><div className="pic"><Picture visual={slide.visual} focus={focus} reached={reached} svg={svg} photo={photo} title={slide.title} /></div></div>;
+export function MadeSlide({ slide, focus, reached, svg, photo, head, note, over }: { slide: Made; focus: string[]; reached: number; svg?: string; photo?: Photo; /** Shown instead of the title. */ head?: string; note?: ReactNode; /** Lies over the picture. */ over?: ReactNode }) {
+  const title = <h1>{head ?? slide.title}</h1>;
+  return <div className="made-slide">{note ? <div className="side-note">{title}{note}</div> : title}<div className="pic"><Picture visual={slide.visual} focus={focus} reached={reached} svg={svg} photo={photo} title={slide.title} />{over}</div></div>;
 }
 
 export function Picture({ visual: v, focus, reached, svg, photo, title }: { visual: Visual; focus: string[]; reached: number; svg?: string; photo?: Photo; title: string }) {

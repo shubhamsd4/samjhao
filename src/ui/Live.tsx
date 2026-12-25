@@ -13,6 +13,7 @@ import { Wave } from './Wave.tsx';
 import { CameraButton, SelfView } from './Eyes.tsx';
 import { HomeTry } from './Home.tsx';
 import { Face } from './Face.tsx';
+import { Board, GuessNote } from './Guess.tsx';
 
 export function Live({ session, home, menu }: { session: Session; home: () => void; menu: () => void }) {
   const { tutor, files, loud } = session, s = useSyncExternalStore(tutor.subscribe, tutor.snapshot);
@@ -42,9 +43,9 @@ export function Live({ session, home, menu }: { session: Session; home: () => vo
   const heard = language(s.lesson?.lang ?? '').roman ? roman(s.heard) : s.heard;
   const v = s.view, listening = s.mode === 'listen' || s.mode === 'think';
   // A question that is already the headline isn't repeated underneath.
-  const headline = v.kind === 'quiz' ? s.lesson!.steps[v.step].quiz.ask : v.kind === 'explain' ? s.lesson!.steps[v.step].explain.ask.caption : '';
+  const headline = v.kind === 'quiz' ? s.lesson!.steps[v.step].quiz.ask : v.kind === 'explain' ? s.lesson!.steps[v.step].explain.ask.caption : v.kind === 'check' ? v.ask.caption : guessOn(s)?.open ? s.guess!.ask.caption : '';
   const caption = listening ? heard : s.caption === headline ? '' : s.caption;
-  const look = v.kind === 'quiz' ? 'quiz' : v.kind === 'explain' || v.kind === 'done' ? 'you' : v.kind === 'clip' || (v.kind === 'slide' && v.slide.kind === 'video') ? 'film' : v.kind === 'page' ? 'page' : (v.kind === 'slide' && v.slide.kind === 'made') || v.kind === 'home' ? 'made' : '';
+  const look = v.kind === 'quiz' ? 'quiz' : v.kind === 'explain' || v.kind === 'check' || v.kind === 'done' ? 'you' : v.kind === 'clip' || (v.kind === 'slide' && v.slide.kind === 'video') ? 'film' : v.kind === 'page' ? 'page' : (v.kind === 'slide' && v.slide.kind === 'made') || v.kind === 'home' ? 'made' : '';
   const floor = listening && look !== 'you' ? ' you' : '';
   const stroke = floor || look === 'you' ? (s.mode === 'think' ? '#ffc21a' : '#ffffff') : look === 'quiz' ? '#17132e' : look === 'made' ? '#2f22c9' : '#ffc21a';
   const step = 'step' in v ? v.step : -1, total = s.lesson?.steps.filter((x) => x && x.state !== 'dropped').length ?? 0;
@@ -82,6 +83,10 @@ export function Live({ session, home, menu }: { session: Session; home: () => vo
   );
 }
 
+/** The guess that belongs to the slide on screen, and the tutor's picture there. */
+const guessOn = (s: State) => (s.view.kind === 'slide' && s.guess?.slide === s.view.slide.id ? s.guess : null);
+const svgOn = (s: State) => (s.view.kind === 'slide' && s.view.slide.kind === 'made' ? s.pictures[s.view.slide.id] || (s.view.slide.visual.type === 'diagram' && s.view.slide.visual.svg) || '' : '');
+
 function hint(s: State, t: ReturnType<typeof words>, noMic: boolean): string {
   if (s.mode === 'listen') return t.listening;
   if (s.paused) return t.paused;
@@ -90,10 +95,11 @@ function hint(s: State, t: ReturnType<typeof words>, noMic: boolean): string {
   if (s.muted) return t.muted;
   if (s.mode === 'think') return s.view.kind === 'explain' ? t.checking : t.thinking;
   if (s.holding) return t.holding;
+  if (guessOn(s)?.open) return svgOn(s) ? t.guess : t.guessSay;
   if (s.practising) return t.practise;
   if (s.view.kind === 'prep') return s.lesson?.note ?? '';
   if (s.view.kind === 'quiz') return s.view.pick === undefined ? t.quiz : '';
-  if (s.view.kind === 'explain') return s.mode === 'wait' ? t.explain : '';
+  if (s.view.kind === 'explain' || s.view.kind === 'check') return s.mode === 'wait' ? t.explain : '';
   if (s.view.kind === 'page') return t.page;
   if (s.view.kind === 'home' && s.mode === 'wait') return t.trying;
   if (s.view.kind === 'done') return '';
@@ -129,12 +135,12 @@ function Stage({ s, session: { files, tutor, names, text, voice }, home }: { s: 
   if (v.kind === 'page') return <WholePage lesson={l} cite={v.cite} files={files} />;
   if (v.kind === 'clip') { const x = clipOf(l.steps[v.step]); return x ? <Clip key={v.step} id={x.videoId} start={x.start} end={x.end} tutor={tutor} /> : null; }
   if (v.kind === 'slide') {
-    const x = v.slide;
+    const x = v.slide, g = guessOn(s);
     if (x.kind === 'page') return <PageSlide key={x.id} lesson={l} cite={x.cite} focus={s.focus} files={files} />;
     if (x.kind === 'video') return <div className="film-slide" key={x.id}><blockquote>“{x.quote.replace(/^["“]|["”]$/g, '')}”</blockquote><div className="screen"><img src={`https://i.ytimg.com/vi/${x.videoId}/hqdefault.jpg`} alt="" style={{ objectFit: 'cover' }} /></div></div>;
     // The real page is shown until the drawing has begun, so there is always something to look at.
     if (x.cite?.page && ((x.visual.type === 'diagram' && !x.visual.svg && !x.visual.failed) || (x.visual.type === 'photo' && !x.visual.photo && !s.photos[x.id])) && s.pictures[x.id] === undefined) return <PageSlide key={`p${x.id}`} lesson={l} cite={x.cite} focus={[]} files={files} />;
-    return <MadeSlide key={x.id} slide={x} focus={s.focus} reached={s.reached} svg={s.pictures[x.id]} photo={s.photos[x.id]} />;
+    return <MadeSlide key={x.id} slide={x} focus={s.focus} reached={s.reached} svg={s.pictures[x.id]} photo={s.photos[x.id]} head={g?.open ? g.ask.caption : undefined} note={g && <GuessNote guess={g} tutor={tutor} t={t} />} over={g && svgOn(s) && (g.open || g.marks.length > 0) && <Board guess={g} svg={svgOn(s)} tutor={tutor} label={g.open ? g.ask.caption : t.yourGuess} />} />;
   }
   if (v.kind === 'quiz') {
     const q = l.steps[v.step].quiz, done = v.pick !== undefined, p = q.picture, art = p && p.visual.type === 'diagram' && !p.visual.failed && s.pictures[p.id] !== '';
@@ -148,6 +154,7 @@ function Stage({ s, session: { files, tutor, names, text, voice }, home }: { s: 
     );
   }
   if (v.kind === 'explain') return <div className="turn"><h1>{t.yourTurn}</h1><p>{l.steps[v.step].explain.ask.caption}</p></div>;
+  if (v.kind === 'check') return <div className="turn check"><h1>{t.quickCheck}</h1><p>{v.ask.caption}</p></div>;
   return (
     <div className="end">
       <ul style={{ display: 'contents' }}>{l.steps.map((x, i) => x.state !== 'full' && x.state !== 'known' ? null : <li key={x.id} style={{ '--i': i, animationDelay: `${i * 0.12}s` } as CSSProperties}>{['first', 'second', 'known'].includes(s.outcomes[i]) ? <Tick size={46} /> : <Open />}{x.idea}<small>{s.outcomes[i] === 'first' ? '' : s.outcomes[i] === 'second' ? t.second : s.outcomes[i] === 'known' ? t.known : s.outcomes[i] === 'missed' ? t.missed : t.skipped}</small></li>)}</ul>

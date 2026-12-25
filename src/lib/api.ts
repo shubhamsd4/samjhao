@@ -1,6 +1,7 @@
 import type { PhraseKey } from '../../shared/phrases.ts';
 import type { TeacherId } from '../../shared/teachers.ts';
-import type { Activity, Judged, Learner, Lesson, Line, Look, LookAsk, Photo, Progress, ReplyPart } from '../../shared/types.ts';
+import { snapshots, type Guessed } from './sketch.ts';
+import type { Activity, CheckPart, Judged, Learner, Lesson, Line, Look, LookAsk, Photo, Progress, ReplyPart } from '../../shared/types.ts';
 
 async function check(res: Response): Promise<Response> {
   if (res.ok) return res;
@@ -48,6 +49,11 @@ export const api = {
   home: async (id: string) => (await check(await fetch(`/api/lessons/${id}/home`, { method: 'POST' }))).json() as Promise<Activity | null>,
   look: async (id: string, ask: LookAsk) => (await check(await fetch(`/api/lessons/${id}/look`, post(ask)))).json() as Promise<Look>,
   judge: async (id: string, step: number, heard: string, frame?: string) => (await check(await fetch(`/api/lessons/${id}/judge`, post({ step, heard, frame })))).json() as Promise<Judged>,
+  /** Says how a guess compares with what really happened. */
+  guess: async (id: string, step: number, g: Guessed) => (await (await check(await fetch(`/api/lessons/${id}/guess`, post({ step, heard: g.text, pictures: await snapshots(g) })))).json() as { line: Line | null }).line,
+  /** After two misses: what may be missing, and one quick question to find out. */
+  stuck: async (id: string, step: number, learner: Learner) => (await check(await fetch(`/api/lessons/${id}/stuck`, post({ step, learner })))).json() as Promise<{ think: Line; ask: Line } | null>,
+  check: async (id: string, step: number, heard: string, each: (p: CheckPart | { part: 'error' }) => void) => read(await fetch(`/api/lessons/${id}/check`, post({ step, heard })), each),
   /** The picture arrives in pieces. Each call has everything drawn so far, and null means it couldn't be drawn. */
   draw: async (id: string, slide: string, each: (svg: string | null, photo?: Photo) => void) => read<{ svg: string | null; photo?: Photo }>(await fetch(`/api/lessons/${id}/draw/${slide}`, { method: 'POST' }), (x) => each(x.svg, x.photo)),
   speech: async (text: string, lang: string, teacher: string) => (await check(await fetch('/api/speech', post({ text, lang, teacher })))).blob(),

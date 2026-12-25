@@ -13,13 +13,15 @@ import { readVideo, videoId } from './youtube.ts';
 import { activity } from './home.ts';
 import { describe, isFrame, look } from './look.ts';
 import { advance, buildLesson, diagramSlides, draw, newLesson } from './lesson.ts';
+import { compare, guessOf, isGuess } from './guess.ts';
+import { diagnose, mend, type Doubt } from './stuck.ts';
 import { judge, reply, whichOption, type Moment } from './tutor.ts';
 import { phrases } from './phrases.ts';
 import { PHOTO_FILE, photoAt } from './photos.ts';
 import { listen } from './listen.ts';
 import { language, type Lang } from '../shared/languages.ts';
 import { teacher } from '../shared/teachers.ts';
-import type { Learner, Lesson, LookAsk, MadeSlide, Progress, ReplyPart, Source } from '../shared/types.ts';
+import type { CheckPart, Learner, Lesson, LookAsk, MadeSlide, Progress, ReplyPart, Source } from '../shared/types.ts';
 
 const PORT = Number(process.env.PORT || 3210);
 const LESSONS = path.join(DATA, 'lessons'), FILES = path.join(DATA, 'files');
@@ -202,7 +204,7 @@ app.post('/api/lessons/:id/reply', async (c) => {
     try {
       const sees = isFrame(b.frame) ? describe(l, b.frame, heard) : undefined;
       sees?.catch((e) => console.error('camera:', e.message));
-      const pick = m.stage === 'quiz' ? await whichOption(l, step, heard) : null;
+      const pick = m.stage === 'quiz' ? await whichOption(l, step, heard) : (m.stage === 'guess' || m.stage === 'check') && await isGuess(m.stage === 'guess' ? guessOf(l, step)?.ask.caption : doubts.get(`${l.id}/${step}`)?.ask.caption, heard) ? { do: 'guess' as const } : null;
       const was = JSON.stringify([l.wishes, l.lang, l.steps.map((s) => [s.id, s.state])]);
       tell({ part: 'end', reply: pick ?? await reply(l, m, heard, (p) => {
         if (p.part === 'slide') { extras.set(`${l.id}/${p.slide.id}`, p.slide); if (p.slide.visual.type === 'diagram' || p.slide.visual.type === 'photo') drawing(l, p.slide); }
@@ -220,16 +222,50 @@ app.post('/api/lessons/:id/judge', async (c) => {
   return c.json(await judge(l, step, heard, isFrame(b.frame) ? await describe(l, b.frame, heard).catch(() => '') : ''));
 });
 
+/** Compares the learner's guess with what really happened. Their drawing is used once and never saved. */
+app.post('/api/lessons/:id/guess', bodyLimit({ maxSize: 700_000 }), async (c) => {
+  const l = load(c.req.param('id')), b = await c.req.json<any>(), step = stepIn(l, b), heard = text(b.heard, 400).trim(), pictures = (Array.isArray(b.pictures) ? b.pictures : []).filter(isFrame).slice(0, 2);
+  if (!heard && !pictures.length) throw new Oops('There was no guess.');
+  return c.json({ line: await compare(l, step, heard, pictures) });
+});
+
+const doubts = new Map<string, Doubt>();
+/** After two misses: what the tutor thinks is missing, and one question to check it. */
+app.post('/api/lessons/:id/stuck', async (c) => {
+  const l = load(c.req.param('id')), b = await c.req.json<any>(), step = stepIn(l, b), d = await diagnose(l, step, learnerIn(b));
+  if (d) doubts.set(`${l.id}/${step}`, d);
+  return c.json(d && { think: d.think, ask: d.ask });
+});
+/** Their answer to that question, and what is taught because of it. */
+app.post('/api/lessons/:id/check', async (c) => {
+  const l = load(c.req.param('id')), b = await c.req.json<any>(), step = stepIn(l, b), heard = heardIn(b), d = doubts.get(`${l.id}/${step}`);
+  if (!d) throw new Oops('That question was not found.');
+  c.header('content-type', 'application/x-ndjson; charset=utf-8');
+  return stream(c, async (out) => {
+    let last: Promise<unknown> = Promise.resolve();
+    const tell = (p: CheckPart | { part: 'error' }) => { last = last.then(() => out.write(JSON.stringify(p) + '\n')).catch(() => {}); };
+    try {
+      await mend(l, step, d, heard, (p) => {
+        if (p.part === 'steps') save(l);
+        if (p.part === 'slide') { extras.set(`${l.id}/${p.slide.id}`, p.slide); if (!p.more && (p.slide.visual.type === 'diagram' || p.slide.visual.type === 'photo')) drawing(l, p.slide); }
+        tell(p);
+      });
+    } catch (e) { console.error(e); tell({ part: 'error' }); }
+    await last;
+  });
+});
+
 const text = (x: unknown, n: number) => String(x ?? '').slice(0, n);
+const learnerIn = (b: any): Learner => ({
+    answers: (Array.isArray(b.learner?.answers) ? b.learner.answers : []).slice(-6).map((a: any) => ({ idea: text(a.idea, 100), skipped: !!a.skipped, ...(a.quiz === 'right' || a.quiz === 'wrong' ? { quiz: a.quiz } : {}), ...(a.picked ? { picked: text(a.picked, 120) } : {}), ...(a.explained ? { explained: text(a.explained, 400), verdict: a.verdict } : {}), ...(a.missing ? { missing: text(a.missing, 100) } : {}) })),
+    said: (Array.isArray(b.learner?.said) ? b.learner.said : []).slice(-6).map((x: unknown) => text(x, 300)),
+});
 const writing = new Map<string, Promise<void>>();
 /** Writes the next idea, now that the learner has shown something about how they are doing. */
 app.post('/api/lessons/:id/next', async (c) => {
   const l = load(c.req.param('id')), b = await c.req.json<any>(), after = Number(b.after);
   if (!Number.isInteger(after) || after < -1 || after >= l.steps.length) throw new Oops('That part of the lesson was not found.');
-  const w: Learner = {
-    answers: (Array.isArray(b.learner?.answers) ? b.learner.answers : []).slice(-6).map((a: any) => ({ idea: text(a.idea, 100), skipped: !!a.skipped, ...(a.quiz === 'right' || a.quiz === 'wrong' ? { quiz: a.quiz } : {}), ...(a.picked ? { picked: text(a.picked, 120) } : {}), ...(a.explained ? { explained: text(a.explained, 400), verdict: a.verdict } : {}) })),
-    said: (Array.isArray(b.learner?.said) ? b.learner.said : []).slice(-6).map((x: unknown) => text(x, 300)),
-  };
+  const w = learnerIn(b);
   c.header('content-type', 'application/x-ndjson; charset=utf-8');
   return stream(c, async (out) => {
     let last: Promise<unknown> = Promise.resolve();

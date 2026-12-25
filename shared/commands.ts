@@ -33,6 +33,9 @@ export const isNod = (heard: string) => /^ ((haan|han|haa|ha|ji|hmm+|hm|uh huh|m
 export const isUnfinished = (heard: string) => !/\?\s*$/.test(heard) && / (ki|aur|ya|kyunki|kyonki|lekin|magar|matlab|agar|jab|jaise|toh agar|and|or|but|because|if|when|that|the|a|like|so|कि|और|या|क्योंकि|लेकिन|मगर|मतलब|अगर|जब|जैसे) $/.test(norm(heard)) && norm(heard).trim().includes(' ');
 export const isUnderstood = (heard: string) => norm(heard).trim().split(' ').length <= 6 && / (samajh (gaya|gayi|aa gaya|aaya)|samaj (gaya|gayi)|clear( hai)?|got it|understood|makes sense|समझ (गया|गयी|गई|आ गया|आया)|क्लियर) /.test(norm(heard)) && !/ (nahi|nahin|not|nhi|नहीं|kya|क्या|lekin|but|par|लेकिन|पर) /.test(norm(heard));
 
+/** "Pata nahi", "rehne do": they would rather be shown than guess. */
+export const isUnsure = (heard: string) => norm(heard).trim().split(' ').length <= 6 && / (pata nahi|pata nahin|nahi pata|nahin pata|nahi maloom|no idea|not sure|(don t|dont|do not) know|idk|skip|chhodo|chodo|rehne do|(just )?show me|(tum|aap|seedha) (hi )?(batao|dikhao|bata do|dikha do)|पता नहीं|नहीं पता|मालूम नहीं|छोड़ो|रहने दो) |^ (aage (badho|chalo)|chalo|continue|go on|move on|next|आगे (बढ़ो|चलो)|चलो) $/.test(norm(heard));
+
 /** "ruko, kitni slow?" becomes "kitni slow?", so the question isn't mixed with the interruption. */
 export const withoutStop = (s: string) => s.replace(/^\s*((ruko|rukiye|ruk|wait|stop|hold on|ek (minute|second|sec)|one (minute|second)|रुको|रुकिए|एक मिनट|एक सेकंड)(?![\p{L}\p{M}])[\s,.!।]*)+/iu, '').trim() || s.trim();
 
