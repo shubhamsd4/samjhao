@@ -6,7 +6,7 @@ import { Teachers } from './Teachers.tsx';
 import { teacher, type TeacherId } from '../../shared/teachers.ts';
 import { Recorder } from './Recorder.tsx';
 import { isAudio, toWav, wavSeconds } from '../lib/note.ts';
-import { clockOf } from '../lib/words.ts';
+import { clockOf, homeAsk } from '../lib/words.ts';
 
 export interface Ask { text: string; files: File[]; lang: string; teacher: TeacherId; voice?: Blob; from?: string }
 const MAX = 5;
@@ -14,6 +14,7 @@ const MAX = 5;
 export function Start({ begin, problem, first }: { begin: (a: Ask) => void; problem: string; first: Ask | null }) {
   const [text, setText] = useState(first?.text ?? ''), [files, setFiles] = useState<File[]>(first?.files ?? []), [over, setOver] = useState(false), [note, setNote] = useState('');
   const lang = localStorage.getItem('samjhao:lang') ?? 'hinglish';
+  const ask = homeAsk(lang);
   const [who, setWho] = useState<TeacherId>(() => teacher(localStorage.getItem('samjhao:teacher') ?? '').id), [picking, setPicking] = useState(false);
   const [voice, setVoice] = useState<Blob | null>(first?.voice ?? null);
   const pick = useRef<HTMLInputElement>(null), field = useRef<HTMLInputElement>(null);
@@ -46,7 +47,7 @@ export function Start({ begin, problem, first }: { begin: (a: Ask) => void; prob
   return (
     <div className="start" onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={(e) => { if (!e.relatedTarget) setOver(false); }} onDrop={(e) => { e.preventDefault(); setOver(false); add(e.dataTransfer.files); }}>
       <main>
-        <h1>Kya samajhna hai?</h1>
+        <h1 lang={ask.lang}>{ask.text}</h1>
         <form onSubmit={(e) => { e.preventDefault(); go(); }}>
           <div className={over ? 'box over' : 'box'}>
             {files.length > 0 && (

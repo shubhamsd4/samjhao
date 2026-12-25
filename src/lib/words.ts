@@ -1,3 +1,11 @@
+import { language, type Lang } from '../../shared/languages.ts';
+
+/** The question on the home screen. Each one is written for its language, not translated word for word. */
+const ASK: Record<Lang, string> = {
+  hinglish: 'Kya samajhna hai?', en: 'What do you want to learn?', hi: 'क्या समझना है?', bn: 'কী বুঝতে চাও?', ta: 'என்ன புரியணும்?', te: 'ఏం తెలుసుకోవాలి?',
+  mr: 'काय समजून घ्यायचं आहे?', gu: 'શું સમજવું છે?', kn: 'ಏನು ತಿಳಿಯಬೇಕು?', ml: 'എന്താണ് മനസ്സിലാക്കേണ്ടത്?', pa: 'ਕੀ ਸਮਝਣਾ ਹੈ?', od: 'କ’ଣ ବୁଝିବାକୁ ଅଛି?',
+};
+export const homeAsk = (id: string) => { const l = language(id).id; return { text: ASK[l], lang: l === 'hinglish' ? 'hi-Latn' : l === 'od' ? 'or' : l }; };
 /** Words on the screen. Hints stay in plain English; big headings follow the lesson's language. */
 export const clockOf = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 export function words(lang: string) {
