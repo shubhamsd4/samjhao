@@ -24,7 +24,7 @@ async function read<T>(res: Response, each: (x: T) => void) {
   }
 }
 
-export interface Where { step: number; stage: string; line: string; history: { heard: string; said: string }[]; /** The activity they are trying at home. */ doing?: string }
+export interface Where { step: number; stage: string; line: string; history: { heard: string; said: string }[]; /** The activity they are trying at home. */ doing?: string; /** They spoke while the lesson was paused. */ paused?: boolean }
 
 export const api = {
   async create(input: { text: string; lang: string; teacher: TeacherId; files: File[]; voice?: Blob; from?: string }, each: (p: Progress) => void, signal: AbortSignal) {

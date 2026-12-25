@@ -7,7 +7,7 @@ import { risky } from '../server/home.ts';
 import type { Activity, Lesson, Line, Look, LookAsk } from '../shared/types.ts';
 
 const line = (t: string): Line => ({ say: t, caption: t, focus: [] });
-const phrases = Object.fromEntries(Object.keys(PHRASES).map((k) => [k, line(k)])) as Record<keyof typeof PHRASES, Line>;
+const phrases = Object.fromEntries([...Object.keys(PHRASES), "hello"].map((k) => [k, line(k)])) as Record<keyof typeof PHRASES | "hello", Line>;
 const tick = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 const look = (d: Look['do'], t = ''): Look => ({ sees: '', do: d, ...(t ? { line: line(t) } : {}) });
 class FakeVoice implements VoiceLike {
@@ -29,7 +29,7 @@ async function start(over: Partial<ApiLike> = {}) {
     reply: async (_i, heard, at, each, _s, frame) => { asked.push({ heard, line: at.line, history: at.history.map((h) => h.said), frame }); await new Promise((r) => setTimeout(r, 300)); const l = line('ANSWER'); each({ part: 'line', line: l }); each({ part: 'end', reply: { do: 'answer', heard, lines: [l], slides: [], from: 'made' } }); },
     judge: async () => ({ verdict: 'yes', line: line('JUDGED') }), draw: async () => {}, ...over,
   }, phrases);
-  t.setMic('on'); t.setCamera(true); void t.run(0, false);
+  t.setMic('on'); t.setCamera(true); void t.run(0);
   t.progress({ type: 'read', lesson }); t.progress({ type: 'ready', lesson });
   await tick(100);
   const lines = lesson.steps[0].slide.lines.map((l) => l.say);

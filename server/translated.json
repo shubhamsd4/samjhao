@@ -1,7 +1,5 @@
 {
  "hi": {
-  "You can stop me any time. Try it now: say \"wait\".": "तुम मुझे कभी भी रोक सकते हो। अभी करके देखो, बोलो \"रुको\"।",
-  "That is all it takes. Let us start.": "बस, इतना ही करना है। चलो, शुरू करते हैं।",
   "Good question, one second.": "अच्छा सवाल है, एक सेकंड।",
   "Here comes a slide for that, one second.": "इसके लिए एक स्लाइड आ रही है, एक सेकंड।",
   "One second, let me look that up online.": "एक सेकंड, इसे ऑनलाइन देख लेते हैं।",
@@ -53,11 +51,12 @@
   "Well done, child, that is right!": "शाबाश बेटा, बिल्कुल सही!",
   "Never mind, child, that is not it.": "कोई बात नहीं बेटा, यह सही नहीं है।",
   "All right, here is another story.": "अच्छा, एक और कहानी सुनो।",
-  "Yes, child, tell me more.": "हाँ बेटा, और बताओ।"
+  "Yes, child, tell me more.": "हाँ बेटा, और बताओ।",
+  "What happened? Are you stuck, or do you just need a break?": "क्या हुआ? कहीं अटक गए क्या, या बस थोड़ा break चाहिए?",
+  "Take your time and think. There is no hurry.": "आराम से सोचो, कोई जल्दी नहीं है।",
+  "Okay, we stop right here. Just speak when you feel ready.": "ठीक है, यहीं रुक जाएँ। जब मन हो, बस बोल देना।"
  },
  "bn": {
-  "You can stop me any time. Try it now: say \"wait\".": "তুমি যখন খুশি আমাকে থামাতে পারো। এখনই একবার চেষ্টা করো তো, বলো \"দাঁড়াও\"।",
-  "That is all it takes. Let us start.": "ব্যস, এটুকুই। চলো, শুরু করি।",
   "Good question, one second.": "ভালো প্রশ্ন করেছ, এক সেকেন্ড।",
   "Here comes a slide for that, one second.": "এইটার জন্য একটা স্লাইড আসছে, এক সেকেন্ড।",
   "One second, let me look that up online.": "এক সেকেন্ড, আমি অনলাইনে একটু দেখে নিই।",
@@ -109,11 +108,12 @@
   "Well done, child, that is right!": "সাবাশ সোনা, একদম ঠিক!",
   "Never mind, child, that is not it.": "কিছু হয়নি সোনা, এটা ঠিক নয়।",
   "All right, here is another story.": "আচ্ছা, আরেকটা গল্প শোনো।",
-  "Yes, child, tell me more.": "হ্যাঁ সোনা, আরও বলো।"
+  "Yes, child, tell me more.": "হ্যাঁ সোনা, আরও বলো।",
+  "What happened? Are you stuck, or do you just need a break?": "কী হলো? কোথাও আটকে গেলে, নাকি একটু break চাই?",
+  "Take your time and think. There is no hurry.": "আরাম করে ভাবো, কোনো তাড়া নেই।",
+  "Okay, we stop right here. Just speak when you feel ready.": "ঠিক আছে, এখানেই থামি। যখন মন চাইবে, বোলো।"
  },
  "ta": {
-  "You can stop me any time. Try it now: say \"wait\".": "நீங்க எப்ப வேணும்னாலும் என்னை நிறுத்தலாம். இப்பவே முயற்சி பண்ணுங்க: \"இருங்க\"ன்னு சொல்லுங்க.",
-  "That is all it takes. Let us start.": "அவ்வளவுதான். சரி, ஆரம்பிக்கலாம்.",
   "Good question, one second.": "நல்ல கேள்வி, ஒரு நிமிஷம்.",
   "Here comes a slide for that, one second.": "அதுக்கான ஒரு ஸ்லைடு வருது, ஒரு நிமிஷம் இருங்க.",
   "One second, let me look that up online.": "ஒரு நிமிஷம், நான் அதை ஆன்லைன்ல தேடிப் பார்க்கிறேன்.",
@@ -165,11 +165,12 @@
   "Well done, child, that is right!": "சபாஷ் கண்ணு, ரொம்ப சரி!",
   "Never mind, child, that is not it.": "பரவால்ல கண்ணு, அது இல்ல.",
   "All right, here is another story.": "சரி, இன்னொரு கதை கேளு.",
-  "Yes, child, tell me more.": "ஆமா கண்ணு, இன்னும் சொல்லு."
+  "Yes, child, tell me more.": "ஆமா கண்ணு, இன்னும் சொல்லு.",
+  "What happened? Are you stuck, or do you just need a break?": "என்ன ஆச்சு? எங்கயாவது மாட்டிக்கிட்டீங்களா, இல்ல கொஞ்சம் break வேணுமா?",
+  "Take your time and think. There is no hurry.": "பொறுமையா யோசிங்க, ஒண்ணும் அவசரம் இல்ல.",
+  "Okay, we stop right here. Just speak when you feel ready.": "சரி, இங்கேயே நிறுத்திக்கலாம். எப்போ தோணுதோ, அப்போ சொல்லுங்க."
  },
  "te": {
-  "You can stop me any time. Try it now: say \"wait\".": "నన్ను ఎప్పుడైనా ఆపొచ్చు. ఇప్పుడే ట్రై చెయ్యి: \"ఆగు\" అను.",
-  "That is all it takes. Let us start.": "అంతే, చాలా సింపుల్! ఇక మొదలుపెడదాం.",
   "Good question, one second.": "మంచి ప్రశ్న అడిగావు, ఒక్క సెకను.",
   "Here comes a slide for that, one second.": "దానికోసం ఇక్కడ ఒక స్లైడ్ ఉంది, ఒక్క సెకండ్ ఆగండి.",
   "One second, let me look that up online.": "ఒక్క సెకను, ఆన్‌లైన్‌లో వెతికి చూస్తాను.",
@@ -221,11 +222,12 @@
   "Well done, child, that is right!": "శభాష్ కన్నా, సరిగ్గా చెప్పావు!",
   "Never mind, child, that is not it.": "పర్లేదు కన్నా, అది కాదు.",
   "All right, here is another story.": "సరే, ఇంకో కథ విను.",
-  "Yes, child, tell me more.": "అవును కన్నా, ఇంకా చెప్పు."
+  "Yes, child, tell me more.": "అవును కన్నా, ఇంకా చెప్పు.",
+  "What happened? Are you stuck, or do you just need a break?": "ఏమైంది? ఎక్కడైనా ఇరుక్కుపోయారా, లేక కొంచెం break కావాలా?",
+  "Take your time and think. There is no hurry.": "నిదానంగా ఆలోచించండి, తొందరేం లేదు.",
+  "Okay, we stop right here. Just speak when you feel ready.": "సరే, ఇక్కడే ఆపుదాం. మీకు ఎప్పుడు అనిపిస్తే అప్పుడు చెప్పండి."
  },
  "mr": {
-  "You can stop me any time. Try it now: say \"wait\".": "तू मला कधीही थांबवू शकतोस बरं का. आत्ताच करून बघ: \"थांब\" असं म्हण.",
-  "That is all it takes. Let us start.": "बस, एवढंच करायचं. चल, सुरू करूया.",
   "Good question, one second.": "छान प्रश्न विचारलास, एक सेकंद हं.",
   "Here comes a slide for that, one second.": "यासाठी एक स्लाइड येत आहे, एक सेकंद.",
   "One second, let me look that up online.": "एक सेकंद, हे ऑनलाइन बघूया.",
@@ -277,11 +279,12 @@
   "Well done, child, that is right!": "शाब्बास बाळा, अगदी बरोबर!",
   "Never mind, child, that is not it.": "काही हरकत नाही बाळा, ते बरोबर नाही.",
   "All right, here is another story.": "बरं, आणखी एक गोष्ट ऐक.",
-  "Yes, child, tell me more.": "हो बाळा, आणखी सांग."
+  "Yes, child, tell me more.": "हो बाळा, आणखी सांग.",
+  "What happened? Are you stuck, or do you just need a break?": "काय झालं? कुठे अडतंय, की फक्त break हवाय?",
+  "Take your time and think. There is no hurry.": "आरामात विचार कर, काही घाई नाहीये.",
+  "Okay, we stop right here. Just speak when you feel ready.": "ठीक आहे, इथेच थांबूया. बोलावंसं वाटलं की सांग."
  },
  "gu": {
-  "You can stop me any time. Try it now: say \"wait\".": "તું મને ગમે ત્યારે રોકી શકે છે. ચાલ, હમણાં જ ટ્રાય કર: બોલ, \"ઊભા રહો\".",
-  "That is all it takes. Let us start.": "બસ, આટલું જ કરવાનું. ચાલ, શરૂ કરીએ.",
   "Good question, one second.": "સરસ સવાલ છે, એક સેકન્ડ હં.",
   "Here comes a slide for that, one second.": "આ માટે એક સ્લાઈડ આવે છે, એક સેકન્ડ.",
   "One second, let me look that up online.": "એક સેકન્ડ, હું ઓનલાઈન જોઈ લઉં.",
@@ -333,11 +336,12 @@
   "Well done, child, that is right!": "શાબાશ બેટા, એકદમ સાચું!",
   "Never mind, child, that is not it.": "કંઈ વાંધો નહીં બેટા, આ સાચું નથી.",
   "All right, here is another story.": "સારું, બીજી એક વાર્તા સાંભળ.",
-  "Yes, child, tell me more.": "હા બેટા, હજી કહે."
+  "Yes, child, tell me more.": "હા બેટા, હજી કહે.",
+  "What happened? Are you stuck, or do you just need a break?": "શું થયું? કંઈ અટક્યું, કે પછી બસ break જોઈએ છે?",
+  "Take your time and think. There is no hurry.": "શાંતિથી વિચારો, કોઈ ઉતાવળ નથી.",
+  "Okay, we stop right here. Just speak when you feel ready.": "સારું, અહીં જ રોકાઈએ. મન થાય ત્યારે કહેજો."
  },
  "kn": {
-  "You can stop me any time. Try it now: say \"wait\".": "ನೀವು ಯಾವಾಗ ಬೇಕಾದ್ರೂ ನನ್ನನ್ನ ನಿಲ್ಲಿಸಬಹುದು. ಈಗ್ಲೇ ಟ್ರೈ ಮಾಡಿ: \"ತಡಿ\" ಅಂತ ಹೇಳಿ.",
-  "That is all it takes. Let us start.": "ಅಷ್ಟೇ, ತುಂಬಾ ಸುಲಭ. ಬನ್ನಿ, ಶುರು ಮಾಡೋಣ.",
   "Good question, one second.": "ಒಳ್ಳೆ ಪ್ರಶ್ನೆ, ಒಂದು ಸೆಕೆಂಡ್.",
   "Here comes a slide for that, one second.": "ಅದಕ್ಕೆ ಒಂದು ಸ್ಲೈಡ್ ಇದೆ, ಒಂದೇ ಒಂದು ಸೆಕೆಂಡ್.",
   "One second, let me look that up online.": "ಒಂದು ಸೆಕೆಂಡ್, ನಾನು ಅದನ್ನ ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ಚೆಕ್ ಮಾಡ್ತೀನಿ.",
@@ -389,11 +393,12 @@
   "Well done, child, that is right!": "ಭಲೇ ಮಗು, ಅದು ಸರಿ!",
   "Never mind, child, that is not it.": "ಪರವಾಗಿಲ್ಲ ಮಗು, ಅದು ಅಲ್ಲ.",
   "All right, here is another story.": "ಸರಿ, ಇನ್ನೊಂದು ಕಥೆ ಕೇಳು.",
-  "Yes, child, tell me more.": "ಹೌದು ಮಗು, ಇನ್ನೂ ಹೇಳು."
+  "Yes, child, tell me more.": "ಹೌದು ಮಗು, ಇನ್ನೂ ಹೇಳು.",
+  "What happened? Are you stuck, or do you just need a break?": "ಏನಾಯ್ತು? ಎಲ್ಲಾದ್ರೂ ಸಿಕ್ಕಾಕೊಂಡ್ರಾ, ಅಥವಾ ಸ್ವಲ್ಪ ಬ್ರೇಕ್ ಬೇಕಾ?",
+  "Take your time and think. There is no hurry.": "ಆರಾಮಾಗಿ ಯೋಚನೆ ಮಾಡಿ, ಏನೂ ಅರ್ಜೆಂಟ್ ಇಲ್ಲ.",
+  "Okay, we stop right here. Just speak when you feel ready.": "ಸರಿ, ಇಲ್ಲಿಗೇ ನಿಲ್ಲಿಸೋಣ. ನಿಮಗೆ ಮಾತಾಡೋಣ ಅನ್ನಿಸಿದಾಗ ಹೇಳಿ ಸಾಕು."
  },
  "ml": {
-  "You can stop me any time. Try it now: say \"wait\".": "എപ്പോ വേണേലും എന്നെ നിർത്താം കേട്ടോ. ഇപ്പൊ ഒന്ന് നോക്കിക്കേ, \"നിൽക്ക്\" എന്ന് പറഞ്ഞേ.",
-  "That is all it takes. Let us start.": "അത്രേ ഉള്ളൂ. എന്നാ നമുക്ക് തുടങ്ങാം.",
   "Good question, one second.": "നല്ല ചോദ്യം, ഒരു സെക്കൻഡ് കേട്ടോ.",
   "Here comes a slide for that, one second.": "അതൊന്ന് കാണിക്കാൻ ഒരു സ്ലൈഡ് വരുന്നുണ്ട്, ഒരു സെക്കൻഡ്.",
   "One second, let me look that up online.": "ഒരു സെക്കൻഡ്, അതൊന്ന് ഓൺലൈനിൽ നോക്കി പറയാം.",
@@ -445,11 +450,12 @@
   "Well done, child, that is right!": "നന്നായി കുഞ്ഞേ, അത് ശരിയാണ്!",
   "Never mind, child, that is not it.": "സാരമില്ല കുഞ്ഞേ, അതല്ല.",
   "All right, here is another story.": "ശരി, ഇതാ മറ്റൊരു കഥ.",
-  "Yes, child, tell me more.": "അതെ കുഞ്ഞേ, ഇനിയും പറയ്."
+  "Yes, child, tell me more.": "അതെ കുഞ്ഞേ, ഇനിയും പറയ്.",
+  "What happened? Are you stuck, or do you just need a break?": "എന്തു പറ്റി? എവിടെയെങ്കിലും സ്റ്റക്കായോ, അതോ ഒരു ബ്രേക്ക് വേണോ?",
+  "Take your time and think. There is no hurry.": "സമയമെടുത്ത് ആലോചിച്ചോ, ഒരു തിരക്കുമില്ല.",
+  "Okay, we stop right here. Just speak when you feel ready.": "ശരി, നമുക്ക് ഇവിടെ നിർത്താം. റെഡിയാവുമ്പോ പറഞ്ഞാ മതി."
  },
  "pa": {
-  "You can stop me any time. Try it now: say \"wait\".": "ਤੁਸੀਂ ਮੈਨੂੰ ਕਦੇ ਵੀ ਰੋਕ ਸਕਦੇ ਹੋ। ਹੁਣੇ ਕਰਕੇ ਦੇਖੋ, ਬੋਲੋ \"ਰੁਕੋ\"।",
-  "That is all it takes. Let us start.": "ਬੱਸ, ਇੰਨਾ ਹੀ ਕਰਨਾ ਹੈ। ਚਲੋ, ਸ਼ੁਰੂ ਕਰੀਏ।",
   "Good question, one second.": "ਵਧੀਆ ਸਵਾਲ ਹੈ, ਇੱਕ ਸਕਿੰਟ।",
   "Here comes a slide for that, one second.": "ਇਸ ਬਾਰੇ ਇੱਕ ਸਲਾਈਡ ਆ ਰਹੀ ਹੈ, ਇੱਕ ਸੈਕਿੰਡ।",
   "One second, let me look that up online.": "ਇੱਕ ਸਕਿੰਟ, ਮੈਂ ਇਹ ਆਨਲਾਈਨ ਚੈੱਕ ਕਰ ਲਵਾਂ।",
@@ -501,11 +507,12 @@
   "Well done, child, that is right!": "ਸ਼ਾਬਾਸ਼ ਪੁੱਤ, ਬਿਲਕੁਲ ਸਹੀ!",
   "Never mind, child, that is not it.": "ਕੋਈ ਗੱਲ ਨਹੀਂ ਪੁੱਤ, ਇਹ ਸਹੀ ਨਹੀਂ ਹੈ।",
   "All right, here is another story.": "ਚੰਗਾ, ਇੱਕ ਹੋਰ ਕਹਾਣੀ ਸੁਣ।",
-  "Yes, child, tell me more.": "ਹਾਂ ਪੁੱਤ, ਹੋਰ ਦੱਸ।"
+  "Yes, child, tell me more.": "ਹਾਂ ਪੁੱਤ, ਹੋਰ ਦੱਸ।",
+  "What happened? Are you stuck, or do you just need a break?": "ਕੀ ਹੋਇਆ? ਕਿਤੇ ਕੁਝ ਅੜ ਗਿਆ, ਜਾਂ ਬੱਸ break ਚਾਹੀਦੀ ਆ?",
+  "Take your time and think. There is no hurry.": "ਆਰਾਮ ਨਾਲ ਸੋਚੋ, ਕੋਈ ਕਾਹਲੀ ਨਹੀਂ।",
+  "Okay, we stop right here. Just speak when you feel ready.": "ਠੀਕ ਆ, ਇੱਥੇ ਹੀ ਰੁਕੀਏ। ਜਦੋਂ ਮਨ ਕਰੇ, ਬੋਲ ਦੇਣਾ।"
  },
  "od": {
-  "You can stop me any time. Try it now: say \"wait\".": "ତୁମେ ମୋତେ ଯେତେବେଳେ ଚାହଁ ଅଟକାଇ ପାରିବ। ଏବେ ଥରେ କରି ଦେଖ: କୁହ \"ରୁହ\"।",
-  "That is all it takes. Let us start.": "ବାସ୍, ଏତିକି ହିଁ। ଚାଲ, ଆରମ୍ଭ କରିବା।",
   "Good question, one second.": "ଭଲ ପ୍ରଶ୍ନ, ଗୋଟେ ସେକେଣ୍ଡ।",
   "Here comes a slide for that, one second.": "ସେଇଟା ପାଇଁ ଗୋଟେ ସ୍ଲାଇଡ୍ ଆସୁଛି, ଟିକେ ରୁହ।",
   "One second, let me look that up online.": "ଟିକେ ରୁହ, ମୁଁ ଅନଲାଇନରେ ଟିକେ ଦେଖିନିଏ।",
@@ -557,6 +564,9 @@
   "Well done, child, that is right!": "ସାବାସ୍ ଧନ, ଏକଦମ୍ ଠିକ୍!",
   "Never mind, child, that is not it.": "କିଛି କଥା ନାହିଁ ଧନ, ସେଇଟା ନୁହେଁ।",
   "All right, here is another story.": "ହଉ, ଆଉ ଗୋଟେ ଗପ ଶୁଣ।",
-  "Yes, child, tell me more.": "ହଁ ଧନ, ଆଉ କହ।"
+  "Yes, child, tell me more.": "ହଁ ଧନ, ଆଉ କହ।",
+  "What happened? Are you stuck, or do you just need a break?": "କଣ ହେଲା? କୋଉଠି ଅଟକିଗଲ କି, ନା ଖାଲି ଟିକେ break ଦରକାର?",
+  "Take your time and think. There is no hurry.": "ଆରାମରେ ଭାବ, କିଛି ତରତର ନାହିଁ।",
+  "Okay, we stop right here. Just speak when you feel ready.": "ଠିକ୍ ଅଛି, ଏଇଠି ରହିଲା। ଯେତେବେଳେ ମନ ହେବ, କହିବ।"
  }
 }

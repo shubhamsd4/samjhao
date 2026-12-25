@@ -7,7 +7,7 @@ const p = await b.newPage(), rest = (ms: number) => new Promise((r) => setTimeou
 const errors: string[] = [], asked = new Map<string, number>(); let n = 0, last = '', idea = -1, done = false, turns = 0, was = '', told = 0;
 p.on('pageerror', (e: any) => errors.push(e.message)); p.on('response', (r) => { if (r.status() >= 400 && r.url().startsWith(url)) errors.push(`${r.status()} ${r.url()}`); });
 await p.evaluateOnNewDocument(() => {
-  (globalThis as any).__name = (f: unknown) => f; const w = window as any; w.__s = []; localStorage.setItem('samjhao:practised', '1'); localStorage.setItem('samjhao:lang', 'hinglish');
+  (globalThis as any).__name = (f: unknown) => f; const w = window as any; w.__s = []; localStorage.setItem('samjhao:lang', 'hinglish');
   const play = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { if (!(this as any).__w) { (this as any).__w = 1; for (const k of ['playing', 'pause', 'ended']) this.addEventListener(k, () => w.__s.push([k === 'playing' ? 1 : 0, Date.now()])); } return play.call(this); };
 });
 const shot = async (name: string) => { await p.screenshot({ path: `${out}/${String(++n).padStart(2, '0')}-${name}.png` as `${string}.png` }); };

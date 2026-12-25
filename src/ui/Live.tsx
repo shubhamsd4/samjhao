@@ -43,8 +43,8 @@ export function Live({ session, home, menu }: { session: Session; home: () => vo
   const heard = language(s.lesson?.lang ?? '').roman ? roman(s.heard) : s.heard;
   const v = s.view, listening = s.mode === 'listen' || s.mode === 'think';
   // A question that is already the headline isn't repeated underneath.
-  const headline = v.kind === 'quiz' ? s.lesson!.steps[v.step].quiz.ask : v.kind === 'explain' ? s.lesson!.steps[v.step].explain.ask.caption : v.kind === 'check' ? v.ask.caption : guessOn(s)?.open ? s.guess!.ask.caption : '';
-  const caption = listening ? heard : s.caption === headline ? '' : s.caption;
+  const headline = v.kind === 'quiz' ? s.lesson!.steps[v.step].quiz.ask : v.kind === 'explain' ? s.lesson!.steps[v.step].explain.ask.caption : v.kind === 'check' ? v.ask.caption : guessOn(s)?.open ? s.guess!.ask.caption : v.kind === 'prep' && !s.paused ? s.caption : '';
+  const caption = listening ? heard : s.paused && s.care ? s.care.text : s.caption === headline ? '' : s.caption;
   const look = v.kind === 'quiz' ? 'quiz' : v.kind === 'explain' || v.kind === 'check' || v.kind === 'done' ? 'you' : v.kind === 'clip' || (v.kind === 'slide' && v.slide.kind === 'video') ? 'film' : v.kind === 'page' ? 'page' : (v.kind === 'slide' && v.slide.kind === 'made') || v.kind === 'home' ? 'made' : '';
   const floor = listening && look !== 'you' ? ' you' : '';
   const stroke = floor || look === 'you' ? (s.mode === 'think' ? '#ffc21a' : '#ffffff') : look === 'quiz' ? '#17132e' : look === 'made' ? '#2f22c9' : '#ffc21a';
@@ -59,7 +59,7 @@ export function Live({ session, home, menu }: { session: Session; home: () => vo
       </header>
       <main><Stage s={s} session={session} home={home} /></main>
       <div className={`floor${floor}`}>
-        <Face id={s.lesson?.teacher ?? session.who} talking={s.mode === 'speak' && !s.paused} at={s.mode === 'speak' && v.kind === 'slide' && !s.own ? 'slide' : 'learner'} />
+        <Face id={s.lesson?.teacher ?? session.who} talking={s.paused ? !!s.care?.aloud : s.mode === 'speak'} at={s.mode === 'speak' && v.kind === 'slide' && !s.own ? 'slide' : 'learner'} />
         <div className="words">
           {typing || noMic ? (
             <form onSubmit={(e) => { e.preventDefault(); const f = field.current!; if (f.value.trim()) tutor.type(f.value); f.value = ''; setTyping(false); }}>
@@ -96,7 +96,6 @@ function hint(s: State, t: ReturnType<typeof words>, noMic: boolean): string {
   if (s.mode === 'think') return s.view.kind === 'explain' ? t.checking : t.thinking;
   if (s.holding) return t.holding;
   if (guessOn(s)?.open) return svgOn(s) ? t.guess : t.guessSay;
-  if (s.practising) return t.practise;
   if (s.view.kind === 'prep') return s.lesson?.note ?? '';
   if (s.view.kind === 'quiz') return s.view.pick === undefined ? t.quiz : '';
   if (s.view.kind === 'explain' || s.view.kind === 'check') return s.mode === 'wait' ? t.explain : '';
@@ -124,9 +123,11 @@ function Stage({ s, session: { files, tutor, names, text, voice }, home }: { s: 
   const v = s.view, l = s.lesson, t = words(l?.lang ?? localStorage.getItem('samjhao:lang') ?? 'hinglish');
   if (v.kind === 'prep' || !l) {
     const ideas = l?.steps.filter((x) => x && x.state !== 'dropped') ?? [];
+    // What the tutor opens with is the first thing to look at, too.
+    const open = !s.paused && s.caption;
     return (
       <div className="prep">
-        <h1>{l?.title || (voice ? t.hearing : names.length ? t.reading(names.length) : /youtu/.test(text) ? t.watching : t.planning)}</h1>
+        <h1 className={open ? 'opening' : ''} key={open || 'wait'} aria-live="polite">{open || l?.title || (voice ? t.hearing : names.length ? t.reading(names.length) : /youtu/.test(text) ? t.watching : t.planning)}</h1>
         <div className="side">{ideas.length || !names.length ? <ol className="ideas">{ideas.map((x, i) => <li key={x.id} className={i === ideas.length - 1 && !l?.title ? 'now' : ''}><b>{x.idea}</b><span>{x.where}</span></li>)}</ol> : <Sheets files={files} count={names.length} />}</div>
       </div>
     );

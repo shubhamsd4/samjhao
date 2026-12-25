@@ -195,7 +195,7 @@ app.post('/api/lessons/:id/reply', async (c) => {
   const m: Moment = {
     step, stage: b.stage, line: String(b.line ?? '').slice(0, 500),
     history: (Array.isArray(b.history) ? b.history : []).slice(-4).map((h: any) => ({ heard: String(h.heard).slice(0, 400), said: String(h.said).slice(0, 600) })),
-    ...(b.doing ? { doing: text(b.doing, 600) } : {}),
+    ...(b.doing ? { doing: text(b.doing, 600) } : {}), ...(b.paused === true ? { paused: true } : {}), camera: isFrame(b.frame),
   };
   c.header('content-type', 'application/x-ndjson; charset=utf-8');
   return stream(c, async (out) => {
@@ -204,7 +204,7 @@ app.post('/api/lessons/:id/reply', async (c) => {
     try {
       const sees = isFrame(b.frame) ? describe(l, b.frame, heard) : undefined;
       sees?.catch((e) => console.error('camera:', e.message));
-      const pick = m.stage === 'quiz' ? await whichOption(l, step, heard) : (m.stage === 'guess' || m.stage === 'check') && await isGuess(m.stage === 'guess' ? guessOf(l, step)?.ask.caption : doubts.get(`${l.id}/${step}`)?.ask.caption, heard) ? { do: 'guess' as const } : null;
+      const pick = m.paused && m.stage !== 'quiz' ? null : m.stage === 'quiz' ? await whichOption(l, step, heard) : (m.stage === 'guess' || m.stage === 'check') && await isGuess(m.stage === 'guess' ? guessOf(l, step)?.ask.caption : doubts.get(`${l.id}/${step}`)?.ask.caption, heard) ? { do: 'guess' as const } : null;
       const was = JSON.stringify([l.wishes, l.lang, l.steps.map((s) => [s.id, s.state])]);
       tell({ part: 'end', reply: pick ?? await reply(l, m, heard, (p) => {
         if (p.part === 'slide') { extras.set(`${l.id}/${p.slide.id}`, p.slide); if (p.slide.visual.type === 'diagram' || p.slide.visual.type === 'photo') drawing(l, p.slide); }

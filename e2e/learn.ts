@@ -19,7 +19,7 @@ async function tab(w: number, h: number) {
   p.on('response', async (r) => { if (r.url().endsWith('/guess')) back.push(await r.json().catch(() => null)); });
   await p.evaluateOnNewDocument(() => {
     (globalThis as any).__name = (f: unknown) => f;
-    localStorage.setItem('samjhao:practised', '1');
+   
     const Real = window.WebSocket;
     (window as any).WebSocket = new Proxy(Real, { construct(T, a: any) { if (!String(a[0]).includes('/api/listen')) return new T(a[0], a[1]); const w: any = { readyState: 1, send() {}, close() { w.readyState = 3; } }; setTimeout(() => w.onmessage?.({ data: '{"event":"session.begin"}' }), 60); return w; } });
   });

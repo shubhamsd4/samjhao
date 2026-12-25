@@ -21,7 +21,7 @@ async function tab(w: number, h: number, shelf: unknown[] | null) {
   await p.evaluateOnNewDocument((list) => {
     (globalThis as any).__name = (f: unknown) => f;
     if (list && !localStorage.getItem('samjhao:lessons')) { localStorage.setItem('samjhao:lessons', JSON.stringify(list)); localStorage.setItem('samjhao:place:aaa', '2'); }
-    localStorage.setItem('samjhao:practised', '1');
+   
     const all: any[] = (window as any).__mics = [], Real = window.WebSocket;
     (window as any).WebSocket = new Proxy(Real, { construct(T, a: any) { if (!String(a[0]).includes('/api/listen')) return new T(a[0], a[1]); const w: any = { readyState: 1, send() {}, close() { w.readyState = 3; } }; all.push(w); setTimeout(() => w.onmessage?.({ data: '{"event":"session.begin"}' }), 60); return w; } });
   }, shelf as any);

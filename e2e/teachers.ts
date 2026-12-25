@@ -39,7 +39,7 @@ for (const [name, w, h, calm] of [['desktop', 1440, 900, false], ['phone', 390, 
   p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await p.evaluateOnNewDocument(() => {
     (globalThis as any).__name = (f: unknown) => f;
-    localStorage.setItem('samjhao:practised', '1');
+   
     const Real = window.WebSocket;
     (window as any).WebSocket = new Proxy(Real, { construct(T, a: any) { if (!String(a[0]).includes('/api/listen')) return new T(a[0], a[1]); const w: any = { readyState: 1, send() {}, close() { w.readyState = 3; } }; setTimeout(() => w.onmessage?.({ data: '{"event":"session.begin"}' }), 60); return w; } });
   });

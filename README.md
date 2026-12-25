@@ -18,7 +18,7 @@ For production: `npm run build`, then `npm start`. It holds an open voice connec
 
 ## What happens in a lesson
 
-1. While the lesson is written, you practise stopping the tutor. The ideas appear one by one.
+1. The ideas appear one by one while the lesson is written.
 2. Each idea is explained on the real page, with the part being talked about lit up. Made slides are sand coloured and say they aren't from your file.
 3. Interrupt with any question. The answer shows the page it came from, or says it isn't from the source. Then the lesson returns to the same sentence.
 4. One quiz question, by voice or tap. After a wrong answer the idea is taught another way.

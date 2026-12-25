@@ -48,7 +48,7 @@ const note = (h: Heard) => { starts.push(h.start); partials.push(h.partial); fin
 
 await suite('fixed phrases in every language', 1, LANGUAGES.map((l) => ({ name: l.id, run: async () => { const p = await phrases(l.id); const bad = Object.entries(p).filter(([, x]) => !x.say.trim() || !SCRIPT[l.script].test(x.say)); return bad.length ? `wrong script or empty: ${bad.map(([k, x]) => `${k}=${x.say}`).join('; ')}` : null; } })), 4);
 await suite('speak and hear in every language', 0.9, LANGUAGES.map((l) => ({ name: l.id, run: async () => {
-  const p = (await phrases(l.id)).practice, h = await hear(await pcm(p.say, l.id), l.id); note(h);
+  const p = (await phrases(l.id)).again, h = await hear(await pcm(p.say, l.id), l.id); note(h);
   const like = Math.max(alike(h.text, p.say), alike(h.text, p.caption)); return like < 0.6 ? `said "${p.say}", heard "${h.text}" (${like.toFixed(2)})` : null;
 } })), 6);
 const CMDS: [string, Lang, string][] = [['रुको', 'hinglish', 'stop'], ['एक मिनट', 'hinglish', 'stop'], ['आगे बढ़ो', 'hinglish', 'next'], ['फिर से बोलो', 'hinglish', 'repeat'], ['असली page दिखाओ', 'hinglish', 'page'], ['Wait.', 'en', 'stop'], ['Go on.', 'en', 'go'], ['रुको', 'hi', 'stop']];

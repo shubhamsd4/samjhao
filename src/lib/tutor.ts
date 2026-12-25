@@ -36,7 +36,6 @@ export interface State {
   sites?: Site[];
   /** The current answer is the tutor's own knowledge, not the source. */
   own: boolean;
-  practising: boolean;
   paused: boolean;
   muted: boolean;
   speed: number;
@@ -49,6 +48,8 @@ export interface State {
   camera: boolean;
   /** The teacher noticed that the learner is busy, and is waiting for them. */
   holding: boolean;
+  /** What the tutor says while the lesson is paused. */
+  care: { text: string; aloud: boolean } | null;
   /** The learner's guess on one slide. It stays next to the outcome until the slide is left. */
   guess: { slide: string; ask: Line; open: boolean; text: string; marks: string[] } | null;
 }
@@ -56,7 +57,7 @@ export interface State {
 export interface VoiceLike { playing: boolean; progress: number; play(text: string, speed: number, onStart: () => void): Promise<'ended' | 'stopped'>; stop(): void; duck(on: boolean): void; speed(x: number): void; prepare(texts: string[]): void; close(): void }
 export interface ApiLike {
   reply(id: string, heard: string, at: Where, each: (p: ReplyPart | { part: 'error' }) => void, signal: AbortSignal, frame?: string): Promise<void>;
-  phrases?(lang: string, teacher: TeacherId): Promise<Record<PhraseKey, Line>>;
+  phrases?(lang: string, teacher: TeacherId): Promise<Record<PhraseKey | 'hello', Line>>;
   next?(id: string, after: number, learner: Learner, each: (p: Progress) => void): Promise<void>;
   home?(id: string): Promise<Activity | null>;
   guess?(id: string, step: number, g: Guessed): Promise<Line | null>;
@@ -67,22 +68,22 @@ export interface ApiLike {
   judge(id: string, step: number, heard: string, frame?: string): Promise<{ verdict: 'yes' | 'partly' | 'no'; line: Line }>;
   draw(id: string, slide: string, each: (svg: string | null, photo?: Photo) => void): Promise<void>;
 }
-export interface Timing { falseAlarm: number; finalWait: number; afterAnswer: number; practice: number; afterMark: number; afterNudge: number; longestHold: number; freshLook: number; trying: number; unfinished: number; guess: number }
-const TIMING: Timing = { falseAlarm: 1600, finalWait: 5000, afterAnswer: 2600, practice: 9000, afterMark: 500, afterNudge: 9000, longestHold: 120_000, freshLook: 15_000, trying: 240_000, unfinished: 2200, guess: 20_000 };
+export interface Timing { checkIn: number; falseAlarm: number; finalWait: number; afterAnswer: number; afterMark: number; afterNudge: number; longestHold: number; freshLook: number; trying: number; unfinished: number; guess: number }
+const TIMING: Timing = { checkIn: 700, falseAlarm: 1600, finalWait: 5000, afterAnswer: 2600, afterMark: 500, afterNudge: 9000, longestHold: 120_000, freshLook: 15_000, trying: 240_000, unfinished: 2200, guess: 20_000 };
 
 /** Leaves the current part of the lesson. */
 class Jump extends Error { constructor(readonly to: 'next' | 'close' | 'go') { super(to); } }
 /** The learner said something new, so what was being answered no longer matters. */
 class Stale extends Error {}
 
-type Wait = { kind: 'practice' | 'guess' | 'quiz' | 'explain' | 'check' | 'end'; resolve: (heard: string | number | null) => void };
+type Wait = { kind: 'guess' | 'quiz' | 'explain' | 'check' | 'end'; resolve: (heard: string | number | null) => void };
 const later = <T>() => { let resolve!: (v: T) => void; const promise = new Promise<T>((r) => { resolve = r; }); return { promise, resolve }; };
 const SPEEDS = [1, 1.25, 1.5, 0.8];
 
 export class Tutor {
   state: State = {
-    lesson: null, building: true, view: { kind: 'prep' }, mode: 'wait', caption: '', heard: '', focus: [], reached: 0, own: false, practising: false,
-    paused: false, muted: false, speed: 1, captions: true, mic: 'asking', outcomes: {}, error: '', pictures: {}, photos: {}, camera: false, holding: false, guess: null,
+    lesson: null, building: true, view: { kind: 'prep' }, mode: 'wait', caption: '', heard: '', focus: [], reached: 0, own: false,
+    paused: false, muted: false, speed: 1, captions: true, mic: 'asking', outcomes: {}, error: '', pictures: {}, photos: {}, camera: false, holding: false, care: null, guess: null,
   };
   private listeners = new Set<() => void>();
   private time: Timing;
@@ -115,11 +116,13 @@ export class Tutor {
   private resumeView: { view: View; focus: string[]; caption: string; reached: number } | null = null;
   private drawing = new Map<string, Promise<void>>();
 
-  constructor(private voice: VoiceLike, private api: ApiLike, private phrases: Record<PhraseKey, Line>, timing: Partial<Timing> = {}) { this.time = { ...TIMING, ...timing }; }
+  constructor(private voice: VoiceLike, private api: ApiLike, private phrases: Record<PhraseKey | 'hello', Line>, timing: Partial<Timing> = {}) { this.time = { ...TIMING, ...timing }; }
 
   subscribe = (f: () => void) => { this.listeners.add(f); return () => { this.listeners.delete(f); }; };
   snapshot = () => this.state;
   private set(p: Partial<State>) {
+    // However a pause ends, what was being said about it ends too.
+    if (p.paused === false && this.state.care) { p = { ...p, care: null }; if (this.state.care.aloud) this.voice.stop(); }
     this.state = { ...this.state, ...p };
     this.listeners.forEach((f) => f());
     const c = this.changed; this.changed = later(); c.resolve();
@@ -136,6 +139,7 @@ export class Tutor {
     const l = this.state.lesson;
     if (!l) return;
     if (p.type === 'plan') return this.reorder(p.steps);
+    if (p.type === 'intro') { this.opened = true; this.voice.prepare(p.lines.map((x) => x.say)); return this.set({ lesson: { ...l, intro: p.lines } }); }
     if (p.type === 'title') return this.set({ lesson: { ...l, title: p.title, keyterms: p.keyterms } });
     // The ideas may have been put in another order since this was sent.
     const steps = [...l.steps], known = p.type === 'step' ? steps.findIndex((s) => s?.id === p.step.id) : -1, at = known >= 0 ? known : p.index;
@@ -180,20 +184,24 @@ export class Tutor {
 
   // ---------- Teaching ----------
 
+  private opened = false;
   /** Runs the whole lesson. `from` is where to pick up after a reload. */
-  async run(from = 0, practise = true, onStep: (i: number) => void = () => {}) {
+  async run(from = 0, onStep: (i: number) => void = () => {}, hello = false) {
     let i = from, chosen = from, opened = false;
     void this.findHome();
     for (;;) try {
       if (!opened) {
       opened = true;
-      this.voice.prepare([this.phrases.practice.say, this.phrases.practiced.say, this.phrases.think.say]);
-      if (practise && from === 0) await this.practise();
-      else if (from === 0) this.set({ mode: 'wait', caption: '' });
+      this.voice.prepare([this.phrases.think.say]);
+      if (from === 0) this.set({ mode: 'wait', caption: '' });
       await this.until(() => !!this.state.lesson || !this.state.building);
       if (!this.state.lesson) return;
       // Said while the first slide is being written, so it never adds to the wait.
-      if (from === 0) await this.sayAll(() => this.state.lesson!.intro);
+      if (from === 0) {
+        // Someone who has met this teacher doesn't need the name again.
+        if (hello) await this.say(this.phrases.hello);
+        await this.sayAll(() => this.state.lesson!.intro, () => !this.opened && this.state.building);
+      }
       if (!this.firstReady()) this.set({ mode: 'think', caption: '' });
       await this.until(() => this.firstReady() || !this.state.building);
       if (this.state.error && !this.firstReady()) return;
@@ -233,17 +241,6 @@ export class Tutor {
   }
   private firstReady() { return !!this.state.lesson?.steps.some((s) => s && (s.state === 'slide' || s.state === 'full')); }
   private stepAt(i: number): Step | undefined { return this.state.lesson?.steps[i]; }
-
-  /** The wait at the start is used to learn the one thing the learner has to know: how to interrupt. */
-  private async practise() {
-    this.set({ practising: true, caption: this.phrases.practice.caption });
-    await this.say(this.phrases.practice);
-    if (this.state.mic === 'on' || this.state.mic === 'asking') {
-      const heard = await this.hear('practice', this.time.practice);
-      if (heard !== null) await this.say(this.phrases.practiced);
-    }
-    this.set({ practising: false, mode: 'wait', caption: '' });
-  }
 
   private async teach(i: number) {
     const step = () => this.stepAt(i)!;
@@ -588,9 +585,8 @@ export class Tutor {
     if (before && !command(raw)) raw = `${before} ${raw}`;
     const text = withoutStop(raw);
     const v = this.resumeView?.view ?? this.state.view;
-    const want = this.trying ? null : this.waiting?.kind ?? (this.state.practising ? 'practice' : this.guessing(v) ? 'guess' : v.kind === 'quiz' && v.pick === undefined ? 'quiz' : v.kind === 'explain' ? 'explain' : v.kind === 'check' && !v.answered ? 'check' : null);
+    const want = this.trying ? null : this.waiting?.kind ?? (this.guessing(v) ? 'guess' : v.kind === 'quiz' && v.pick === undefined ? 'quiz' : v.kind === 'explain' ? 'explain' : v.kind === 'check' && !v.answered ? 'check' : null);
     try {
-      if (want === 'practice') { this.give('practice', raw); return; }
       const was = this.state.paused;
       if (was) this.set({ paused: false });
       let c = command(raw) ?? command(text);
@@ -607,9 +603,11 @@ export class Tutor {
       }
       // Not knowing is an answer here, and so is "haan".
       if (want === 'check' && (c === 'go' || (c !== 'next' && isUnsure(raw)))) { this.give('check', raw); return; }
-      if (isFiller(text)) { this.log(raw, 'filler'); this.release(); return; }
+      if (isFiller(text)) { this.log(raw, 'filler'); this.release(); if (was) this.set({ paused: true, mode: 'wait' }); return; }
       // "Haan" from someone who is busy trying something is an answer, not a wish to move on.
       if (c && !(this.trying && c === 'go')) { await this.obey(c, mine, text); return; }
+      // After "what happened?", their words are first of all an answer to that.
+      if (was) { await this.answer(text, mine, true); return; }
       if ((want === 'explain' || want === 'guess' || want === 'check') && !asksSomething(text)) { this.give(want, text); return; }
       await this.answer(text, mine);
     } catch (e) {
@@ -639,7 +637,7 @@ export class Tutor {
       if (c === 'next' || c === 'back') { await this.sayNowLine(this.phrases.sure, mine); this.endTry(); return; }
       if (c === 'repeat') { await this.tryOut(this.trying, mine); this.release(); return; }
     }
-    if (c === 'stop') { this.release(); this.set({ paused: true, mode: 'wait' }); this.clipPause(true); return; }
+    if (c === 'stop') { this.release(); this.set({ paused: true, mode: 'wait' }); this.clipPause(true); void this.checkIn(); return; }
     if (c === 'menu') { this.release(); this.onMenu(); return; }
     // The next idea is asked for before the learner is answered, because now it is needed at once.
     if (c === 'next' && this.waiting?.kind === 'quiz') { this.note({ skipped: true }); this.askNext(this.current); }
@@ -688,7 +686,7 @@ export class Tutor {
     if (mine !== this.turn) throw new Stale();
   }
 
-  private async answer(heard: string, mine: number) {
+  private async answer(heard: string, mine: number, paused = false) {
     const lesson = this.state.lesson;
     if (!lesson || !lesson.steps.length) { this.learner.said.push(heard); await this.sayNowLine(this.phrases.noted, mine); this.release(); return; }
     this.log(heard, 'answering');
@@ -699,13 +697,13 @@ export class Tutor {
     const abort = this.abort = new AbortController();
     const parts: ReplyPart[] = [];
     let over = false, failed = false, end: Reply | null = null;
-    const at: Where = { step: this.stepNow, stage: v.kind === 'quiz' && v.pick === undefined ? 'quiz' : v.kind === 'explain' ? 'explain' : this.guessing(v) ? 'guess' : v.kind === 'check' && !v.answered ? 'check' : 'teach', line: v.kind === 'check' ? v.ask.caption : this.resumeView!.caption, history: this.history.slice(-4), ...(this.trying ? { stage: 'home', doing: doing(this.trying) } : {}) };
+    const at: Where = { step: this.stepNow, stage: v.kind === 'quiz' && v.pick === undefined ? 'quiz' : v.kind === 'explain' ? 'explain' : this.guessing(v) ? 'guess' : v.kind === 'check' && !v.answered ? 'check' : 'teach', line: v.kind === 'check' ? v.ask.caption : this.resumeView!.caption, history: this.history.slice(-4), ...(this.trying ? { stage: 'home', doing: doing(this.trying) } : {}), ...(paused ? { paused } : {}) };
     this.api.reply(lesson.id, heard, at, (p) => { if (p.part === 'error') failed = true; else if (p.part === 'end') end = p.reply; else if (p.part === 'steer') { if (mine === this.turn) this.steered(p); } else if (p.part === 'web') { if (mine === this.turn) this.set({ sites: p.sites }); } else parts.push(p); if (p.part === 'line') this.voice.prepare([p.line.say]); if (p.part === 'slide') { this.drawSoon(p.slide); this.voice.prepare(p.slide.lines.map((x) => x.say)); } this.set({}); }, abort.signal, this.frame())
       .catch(() => { failed = true; }).finally(() => { over = true; this.set({}); });
 
     // Silence longer than this feels broken, so the tutor says it's thinking.
     let filler: Promise<void> | null = null;
-    const slow = setTimeout(() => { if (!parts.length && mine === this.turn && this.state.mode === 'think') filler = this.sayNowLine(this.phrases.think, mine).then(() => { if (!parts.length) this.set({ mode: 'think' }); }).catch(() => {}); }, 1500);
+    const slow = setTimeout(() => { if (!paused && !parts.length && mine === this.turn && this.state.mode === 'think') filler = this.sayNowLine(this.phrases.think, mine).then(() => { if (!parts.length) this.set({ mode: 'think' }); }).catch(() => {}); }, 1500);
     const said: string[] = [];
     let slides = 0;
     try {
@@ -734,13 +732,14 @@ export class Tutor {
       if (failed || !r) await this.sayNowLine(this.phrases.trouble, mine);
       else if (r.do === 'command') return this.obey(r.command, mine, heard);
       else if (r.do === 'pick') { this.give('quiz', r.option); return; }
-      else if (r.do === 'guess') { this.give(this.guessing(v) ? 'guess' : 'check', heard); return; }
+      else if (r.do === 'guess') { this.give(this.guessing(v) ? 'guess' : v.kind === 'explain' ? 'explain' : 'check', heard); return; }
       else await this.sayNowLine(this.phrases.unclear, mine);
       if (!this.waiting && !this.trying) await this.pauseFor(this.time.afterAnswer * 1.5, mine);
       this.release();
       return;
     }
     this.history.push({ heard, said: said.join(' ') });
+    if (r?.do === 'answer' && r.stay) { const text = said.join(' '); this.release(); this.stopped = Date.now(); this.set({ paused: true, mode: 'wait', care: { text, aloud: false } }); this.clipPause(true); return; }
     this.learner.said.push(heard);
     if (this.trying) { if (r?.do === 'answer' && r.then === 'next') { await this.sayNowLine(this.phrases.back, mine); this.endTry(); } else this.release(); return; }
     if (r?.do === 'answer' && r.then === 'next') { this.jump = new Jump('next'); this.clipDone?.(); this.release(false); return; }
@@ -902,11 +901,29 @@ export class Tutor {
   // ---------- Controls ----------
 
   pick(option: number) { const v = this.state.view; if (v.kind === 'quiz' && v.pick === undefined && !this.busy) { if (this.state.paused) this.set({ paused: false }); this.give('quiz', option); } }
-  togglePause() {
+  /** Pauses or carries on. `quiet` is for when the app pauses the lesson, not the learner. */
+  togglePause(quiet = false) {
     const paused = !this.state.paused;
     this.set({ paused });
     if (paused) this.voice.stop(); else this.endHold?.();
     this.clipPause(paused);
+    if (paused && !quiet) void this.checkIn();
+  }
+  private stopped = 0;
+  /** Asks once what happened, the way a person would, and then leaves them in peace. */
+  private async checkIn() {
+    const soon = Date.now() - this.stopped < 120_000, v = this.state.view;
+    this.stopped = Date.now();
+    if (v.kind === 'prep' || v.kind === 'done' || this.trying) return;
+    const line = soon ? this.phrases.here : this.waiting ? this.phrases.easy : this.phrases.whatsup;
+    const care = { text: line.caption, aloud: true };
+    // A tap that is taken back at once needs no question.
+    await this.rest(this.time.checkIn);
+    if (!this.state.paused || this.closed || this.busy || this.state.mode === 'listen') return;
+    this.saying = line.say;
+    this.set({ care });
+    await this.voice.play(line.say, this.state.speed, () => {}).catch(() => {});
+    if (this.state.care === care) this.set({ care: { ...care, aloud: false } });
   }
   /** Opens the side bar when the learner asks for it. */
   onMenu: () => void = () => {};
@@ -928,7 +945,7 @@ export class Tutor {
     this.voice.stop();
     this.voice.duck(false);
     if (this.busy) this.release(false);
-    this.set({ paused: false, practising: false, error: '' });
+    this.set({ paused: false, error: '' });
   }
   cycleSpeed() { const at = SPEEDS.findIndex((s) => Math.abs(s - this.state.speed) < 0.06); this.setSpeed(SPEEDS[(at + 1) % SPEEDS.length]); }
   private setSpeed(speed: number) { this.set({ speed }); this.voice.speed(speed); }

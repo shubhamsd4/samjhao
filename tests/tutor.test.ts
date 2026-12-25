@@ -5,7 +5,7 @@ import { PHRASES } from '../shared/phrases.ts';
 import type { Lesson, Line, ReplyPart } from '../shared/types.ts';
 
 const load = (n: string): Lesson => { const l = JSON.parse(fs.readFileSync(new URL(`../evals/fixtures/${n}.json`, import.meta.url), 'utf8')); l.steps = l.steps.slice(0, 2); return l; };
-const phrases = Object.fromEntries(Object.entries(PHRASES).map(([k, v]) => [k, { say: k, caption: v[1], focus: [] }])) as unknown as Record<keyof typeof PHRASES, Line>;
+const phrases = Object.fromEntries(Object.entries({ ...PHRASES, hello: ["HELLO", "HELLO"] }).map(([k, v]) => [k, { say: k, caption: v[1], focus: [] }])) as unknown as Record<keyof typeof PHRASES | "hello", Line>;
 
 class FakeVoice implements VoiceLike {
   said: string[] = []; playing = false; progress = 0; ducked = false;
@@ -19,7 +19,7 @@ class FakeVoice implements VoiceLike {
 const tick = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 const line = (t: string): Line => ({ say: t, caption: t, focus: [] });
 
-function start(name = 'light', over: Partial<ApiLike> = {}, practise = false) {
+function start(name = 'light', over: Partial<ApiLike> = {}) {
   vi.useFakeTimers();
   const voice = new FakeVoice(), lesson = load(name);
   const api: ApiLike = {
@@ -28,10 +28,10 @@ function start(name = 'light', over: Partial<ApiLike> = {}, practise = false) {
   };
   const t = new Tutor(voice, api, phrases);
   t.setMic('on');
-  const run = t.run(0, practise);
+  const run = t.run(0);
   return { t, voice, lesson, run, say: async (text: string) => { t.onStart(); await tick(300); t.onPartial(text); await tick(300); t.onFinal(text); await tick(0); } };
 }
-const ready = (x: ReturnType<typeof start>) => { x.t.progress({ type: 'read', lesson: { ...x.lesson, steps: [], intro: [line('INTRO')] } }); x.t.progress({ type: 'ready', lesson: { ...x.lesson, intro: [line('INTRO')] } }); };
+const ready = (x: ReturnType<typeof start>) => { x.t.progress({ type: 'read', lesson: { ...x.lesson, steps: [], intro: [] } }); x.t.progress({ type: 'intro', lines: [line('INTRO')] }); x.t.progress({ type: 'ready', lesson: { ...x.lesson, intro: [line('INTRO')] } }); };
 const upTo = async (ok: () => boolean, what: string) => { for (let i = 0; i < 2000 && !ok(); i++) await tick(100); expect(ok(), `never reached: ${what}`).toBe(true); };
 afterEach(() => { vi.useRealTimers(); });
 
@@ -52,7 +52,7 @@ describe('a whole lesson', () => {
 
   it('starts as soon as the first slide exists, while the rest is still being written', async () => {
     const x = start(), [a, b] = x.lesson.steps, blank = (s: typeof a) => ({ ...s, state: 'writing' as const });
-    x.t.progress({ type: 'read', lesson: { ...x.lesson, steps: [], intro: [line('INTRO')] } });
+    x.t.progress({ type: 'read', lesson: { ...x.lesson, steps: [], intro: [] } }); x.t.progress({ type: 'intro', lines: [line('INTRO')] });
     x.t.progress({ type: 'idea', index: 0, step: blank(a) }); x.t.progress({ type: 'idea', index: 1, step: blank(b) });
     await tick(100); expect(x.voice.said).toEqual(['INTRO']); await tick(3000); expect(x.t.state.view.kind).toBe('prep');
     x.t.progress({ type: 'step', index: 0, step: { ...a, state: 'slide' } });
@@ -66,7 +66,7 @@ describe('a whole lesson', () => {
 
   it('teaches the first sentence while the others are still being written', async () => {
     const x = start(), [a] = x.lesson.steps, some = (n: number) => ({ ...a, state: 'slide' as const, more: true, slide: { ...a.slide, lines: a.slide.lines.slice(0, n) } });
-    x.t.progress({ type: 'read', lesson: { ...x.lesson, steps: [], intro: [] } });
+    x.t.progress({ type: 'read', lesson: { ...x.lesson, steps: [], intro: [] } }); x.t.progress({ type: 'intro', lines: [] });
     x.t.progress({ type: 'idea', index: 0, step: { ...a, state: 'writing' } }); x.t.progress({ type: 'step', index: 0, step: some(1) });
     await tick(5000); expect(x.voice.said).toEqual([a.slide.lines[0].say]);
     x.t.progress({ type: 'step', index: 0, step: { ...a, state: 'full' } }); await tick(100);
@@ -122,7 +122,7 @@ describe('interrupting', () => {
   it.each(['Chalo', 'Aage badho', 'Aage chalte hain, chalo.'])('"ruko" pauses, and "%s" carries on from the same line', async (word) => {
     const x = await speaking(); await x.say('Ruko');
     expect(x.t.state.paused).toBe(true); const n = x.voice.said.length;
-    await tick(20000); expect(x.voice.said.length).toBe(n);
+    await tick(20000); expect(x.voice.said.slice(n)).toEqual(['whatsup']); // she asks once, then leaves them in peace
     await x.say(word); await tick(100);
     expect(x.t.state.paused).toBe(false); expect(x.voice.said.at(-1)).toBe(x.line2);
   });
@@ -212,7 +212,7 @@ describe('interrupting', () => {
   });
 });
 
-describe('quiz and practice', () => {
+describe('quiz', () => {
   it('accepts an answer spoken or tapped while the question is still being read', async () => {
     for (const how of ['say', 'tap']) {
       const x = start(); ready(x); await upTo(() => x.t.state.view.kind === 'quiz', 'quiz'); expect(x.voice.playing).toBe(true);
@@ -232,10 +232,9 @@ describe('quiz and practice', () => {
     await upTo(() => x.t.state.view.kind === 'quiz' && x.t.state.mode === 'wait', 'quiz'); await x.say('woh jo aakhri mein likha tha'); await tick(100);
     expect(x.t.state.view).toMatchObject({ kind: 'quiz', pick: 2 });
   });
-  it('practises interrupting while the lesson is made', async () => {
-    const x = start('light', {}, true); await tick(500); expect(x.voice.said).toEqual(['practice']);
-    await x.say('Ruko'); await tick(100); expect(x.voice.said.at(-1)).toBe('practiced'); await tick(3000);
-    expect(x.t.state.practising).toBe(false); expect(x.t.state.paused).toBe(false); ready(x); await tick(100); expect(x.voice.said.at(-1)).toBe('INTRO');
+  it('starts with the lesson itself, not with how to stop the teacher', async () => {
+    const x = start('light'); await tick(500); expect(x.voice.said).toEqual([]);
+    ready(x); await tick(100); expect(x.voice.said).toEqual(['INTRO']);
   });
   it('plays the clip first in a video lesson, and pauses it when interrupted', async () => {
     const x = start('video'), calls: boolean[] = []; ready(x);
@@ -322,7 +321,7 @@ describe('choosing an idea from the side bar', () => {
     expect(asked).toEqual([0]); expect(x.t.state.view).toMatchObject({ kind: 'slide', step: 1 }); expect(x.t.state.outcomes).toEqual({ 2: 'missed' });
   });
   it('opens the side bar when asked, and waits', async () => {
-    const x = start(); let opened = 0; x.t.onMenu = () => { opened++; x.t.togglePause(); };
+    const x = start(); let opened = 0; x.t.onMenu = () => { opened++; x.t.togglePause(true); };
     ready(x); await upTo(() => x.voice.said.at(-1) === first(x, 0), 'idea 1');
     await x.say('Side bar kholo'); await tick(100); const n = x.voice.said.length; await tick(5000);
     expect(opened).toBe(1); expect(x.voice.said.length).toBe(n);

@@ -62,7 +62,7 @@ try {
     await page.click('.go');
   }
   const tap = Date.now();
-  if (!id) { await until('first voice', (l) => l.caption.length > 4); await shot('practice'); await until('first idea', (l) => l.ideas > 0); await until('three ideas', (l) => l.ideas > 2, 30_000); await shot('ideas'); if (!wav) await say('ruko'); }
+  if (!id) { await until('first voice', (l) => l.caption.length > 4); await until('first idea', (l) => l.ideas > 0); await until('three ideas', (l) => l.ideas > 2, 30_000); await shot('ideas'); if (!wav) await say('ruko'); }
   await until('first slide', teaching, 90_000); if (!wav) { await page.click('[aria-label^=Speed]'); await page.click('[aria-label^=Speed]'); } console.log(`FIRST SLIDE ${((Date.now() - tap) / 1000).toFixed(1)}s after the tap`); await shot('slide');
   if (kind === 'video' && !wav) { await rest(5000); await shot('clip'); }
   if (!wav) {

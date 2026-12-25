@@ -1,7 +1,9 @@
 /** The tutor's fixed lines: Hinglish as it is spoken, then English, which the other languages are translated from. */
 export const PHRASES = {
-  practice: ['मुझे कभी भी रोक सकते हो। अभी try करो, बोलो "रुको"।', 'You can stop me any time. Try it now: say "wait".'],
-  practiced: ['बस, ऐसे ही! चलो, शुरू करते हैं।', 'That is all it takes. Let us start.'],
+  // Said once when the learner pauses, the way a person sitting next to them would.
+  whatsup: ['क्या हुआ? कुछ अटका, या बस break चाहिए?', 'What happened? Are you stuck, or do you just need a break?'],
+  easy: ['आराम से सोचो, कोई जल्दी नहीं है।', 'Take your time and think. There is no hurry.'],
+  here: ['ठीक है, यहीं रुकते हैं। जब मन हो, बोल देना।', 'Okay, we stop right here. Just speak when you feel ready.'],
   think: ['अच्छा सवाल, एक second।', 'Good question, one second.'],
   making: ['इसके लिए एक slide देखो, बस एक second।', 'Here comes a slide for that, one second.'],
   looking: ['एक second, internet पर देखते हैं।', 'One second, let me look that up online.'],

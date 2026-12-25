@@ -64,7 +64,6 @@ export function App() {
     setSession({ n: mine, who: teacher(who).id, tutor, files, loud, names: ask?.files.map((f) => f.name) ?? [], text: ask?.text ?? '', voice: !!ask?.voice });
 
     const heard = mic.open();
-    const practised = localStorage.getItem('samjhao:practised') === '1';
     let from = 0;
     if (id) {
       try {
@@ -87,13 +86,14 @@ export function App() {
     }
     let step = -1;
     tutor.subscribe(() => { const s = tutor.state; if (s.lesson && !s.building && !gone() && (step >= 0 || s.view.kind === 'done')) keep(s.lesson, step, s.outcomes, s.view.kind === 'done'); });
-    tutor.run(from, !id && !practised, (i) => { step = i; });
-    if (!practised) { const un = tutor.subscribe(() => { if (tutor.state.view.kind === 'slide') { localStorage.setItem('samjhao:practised', '1'); un(); } }); }
+    const met = `samjhao:met:${teacher(who).id}`, first = !id && !localStorage.getItem(met);
+    if (first) localStorage.setItem(met, '1');
+    tutor.run(from, (i) => { step = i; }, first);
   }, [leave]);
 
   // The teacher waits while the side bar covers the lesson, and carries on when it closes.
   const tutor = session?.tutor ?? null, held = useRef<Tutor | null>(null), menu = useRef(() => {});
-  menu.current = () => { if (tutor && !tutor.state.paused) { tutor.togglePause(); held.current = tutor; } setOpen(true); };
+  menu.current = () => { if (tutor && !tutor.state.paused) { tutor.togglePause(true); held.current = tutor; } setOpen(true); };
   const shut = () => { setOpen(false); const t = held.current; held.current = null; if (t && t === tutor && t.state.paused) t.togglePause(); };
   useEffect(() => { if (open && tutor) return tutor.subscribe(() => { if (!tutor.state.paused) { held.current = null; setOpen(false); } }); }, [open, tutor]);
   useEffect(() => { setOpen(false); }, [route.at, route.id]);

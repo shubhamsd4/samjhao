@@ -29,7 +29,7 @@ async function tab(w: number, h: number, blocked = false) {
   p.on('pageerror', (e: any) => errors.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await p.evaluateOnNewDocument((no: boolean) => {
     (globalThis as any).__name = (f: unknown) => f;
-    localStorage.setItem('samjhao:practised', '1');
+   
     const kept: MediaStream[] = (window as any).__recorded = [], get = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
     navigator.mediaDevices.getUserMedia = async (c) => {
       if (no) throw new DOMException('no', 'NotAllowedError');

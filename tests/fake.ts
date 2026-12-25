@@ -6,7 +6,7 @@ import { PHRASES } from '../shared/phrases.ts';
 import type { Lesson, Line, Step } from '../shared/types.ts';
 
 export const line = (t: string): Line => ({ say: t, caption: t, focus: [] });
-export const phrases = Object.fromEntries(Object.entries(PHRASES).map(([k, v]) => [k, { say: k, caption: v[1], focus: [] }])) as unknown as Record<keyof typeof PHRASES, Line>;
+export const phrases = Object.fromEntries(Object.entries({ ...PHRASES, hello: ['HELLO', 'HELLO'] }).map(([k, v]) => [k, { say: k, caption: v[1], focus: [] }])) as unknown as Record<keyof typeof PHRASES | 'hello', Line>;
 export const tick = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 export const upTo = async (ok: () => boolean, what: string) => { for (let i = 0; i < 2000 && !ok(); i++) await tick(100); expect(ok(), `never reached: ${what}`).toBe(true); };
 
@@ -51,7 +51,7 @@ export function start(lesson: Lesson, over: Partial<ApiLike> = {}, from = 0, tim
   };
   const t = new Tutor(voice, api, phrases, timing);
   t.setMic('on');
-  const run = t.run(from, false);
+  const run = t.run(from);
   t.progress({ type: 'read', lesson: { ...lesson, steps: [] } }); t.progress({ type: 'ready', lesson });
   const say = async (text: string) => { t.onStart(); await tick(300); t.onPartial(text); await tick(300); t.onFinal(text); await tick(0); };
   const waits = (kind: string, what = kind) => upTo(() => t.state.view.kind === kind && t.state.mode === 'wait', what);

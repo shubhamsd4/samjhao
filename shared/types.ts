@@ -114,6 +114,8 @@ export { wishesOf };
 export type Progress =
   | { type: 'read'; lesson: Lesson }
   | { type: 'idea'; index: number; step: Step }
+  /** What the tutor opens with, written for this topic. */
+  | { type: 'intro'; lines: Line[] }
   | { type: 'title'; title: string; keyterms: string[] }
   | { type: 'step'; index: number; step: Step }
   | { type: 'plan'; steps: Step[] }
@@ -126,7 +128,7 @@ export type ReplyPart = { part: 'cite'; cite: Cite } | { part: 'line'; line: Lin
 /** What the learner's words mean, decided by the server when the browser can't tell on its own. */
 export type Reply =
   | { do: 'command'; command: Command }
-  | { do: 'answer'; heard: string; lines: Line[]; cite?: Cite; slides: MadeSlide[]; from: 'source' | 'made'; /** Moves on once this has been said. */ then?: 'next'; /** The tutor asked something back, so it waits longer. */ asks?: boolean }
+  | { do: 'answer'; heard: string; lines: Line[]; cite?: Cite; slides: MadeSlide[]; from: 'source' | 'made'; /** Moves on once this has been said. */ then?: 'next'; /** The tutor asked something back, so it waits longer. */ asks?: boolean; /** The lesson stays paused, because they need time. */ stay?: boolean }
   | { do: 'pick'; option: number }
   /** What they said was their guess, though it sounded like a question. */
   | { do: 'guess' }
