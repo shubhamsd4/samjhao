@@ -4,100 +4,148 @@ import { Mic } from '../lib/mic.ts';
 import { Tutor } from '../lib/tutor.ts';
 import { Voice } from '../lib/voice.ts';
 import { Files } from '../lib/pdf.ts';
+import { add, keep, lessons, placeOf, unlisted } from '../lib/shelf.ts';
 import type { Lesson } from '../../shared/types.ts';
 import { Live } from './Live.tsx';
 import { teacher, type TeacherId } from '../../shared/teachers.ts';
 import { Teachers, TEACHERS_READY } from './Teachers.tsx';
-import { LANGUAGES } from '../../shared/languages.ts';
+import { LANGUAGES, language } from '../../shared/languages.ts';
 import { Start, type Ask } from './Start.tsx';
+import { Settings } from './Settings.tsx';
+import { Drawer, Side, useWide, type SideProps } from './Side.tsx';
+import { Menu } from './icons.tsx';
 
-export interface Session { tutor: Tutor; files: Files; loud: { set: (x: number) => void }; names: string[]; text: string }
-const at = () => location.hash.match(/^#\/lesson\/([\w-]+)$/)?.[1] ?? null;
-const placeKey = (id: string) => `samjhao:place:${id}`;
+export interface Session { n: number; tutor: Tutor; files: Files; loud: { set: (x: number) => void }; names: string[]; text: string }
+type Route = { at: 'start' | 'settings'; id: null } | { at: 'lesson'; id: string };
+/** Every place has its own address, so back, forward and reload all land where they should. */
+const here = (): Route => { const id = location.hash.match(/^#\/lesson\/([\w-]+)$/)?.[1]; return id ? { at: 'lesson', id } : { at: location.hash === '#/settings' ? 'settings' : 'start', id: null }; };
 
 export function App() {
   const [session, setSession] = useState<Session | null>(null);
-  const [link, setLink] = useState(at);
+  const [route, setRoute] = useState(here);
   const [problem, setProblem] = useState('');
   const [last, setLast] = useState<Ask | null>(null);
-  const stop = useRef<() => void>(() => {});
+  const [open, setOpen] = useState(false), [visit, setVisit] = useState(0), wide = useWide();
+  const stop = useRef<() => void>(() => {}), run = useRef(0), live = useRef<string | null>(null);
+
+  /** Ends the open lesson: its voice, its microphone and anything it was still waiting for. */
+  const leave = useCallback(() => { run.current++; live.current = null; stop.current(); setSession(null); }, []);
+  const arrive = useCallback(() => {
+    const r = here();
+    setRoute(r); setProblem('');
+    if (r.at !== 'lesson' || r.id !== live.current) leave();
+  }, [leave]);
+  const go = useCallback((to: string) => { if (location.hash !== to) history.pushState(null, '', to); arrive(); }, [arrive]);
+  useEffect(() => { addEventListener('hashchange', arrive); return () => removeEventListener('hashchange', arrive); }, [arrive]);
+  // Lessons begun before there was a list are added to it once.
+  useEffect(() => { unlisted().forEach((id) => api.lesson(id).then((l) => add(l, 0), () => {})); }, []);
 
   /** Everything that needs a tap (sound and the microphone) starts here, inside the tap. */
   const begin = useCallback(async (lang: string, who: TeacherId, ask: Ask | null, id: string | null) => {
-    stop.current();
+    leave();
+    const mine = run.current, gone = () => mine !== run.current;
     setProblem('');
     const voice = new Voice(lang, who), files = new Files(ask?.files ?? []);
     voice.unlock();
     const loud = { set: (_: number) => {} };
     let tutor: Tutor;
-    try { tutor = new Tutor(voice, api, await api.phrases(lang, who)); } catch (e) { setProblem((e as Error).message); return; }
+    try { tutor = new Tutor(voice, api, await api.phrases(lang, who)); } catch (e) { voice.close(); if (!gone()) setProblem((e as Error).message); return; }
+    if (gone()) { voice.close(); return; }
     const mic = new Mic(lang, {
       start: () => tutor.onStart(), partial: (t) => tutor.onPartial(t), final: (t) => tutor.onFinal(t),
       level: (p) => loud.set(p), lost: (why) => tutor.setMic(why), back: () => tutor.setMic('on'),
     });
     tutor.subscribe(() => { if (mic.muted !== tutor.state.muted) mic.mute(tutor.state.muted); });
+    tutor.onMenu = () => menu.current();
     const abort = new AbortController();
     stop.current = () => { abort.abort(); mic.close(); tutor.close(); files.close(); stop.current = () => {}; };
-    setSession({ tutor, files, loud, names: ask?.files.map((f) => f.name) ?? [], text: ask?.text ?? '' });
+    live.current = id;
+    setSession({ n: mine, tutor, files, loud, names: ask?.files.map((f) => f.name) ?? [], text: ask?.text ?? '' });
 
     const heard = mic.open();
     const practised = localStorage.getItem('samjhao:practised') === '1';
     let from = 0;
     if (id) {
-      try { const lesson = await api.lesson(id); from = Number(localStorage.getItem(placeKey(id))) || 0; tutor.progress({ type: 'read', lesson }); tutor.progress({ type: 'ready', lesson }); heard.then((ok) => ok && mic.terms(lesson.keyterms)); }
-      catch (e) { tutor.setError((e as Error).message); return; }
+      try {
+        const lesson = await api.lesson(id), before = lessons().find((x) => x.id === id);
+        if (gone()) return;
+        add(lesson);
+        from = placeOf(id); tutor.progress({ type: 'read', lesson }); tutor.progress({ type: 'ready', lesson });
+        if (before && !before.done) tutor.remember(before.marks);
+        heard.then((ok) => ok && mic.terms(lesson.keyterms));
+      } catch { if (!gone()) leave(); return; } // The page for this lesson says why.
     } else {
       api.create(ask!, (p) => {
         tutor.progress(p);
         if (p.type === 'read') files.lesson = p.lesson.id;
         if (p.type === 'title') heard.then((ok) => ok && mic.terms(p.keyterms));
-        // The link is set only once the lesson is saved, so a reload never lands on something unfinished.
-        if (p.type === 'ready') { history.replaceState(null, '', `#/lesson/${p.lesson.id}`); setLink(p.lesson.id); }
-        if (p.type === 'error' && !tutor.state.lesson?.steps.some((s) => s?.state === 'slide' || s?.state === 'full')) { stop.current(); setSession(null); setProblem(p.message); }
-      }, abort.signal).catch((e: Error) => { if (e.name === 'AbortError') return; stop.current(); setSession(null); setProblem(e.message); });
+        // The address changes only once the lesson is saved, so a reload never lands on something unfinished.
+        if (p.type === 'ready') { add(p.lesson); live.current = p.lesson.id; history.pushState(null, '', `#/lesson/${p.lesson.id}`); setRoute(here()); }
+        if (p.type === 'error' && !tutor.state.lesson?.steps.some((s) => s?.state === 'slide' || s?.state === 'full')) { leave(); setProblem(p.message); }
+      }, abort.signal).catch((e: Error) => { if (e.name === 'AbortError' || gone()) return; leave(); setProblem(e.message); });
     }
-    tutor.run(from, !id && !practised, (i) => { const l = tutor.state.lesson; if (l) localStorage.setItem(placeKey(l.id), String(i)); })
-      .then(() => { const l = tutor.state.lesson; if (l && tutor.state.view.kind === 'done') localStorage.removeItem(placeKey(l.id)); });
+    let step = -1;
+    tutor.subscribe(() => { const s = tutor.state; if (s.lesson && !s.building && !gone() && (step >= 0 || s.view.kind === 'done')) keep(s.lesson, step, s.outcomes, s.view.kind === 'done'); });
+    tutor.run(from, !id && !practised, (i) => { step = i; });
     if (!practised) { const un = tutor.subscribe(() => { if (tutor.state.view.kind === 'slide') { localStorage.setItem('samjhao:practised', '1'); un(); } }); }
-  }, []);
+  }, [leave]);
 
-  useEffect(() => {
-    const moved = () => { const id = at(); setLink(id); if (!id) { stop.current(); setSession(null); } };
-    addEventListener('hashchange', moved);
-    return () => { removeEventListener('hashchange', moved); };
-  }, []);
+  // The teacher waits while the side bar covers the lesson, and carries on when it closes.
+  const tutor = session?.tutor ?? null, held = useRef<Tutor | null>(null), menu = useRef(() => {});
+  menu.current = () => { if (tutor && !tutor.state.paused) { tutor.togglePause(); held.current = tutor; } setOpen(true); };
+  const shut = () => { setOpen(false); const t = held.current; held.current = null; if (t && t === tutor && t.state.paused) t.togglePause(); };
+  useEffect(() => { if (open && tutor) return tutor.subscribe(() => { if (!tutor.state.paused) { held.current = null; setOpen(false); } }); }, [open, tutor]);
+  useEffect(() => { setOpen(false); }, [route.at, route.id]);
 
-  const home = () => { stop.current(); setSession(null); setLink(null); setLast(null); history.replaceState(null, '', location.pathname); };
-  if (session) return <Live key={session.tutor.state.lesson?.id ?? 'new'} session={session} home={home} />;
-  if (link) return <Resume id={link} begin={(l, lang, who) => (lang === l.lang && who === teacher(l.teacher).id ? begin(lang, who, null, link) : begin(lang, who, { text: '', files: [], lang, teacher: who, from: link }, null))} home={home} problem={problem} />;
-  return <Start problem={problem} first={last} begin={(a) => { setLast(a); begin(a.lang, a.teacher, a, null); }} />;
+  const home = () => { shut(); setLast(null); setVisit((n) => n + 1); go('#/'); };
+  const side: SideProps = {
+    at: route.at, id: session ? live.current : route.id, tutor, fresh: home, settings: () => { shut(); go('#/settings'); },
+    idea: (i) => { held.current = null; setOpen(false); tutor?.goTo(i); },
+    open: (l) => {
+      if (tutor && live.current === l.id) return shut();
+      held.current = null; setOpen(false);
+      go(`#/lesson/${l.id}`); begin(l.lang, l.teacher, null, l.id);
+    },
+  };
+  const drawer = <Drawer open={open && (!!session || !wide)} close={shut} side={side} />;
+  if (session) return <>{drawer}<Live key={session.n} session={session} home={home} menu={() => menu.current()} /></>;
+  return (
+    <div className="shell">
+      {wide ? <Side {...side} /> : <>{drawer}<header className="top"><button className="menu" aria-label="Your lessons and settings" title="Your lessons" onClick={() => menu.current()}><Menu /></button><b>Samjhao</b>{route.at === 'start' && <a className="plain" href="#/settings">{language(localStorage.getItem('samjhao:lang') ?? 'hinglish').name}</a>}</header></>}
+      <div className="pane">
+        {route.at === 'settings' ? <Settings changed={() => setVisit((n) => n + 1)} />
+          : route.at === 'lesson' ? <Resume key={route.id} id={route.id} begin={(l, lang, who) => { if (lang === l.lang && who === teacher(l.teacher).id) begin(lang, who, null, l.id); else begin(lang, who, { text: '', files: [], lang, teacher: who, from: l.id }, null); }} problem={problem} />
+          : <Start key={visit} problem={problem} first={last} begin={(a) => { setLast(a); begin(a.lang, a.teacher, a, null); }} />}
+      </div>
+    </div>
+  );
 }
 
 /** After a reload the browser needs one tap before it allows sound. */
-function Resume({ id, begin, home, problem }: { id: string; begin: (l: Lesson, lang: string, who: TeacherId) => void; home: () => void; problem: string }) {
+function Resume({ id, begin, problem }: { id: string; begin: (l: Lesson, lang: string, who: TeacherId) => void; problem: string }) {
   const [lesson, setLesson] = useState<Lesson | null>(null);
-  // Another language or teacher makes a new lesson from the same material.
   const [lang, setLang] = useState(''), [who, setWho] = useState<TeacherId>('meera'), [picking, setPicking] = useState(false);
   const [lost, setLost] = useState('');
-  useEffect(() => { api.lesson(id).then((l) => { setLesson(l); setLang(l.lang); setWho(teacher(l.teacher).id); }, (e: Error) => setLost(e.message)); }, [id]);
+  useEffect(() => { let on = true; api.lesson(id).then((l) => { if (on) { setLesson(l); setLang(l.lang); setWho(teacher(l.teacher).id); } }, (e: Error) => on && setLost(e.message)); return () => { on = false; }; }, [id]);
   if (picking) return <Teachers value={who} lang={lang} pick={setWho} close={() => setPicking(false)} />;
-  const by = lesson?.kind === 'voice' ? lesson.sources[0].name : '';
+  const by = lesson?.kind === 'voice' ? lesson.sources[0].name : '', entry = lessons().find((x) => x.id === id);
+  const other = !!lesson && (lang !== lesson.lang || who !== teacher(lesson.teacher).id);
   return (
     <div className="start">
-      <header>
-        <b>Samjhao</b>
-        {lesson && <div className="choices">{TEACHERS_READY && <button className="plain" onClick={() => setPicking(true)}>{teacher(who).name}</button>}<label>Teach me in
-          <select value={lang} onChange={(e) => setLang(e.target.value)}>{LANGUAGES.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select>
-        </label></div>}
-      </header>
       <main>
-        <h1>{lost ? 'This lesson is gone.' : lesson?.title ?? ''}</h1>
+        <h1 className="lesson-name">{lost ? 'This lesson is gone.' : entry?.name ?? lesson?.title ?? ''}</h1>
         {by && <p>From {by}’s recording</p>}
         {(lost || problem) && <p>{lost || problem}</p>}
-        <div className="row" style={{ display: 'flex', gap: 28, alignItems: 'center' }}>
-          {lesson && <button className="big" onClick={() => begin(lesson, lang, who)}>Start</button>}
-          <button className="plain" onClick={home}>Learn something else</button>
-        </div>
+        {lesson && <>
+          <div className="choices">
+            <button className="big" onClick={() => begin(lesson, lang, who)}>{other ? 'Make the new lesson' : entry && !entry.done && entry.n > 1 ? `Carry on from ${entry.n} of ${entry.of}` : 'Start'}</button>
+            {TEACHERS_READY && <button className="plain" onClick={() => setPicking(true)}>{teacher(who).name}</button>}
+            <label>Teach me in
+              <select value={lang} onChange={(e) => setLang(e.target.value)}>{LANGUAGES.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select>
+            </label>
+          </div>
+          <p className="note" aria-live="polite">{other ? 'This makes a new lesson from the same material. The one you have stays as it is.' : ''}</p>
+        </>}
       </main>
     </div>
   );

@@ -49,6 +49,7 @@ npx tsx evals/reply.ts                # answers, intent, quiz (paid)
 npx tsx evals/react.ts                # reacts to what learners really say back (paid, about $0.02)
 npx tsx evals/teach.ts <lesson> 2     # re-teaches one idea with drawings and times it (paid, about $0.10)
 npx tsx e2e/look.ts <url> <lesson> out # pictures of slide, drawing, quiz and answer, on a silent microphone
+npx tsx e2e/sidebar.ts <url> <out>    # the side bar, addresses, keyboard and phone layout, free
 npx tsx evals/judge.ts                # marking explanations (paid)
 npx tsx evals/voice.ts                # speaking and hearing in 12 languages (paid, app running, ffmpeg)
 npx tsx evals/lesson.ts light sky:en  # builds and checks lessons (paid, about $0.40 each)

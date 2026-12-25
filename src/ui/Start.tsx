@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { LANGUAGES } from '../../shared/languages.ts';
 import { Arrow, Cross, Paper, Plus } from './icons.tsx';
 import { Wave } from './Wave.tsx';
 import { teacher, type TeacherId } from '../../shared/teachers.ts';
-import { Teachers, TEACHERS_READY } from './Teachers.tsx';
 import { Recorder } from './Recorder.tsx';
 import { isAudio, toWav } from '../lib/note.ts';
 
@@ -12,8 +10,7 @@ const MAX = 5;
 
 export function Start({ begin, problem, first }: { begin: (a: Ask) => void; problem: string; first: Ask | null }) {
   const [text, setText] = useState(first?.text ?? ''), [files, setFiles] = useState<File[]>(first?.files ?? []), [over, setOver] = useState(false), [note, setNote] = useState('');
-  const [lang, setLang] = useState(() => localStorage.getItem('samjhao:lang') ?? 'hinglish');
-  const [who, setWho] = useState<TeacherId>(() => teacher(localStorage.getItem('samjhao:teacher') ?? '').id), [picking, setPicking] = useState(false);
+  const lang = localStorage.getItem('samjhao:lang') ?? 'hinglish', who = teacher(localStorage.getItem('samjhao:teacher') ?? '').id;
   const [voice, setVoice] = useState<File | null>(null);
   const pick = useRef<HTMLInputElement>(null);
   const ready = !!voice || files.length > 0 || text.trim().length > 1;
@@ -38,18 +35,8 @@ export function Start({ begin, problem, first }: { begin: (a: Ask) => void; prob
     if (!ready) return;
     try { begin({ text: text.trim(), files, lang, teacher: who, ...(voice ? { voice: await toWav(voice) } : {}) }); } catch (e) { setNote((e as Error).message); }
   };
-  if (picking) return <Teachers value={who} lang={lang} pick={(t) => { setWho(t); localStorage.setItem('samjhao:teacher', t); }} close={() => setPicking(false)} />;
   return (
     <div className="start" onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={(e) => { if (!e.relatedTarget) setOver(false); }} onDrop={(e) => { e.preventDefault(); setOver(false); add(e.dataTransfer.files); }}>
-      <header>
-        <b>Samjhao</b>
-        <div className="choices">{TEACHERS_READY && <button type="button" className="plain" onClick={() => setPicking(true)}>{teacher(who).name}</button>}
-        <label>Teach me in
-          <select value={lang} onChange={(e) => { setLang(e.target.value); localStorage.setItem('samjhao:lang', e.target.value); }}>
-            {LANGUAGES.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-          </select>
-        </label></div>
-      </header>
       <main>
         <h1>Kya samajhna hai?</h1>
         <form onSubmit={(e) => { e.preventDefault(); go(); }}>

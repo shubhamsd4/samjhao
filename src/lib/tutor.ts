@@ -58,7 +58,7 @@ export interface Timing { falseAlarm: number; finalWait: number; afterAnswer: nu
 const TIMING: Timing = { falseAlarm: 1600, finalWait: 5000, afterAnswer: 2600, practice: 9000, afterMark: 500, afterNudge: 9000, longestHold: 120_000, unfinished: 2200 };
 
 /** Leaves the current part of the lesson. */
-class Jump extends Error { constructor(readonly to: 'next' | 'close') { super(to); } }
+class Jump extends Error { constructor(readonly to: 'next' | 'close' | 'go') { super(to); } }
 /** The learner said something new, so what was being answered no longer matters. */
 class Stale extends Error {}
 
@@ -112,7 +112,7 @@ export class Tutor {
     const c = this.changed; this.changed = later(); c.resolve();
   }
   /** Waits until something about the lesson is true. */
-  private async until(ok: () => boolean) { while (!ok()) { if (this.closed) throw new Jump('close'); await this.changed.promise; } if (this.closed) throw new Jump('close'); }
+  private async until(ok: () => boolean) { while (!ok()) { if (this.closed) throw new Jump('close'); if (this.jump?.to === 'go') throw this.jump; await this.changed.promise; } if (this.closed) throw new Jump('close'); }
 
   // ---------- The lesson arriving ----------
 
@@ -122,7 +122,7 @@ export class Tutor {
     if (p.type === 'ready') return this.set({ lesson: p.lesson, building: false });
     const l = this.state.lesson;
     if (!l) return;
-    if (p.type === 'plan') return this.set({ lesson: { ...l, steps: p.steps } });
+    if (p.type === 'plan') return this.reorder(p.steps);
     if (p.type === 'title') return this.set({ lesson: { ...l, title: p.title, keyterms: p.keyterms } });
     // The ideas may have been put in another order since this was sent.
     const steps = [...l.steps], known = p.type === 'step' ? steps.findIndex((s) => s?.id === p.step.id) : -1, at = known >= 0 ? known : p.index;
@@ -134,7 +134,16 @@ export class Tutor {
     this.set({ lesson: { ...l, steps }, view: grown(this.state.view) });
     if (p.type === 'step' && (at === this.firstOpen() || at === this.current)) this.voice.prepare(p.step.slide.lines.map((x) => x.say));
   }
+  /** The ideas changed places, so everything kept by position moves with them. */
+  private reorder(steps: Step[], more: Partial<Lesson> = {}) {
+    const l = this.state.lesson!, to = (i: number) => steps.findIndex((s) => s?.id === l.steps[i]?.id);
+    const outcomes = Object.fromEntries(Object.entries(this.state.outcomes).flatMap(([i, o]) => (to(+i) >= 0 ? [[to(+i), o]] : [])));
+    if (to(this.current) >= 0) this.current = to(this.current);
+    this.set({ lesson: { ...l, ...more, steps }, outcomes });
+  }
   private current = -1;
+  /** The idea the learner chose from the list. */
+  private goal = '';
   private pending = 0;
   private learner: Learner = { answers: [], said: [] };
   private note(p: Partial<Learner['answers'][0]>) {
@@ -160,7 +169,10 @@ export class Tutor {
 
   /** Runs the whole lesson. `from` is where to pick up after a reload. */
   async run(from = 0, practise = true, onStep: (i: number) => void = () => {}) {
-    try {
+    let i = from, chosen = from, opened = false;
+    for (;;) try {
+      if (!opened) {
+      opened = true;
       this.voice.prepare([this.phrases.practice.say, this.phrases.practiced.say, this.phrases.think.say]);
       if (practise && from === 0) await this.practise();
       else if (from === 0) this.set({ mode: 'wait', caption: '' });
@@ -171,9 +183,12 @@ export class Tutor {
       if (!this.firstReady()) this.set({ mode: 'think', caption: '' });
       await this.until(() => this.firstReady() || !this.state.building);
       if (this.state.error && !this.firstReady()) return;
-      for (let i = from; ; i++) {
+      }
+      for (; ; i++) {
         await this.until(() => !!this.stepAt(i) || !this.state.building);
         if (!this.stepAt(i)) break;
+        // After going back to an earlier idea, what is already behind the learner isn't taught again.
+        if (i !== chosen && this.state.outcomes[i]) continue;
         if (!this.settled(i)) {
           await this.until(() => !this.pending || this.settled(i));
           this.askNext(i - 1);
@@ -188,10 +203,13 @@ export class Tutor {
         await this.teach(i);
       }
       await this.finish();
+      return;
     } catch (e) {
+      if (e instanceof Jump && e.to === 'go') { this.jump = null; const at = this.state.lesson!.steps.findIndex((s) => s?.id === this.goal); if (at >= 0) i = at; chosen = i; continue; }
       if (e instanceof Jump) return;
       console.error(e);
       this.set({ error: 'The lesson stopped. Reload the page to carry on from here.' });
+      return;
     }
   }
   private firstReady() { return !!this.state.lesson?.steps.some((s) => s && (s.state === 'slide' || s.state === 'full')); }
@@ -345,7 +363,7 @@ export class Tutor {
       if (this.closed) throw new Jump('close');
       if (this.busy) await this.busy.promise;
       if (this.nudge && !this.busy && !this.state.paused && !this.jump) this.speakUp();
-      if (this.jump) { const j = this.jump; this.jump = null; throw j; }
+      if (this.jump) { const j = this.jump; if (j.to !== 'go') this.jump = null; throw j; }
       if (this.busy) continue;
       if (!this.state.paused) return;
       await this.changed.promise;
@@ -502,6 +520,7 @@ export class Tutor {
 
   private async obey(c: Command, mine: number, said = '') {
     if (c === 'stop') { this.release(); this.set({ paused: true, mode: 'wait' }); this.clipPause(true); return; }
+    if (c === 'menu') { this.release(); this.onMenu(); return; }
     if (c === 'next') { await this.sayNowLine(this.phrases.sure, mine); this.jump = new Jump('next'); this.clipDone?.(); this.release(false); return; }
     if (c === 'repeat') { this.rewind = this.lastProgress < 0.3; this.release(); if (this.waiting?.kind === 'quiz') this.again(this.stepAt(this.stepNow)!.quiz.say); else if (this.waiting?.kind === 'explain') this.again(this.stepAt(this.stepNow)!.explain.ask.say); return; }
     if (c === 'slower' || c === 'faster') { this.setSpeed(Math.min(1.5, Math.max(0.65, +(this.state.speed + (c === 'slower' ? -0.2 : 0.25)).toFixed(2)))); await this.sayNowLine(this.phrases.sure, mine); this.release(); return; }
@@ -610,7 +629,7 @@ export class Tutor {
   private steered(p: Extract<ReplyPart, { part: 'steer' }>) {
     const l = this.state.lesson!, was = l.lang;
     // The idea being taught stays as it is on screen.
-    this.set({ lesson: { ...l, wishes: p.wishes, lang: p.lang, steps: p.steps.map((s, i) => (i <= this.current ? l.steps[i] ?? s : s)) } });
+    this.reorder(p.steps.map((s, i) => (i <= this.current ? l.steps[i] ?? s : s)), { wishes: p.wishes, lang: p.lang });
     if (p.lang !== was) this.api.phrases?.(p.lang, l.teacher).then((x) => { this.phrases = x; }).catch(() => {});
     if (this.outcomeOf(this.current)) this.askNext(this.current);
   }
@@ -709,6 +728,27 @@ export class Tutor {
     if (paused) this.voice.stop();
     this.clipPause(paused);
   }
+  /** Opens the side bar when the learner asks for it. */
+  onMenu: () => void = () => {};
+  /** How the ideas went last time, by their ids. */
+  remember(marks: Record<string, Outcome>) { this.set({ outcomes: Object.fromEntries((this.state.lesson?.steps ?? []).flatMap((s, i) => (marks[s.id] ? [[i, marks[s.id]]] : []))) }); }
+  /** Goes to an idea the learner chose. Whatever is being said or answered ends at once. */
+  goTo(i: number) {
+    const s = this.stepAt(i);
+    if (!s || this.closed || this.state.building || s.state === 'dropped' || s.state === 'known') return;
+    this.turn++;
+    this.abort?.abort();
+    clearTimeout(this.alarm); clearTimeout(this.finalTimer);
+    Object.assign(this, { lastPartial: '', unanswered: '', early: null, nudge: null, enough: false, rewind: false, cheer: false, skipLine: false });
+    this.goal = s.id;
+    this.failed.delete(i);
+    this.jump = new Jump('go');
+    this.clipDone?.();
+    this.voice.stop();
+    this.voice.duck(false);
+    if (this.busy) this.release(false);
+    this.set({ paused: false, practising: false, error: '' });
+  }
   cycleSpeed() { const at = SPEEDS.findIndex((s) => Math.abs(s - this.state.speed) < 0.06); this.setSpeed(SPEEDS[(at + 1) % SPEEDS.length]); }
   private setSpeed(speed: number) { this.set({ speed }); this.voice.speed(speed); }
   setMuted(muted: boolean) { this.set({ muted }); if (muted && this.state.mode === 'listen') this.onFinal(this.lastPartial); }
@@ -720,6 +760,12 @@ export class Tutor {
   close() { this.closed = true; this.turn++; clearTimeout(this.alarm); clearTimeout(this.finalTimer); this.abort?.abort(); this.busy?.resolve(); this.clipDone?.(); this.voice.close(); this.set({}); }
 }
 
+/** Where an idea stands for this learner, for the list of ideas. */
+export function ideaState(s: State, i: number): 'now' | 'done' | 'known' | 'again' | 'skipped' | 'coming' {
+  if ('step' in s.view && s.view.step === i) return 'now';
+  const o = s.outcomes[i];
+  return o === 'first' || o === 'second' ? 'done' : o === 'known' || s.lesson?.steps[i]?.state === 'known' ? 'known' : o === 'missed' ? 'again' : o === 'skipped' ? 'skipped' : 'coming';
+}
 /** The part of the video an idea comes from. Older lessons keep it on the slide. */
 export const clipOf = (s: Step): { videoId: string; start: number; end: number } | undefined => s.clip ?? (s.slide.kind === 'video' ? s.slide : undefined);
 const holder = () => { const d = later<void>(); return { promise: d.promise, resolve: () => d.resolve() }; };

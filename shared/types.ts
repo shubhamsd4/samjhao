@@ -112,7 +112,7 @@ export type Reply =
   | { do: 'pick'; option: number }
   | { do: 'unclear' };
 
-export type Command = 'stop' | 'go' | 'next' | 'back' | 'repeat' | 'slower' | 'faster' | 'page' | 'clip';
+export type Command = 'stop' | 'go' | 'next' | 'back' | 'repeat' | 'slower' | 'faster' | 'page' | 'clip' | 'menu';
 
 export interface Judged { verdict: 'yes' | 'partly' | 'no'; score: number; line: Line }
 

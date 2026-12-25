@@ -3,6 +3,7 @@ import type { Command } from './types.ts';
 const norm = (s: string) => ` ${s.toLowerCase().normalize('NFC').replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim()} `;
 
 const RULES: [Command, RegExp][] = [
+  ['menu', / (side ?bar|menu|(meri|mere|mera|saari|saare|sare|sab|baaki) lessons?) (kholo|khol do|kholiye|dikhao|dikha do|dikhaiye|open karo)| (open|show)( me)?( the| my| all)* (side ?bar|menu|lessons) |साइड ?बार (खोल|दिखा)|मेन्यू (खोल|दिखा)|मेरे (लेसन|lessons?) (खोल|दिखा)/],
   ['page', / (asli|original|real|full|poora|pura) (page|panna) | page (dikhao|dikha do|dikhana|dikhaiye|kholo) |show( me)? the (real |full |original |whole )?page|असली पेज|पेज दिखा/],
   ['clip', / clip (chalao|chala do|dikhao|play karo) | video (chalao|chala do|dikhao) |play (the )?(clip|video)|क्लिप चला|वीडियो चला/],
   ['slower', / (thoda )?(dheere|dhire|slow|slowly) (bolo|boliye|karo|please)|(speak |go )?slower|slow down|धीरे बोल/],

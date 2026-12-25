@@ -39,7 +39,7 @@ export function relevant(l: Lesson, step: Step | undefined, question: string, li
 }
 const chunk = <T>(a: T[], n: number): T[][] => Array.from({ length: Math.ceil(a.length / n) }, (_, i) => a.slice(i * n, i * n + n));
 
-const INTENTS: Record<Command | 'ask' | 'steer' | 'slides' | 'noise' | 'aside', string> = {
+const INTENTS: Record<Exclude<Command, 'menu'> | 'ask' | 'steer' | 'slides' | 'noise' | 'aside', string> = {
   ask: 'Asks a question, says they are confused, asks for an explanation, an example, a reason or the answer, states a belief about the subject, answers or reacts to something the tutor said, says no or disagrees, or wants to know about something else',
   steer: 'Tells the tutor how to teach, now or from here on: in what style, language, depth or order, through what kind of examples, for what goal, what to leave out or cover instead, or how to question them. Also when they say what they like, dislike or need when learning, or ask for it to be told in some form. Also a short answer to the tutor asking about this',
   slides: 'Asks the tutor to make or show a new slide, picture, diagram, drawing or chart',

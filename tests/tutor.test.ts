@@ -287,3 +287,45 @@ it('does not get stuck when the answer arrives while it is still saying "one sec
   await x.say('Diamond mein kya hota hai?'); await tick(8000);
   expect(plays).toBeLessThan(10); expect(x.voice.said.filter((v) => v === 'think').length).toBe(1); expect(x.voice.said.filter((v) => v === 'LATE ANSWER').length).toBe(1);
 });
+
+describe('choosing an idea from the side bar', () => {
+  const first = (x: ReturnType<typeof start>, i: number) => x.lesson.steps[i].slide.lines[0].say;
+  it('goes there at once, even while speaking', async () => {
+    const x = start(); ready(x); await upTo(() => x.voice.said.at(-1) === first(x, 0), 'idea 1');
+    x.t.goTo(1); await tick(50); expect(x.voice.said.at(-1)).toBe(first(x, 1)); expect(x.voice.said.filter((v) => v === 'sure').length).toBe(0);
+    expect(x.t.state.outcomes).toEqual({});
+  });
+  it('drops an answer that was on its way', async () => {
+    const x = start(); ready(x); await upTo(() => x.voice.said.at(-1) === first(x, 0), 'idea 1');
+    await x.say('Glass mein kya hota hai?'); await tick(100); x.t.goTo(1); await tick(3000);
+    expect(x.voice.said.some((v) => v.startsWith('ANSWER'))).toBe(false); expect(x.t.state.view).toMatchObject({ kind: 'slide', step: 1 });
+  });
+  it('works while it waits for a quiz answer, while paused, and from the end', async () => {
+    const x = start(); ready(x); await upTo(() => x.t.state.view.kind === 'quiz' && x.t.state.mode === 'wait', 'quiz');
+    x.t.goTo(1); await tick(50); expect(x.voice.said.at(-1)).toBe(first(x, 1));
+    x.t.togglePause(); await tick(2000); x.t.goTo(0); await tick(50); expect(x.t.state.paused).toBe(false); expect(x.voice.said.at(-1)).toBe(first(x, 0));
+    x.t.close(); await x.run;
+    const y = start(); ready(y);
+    for (let i = 0; i < 2; i++) { await upTo(() => y.t.state.view.kind === 'quiz' && y.t.state.mode === 'wait' && (y.t.state.view as { step: number }).step === i, `quiz ${i}`); await y.say(y.lesson.steps[i].quiz.options[y.lesson.steps[i].quiz.answer]); await upTo(() => y.t.state.view.kind === 'explain' && y.t.state.mode === 'wait', 'explain'); await y.say('Light slow hoti hai isliye mudti hai'); }
+    await upTo(() => y.t.state.view.kind === 'done', 'done'); await tick(5000);
+    y.t.goTo(0); await tick(50); expect(y.voice.said.at(-1)).toBe(first(y, 0));
+    // Idea 2 is already behind the learner, so the lesson ends after idea 1.
+    await upTo(() => y.t.state.view.kind === 'quiz' && y.t.state.mode === 'wait', 'quiz again'); await y.say(y.lesson.steps[0].quiz.options[y.lesson.steps[0].quiz.answer]); await upTo(() => y.t.state.view.kind === 'explain' && y.t.state.mode === 'wait', 'explain again'); const n = y.voice.said.length; await y.say('Light slow hoti hai isliye mudti hai');
+    await upTo(() => y.t.state.view.kind === 'done', 'done again'); expect(y.voice.said.slice(n)).not.toContain(first(y, 1));
+  });
+  it('writes an idea that was not written yet, and keeps marks with their ideas when one is added', async () => {
+    const asked: number[] = [];
+    const x = start('light', { next: async (_i, after, _l, each) => { asked.push(after); await new Promise((r) => setTimeout(r, 500)); const b = x.lesson.steps[1]; each({ type: 'plan', steps: [{ ...x.lesson.steps[0] }, { ...b, id: 'new', state: 'planned' }, { ...b, state: 'planned' }] }); each({ type: 'step', index: 1, step: { ...b, id: 'new', state: 'full' } }); } });
+    const l = { ...x.lesson, steps: [x.lesson.steps[0], { ...x.lesson.steps[1], state: 'planned' as const }], intro: [] };
+    x.t.progress({ type: 'read', lesson: { ...l, steps: [] } }); x.t.progress({ type: 'ready', lesson: l }); x.t.remember({ [l.steps[1].id]: 'missed' });
+    await tick(500); x.t.goTo(1); await tick(50); expect(x.t.state.mode).toBe('think'); await tick(1500);
+    expect(asked).toEqual([0]); expect(x.t.state.view).toMatchObject({ kind: 'slide', step: 1 }); expect(x.t.state.outcomes).toEqual({ 2: 'missed' });
+  });
+  it('opens the side bar when asked, and waits', async () => {
+    const x = start(); let opened = 0; x.t.onMenu = () => { opened++; x.t.togglePause(); };
+    ready(x); await upTo(() => x.voice.said.at(-1) === first(x, 0), 'idea 1');
+    await x.say('Side bar kholo'); await tick(100); const n = x.voice.said.length; await tick(5000);
+    expect(opened).toBe(1); expect(x.voice.said.length).toBe(n);
+    x.t.togglePause(); await tick(50); expect(x.voice.said.at(-1)).toBe(first(x, 0));
+  });
+});

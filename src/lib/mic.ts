@@ -27,6 +27,8 @@ export class Mic {
   private stream?: MediaStream;
   private ctx?: AudioContext;
   private ws?: WebSocket;
+  /** Every connection that is still open. While one takes over from another there are two. */
+  private sockets = new Set<WebSocket>();
   private closed = false;
   private fails = 0;
   constructor(private lang: string, private ears: Ears) {}
@@ -56,16 +58,20 @@ export class Mic {
   terms(words: string[]) { if (this.stream && words.length) this.connect(words); }
 
   private connect(terms: string[]) {
+    // The lesson can be left while the microphone is still starting.
+    if (this.closed) return;
     const old = this.ws;
     const ws = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/api/listen?${new URLSearchParams({ lang: this.lang, terms: JSON.stringify(terms) })}`);
+    this.sockets.add(ws);
     ws.onmessage = (e) => {
       const m = JSON.parse(e.data);
-      if (m.event === 'session.begin') { this.fails = 0; if (old && old !== ws) { old.onclose = null; old.onmessage = null; old.close(); } this.ears.back(); }
+      if (m.event === 'session.begin') { this.fails = 0; if (old && old !== ws) { old.onclose = null; old.onmessage = null; old.close(); this.sockets.delete(old); } this.ears.back(); }
       else if (m.event === 'vad.speech_start') this.ears.start();
       else if (m.event === 'transcript.partial' && m.text?.trim()) this.ears.partial(m.text.trim());
       else if (m.event === 'transcript.final') this.ears.final((m.text ?? '').trim());
     };
     ws.onclose = () => {
+      this.sockets.delete(ws);
       if (this.closed || this.ws !== ws) return;
       this.fails++;
       if (this.fails > 1) this.ears.lost('offline');
@@ -79,5 +85,5 @@ export class Mic {
     if (on && this.ws?.readyState === WebSocket.OPEN) for (let i = 0; i < 10; i++) this.ws.send(new ArrayBuffer(3200));
     this.muted = on;
   }
-  close() { this.closed = true; this.ws?.close(); this.stream?.getTracks().forEach((t) => t.stop()); this.ctx?.close().catch(() => {}); }
+  close() { this.closed = true; this.sockets.forEach((w) => w.close()); this.stream?.getTracks().forEach((t) => t.stop()); this.ctx?.close().catch(() => {}); }
 }

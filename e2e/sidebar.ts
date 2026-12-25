@@ -1,0 +1,97 @@
+/** The side bar in real Chrome. Voice, listening and writing are faked, so it costs nothing. `npx tsx e2e/sidebar.ts <url> <out folder>` */
+import fs from 'node:fs';
+import path from 'node:path';
+import puppeteer, { type Page } from 'puppeteer-core';
+const [url = 'http://localhost:3240', out = 'evals/out/sidebar'] = process.argv.slice(2);
+fs.mkdirSync(out, { recursive: true });
+const base = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../evals/fixtures/light.json'), 'utf8'));
+base.sources.forEach((s: any) => { s.kind = 'pdf'; });
+const made = (id: string, title: string, kind = 'topic') => ({ ...structuredClone(base), id, title, kind, intro: [], steps: base.steps.map((s: any) => ({ ...s, state: 'full', slide: { ...s.slide, kind: 'made', cite: undefined, visual: { type: 'points', items: ['One', 'Two'] } } })) });
+const LESSONS: Record<string, any> = { aaa: made('aaa', 'Light and refraction, explained with a glass of water'), bbb: made('bbb', 'Why is the sky blue?') };
+const wav = (() => { const n = 8000 * 1.5, b = Buffer.alloc(44 + n * 2); b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(8000, 24); b.writeUInt32LE(16000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40); return b; })();
+const browser = await puppeteer.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
+let bad = 0;
+const ok = (what: string, yes: boolean, more: unknown = '') => { if (!yes) bad++; console.log(yes ? 'ok  ' : 'FAIL', what, yes ? '' : JSON.stringify(more)); };
+const rest = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+async function tab(w: number, h: number, shelf: unknown[] | null) {
+  const ctx = await browser.createBrowserContext(), p = await ctx.newPage(), errors: string[] = [];
+  await p.setViewport({ width: w, height: h });
+  p.on('pageerror', (e: any) => errors.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/404/.test(m.text())) errors.push(m.text()); });
+  await p.evaluateOnNewDocument((list) => {
+    (globalThis as any).__name = (f: unknown) => f;
+    if (list && !localStorage.getItem('samjhao:lessons')) { localStorage.setItem('samjhao:lessons', JSON.stringify(list)); localStorage.setItem('samjhao:place:aaa', '2'); }
+    localStorage.setItem('samjhao:practised', '1');
+    const all: any[] = (window as any).__mics = [], Real = window.WebSocket;
+    (window as any).WebSocket = new Proxy(Real, { construct(T, a: any) { if (!String(a[0]).includes('/api/listen')) return new T(a[0], a[1]); const w: any = { readyState: 1, send() {}, close() { w.readyState = 3; } }; all.push(w); setTimeout(() => w.onmessage?.({ data: '{"event":"session.begin"}' }), 60); return w; } });
+  }, shelf as any);
+  await p.setRequestInterception(true);
+  p.on('request', (r) => {
+    const u = new URL(r.url()), id = u.pathname.match(/^\/api\/lessons\/(\w+)/)?.[1], json = (x: unknown, status = 200) => r.respond({ status, contentType: 'application/json', body: JSON.stringify(x) });
+    if (!u.pathname.startsWith('/api/') || u.pathname.startsWith('/api/phrases')) return r.continue();
+    if (u.pathname === '/api/speech') return r.respond({ status: 200, contentType: 'audio/wav', body: wav });
+    if (id && /\/draw\//.test(u.pathname)) return json({ svg: null });
+    if (id && u.pathname.endsWith(id)) return LESSONS[id] ? json(LESSONS[id]) : json({ error: 'This lesson was not found.' }, 404);
+    return json({ ok: true });
+  });
+  return { p, errors };
+}
+const entry = (id: string, at: number, n: number, marks = {}) => ({ id, title: LESSONS[id].title, kind: 'topic', lang: 'hinglish', teacher: 'meera', at, n, of: LESSONS[id].steps.length, done: false, marks });
+const S = LESSONS.aaa.steps, SHELF = [entry('aaa', 2, 3, { [S[0].id]: 'first', [S[1].id]: 'skipped' }), entry('bbb', 1, 1)];
+const text = (p: Page, s: string) => p.$eval(s, (e) => (e as HTMLElement).innerText).catch(() => '');
+const place = (p: Page) => text(p, '.live .place');
+const mics = (p: Page) => p.evaluate(() => (window as any).__mics.filter((w: any) => w.readyState === 1).length);
+const paused = (p: Page) => p.evaluate(() => !!document.querySelector('.controls [aria-label="Carry on"]'));
+const click = (p: Page, label: string) => p.evaluate((t) => { const b = [...document.querySelectorAll<HTMLElement>('.side-bar button')].find((x) => x.innerText.includes(t) || x.ariaLabel?.includes(t)); b?.click(); return !!b; }, label);
+const hash = (p: Page) => p.evaluate(() => location.hash);
+
+for (const [name, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as [string, number, number][]) {
+  console.log(`\n${name}`);
+  const phone = name === 'phone', shot = async (p: Page, n: string) => { await rest(350); await p.screenshot({ path: `${out}/${name}-${n}.png` as `${string}.png` }); };
+  const { p, errors } = await tab(w, h, SHELF);
+  const openBar = async () => { if (!(await p.$('.side-bar'))) { await p.click('.menu'); await p.waitForSelector('.side-bar'); await rest(250); } };
+  await p.goto(url); await p.waitForSelector('.box'); await shot(p, '1-start');
+  ok('no sideways scrolling', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await openBar(); if (phone) await shot(p, '2-drawer');
+  const small = await p.$$eval('.side-bar button', (b) => b.filter((x) => x.offsetHeight < 44 || x.offsetWidth < 44).map((x) => x.innerText || x.ariaLabel));
+  ok('every button is at least 44 px', !small.length, small);
+  await click(p, 'Light and refraction'); await p.waitForSelector('.live .made-slide');
+  ok('opens an old lesson at the right idea', (await place(p)) === `3 of ${S.length}`, await place(p)); ok('its address', (await hash(p)) === '#/lesson/aaa');
+  await shot(p, '3-lesson');
+  await p.click('.menu'); await p.waitForSelector('.side-bar'); ok('the lesson waits behind the side bar', await paused(p));
+  const states = await p.$$eval('.path button', (b) => b.map((x) => x.className)); ok('ideas show how they went', states.slice(0, 4).join() === 'done,skipped,now,coming', states);
+  await shot(p, '4-ideas');
+  await p.keyboard.press('Escape'); await rest(200); ok('Escape closes it and the lesson carries on', !(await p.$('.side-bar')) && !(await paused(p)));
+  ok('focus returns to the button', await p.evaluate(() => document.activeElement?.className === 'menu'));
+  await p.click('.menu'); await p.waitForSelector('.path'); await click(p, S[4].idea); await rest(400);
+  ok('jumps to a chosen idea', (await place(p)) === `5 of ${S.length}` && !(await paused(p)), await place(p));
+  ok('focus stays on the page after a jump', await p.evaluate(() => !document.querySelector('dialog[open]')));
+  await p.click('.menu'); await p.waitForSelector('.side-bar'); await click(p, 'sky blue'); await rest(900);
+  ok('switches lessons while speaking', (await place(p)) === `1 of ${S.length}` && (await hash(p)) === '#/lesson/bbb', await text(p, '.live header')); ok('only one microphone is on', (await mics(p)) === 1, await mics(p));
+  await p.goBack(); await rest(500); ok('back goes to the first lesson and stops the second', (await hash(p)) === '#/lesson/aaa' && (await mics(p)) === 0 && !!(await p.$('.big')), await hash(p));
+  ok('its place was kept', (await text(p, '.big')).includes(`5 of ${S.length}`), await text(p, '.big')); await shot(p, '5-come-back');
+  await p.goForward(); await rest(500); ok('forward goes to the second', (await hash(p)) === '#/lesson/bbb' && (await text(p, 'h1')).includes('sky'));
+  await p.goBack(); await p.reload(); await p.waitForSelector('.big'); ok('reload stays on the lesson', (await text(p, '.big')).includes('5 of'));
+  await p.select('select', 'en'); await rest(100); ok('another language says it makes a new lesson', (await text(p, '.note')).includes('new lesson')); await shot(p, '6-language');
+  await openBar(); await click(p, 'Settings'); await p.waitForSelector('.settings'); ok('settings has an address', (await hash(p)) === '#/settings'); await shot(p, '7-settings');
+  await p.reload(); await p.waitForSelector('.settings'); ok('reload stays on settings', true);
+  await openBar(); await click(p, 'New lesson'); await p.waitForSelector('.box'); await rest(200);
+  await openBar(); await click(p, 'Rename or remove Why'); await p.waitForSelector('.edit input'); await p.type('.edit input', 'Blue sky'); await shot(p, '8-rename'); await p.keyboard.press('Enter'); await rest(100);
+  ok('renames', (await text(p, '.shelf')).includes('Blue sky'));
+  await click(p, 'Rename or remove Blue'); await rest(100); await click(p, 'Remove'); await rest(100); ok('asks before removing', (await text(p, '.edit')).includes('isn’t deleted')); await shot(p, '9-remove'); await click(p, 'Remove'); await rest(100);
+  ok('removes', !(await text(p, '.shelf')).includes('Blue sky') && (await text(p, '.shelf')).includes('Light'));
+  await p.goto(`${url}/#/lesson/zzz`); await rest(500); ok('a missing lesson says so', (await text(p, 'h1')).includes('gone'));
+  ok('no errors in the page', !errors.length, errors); await p.close();
+
+  const e = await tab(w, h, null); await e.p.goto(url); await e.p.waitForSelector('.box'); if (phone) { await e.p.click('.menu'); await e.p.waitForSelector('.side-bar'); }
+  ok('an empty list has one short line', (await text(e.p, '.shelf')).trim() === 'Lessons you start will show up here.'); await shot(e.p, '10-empty'); await e.p.close();
+
+  // Keyboard only.
+  const k = (await tab(w, h, SHELF)).p; await k.goto(url); await k.waitForSelector('.box'); await k.evaluate(() => (document.activeElement as HTMLElement)?.blur());
+  const reach = async (want: string) => { for (let i = 0; i < 30; i++) { if (await k.evaluate((t) => { const a = document.activeElement as HTMLElement; return (a?.innerText + ' ' + a?.ariaLabel).includes(t); }, want)) return true; await k.keyboard.press('Tab'); } return false; };
+  await k.focus(phone ? '.menu' : '.new'); if (phone) { await k.keyboard.press('Enter'); await rest(300); }
+  ok('keyboard reaches a lesson', await reach('Light and refraction')); await k.keyboard.press('Enter'); await k.waitForSelector('.live .made-slide'); await rest(200);
+  await k.focus('.live .menu'); await k.keyboard.press('Enter'); await k.waitForSelector('.path'); ok('keyboard reaches an idea', await reach(S[3].idea)); await k.keyboard.press('Enter'); await rest(400);
+  ok('keyboard jumps there', (await place(k)) === `4 of ${S.length}`, await place(k)); await k.close();
+}
+console.log(bad ? `\n${bad} FAILED` : '\nAll passed'); await browser.close(); process.exit(bad ? 1 : 0);

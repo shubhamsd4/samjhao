@@ -5,14 +5,14 @@ import { clockOf, words } from '../lib/words.ts';
 import { clipOf, type State } from '../lib/tutor.ts';
 import type { Session } from './App.tsx';
 import { Clip } from './Clip.tsx';
-import { Captions, MicIcon, Open, Paper, Pause, Tick } from './icons.tsx';
+import { Captions, Menu, MicIcon, Open, Paper, Pause, Tick } from './icons.tsx';
 import { MadeSlide, Picture } from './MadeSlide.tsx';
 import { PageSlide, Sheets, WholePage } from './PageSlide.tsx';
 import { Wave } from './Wave.tsx';
 import { CameraButton, SelfView } from './Eyes.tsx';
 import { Face } from './Face.tsx';
 
-export function Live({ session, home }: { session: Session; home: () => void }) {
+export function Live({ session, home, menu }: { session: Session; home: () => void; menu: () => void }) {
   const { tutor, files, loud } = session, s = useSyncExternalStore(tutor.subscribe, tutor.snapshot);
   const wave = useRef<HTMLButtonElement>(null), field = useRef<HTMLInputElement>(null), [typing, setTyping] = useState(false);
   const t = words(s.lesson?.lang ?? localStorage.getItem('samjhao:lang') ?? 'hinglish');
@@ -26,7 +26,7 @@ export function Live({ session, home }: { session: Session; home: () => void }) 
   // Any key starts typing, for a noisy room or a missing microphone.
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || e.target instanceof HTMLInputElement) return;
+      if (e.metaKey || e.ctrlKey || e.altKey || e.target instanceof HTMLInputElement || document.querySelector('dialog[open]')) return;
       if (e.key === ' ' && !(e.target instanceof HTMLButtonElement)) { e.preventDefault(); tutor.togglePause(); }
       else if (e.key.length === 1 && e.key !== ' ') { if (s.view.kind === 'quiz' && s.view.pick === undefined && /^[123]$/.test(e.key)) tutor.pick(Number(e.key) - 1); else setTyping(true); }
     };
@@ -51,7 +51,7 @@ export function Live({ session, home }: { session: Session; home: () => void }) 
   return (
     <div className={`live ${look}`}>
       <header>
-        <div><a href="#/" onClick={(e) => { e.preventDefault(); home(); }} title="Start something new">Samjhao</a><span>{s.lesson?.title}</span><span className="place">{place}</span></div>
+        <div><button className="menu" aria-label="Your lessons and the ideas in this one" title="Your lessons" onClick={menu}><Menu /></button><span>{s.lesson?.title || 'Samjhao'}</span><span className="place">{place}</span></div>
         <Origin s={s} />
       </header>
       <main><Stage s={s} session={session} home={home} /></main>
