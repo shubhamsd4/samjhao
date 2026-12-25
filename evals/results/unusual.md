@@ -1,6 +1,8 @@
 # Fifty unusual situations, 25 December 2026
 
 ## After merging build 9dc0cdc (25 December, final)
+
+These runs are from before 0d4f152 (cite the page) was merged. Nothing paid was run after it, so page answers and "why" answers with both prompt changes together are untested.
 Strict marking, one run each. "Build alone" is a clean copy of 9dc0cdc with the same runner. A pencil that looks bent is no longer a real-life use; counting it as one gives the same numbers.
 
 | | Build alone | Build plus this branch |
