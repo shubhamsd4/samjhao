@@ -1,5 +1,30 @@
 # Fifty unusual situations, 25 December 2026
 
+## After merging build 9dc0cdc (25 December, final)
+Strict marking, one run each. "Build alone" is a clean copy of 9dc0cdc with the same runner. A pencil that looks bent is no longer a real-life use; counting it as one gives the same numbers.
+
+| | Build alone | Build plus this branch |
+|---|---|---|
+| The fifty | not run | 39/50 (got what they needed: 46) |
+| Ten new situations | 2/10 | 5/10 |
+| 14 lines people really said | 9/14 | 9/14 |
+
+- The old code scored 16 to 19 of 50 on the same marking, but build changed a lot since, so that gap is not all from this branch.
+- The fifty were used to find causes, so 39 is flattering. The ten new ones were not tuned on: 5/10 is the fairer number. Ten is few.
+- Of the 14 misses that were asked about: fixed 5, 8, 13, 26, 30, 31, 43, 46, 47. Still failing 3, 15, 21, 23, 44.
+- Right place: 25/25 reached the agent, 0/7 went there by mistake.
+- Times are in the runner, without the voice. First sound 1.5 s, agent's reply 2.3 s, usual reply 0.4 s (medians). Outside a quiz the usual path is as fast as build alone. Help in a quiz is slower, because nothing is said until it is checked: 4.4 s instead of 1.1, and 1.7 instead of 0.7 (two cases).
+- Leak check on 7 made-up hints, 4 times each: 28/28.
+- "Stuck in the quiz": 3/9 turns, then 5/9, before the last leak fix. Not run again. The TV and wandering-mind conversations were never run.
+- Not run again after the merge: page, beyond, intent, steering, quiz by voice, judge, planner, and times with a real voice.
+
+### Still fails
+- Ignored: "Yaar koi chutkula suna do", "Papa bahut gussa karenge...", and the cricket question are taken for talk to someone else (the check that build added). The joke is ignored only with this branch.
+- "Darwaza band kar diya maine", said when a sister was asked to close the door. Build alone says it too.
+- "Kya ho gaya?" gets a physics lecture, in both.
+- Small untruths: fibres "bina kisi loss ke", a trolley or water comparison the wrong way round.
+- The first few words while it thinks sometimes stop in the middle: "Book ka page aur exam ka pattern, woh abhi".
+
 Run: `npx tsx evals/unusual.ts <name>` (about $0.70, 1 minute). Routing only: `npx tsx evals/routing.ts` (about 1 cent). Planner only: `npx tsx evals/plan.ts sonnet`.
 
 | | Before, run 1 | Before, run 2 | After, run 1 | After, run 2 |
