@@ -31,7 +31,7 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as [str
   const say = async (t: string) => { await p.keyboard.type(t[0]); await p.waitForSelector('.typing'); await p.$eval('.typing', (e) => { (e as HTMLInputElement).value = ''; }); await p.type('.typing', t); await p.keyboard.press('Enter'); };
   await p.goto(`${url}/#/lesson/aaaaaa`); await p.waitForSelector('.big'); await p.click('.big'); await p.waitForSelector('.live .made-slide'); await p.click('[aria-label=Camera]'); await p.waitForSelector('.self');
   await say('Ghar pe kya try kar sakte hain'); await p.waitForSelector('.try-slide'); await p.waitForSelector('.try-slide li.lit'); await rest(500); await p.screenshot({ path: `${out}/${name}-1-telling.png` as `${string}.png` });
-  await p.waitForFunction(() => document.querySelector('.hint')?.textContent?.startsWith('Tell me'), { timeout: 20000 }); await rest(400); await p.screenshot({ path: `${out}/${name}-2-waiting.png` as `${string}.png` });
+  await p.waitForFunction(() => document.querySelector('.hint')?.textContent?.startsWith('Kya dikh raha'), { timeout: 20000 }); await rest(400); await p.screenshot({ path: `${out}/${name}-2-waiting.png` as `${string}.png` });
   ok('fits without scrolling', await p.evaluate(() => { const m = document.querySelector('.live > main')!; return m.scrollHeight <= m.clientHeight + 1 && document.documentElement.scrollWidth <= innerWidth; }));
   for (let i = 0; i < 40 && !looks.some((x) => x.stage === 'home'); i++) await rest(500);
   ok('the same camera looks, and knows what they are trying', !!looks.find((x) => x.stage === 'home')?.doing?.includes('Paani mein pencil'));

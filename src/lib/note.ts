@@ -1,3 +1,4 @@
+import { fill, type Screen } from './words.ts';
 import type { Source } from '../../shared/types.ts';
 
 export const RATE = 16000, SHORTEST = 5, LONGEST = 10 * 60;
@@ -47,7 +48,7 @@ export async function toWav(f: File): Promise<Blob> {
 }
 
 /** "Nani’s 5-minute voice note". The invisible mark keeps "5-minute" on one line. */
-export function noteName(s: Source): string {
+export function noteName(s: Source, t: Screen): string {
   const sec = Math.round(s.moments.at(-1)?.end ?? 0);
-  return `${s.name}’s ${sec < 60 ? `${sec}-\u2060second` : `${Math.round(sec / 60)}-\u2060minute`} voice note`;
+  return fill((sec < 60 ? t.noteNameShort : t.noteName).replace('{n}-', '{n}-\u2060'), { name: s.name, n: sec < 60 ? sec : Math.round(sec / 60) });
 }

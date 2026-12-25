@@ -74,14 +74,14 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as [str
   await p.click('.recorder button'); await p.waitForSelector('.files');
   ok('the microphone is let go', (await live(p)) === 0, await live(p));
   ok('shows its length', /Voice note, \d:\d\d/.test(await text(p, '.files')), await text(p, '.files'));
-  ok('asks whose voice it is, ready to type', await p.evaluate(() => (document.activeElement as HTMLInputElement)?.placeholder === 'Whose voice is it?')); await shot(p, '3-whose');
+  ok('asks whose voice it is, ready to type', await p.evaluate(() => (document.activeElement as HTMLInputElement)?.placeholder === 'Yeh kiski awaaz hai?')); await shot(p, '3-whose');
   ok('its length can be read', await fits(p));
-  await p.keyboard.press('Enter'); ok('a name is needed', (await text(p, '.problem')).includes('name'));
+  await p.keyboard.press('Enter'); ok('a name is needed', (await text(p, '.problem')).includes('kiski awaaz'));
   await p.keyboard.type(real ? 'Sunita aaji' : 'Nani'); await shot(p, '4-named');
   const t = Date.now(); await p.keyboard.press('Enter'); await p.waitForSelector('.prep'); await shot(p, '5-hearing');
   ok('says it is listening to the recording', /Recording suni/.test(await text(p, '.prep h1')), await text(p, '.prep h1'));
   await p.waitForSelector('.made-slide', { timeout: 60_000 }); console.log(`     ${((Date.now() - t) / 1000).toFixed(1)} seconds from sending to the first slide`);
-  const origin = (await text(p, '.origin')).replace('\u2060', ''); ok('names the person and the length', real ? /^Made from Sunita aaji’s 1-minute voice note$/.test(origin) : origin === 'Made from Nani’s 5-minute voice note', origin);
+  const origin = (await text(p, '.origin')).replace('\u2060', ''); ok('names the person and the length', real ? origin === 'Sunita aaji ka 1 minute ka voice note se bana' : origin === 'Nani ka 5 minute ka voice note se bana', origin);
   await rest(real ? 9000 : 0); await shot(p, '6-lesson'); ok('the lesson fits', await fits(p));
   await p.waitForFunction(() => location.hash.startsWith('#/lesson/'), { timeout: 60_000 });
   if (!real) ok('sends the name and the sound', /name="by"\s+Nani/.test(sent[0].body) && sent[0].body.includes('name="voice"'), sent[0]);
@@ -89,7 +89,7 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as [str
 
   // Someone else opens the link, in a browser that has never seen it.
   const o = await tab(w, h); await o.p.goto(link); await o.p.waitForSelector('.big'); await shot(o.p, '7-link');
-  ok('the link says who taught it', (await text(o.p, 'main')).includes('Made from'), await text(o.p, 'main'));
+  ok('the link says who taught it', (await text(o.p, 'main')).includes('se bana'), await text(o.p, 'main'));
   await o.p.select('select', 'ta'); await shot(o.p, '8-language'); ok('the link page fits', await fits(o.p));
   const t2 = Date.now(); await o.p.click('.big'); await o.p.waitForSelector('.made-slide', { timeout: 60_000 }); console.log(`     ${((Date.now() - t2) / 1000).toFixed(1)} seconds to the first slide in Tamil`);
   await rest(real ? 9000 : 0); await shot(o.p, '9-tamil');

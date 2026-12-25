@@ -16,7 +16,7 @@ export function Picture({ visual: v, focus, reached, svg, photo, title }: { visu
   const real = photo ?? (v.type === 'photo' ? v.photo : undefined);
   if (real) return <Real photo={real} />;
   const art = svg || (v.type === 'diagram' ? v.svg : ''), failed = v.type === 'diagram' && v.failed;
-  if (!art && !failed && svg !== '') return <div className="sketching" aria-label="Drawing"><i /><i /><i /></div>;
+  if (!art && !failed && svg !== '') return <div className="sketching" aria-hidden><i /><i /><i /></div>;
   if (art) return <Art svg={art} reached={reached} title={title} />;
   return <ul className={failed ? 'list' : 'list waiting'}>{v.labels.map((x, i) => <li key={i} className={look(i)}>{x}</li>)}</ul>;
 }

@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { language } from '../../shared/languages.ts';
 import { roman } from '../../shared/roman.ts';
-import { clockOf, words } from '../lib/words.ts';
+import { clockOf, fill, langTag, words } from '../lib/words.ts';
 import { noteName } from '../lib/note.ts';
 import { clipOf, type State } from '../lib/tutor.ts';
 import type { Session } from './App.tsx';
@@ -18,7 +18,7 @@ import { Board, GuessNote } from './Guess.tsx';
 export function Live({ session, home, menu }: { session: Session; home: () => void; menu: () => void }) {
   const { tutor, files, loud } = session, s = useSyncExternalStore(tutor.subscribe, tutor.snapshot);
   const wave = useRef<HTMLButtonElement>(null), field = useRef<HTMLInputElement>(null), [typing, setTyping] = useState(false);
-  const t = words(s.lesson?.lang ?? localStorage.getItem('samjhao:lang') ?? 'hinglish');
+  const lang = s.lesson?.lang ?? localStorage.getItem('samjhao:lang') ?? 'hinglish', t = words(lang);
   if (s.lesson && !files.lesson) files.lesson = s.lesson.id;
 
   // The wave follows the learner's voice while they talk.
@@ -51,37 +51,37 @@ export function Live({ session, home, menu }: { session: Session; home: () => vo
   const floor = listening && look !== 'you' ? ' you' : '';
   const stroke = floor || look === 'you' ? (s.mode === 'think' ? '#ffc21a' : '#ffffff') : look === 'quiz' ? '#17132e' : look === 'made' ? '#2f22c9' : '#ffc21a';
   const step = 'step' in v ? v.step : -1, total = s.lesson?.steps.filter((x) => x && x.state !== 'dropped').length ?? 0;
-  const place = step >= 0 && !s.own ? t.place(s.lesson!.steps.slice(0, step + 1).filter((x) => x.state !== 'dropped').length, total) : '';
+  const place = step >= 0 && !s.own ? t.nth(s.lesson!.steps.slice(0, step + 1).filter((x) => x.state !== 'dropped').length, total) : '';
 
   return (
-    <div className={`live ${look}`}>
+    <div className={`live ${look}`} lang={langTag(lang)}>
       <header>
-        <div><button className="menu" aria-label="Your lessons and the ideas in this one" title="Your lessons" onClick={menu}><Menu /></button><span>{s.lesson?.title || 'Samjhao'}</span><span className="place">{place}</span></div>
-        <Origin s={s} />
+        <div><button className="menu" aria-label={t.menu} title={t.menu} onClick={menu}><Menu /></button><span>{s.lesson?.title || 'Samjhao'}</span><span className="place">{place}</span></div>
+        <Origin s={s} t={t} />
       </header>
       <main><Stage s={s} session={session} home={home} /></main>
       <div className={`floor${floor}`}>
-        <Face id={s.lesson?.teacher ?? session.who} talking={s.paused ? !!s.care?.aloud : s.mode === 'speak' && !watching} at={watching || (s.mode === 'speak' && v.kind === 'slide' && !s.own) ? 'slide' : 'learner'} />
+        <Face name={t.named(s.lesson?.teacher ?? session.who)} id={s.lesson?.teacher ?? session.who} talking={s.paused ? !!s.care?.aloud : s.mode === 'speak' && !watching} at={watching || (s.mode === 'speak' && v.kind === 'slide' && !s.own) ? 'slide' : 'learner'} />
         <div className="words">
           {typing || noMic ? (
             <form onSubmit={(e) => { e.preventDefault(); const f = field.current!; if (f.value.trim()) tutor.type(f.value); f.value = ''; setTyping(false); }}>
               {noMic && s.captions && <div className="caption" aria-live="polite">{caption}</div>}
-              <input ref={field} className="typing" onInput={() => session.tutor.typing()} aria-label="Type to the tutor" placeholder={t.typeHere} onBlur={() => setTyping(false)} onKeyDown={(e) => { if (e.key === 'Escape') setTyping(false); }} />
+              <input ref={field} className="typing" onInput={() => session.tutor.typing()} aria-label={t.typeLabel} placeholder={t.typeHere} onBlur={() => setTyping(false)} onKeyDown={(e) => { if (e.key === 'Escape') setTyping(false); }} />
             </form>
           ) : (s.captions || listening) && <div className="caption" aria-live="polite">{caption}</div>}
-          <div className="hint">{s.error || s.notice || hint(s, t, noMic)}</div>
+          <div className="hint">{t.told(s.error || s.notice) || hint(s, t, noMic)}</div>
         </div>
-        <SelfView tutor={tutor} />
+        <SelfView tutor={tutor} t={t} />
         <div className="controls">
-          <CameraButton tutor={tutor} />
-          <button aria-label={`Speed ${s.speed}×. Change speed`} title="Speed" onClick={() => tutor.cycleSpeed()}>{s.speed}×</button>
-          <button aria-label="Captions" title={s.captions ? 'Hide captions' : 'Show captions'} aria-pressed={!s.captions} onClick={() => tutor.toggleCaptions()}><Captions off={!s.captions} /></button>
-          <button aria-label={s.paused ? 'Carry on' : 'Pause'} title={s.paused ? 'Carry on' : 'Pause'} aria-pressed={s.paused} onClick={() => tutor.togglePause()}><Pause paused={s.paused} /></button>
-          <button aria-label="Mute your microphone" title={s.muted ? 'Turn your microphone on' : 'Mute your microphone'} aria-pressed={s.muted || noMic} disabled={noMic} onClick={() => tutor.setMuted(!s.muted)}><MicIcon off={s.muted || noMic} /></button>
-          <button className="end" aria-label="End the lesson" title="End lesson" onClick={home}><EndCall /></button>
+          <CameraButton tutor={tutor} t={t} />
+          <button aria-label={fill(t.speedLabel, { n: s.speed })} title={t.speed} onClick={() => tutor.cycleSpeed()}>{s.speed}×</button>
+          <button aria-label={t.captions} title={s.captions ? t.hideCaptions : t.showCaptions} aria-pressed={!s.captions} onClick={() => tutor.toggleCaptions()}><Captions off={!s.captions} /></button>
+          <button aria-label={s.paused ? t.carryOn : t.pause} title={s.paused ? t.carryOn : t.pause} aria-pressed={s.paused} onClick={() => tutor.togglePause()}><Pause paused={s.paused} /></button>
+          <button aria-label={t.mute} title={s.muted ? t.unmute : t.mute} aria-pressed={s.muted || noMic} disabled={noMic} onClick={() => tutor.setMuted(!s.muted)}><MicIcon off={s.muted || noMic} /></button>
+          <button className="end" aria-label={t.end} title={t.end} onClick={home}><EndCall /></button>
         </div>
       </div>
-      <button ref={wave} className={`wave${floor}`} aria-label={s.paused ? 'Carry on' : 'Pause and speak'} tabIndex={-1} onClick={() => tutor.tap()}><Wave color={stroke} width={look === 'quiz' && !floor ? 6 : 9} still={s.paused} /></button>
+      <button ref={wave} className={`wave${floor}`} aria-label={s.paused ? t.carryOn : t.pauseSpeak} tabIndex={-1} onClick={() => tutor.tap()}><Wave color={stroke} width={look === 'quiz' && !floor ? 6 : 9} still={s.paused} /></button>
     </div>
   );
 }
@@ -111,15 +111,19 @@ function hint(s: State, t: ReturnType<typeof words>, noMic: boolean): string {
 }
 
 /** Says where what's on screen comes from. */
-function Origin({ s }: { s: State }) {
+function Origin({ s, t }: { s: State; t: ReturnType<typeof words> }) {
   const l = s.lesson, v = s.view;
   if (!l || v.kind === 'prep' || v.kind === 'done') return null;
-  const made = <div className="origin">{l.kind === 'topic' ? 'Made for you, no source' : l.kind === 'voice' ? `Made for you, not from ${l.sources[0].name}` : `Made for you, not in your ${l.kind === 'pdf' ? 'PDF' : 'video'}`}</div>;
+  const made = <div className="origin">{l.kind === 'topic' ? t.noSource : l.kind === 'voice' ? fill(t.notFrom, { name: l.sources[0].name }) : l.kind === 'pdf' ? t.notPdf : t.notVideo}</div>;
   const sites = s.sites ?? (!s.cite && v.kind === 'slide' && v.slide.kind === 'made' ? v.slide.sites : undefined);
-  if (sites?.length) return <div className="origin web"><span>From the web: {sites.slice(0, 2).map((x, i) => { const link = <a href={x.url} title={x.title} target="_blank" rel="noopener noreferrer">{x.name}</a>; return i ? <i key={x.url}>, {link}</i> : <Fragment key={x.url}>{link}</Fragment>; })}</span></div>;
+  if (sites?.length) return <div className="origin web"><span>{t.web} {sites.slice(0, 2).map((x, i) => { const link = <a href={x.url} title={x.title} target="_blank" rel="noopener noreferrer">{x.name}</a>; return i ? <i key={x.url}>, {link}</i> : <Fragment key={x.url}>{link}</Fragment>; })}</span></div>;
   if (s.own) return made;
   const c = s.cite ?? (v.kind === 'page' ? v.cite : v.kind === 'slide' ? v.slide.cite : v.kind === 'clip' ? (l.steps[v.step].slide as { cite?: typeof s.cite }).cite : undefined);
-  if (c) return <div className="origin"><span className={l.kind === 'voice' ? 'note-name' : undefined}>{l.kind === 'voice' ? (s.cite ? `${c.name}, ${clockOf(c.start ?? 0)}` : `Made from ${noteName(l.sources[0])}`) : c.start !== undefined ? `Video, ${clockOf(c.start)}` : `${l.sources.length > 1 ? `${c.name.replace(/\.pdf$/i, '')}, page` : 'Page'} ${c.label}`}</span>{c.page && <Paper />}</div>;
+  if (c) {
+    const from = l.kind === 'voice' ? (s.cite ? `${c.name}, ${clockOf(c.start ?? 0)}` : fill(t.madeFrom, { name: noteName(l.sources[0], t) }))
+      : c.start !== undefined ? `${t.video}, ${clockOf(c.start)}` : l.sources.length > 1 ? fill(t.pageOf, { name: c.name.replace(/\.pdf$/i, ''), n: c.label }) : fill(t.onPage, { n: c.label });
+    return <div className="origin"><span className={l.kind === 'voice' ? 'note-name' : undefined}>{from}</span>{c.page && <Paper />}</div>;
+  }
   return v.kind === 'slide' ? made : null;
 }
 
@@ -134,13 +138,13 @@ function Stage({ s, session: { files, tutor, names, text, voice }, home }: { s: 
     return (
       <div className="prep">
         <h1 className={open ? 'opening' : ''} key={open || 'wait'} aria-live="polite">{open || l?.title || (voice ? t.hearing : names.length ? t.reading(names.length) : /youtu/.test(text) ? t.watching : t.planning)}</h1>
-        <div className="side">{ideas.length || !names.length ? <ol className="ideas">{ideas.map((x, i) => <li key={x.id} className={i === ideas.length - 1 && !l?.title ? 'now' : ''}><b>{x.idea}</b><span>{x.where}</span></li>)}</ol> : <Sheets files={files} count={names.length} />}</div>
+        <div className="side">{ideas.length || !names.length ? <ol className="ideas">{ideas.map((x, i) => <li key={x.id} className={i === ideas.length - 1 && !l?.title ? 'now' : ''}><b>{x.idea}</b><span>{t.where(x.where)}</span></li>)}</ol> : <Sheets files={files} count={names.length} />}</div>
       </div>
     );
   }
   if (v.kind === 'home') return <HomeTry activity={v.activity} focus={s.focus} need={t.need} todo={t.todo} />;
   if (v.kind === 'page') return <WholePage lesson={l} cite={v.cite} files={files} />;
-  if (v.kind === 'clip') { const x = clipOf(l.steps[v.step]); return x ? <Clip key={v.step} id={x.videoId} start={x.start} end={x.end} tutor={tutor} /> : null; }
+  if (v.kind === 'clip') { const x = clipOf(l.steps[v.step]); return x ? <Clip label={t.video} key={v.step} id={x.videoId} start={x.start} end={x.end} tutor={tutor} /> : null; }
   if (v.kind === 'slide') {
     const x = v.slide, g = guessOn(s);
     if (x.kind === 'page') return <PageSlide key={x.id} lesson={l} cite={x.cite} focus={s.focus} files={files} />;

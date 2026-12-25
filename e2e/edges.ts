@@ -22,8 +22,8 @@ const cases: Record<string, () => Promise<void>> = {
   },
   'buttons: pause, speed, captions, mute': async () => {
     const p = await open(a, id); await begin(p); const btn = (n: number) => p.click(`.controls button:nth-child(${n})`);
-    await btn(3); await until('paused', async () => /Paused/.test(await text(p, '.hint'))); const c = await text(p, '.caption'); await rest(2500); if ((await text(p, '.caption')) !== c) throw new Error('kept talking while paused');
-    await p.keyboard.press('Space'); await until('resumed', async () => !/Paused/.test(await text(p, '.hint')));
+    await btn(3); await until('paused', async () => /Paused|Ruka hua/.test(await text(p, '.hint'))); const c = await text(p, '.caption'); await rest(2500); if ((await text(p, '.caption')) !== c) throw new Error('kept talking while paused');
+    await p.keyboard.press('Space'); await until('resumed', async () => !/Paused|Ruka hua/.test(await text(p, '.hint')));
     await btn(1); if (!/1.25/.test(await text(p, '.controls button'))) throw new Error('speed did not change');
     await btn(2); if (await p.$('.caption')) throw new Error('captions still shown'); await btn(2);
     await btn(4); await until('muted', async () => /off/.test(await text(p, '.hint'))); await p.screenshot({ path: path.join(out, 'muted.png') });

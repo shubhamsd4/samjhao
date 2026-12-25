@@ -29,7 +29,7 @@ async function tab(w: number, h: number) {
   const captions = () => p.evaluate(() => (window as any).__c as [number, string][]);
   return { p, errors, say, shot, captions };
 }
-const pause = 'button[aria-label="Pause"]', play = '.controls button[aria-label="Carry on"]';
+const pause = 'button[aria-label="Roko"]', play = '.controls button[aria-label="Aage badho"]';
 
 const opening = async (w: number, h: number) => {
   const { p, errors, say, shot, captions } = await tab(w, h); await p.goto(url); await p.waitForSelector('textarea, input[type=text]');

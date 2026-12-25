@@ -42,7 +42,7 @@ const S = LESSONS.aaa.steps, SHELF = [entry('aaa', 2, 3, { [S[0].id]: 'first', [
 const text = (p: Page, s: string) => p.$eval(s, (e) => (e as HTMLElement).innerText).catch(() => '');
 const place = (p: Page) => text(p, '.live .place');
 const mics = (p: Page) => p.evaluate(() => (window as any).__mics.filter((w: any) => w.readyState === 1).length);
-const paused = (p: Page) => p.evaluate(() => !!document.querySelector('.controls [aria-label="Carry on"]'));
+const paused = (p: Page) => p.evaluate(() => !!document.querySelector('.controls [aria-label="Aage badho"]'));
 const click = (p: Page, label: string) => p.evaluate((t) => { const b = [...document.querySelectorAll<HTMLElement>('.side-bar button')].find((x) => x.innerText.includes(t) || x.ariaLabel?.includes(t)); b?.click(); return !!b; }, label);
 const hash = (p: Page) => p.evaluate(() => location.hash);
 
@@ -58,7 +58,7 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as [str
   const small = await p.$$eval('.side-bar button', (b) => b.filter((x) => x.offsetHeight < 44 || x.offsetWidth < 44).map((x) => x.innerText || x.ariaLabel));
   ok('every button is at least 44 px', !small.length, small);
   await click(p, 'Light and refraction'); await p.waitForSelector('.live .made-slide');
-  ok('opens an old lesson at the right idea', (await place(p)) === `3 of ${S.length}`, await place(p)); ok('its address', (await hash(p)) === '#/lesson/aaa');
+  ok('opens an old lesson at the right idea', (await place(p)) === `${S.length} mein se 3`, await place(p)); ok('its address', (await hash(p)) === '#/lesson/aaa');
   await shot(p, '3-lesson');
   await p.click('.menu'); await p.waitForSelector('.side-bar'); ok('the lesson waits behind the side bar', await paused(p));
   const states = await p.$$eval('.path button', (b) => b.map((x) => x.className)); ok('ideas show how they went', states.slice(0, 4).join() === 'done,skipped,now,coming', states);
@@ -66,23 +66,22 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as [str
   await p.keyboard.press('Escape'); await rest(200); ok('Escape closes it and the lesson carries on', !(await p.$('.side-bar')) && !(await paused(p)));
   ok('focus returns to the button', await p.evaluate(() => document.activeElement?.className === 'menu'));
   await p.click('.menu'); await p.waitForSelector('.path'); await click(p, S[4].idea); await rest(400);
-  ok('jumps to a chosen idea', (await place(p)) === `5 of ${S.length}` && !(await paused(p)), await place(p));
+  ok('jumps to a chosen idea', (await place(p)) === `${S.length} mein se 5` && !(await paused(p)), await place(p));
   ok('focus stays on the page after a jump', await p.evaluate(() => !document.querySelector('dialog[open]')));
   await p.click('.menu'); await p.waitForSelector('.side-bar'); await click(p, 'sky blue'); await rest(900);
-  ok('switches lessons while speaking', (await place(p)) === `1 of ${S.length}` && (await hash(p)) === '#/lesson/bbb', await text(p, '.live header')); ok('only one microphone is on', (await mics(p)) === 1, await mics(p));
+  ok('switches lessons while speaking', (await place(p)) === `${S.length} mein se 1` && (await hash(p)) === '#/lesson/bbb', await text(p, '.live header')); ok('only one microphone is on', (await mics(p)) === 1, await mics(p));
   await p.goBack(); await rest(500); ok('back goes to the first lesson and stops the second', (await hash(p)) === '#/lesson/aaa' && (await mics(p)) === 0 && !!(await p.$('.big')), await hash(p));
-  ok('its place was kept', (await text(p, '.big')).includes(`5 of ${S.length}`), await text(p, '.big')); await shot(p, '5-come-back');
+  ok('its place was kept', (await text(p, '.big')).includes(`${S.length} mein se 5`), await text(p, '.big')); await shot(p, '5-come-back');
   await p.goForward(); await rest(500); ok('forward goes to the second', (await hash(p)) === '#/lesson/bbb' && (await text(p, 'h1')).includes('sky'));
-  await p.goBack(); await p.reload(); await p.waitForSelector('.big'); ok('reload stays on the lesson', (await text(p, '.big')).includes('5 of'));
+  await p.goBack(); await p.reload(); await p.waitForSelector('.big'); ok('reload stays on the lesson', (await text(p, '.big')).includes('mein se 5'));
   await p.select('select', 'en'); await rest(100); ok('another language says it makes a new lesson', (await text(p, '.note')).includes('new lesson')); await shot(p, '6-language');
-  await openBar(); await click(p, 'Settings'); await p.waitForSelector('.settings'); ok('settings has an address', (await hash(p)) === '#/settings'); await shot(p, '7-settings');
-  await p.reload(); await p.waitForSelector('.settings'); ok('reload stays on settings', true);
+  await p.goto(`${url}/#/settings`); await p.waitForSelector('.box'); ok('the old settings address opens the start screen', !(await p.$('.settings')));
   await openBar(); await click(p, 'New lesson'); await p.waitForSelector('.box'); await rest(200);
   await openBar(); await click(p, 'Rename or remove Why'); await p.waitForSelector('.edit input'); await p.type('.edit input', 'Blue sky'); await shot(p, '8-rename'); await p.keyboard.press('Enter'); await rest(100);
   ok('renames', (await text(p, '.shelf')).includes('Blue sky'));
   await click(p, 'Rename or remove Blue'); await rest(100); await click(p, 'Remove'); await rest(100); ok('asks before removing', (await text(p, '.edit')).includes('isn’t deleted')); await shot(p, '9-remove'); await click(p, 'Remove'); await rest(100);
   ok('removes', !(await text(p, '.shelf')).includes('Blue sky') && (await text(p, '.shelf')).includes('Light'));
-  await p.goto(`${url}/#/lesson/zzz`); await rest(500); ok('a missing lesson says so', (await text(p, 'h1')).includes('gone'));
+  await p.goto(`${url}/#/lesson/zzz`); await rest(500); ok('a missing lesson says so', (await text(p, 'h1')).includes('ab nahi'));
   ok('no errors in the page', !errors.length, errors); await p.close();
 
   const e = await tab(w, h, null); await e.p.goto(url); await e.p.waitForSelector('.box'); if (phone) { await e.p.click('.menu'); await e.p.waitForSelector('.side-bar'); }
@@ -94,6 +93,6 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as [str
   await k.focus(phone ? '.menu' : '.new'); if (phone) { await k.keyboard.press('Enter'); await rest(300); }
   ok('keyboard reaches a lesson', await reach('Light and refraction')); await k.keyboard.press('Enter'); await k.waitForSelector('.live .made-slide'); await rest(200);
   await k.focus('.live .menu'); await k.keyboard.press('Enter'); await k.waitForSelector('.path'); ok('keyboard reaches an idea', await reach(S[3].idea)); await k.keyboard.press('Enter'); await rest(400);
-  ok('keyboard jumps there', (await place(k)) === `4 of ${S.length}`, await place(k)); await k.close();
+  ok('keyboard jumps there', (await place(k)) === `${S.length} mein se 4`, await place(k)); await k.close();
 }
 console.log(bad ? `\n${bad} FAILED` : '\nAll passed'); await browser.close(); process.exit(bad ? 1 : 0);

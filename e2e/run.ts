@@ -74,12 +74,12 @@ try {
           await until(name + ' starts', (l) => !l.mode.includes('you') && l.caption.length > 4 && l.caption !== before.caption, 40_000); console.log(`   ${name}: ${((Date.now() - asked) / 1000).toFixed(1)}s`);
           if (name === 'diagram') { await until('made slide', (l) => type('made')(l), 40_000); await rest(9000); }
           await shot(name);
-          await until('back to teaching', (l) => /^Say “|Say anything/.test(l.hint) && !/Made for you, not/.test(l.head) || type('quiz')(l), 90_000);
+          await until('back to teaching', (l) => /^Say “|“Ruko”/.test(l.hint) && !/Made for you, not|Tumhare liye banaya/.test(l.head) || type('quiz')(l), 90_000);
         }
       }
       await until('quiz', type('quiz'), 120_000); await shot('quiz');
       await rest(1500); await say(i === 0 ? 'option C' : 'option A'); await rest(700); await shot('quiz-picked');
-      await until('explain', type('you'), 120_000); await until('explain listening', (l) => type('you')(l) && /Just start/.test(l.hint), 40_000); await shot('explain');
+      await until('explain', type('you'), 120_000); await until('explain listening', (l) => type('you')(l) && /Just start|Bas bolna/.test(l.hint), 40_000); await shot('explain');
       await say(arg('explain', 'Light ek medium se doosre mein jaate hue slow ya fast hoti hai, isliye uska direction badal jaata hai')); await until('marked', (l) => type('you')(l) && l.caption.length > 4 && !l.mode.includes('stop'), 30_000); await rest(1200); await shot('marked');
       await say('aage badho'); await rest(1500);
     }

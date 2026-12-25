@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { paint, type Files } from '../lib/pdf.ts';
+import { fill, words } from '../lib/words.ts';
 import type { Block, Box, Cite, Lesson, Page } from '../../shared/types.ts';
 
 export function useSize() {
@@ -69,7 +70,7 @@ export function WholePage({ lesson, cite, files }: { lesson: Lesson; cite: Cite;
   const width = Math.min(w, Math.max(900, h / (page?.ratio ?? 1.4)));
   useEffect(() => { let on = true; if (page && width) files.sheet(cite.sourceId, page.num).then((s) => { if (on && canvas.current) { paint(canvas.current, s, [0, 0, 1, 1], width); canvas.current.style.width = width + 'px'; } }, () => {}); return () => { on = false; }; }, [files, page, width]);
   useEffect(() => { if (boxes.length && scroller.current && page) scroller.current.scrollTop = ((boxes[0][1] + boxes[0][3]) / 2) * width * page.ratio - h / 2; }, [width, h, cite]);
-  return <div ref={ref}><div ref={scroller} style={{ height: h, overflow: 'auto' }}><div className="whole"><div style={{ width, height: width * (page?.ratio ?? 1.4) }}>{boxes.map((b, i) => <i key={i} style={{ left: `${b[0] * 100}%`, top: `${b[1] * 100}%`, width: `${(b[2] - b[0]) * 100}%`, height: `${(b[3] - b[1]) * 100}%` }} />)}<canvas ref={canvas} role="img" aria-label={`Page ${cite.label} of ${cite.name}`} /></div></div></div></div>;
+  return <div ref={ref}><div ref={scroller} style={{ height: h, overflow: 'auto' }}><div className="whole"><div style={{ width, height: width * (page?.ratio ?? 1.4) }}>{boxes.map((b, i) => <i key={i} style={{ left: `${b[0] * 100}%`, top: `${b[1] * 100}%`, width: `${(b[2] - b[0]) * 100}%`, height: `${(b[3] - b[1]) * 100}%` }} />)}<canvas ref={canvas} role="img" aria-label={fill(words(lesson.lang).pageOf, { n: cite.label, name: cite.name })} /></div></div></div></div>;
 }
 
 /** The pages themselves are shown while they are being read. */

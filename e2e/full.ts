@@ -22,15 +22,15 @@ try {
     if (line !== last) { console.log(at(), line); last = line; }
     if (!first && /made|film/.test(l.cls) && l.h1) { first = Date.now() - tap; console.log(`FIRST SLIDE ${(first / 1000).toFixed(1)}s`); await p.click('[aria-label^=Speed]'); }
     if (l.cls !== was) { if (/^you/.test(l.cls)) turns++; was = l.cls; }
-    if (/^you/.test(l.cls) && /Just start/.test(l.hint) && told && Date.now() - told > 9000) { turns++; told = 0; }
+    if (/^you/.test(l.cls) && /Just start|Bas bolna/.test(l.hint) && told && Date.now() - told > 9000) { turns++; told = 0; }
     if (l.end) { await rest(1500); await shot('done'); done = true; break; }
     const once = async (key: string, wait: number, f: () => Promise<void>) => { const c = asked.get(key); if (c === undefined) { asked.set(key, Date.now()); return; } if (c > 0 && Date.now() - c > wait) { asked.set(key, -1); await f(); } };
     if (first && l.id) {
       const steps = (await get(l.id)).steps as any[], quiz = /^quiz/.test(l.cls) ? steps.findIndex((s) => s.quiz?.ask && l.all.includes(s.quiz.ask.slice(0, 30))) : -1;
       if (quiz >= 0) { idea = quiz; const s = steps[quiz], miss = quiz === 0; await once('quiz' + quiz, 2500, async () => { await shot('quiz'); await say('option ' + 'ABC'[miss ? (s.quiz.answer + 1) % 3 : s.quiz.answer]); }); }
-      else if (/guess|draw/i.test(l.hint)) await once('guess' + l.h1, 1500, async () => { await shot('guess'); await say('Woh dheere dheere apne aap ruk jayega'); });
+      else if (/guess|draw|lagta/i.test(l.hint)) await once('guess' + l.h1, 1500, async () => { await shot('guess'); await say('Woh dheere dheere apne aap ruk jayega'); });
       else if (/chhota sawaal/i.test(l.all)) await once('check' + l.all, 2500, async () => { await shot('check'); await say('Pata nahi, samajh nahi aa raha'); });
-      else if (/^you/.test(l.cls) && /Just start/.test(l.hint)) { const s = steps[idea] ?? steps[0]; await once('explain' + turns, 1200, async () => { await shot('explain'); await say(idea <= 0 && !asked.has('missed') ? 'Shayad kyunki cheezein thak jaati hain' : [...(s.explain.points ?? s.explain.mustSay ?? s.explain.must ?? []), ...s.slide.lines.slice(0, 4).map((x: any) => x.caption)].join('. ').slice(0, 480)); asked.set('missed', -1); told = Date.now(); }); }
+      else if (/^you/.test(l.cls) && /Just start|Bas bolna/.test(l.hint)) { const s = steps[idea] ?? steps[0]; await once('explain' + turns, 1200, async () => { await shot('explain'); await say(idea <= 0 && !asked.has('missed') ? 'Shayad kyunki cheezein thak jaati hain' : [...(s.explain.points ?? s.explain.mustSay ?? s.explain.must ?? []), ...s.slide.lines.slice(0, 4).map((x: any) => x.caption)].join('. ').slice(0, 480)); asked.set('missed', -1); told = Date.now(); }); }
     }
     await rest(120);
   }

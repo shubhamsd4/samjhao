@@ -12,7 +12,7 @@ const youtube = () => (loading ??= new Promise((ok, no) => {
 }));
 
 /** Plays one part of the video. When it can't be played, the lesson goes on without it. */
-export function Clip({ id, start, end, tutor, muted }: { id: string; start: number; end: number; tutor: Tutor; muted?: boolean }) {
+export function Clip({ label, id, start, end, tutor, muted }: { label?: string; id: string; start: number; end: number; tutor: Tutor; muted?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let player: any, over = false, watch: ReturnType<typeof setInterval>;
@@ -28,7 +28,7 @@ export function Clip({ id, start, end, tutor, muted }: { id: string; start: numb
         host: 'https://www.youtube-nocookie.com', videoId: id, width: '100%', height: '100%',
         playerVars: { start: Math.floor(start), end: Math.ceil(end) + 1, autoplay: 1, controls: 0, rel: 0, playsinline: 1, disablekb: 1, iv_load_policy: 3 },
         events: {
-          onReady: () => { player.getIframe().title = 'Video clip'; if (muted) player.mute(); if (want) player.playVideo(); },
+          onReady: () => { player.getIframe().title = label ?? 'Video'; if (muted) player.mute(); if (want) player.playVideo(); },
           onStateChange: (e: any) => { if (e.data === 1) clearTimeout(stuck); if (e.data === 0) done(); },
           onError: done,
         },

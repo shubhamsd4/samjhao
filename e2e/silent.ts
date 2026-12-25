@@ -48,7 +48,7 @@ async function open() {
 
 const silent = async () => {
   const x = await open(), log: string[] = [];
-  ok('waits for them after two unanswered questions', await until(x.p, `!!document.querySelector('.controls button[aria-label="Carry on"]')`, 210_000));
+  ok('waits for them after two unanswered questions', await until(x.p, `!!document.querySelector('.controls button[aria-label="Aage badho"]')`, 210_000));
   await rest(3500);
   await x.p.screenshot({ path: `${out}/waiting.png` });
   const c = await x.captions();
@@ -79,17 +79,17 @@ const talking = async () => {
   await after('Good job.');
   await after('Thoda dheere bolo');
   const n0 = (await x.captions()).length, t = Date.now();
-  await x.p.click('button[aria-label="Pause"]');
+  await x.p.click('button[aria-label="Roko"]');
   await rest(4500);
   const care = (await x.captions()).slice(n0).find((l) => l.cue === 'pause');
   console.log(`     pause -> [${care ? ((care.at - t) / 1000).toFixed(1) : '-'}s] ${care?.text}`);
   ok('asks what happened after a pause', !!care, (await x.captions()).slice(n0));
-  await x.p.click('.controls button[aria-label="Carry on"]');
+  await x.p.click('.controls button[aria-label="Aage badho"]');
   await rest(1500);
   x.down(true);
   const n = (await x.captions()).length;
   await x.type('Rainbow kaise banta hai?');
-  const told = await until(x.p, `/didn.t work/.test(document.querySelector('.hint')?.innerText ?? '')`, 8000);
+  const told = await until(x.p, `/nahi hua/.test(document.querySelector('.hint')?.innerText ?? '')`, 8000);
   await x.p.screenshot({ path: `${out}/down.png` });
   ok('when the server is down it is shown, not spoken', told && !(await x.captions()).slice(n).some((l) => /work|try again/i.test(l.text)));
   x.down(false);

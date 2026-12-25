@@ -24,7 +24,6 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .shell { display: flex; min-height: 100%; }
 .pane { flex: 1; min-width: 0; container-type: inline-size; }
 .top { position: absolute; inset: 0 0 auto; z-index: 1; display: flex; align-items: center; gap: 16px; padding: 16px var(--side); }
-.top .plain { margin-left: auto; display: grid; place-items: center; text-decoration: none; }
 .menu { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: color-mix(in srgb, currentColor 9%, transparent); transition: background-color .15s; }
 .menu:hover { background: color-mix(in srgb, currentColor 16%, transparent); }
 .side-bar { flex: none; position: sticky; top: 0; width: 320px; height: 100dvh; padding: 24px 12px 16px; display: flex; flex-direction: column; background: #e9eaf7; color: var(--ink); font-size: 20px; line-height: 1.25; }
@@ -38,16 +37,14 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .shelf > p, .where { padding: 4px 16px; color: var(--muted); font-size: 18px; }
 .where { flex: none; padding-block: 12px; font-size: 16px; }
 .entry { display: flex; align-items: center; border-radius: 14px; }
-.entry:hover, .side-bar .set:hover { background: #dcdef1; }
-.entry.here, .side-bar .set[aria-current] { background: #fff; }
+.entry:hover { background: #dcdef1; }
+.entry.here { background: #fff; }
 .entry .go { flex: 1; min-width: 0; min-height: 60px; padding: 8px 0 8px 16px; text-align: left; }
 .entry b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-weight: 500; }
 .entry.here b { font-weight: 700; }
 .side-bar small { font-size: 16px; color: var(--muted); }
 .dot { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; color: var(--muted); }
 .dot:hover { color: var(--ink); }
-.side-bar .set { flex: none; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 0 16px; border-radius: 14px; font-weight: 500; }
-.set small { margin-left: auto; }
 .edit { padding: 12px; border-radius: 14px; background: #fff; }
 .edit p { padding: 4px 4px 8px; font-size: 18px; }
 .edit input { width: 100%; height: 48px; padding: 0 12px; border: 2px solid var(--ink); border-radius: 10px; background: #fff; }
@@ -284,7 +281,6 @@ button.big { height: 80px; padding: 0 48px; border-radius: 40px; background: var
 .start .choices { gap: 16px 36px; }
 .start .lesson-name { font-size: clamp(44px, 7.6cqw, 104px); line-height: .98; letter-spacing: -.045em; text-wrap: balance; overflow-wrap: anywhere; }
 .start .note { min-height: 34px; margin-top: calc(clamp(36px, 8vh, 72px) * -1 + 20px); font-size: 22px; }
-.fields { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; max-width: 760px; }
 .live > header .place { flex: none; }
 @media (max-width: 600px) {
   button.big { padding: 0 32px; font-size: 26px; height: 68px; }
@@ -297,3 +293,10 @@ button.big { height: 80px; padding: 0 48px; border-radius: 40px; background: var
 .prep h1.opening { font-size: clamp(1.75rem, 3.4vw, 3.1rem); line-height: 1.18; max-width: 22ch; text-wrap: pretty; animation: opening .5s cubic-bezier(.16, 1, .3, 1) both; }
 @keyframes opening { from { opacity: 0; transform: translateY(14px); } }
 @media (prefers-reduced-motion: reduce) { .prep h1.opening { animation: none; } }
+
+/* Indian scripts have marks above and below the letters, so big text is set looser. */
+:is(.live, .start) :is(h1, .lesson-name, .turn p, .end li, .ideas b, .options b, .try-slide p, .try-slide li, .list li, blockquote):not(:lang(en), :lang(hi-Latn)) { letter-spacing: 0; line-height: 1.25; }
+:is(.live, .start) :is(.caption, .big, .guess, .hint):not(:lang(en), :lang(hi-Latn)) { letter-spacing: 0; }
+.turn h1:not(:lang(en), :lang(hi-Latn)) { font-size: clamp(44px, 7vw, 104px); }
+.box input:placeholder-shown { text-overflow: ellipsis; }
+@media (max-width: 600px) { .box .row { gap: 10px; } .box .round { width: 56px; height: 56px; } .box input[type=text] { height: 56px; font-size: 17px; letter-spacing: 0; } }

@@ -10,16 +10,16 @@ import type { Lesson } from '../../shared/types.ts';
 import { Live } from './Live.tsx';
 import { teacher, type TeacherId } from '../../shared/teachers.ts';
 import { Teachers } from './Teachers.tsx';
-import { LANGUAGES, language } from '../../shared/languages.ts';
 import { Start, type Ask } from './Start.tsx';
-import { Settings } from './Settings.tsx';
+import { Language } from './Language.tsx';
+import { fill, langTag, words } from '../lib/words.ts';
 import { Drawer, Side, useWide, type SideProps } from './Side.tsx';
 import { Menu } from './icons.tsx';
 
 export interface Session { n: number; who: TeacherId; tutor: Tutor; files: Files; loud: { set: (x: number) => void }; names: string[]; text: string; voice: boolean }
-type Route = { at: 'start' | 'settings'; id: null } | { at: 'lesson'; id: string };
+type Route = { at: 'start'; id: null } | { at: 'lesson'; id: string };
 /** Every place has its own address, so back, forward and reload all land where they should. */
-const here = (): Route => { const id = location.hash.match(/^#\/lesson\/([\w-]+)$/)?.[1]; return id ? { at: 'lesson', id } : { at: location.hash === '#/settings' ? 'settings' : 'start', id: null }; };
+const here = (): Route => { const id = location.hash.match(/^#\/lesson\/([\w-]+)$/)?.[1]; return id ? { at: 'lesson', id } : { at: 'start', id: null }; };
 
 export function App() {
   const [session, setSession] = useState<Session | null>(null);
@@ -98,7 +98,7 @@ export function App() {
 
   const home = () => { shut(); setLast(null); setVisit((n) => n + 1); go('#/'); };
   const side: SideProps = {
-    at: route.at, id: session ? live.current : route.id, tutor, fresh: home, settings: () => { shut(); go('#/settings'); },
+    at: route.at, id: session ? live.current : route.id, tutor, fresh: home,
     idea: (i) => { held.current = null; setOpen(false); tutor?.goTo(i); },
     open: (l) => {
       if (tutor && live.current === l.id) return shut();
@@ -110,10 +110,9 @@ export function App() {
   if (session) return <>{drawer}<Live key={session.n} session={session} home={home} menu={() => menu.current()} /></>;
   return (
     <div className="shell">
-      {wide ? <Side {...side} /> : <>{drawer}<header className="top"><button className="menu" aria-label="Your lessons and settings" title="Your lessons" onClick={() => menu.current()}><Menu /></button><b>Samjhao</b>{route.at === 'start' && <a className="plain" href="#/settings">{language(localStorage.getItem('samjhao:lang') ?? 'hinglish').name}</a>}</header></>}
+      {wide ? <Side {...side} /> : <>{drawer}<header className="top"><button className="menu" aria-label="Your lessons" title="Your lessons" onClick={() => menu.current()}><Menu /></button><b>Samjhao</b></header></>}
       <div className="pane">
-        {route.at === 'settings' ? <Settings changed={() => setVisit((n) => n + 1)} />
-          : route.at === 'lesson' ? <Resume key={route.id} id={route.id} begin={(l, lang, who) => { if (lang === l.lang && who === teacher(l.teacher).id) begin(lang, who, null, l.id); else begin(lang, who, { text: '', files: [], lang, teacher: who, from: l.id }, null); }} problem={problem} />
+        {route.at === 'lesson' ? <Resume key={route.id} id={route.id} begin={(l, lang, who) => { if (lang === l.lang && who === teacher(l.teacher).id) begin(lang, who, null, l.id); else begin(lang, who, { text: '', files: [], lang, teacher: who, from: l.id }, null); }} problem={problem} />
           : <Start key={visit} problem={problem} first={last} begin={(a) => { setLast(a); begin(a.lang, a.teacher, a, null); }} />}
       </div>
     </div>
@@ -127,23 +126,22 @@ function Resume({ id, begin, problem }: { id: string; begin: (l: Lesson, lang: s
   const [lost, setLost] = useState('');
   useEffect(() => { let on = true; api.lesson(id).then((l) => { if (on) { setLesson(l); setLang(l.lang); setWho(teacher(l.teacher).id); } }, (e: Error) => on && setLost(e.message)); return () => { on = false; }; }, [id]);
   if (picking) return <Teachers value={who} lang={lang} pick={setWho} close={() => setPicking(false)} />;
-  const by = lesson?.kind === 'voice' ? noteName(lesson.sources[0]) : '', entry = lessons().find((x) => x.id === id);
+  const t = words(lang || (localStorage.getItem('samjhao:lang') ?? 'hinglish'));
+  const by = lesson?.kind === 'voice' ? noteName(lesson.sources[0], t) : '', entry = lessons().find((x) => x.id === id);
   const other = !!lesson && (lang !== lesson.lang || who !== teacher(lesson.teacher).id);
   return (
     <div className="start">
-      <main>
-        <h1 className="lesson-name">{lost ? 'This lesson is gone.' : entry?.name ?? lesson?.title ?? ''}</h1>
-        {by && <p className="from">Made from {by}</p>}
+      <main lang={langTag(lang)}>
+        <h1 className="lesson-name" lang={langTag(lesson?.lang ?? lang)}>{lost ? t.gone : entry?.name ?? lesson?.title ?? ''}</h1>
+        {by && <p className="from">{fill(t.madeFrom, { name: by })}</p>}
         {(lost || problem) && <p>{lost || problem}</p>}
         {lesson && <>
           <div className="choices">
-            <button className="big" onClick={() => begin(lesson, lang, who)}>{other ? 'Make the new lesson' : entry && !entry.done && entry.n > 1 ? `Carry on from ${entry.n} of ${entry.of}` : 'Start'}</button>
-            <button className="plain" onClick={() => setPicking(true)}>Teacher: {teacher(who).name}</button>
-            <label>Teach me in
-              <select value={lang} onChange={(e) => setLang(e.target.value)}>{LANGUAGES.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select>
-            </label>
+            <button className="big" onClick={() => begin(lesson, lang, who)}>{other ? t.makeNew : entry && !entry.done && entry.n > 1 ? fill(t.carryFrom, { n: entry.n, of: entry.of }) : t.startShort}</button>
+            <button className="plain" onClick={() => setPicking(true)}>{fill(t.teacher, { name: t.named(who) })}</button>
+            <Language value={lang} pick={setLang} />
           </div>
-          <p className="note" aria-live="polite">{other ? 'This makes a new lesson from the same material. The one you have stays as it is.' : ''}</p>
+          <p className="note" aria-live="polite">{other ? t.makesNew : ''}</p>
         </>}
       </main>
     </div>

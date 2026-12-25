@@ -15,7 +15,8 @@
 .face .portrait { width: 100%; height: 100%; }
 
 /* The teacher on the start screen */
-.start .by { align-self: flex-start; min-height: 64px; margin-top: calc(clamp(36px, 8vh, 72px) * -1 + 24px); display: flex; align-items: center; gap: 14px; color: var(--you); font-size: 20px; font-weight: 600; }
+.start .with { margin-top: calc(clamp(36px, 8vh, 72px) * -1 + 24px); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 32px; font-size: 20px; }
+.start .by { min-height: 64px; display: flex; align-items: center; gap: 14px; color: var(--you); font-size: 20px; font-weight: 600; }
 .start .by i { flex: none; width: 52px; height: 52px; border-radius: 50%; overflow: hidden; }
 .start .by .portrait { width: 100%; height: 100%; }
 .start .by:hover { text-decoration: underline; text-underline-offset: 4px; }
@@ -38,6 +39,8 @@
 .foot .tip { margin-top: 4px; font-size: 20px; color: var(--muted); }
 .foot .big { flex: none; }
 
+.teachers:not(:lang(en), :lang(hi-Latn)) :is(h1, .who b, .line) { letter-spacing: 0; line-height: 1.25; }
+
 @media (max-width: 999px) { .teachers h1 { padding-top: 92px; } }
 @container (max-width: 700px) {
   .teachers h1 { padding-bottom: 20px; font-size: 46px; }
@@ -54,6 +57,7 @@
   .foot .tip { font-size: 17px; }
   .foot .big { height: 56px; padding: 0 26px; font-size: 22px; }
 }
+@container (max-width: 700px) { .teachers:not(:lang(en), :lang(hi-Latn)) h1 { font-size: 36px; } }
 @media (max-width: 860px) {
   .floor { position: relative; }
   .face { position: absolute; left: var(--side); top: 16px; width: 56px; height: 56px; margin: 0; }

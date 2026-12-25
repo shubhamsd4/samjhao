@@ -1,19 +1,18 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { language } from '../../shared/languages.ts';
 import { lessons, remove, rename, watch, type Shelved } from '../lib/shelf.ts';
 import type { Tutor } from '../lib/tutor.ts';
 import { ideaState } from '../lib/tutor.ts';
-import { Cross, Gear, More, Plus, StateIcon } from './icons.tsx';
+import { Cross, More, Plus, StateIcon } from './icons.tsx';
 
-export interface SideProps { at: 'start' | 'lesson' | 'settings'; id: string | null; tutor: Tutor | null; fresh: () => void; open: (l: Shelved) => void; settings: () => void; idea: (i: number) => void }
+export interface SideProps { at: 'start' | 'lesson'; id: string | null; tutor: Tutor | null; fresh: () => void; open: (l: Shelved) => void; idea: (i: number) => void }
 const KIND = { pdf: 'PDF', video: 'Video', topic: 'Topic', voice: 'Voice note' };
 
 export const useWide = () => useSyncExternalStore((f) => { const m = matchMedia('(min-width: 1000px)'); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, () => matchMedia('(min-width: 1000px)').matches);
 
-export function Side({ at, id, tutor, fresh, open, settings, idea, close }: SideProps & { close?: () => void }) {
+export function Side({ at, id, tutor, fresh, open, idea, close }: SideProps & { close?: () => void }) {
   const list = useSyncExternalStore(watch, lessons), [editing, setEditing] = useState('');
   return (
-    <nav className="side-bar" aria-label="Lessons and settings">
+    <nav className="side-bar" aria-label="Lessons">
       <div className="brand"><b>Samjhao</b>{close && <button className="dot" aria-label="Close" title="Close" onClick={close}><Cross /></button>}</div>
       <button className="new" aria-current={at === 'start' ? 'page' : undefined} onClick={fresh}><Plus />New lesson</button>
       <h2 id="yours">Your lessons</h2>
@@ -36,7 +35,6 @@ export function Side({ at, id, tutor, fresh, open, settings, idea, close }: Side
         )}
       </div>
       <p className="where">Lessons are remembered in this browser only.</p>
-      <button className="set" aria-current={at === 'settings' ? 'page' : undefined} onClick={settings}><Gear /><span>Settings</span><small>{language(localStorage.getItem('samjhao:lang') ?? 'hinglish').name}</small></button>
     </nav>
   );
 }
@@ -76,5 +74,5 @@ function Ideas({ tutor, go }: { tutor: Tutor; go: (i: number) => void }) {
 export function Drawer({ open, close, side }: { open: boolean; close: () => void; side: SideProps }) {
   const box = useRef<HTMLDialogElement>(null);
   useEffect(() => { const d = box.current!; if (open && !d.open) d.showModal(); if (!open && d.open) d.close(); }, [open]);
-  return <dialog ref={box} className="drawer" aria-label="Lessons and settings" onClose={close} onClick={(e) => { if (e.target === box.current) close(); }}>{open && <Side {...side} close={close} />}</dialog>;
+  return <dialog ref={box} className="drawer" aria-label="Lessons" onClose={close} onClick={(e) => { if (e.target === box.current) close(); }}>{open && <Side {...side} close={close} />}</dialog>;
 }

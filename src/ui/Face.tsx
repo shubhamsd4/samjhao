@@ -44,7 +44,7 @@ export function Portrait({ id, talking = false, at = 'learner', box }: { id: Tea
 }
 
 /** The teacher in a live lesson. `at` is where the eyes point: up at the slide, or out at the learner. */
-export function Face({ id, talking, at }: { id: TeacherId; talking?: boolean; at?: 'slide' | 'learner' }) {
+export function Face({ name, id, talking, at }: { name: string; id: TeacherId; talking?: boolean; at?: 'slide' | 'learner' }) {
   const t = teacher(id);
-  return <div className="face" role="img" aria-label={t.name} style={{ background: t.bg }}><Portrait id={t.id} talking={talking} at={at} box="-150 -140 300 300" /></div>;
+  return <div className="face" role="img" aria-label={name} style={{ background: t.bg }}><Portrait id={t.id} talking={talking} at={at} box="-150 -140 300 300" /></div>;
 }

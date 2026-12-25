@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cutAtQuiet, timed, wav } from '../server/sarvam.ts';
+import { SCREEN } from '../src/lib/words.ts';
 import { isAudio, isSilent, lengthProblem, noteName, wavFile } from '../src/lib/note.ts';
 import type { Source } from '../shared/types.ts';
 
@@ -66,5 +67,5 @@ it('knows an audio file by its type or its name', () => {
 });
 it('names the person and the length', () => {
   const s = (end: number): Source => ({ id: 's1', kind: 'voice', name: 'Nani', pages: [], moments: [{ id: 'm1', start: 0, end, text: 'x' }] });
-  expect(noteName(s(298))).toBe('Nani’s 5-\u2060minute voice note'); expect(noteName(s(59.7))).toBe('Nani’s 1-\u2060minute voice note'); expect(noteName(s(41))).toBe('Nani’s 41-\u2060second voice note');
+  expect(noteName(s(298), SCREEN.en)).toBe('Nani’s 5-\u2060minute voice note'); expect(noteName(s(59.7), SCREEN.en)).toBe('Nani’s 1-\u2060minute voice note'); expect(noteName(s(41), SCREEN.en)).toBe('Nani’s 41-\u2060second voice note');
 });

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { TEACHERS, type TeacherId } from '../../shared/teachers.ts';
+import { langTag, words } from '../lib/words.ts';
 import { api } from '../lib/api.ts';
 import { Voice } from '../lib/voice.ts';
 import { Portrait } from './Face.tsx';
@@ -8,7 +9,7 @@ import './teachers.css';
 
 /** "Kaun padhaye?": tap a face to choose that teacher and hear them. One is always chosen already. */
 export function Teachers({ value, lang, pick, close }: { value: TeacherId; lang: string; pick: (t: TeacherId) => void; close: () => void }) {
-  const [caption, setCaption] = useState(''), [talking, setTalking] = useState(false), [silent, setSilent] = useState(false);
+  const [caption, setCaption] = useState(''), [talking, setTalking] = useState(false), [silent, setSilent] = useState(false), t = words(lang);
   const voice = useRef<Voice | null>(null), turn = useRef(0), first = useRef<HTMLButtonElement>(null);
 
   /** Shows the teacher's hello, and says it when a tap asked for it. Only the latest tap counts. */
@@ -35,23 +36,23 @@ export function Teachers({ value, lang, pick, close }: { value: TeacherId; lang:
   }, [close]);
 
   return (
-    <div className="teachers">
-      <h1>Kaun padhaye?</h1>
-      <div className="row" role="group" aria-label="Teachers">
-        {TEACHERS.map((t) => {
-          const on = t.id === value;
+    <div className="teachers" lang={langTag(lang)}>
+      <h1>{t.who}</h1>
+      <div className="row" role="group" aria-label={t.who}>
+        {TEACHERS.map((x) => {
+          const on = x.id === value;
           return (
-            <button key={t.id} ref={on ? first : undefined} aria-pressed={on} style={{ background: t.bg }} onClick={() => { pick(t.id); hello(t.id, true); }}>
-              <span className="who"><b>{t.name}</b><span>{t.blurb}</span></span>
-              <Portrait id={t.id} talking={on && talking} box="-150 -150 300 420" />
+            <button key={x.id} ref={on ? first : undefined} aria-pressed={on} style={{ background: x.bg }} onClick={() => { pick(x.id); hello(x.id, true); }}>
+              <span className="who"><b>{t.named(x.id)}</b><span>{t[x.id]}</span></span>
+              <Portrait id={x.id} talking={on && talking} box="-150 -150 300 420" />
               {on && <i><Tick size={26} /></i>}
             </button>
           );
         })}
       </div>
       <div className="foot">
-        <div><p className="line" aria-live="polite">{caption}</p><p className="tip">{silent ? 'The sound didn’t play. Tap the face again.' : 'Tap a face to hear them'}</p></div>
-        <button className="big" onClick={close}>Done</button>
+        <div><p className="line" aria-live="polite">{caption}</p><p className="tip">{silent ? t.noSound : t.tapFace}</p></div>
+        <button className="big" onClick={close}>{t.done}</button>
       </div>
     </div>
   );

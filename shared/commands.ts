@@ -16,9 +16,20 @@ const RULES: [Command, RegExp][] = [
   ['go', /^ ?(haan|han|ha|haa|yes|yeah|yep|ok|okay|theek hai|thik hai|sahi hai|clear|clear hai|samajh (gaya|gayi|aa gaya|aaya)|chalo|got it|continue|go on|carry on|start|shuru( karo| karte hain| kare)?|ready|sure|bilkul|हाँ|हां|ठीक है|चलो|शुरू( करो)?|समझ (गया|गयी|गई|आ गया))( (haan|yes|ok|okay|clear|clear hai|chalo|theek hai|continue|please|samajh gaya|samajh gayi|aa gaya|ji|जी|है))* ?$/],
 ];
 
+/** The words the hints on the screen tell a learner to say, in each language. Only the whole phrase counts. */
+const SAID: [Command, string][] = [
+  ['stop', 'থামুন, দাঁড়াও, ತಾಳಿ, ನಿಲ್ಲಿ, நிறுத்துங்க, ఆగండి, थांबा, ઊભા રહો, നിൽക്കൂ, ਰੁਕੋ, ରୁହନ୍ତୁ'],
+  ['go', 'पुढे चला, पुढे चल, चालू ठेवा, ठीक आहे, চালিয়ে যাও, চালিয়ে যান, ঠিক আছে, தொடருங்க, தொடரு, தொடரவும், சரி, కొనసాగించండి, కొనసాగించు, సరే, ಮುಂದುವರಿಸಿ, ಮುಂದುವರೆಸಿ, ಸರಿ, തുടരൂ, തുടരുക, ശരി, ચાલુ રાખો, આગળ વધો, ઠીક છે, ਅੱਗੇ ਚੱਲੋ, ਅੱਗੇ ਵਧੋ, ਠੀਕ ਹੈ, ଆଗକୁ ଚାଲନ୍ତୁ, ଆଗକୁ ଚାଲ, ଠିକ୍ ଅଛି, ଠିକ ଅଛି'],
+  ['back', 'मागे जा, मागे चला, পিছনে যাও, পেছনে যাও, பின்னாடி போங்க, பின்னாடி போ, వెనక్కి వెళ్ళండి, వెనక్కి వెళ్లండి, ಹಿಂದೆ ಹೋಗಿ, പിന്നോട്ട് പോകൂ, പിന്നോട്ട് പോകുക, પાછા જાઓ, ਪਿੱਛੇ ਜਾਓ, ପଛକୁ ଯାଆନ୍ତୁ, ପଛକୁ ଯାଅ'],
+  ['next', 'छोड़ दो, सोडून द्या, বাদ দাও, விட்டுடுங்க, விட்டுவிடுங்க, వదిలేయండి, ಬಿಟ್ಟುಬಿಡಿ, ಬಿಟ್ಟು ಬಿಡಿ, ഒഴിവാക്കൂ, છોડી દો, ਛੱਡੋ, ਛੱਡ ਦਿਓ, ଛାଡ଼ି ଦିଅନ୍ତୁ'],
+];
+const WHOLE = new Map(SAID.flatMap(([c, all]) => all.split(', ').map((x) => [norm(x), c] as const)));
+
 /** Short spoken commands are understood in the browser, so the tutor reacts at once. */
 export function command(heard: string): Command | null {
   const s = norm(heard);
+  const phrase = WHOLE.get(s);
+  if (phrase) return phrase;
   const words = s.trim().split(' ').length;
   if (words > 9) return null;
   // "Aage kya hota hai?" is a question, not a command.

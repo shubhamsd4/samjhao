@@ -12,6 +12,5 @@ export const EndCall = () => <svg width="30" height="30" viewBox="0 0 24 24" ari
 export const Stop = () => <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2.5" /></svg>;
 export const Menu = () => <svg {...base} width="28" height="28" strokeWidth="2.4"><path d="M4 7H20M4 12H20M4 17H14" /></svg>;
 export const More = () => <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden fill="currentColor"><circle cx="5" cy="12" r="2.1" /><circle cx="12" cy="12" r="2.1" /><circle cx="19" cy="12" r="2.1" /></svg>;
-export const Gear = () => <svg {...base} width="26" height="26" strokeWidth="2.2"><path d="M4 7H13M19 7H20M4 17H5M11 17H20" /><circle cx="16" cy="7" r="2.8" /><circle cx="8" cy="17" r="2.8" /></svg>;
 /** Each state has its own shape, so it never depends on colour alone. */
 export const StateIcon = ({ of }: { of: string }) => <svg {...base} width="22" height="22" strokeWidth="2.6">{of === 'now' ? <circle cx="12" cy="12" r="7" fill="currentColor" /> : of === 'done' || of === 'known' ? <path d="M4 13L9.5 18.5L20 6" /> : of === 'skipped' ? <path d="M5 6L12 12L5 18M13 6L20 12L13 18" /> : of === 'again' ? <path d="M19 12a7 7 0 1 1-2.2-5.1M19 3V7.5H14.5" /> : <circle cx="12" cy="12" r="7" />}</svg>;

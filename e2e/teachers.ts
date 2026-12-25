@@ -15,7 +15,7 @@ const rest = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const press = (p: Page, label: string) => p.evaluate((t) => { const b = [...document.querySelectorAll<HTMLElement>('button')].find((x) => x.innerText.trim().startsWith(t)); b?.click(); return !!b; }, label);
 const chosen = (p: Page) => p.$eval('.teachers [aria-pressed=true] b', (e) => e.textContent);
 const line = (p: Page) => p.$eval('.foot .line', (e) => e.textContent ?? '');
-const settings = (p: Page) => p.$eval('.settings', (e) => (e as HTMLElement).innerText);
+const settings = (p: Page) => p.$eval('.start .by', (e) => (e as HTMLElement).innerText);
 /** What the face lies on top of in a lesson. */
 const covered = (p: Page) => p.evaluate(() => {
   const f = document.querySelector('.face')!.getBoundingClientRect();
@@ -57,9 +57,9 @@ for (const [name, w, h, calm] of [['desktop', 1440, 900, false], ['phone', 390, 
     return json(u.pathname === '/api/lessons/aaa' ? lesson : { ok: true, svg: null });
   });
   const shot = async (n: string) => { await rest(500); await p.screenshot({ path: `${out}/${name}-${n}.png` as `${string}.png` }); };
-  const open = async () => { await p.waitForSelector('.settings'); await p.click('.fields .plain'); await p.waitForSelector('.teachers'); await rest(500); };
+  const open = async () => { await p.waitForSelector('.start .by'); await p.click('.start .by'); await p.waitForSelector('.teachers'); await rest(500); };
 
-  await p.goto(`${url}/#/settings`);
+  await p.goto(url);
   await open();
   ok('Meera is already chosen, with her line and no sound', (await chosen(p)) === 'Meera' && (await line(p)).includes('Meera') && !said.length, await line(p));
   await shot('1-choose');
@@ -77,23 +77,23 @@ for (const [name, w, h, calm] of [['desktop', 1440, 900, false], ['phone', 390, 
   await press(p, 'Kabir'); await press(p, 'Zoya'); await press(p, 'Rao sir');
   await p.waitForSelector('.talk');
   ok('after quick taps only the last one counts', (await chosen(p)) === 'Rao sir' && (await line(p)).includes('Rao') && (await p.$$('.talk')).length === 1, await line(p));
-  await press(p, 'Done'); await p.waitForSelector('.settings'); await p.reload(); await p.waitForSelector('.settings');
+  await press(p, 'Ho gaya'); await p.waitForSelector('.start .by'); await p.reload(); await p.waitForSelector('.start .by');
   ok('the choice survives a reload', (await settings(p)).includes('Teacher: Rao sir'));
   await shot('3-settings');
-  await open(); await press(p, 'Dadi'); await rest(200); await p.keyboard.press('Escape'); await p.waitForSelector('.settings');
+  await open(); await press(p, 'Dadi'); await rest(200); await p.keyboard.press('Escape'); await p.waitForSelector('.start .by');
   ok('it can be changed later, and Escape goes back', (await settings(p)).includes('Teacher: Dadi'));
 
   await p.goto(`${url}/#/lesson/aaa`); await p.waitForSelector('.big');
-  await press(p, 'Teacher: Rao sir'); await p.waitForSelector('.teachers'); await press(p, 'Zoya'); await rest(200); await press(p, 'Done'); await p.waitForSelector('.note');
-  ok('another teacher for an old lesson says it makes a new one', (await p.$eval('.note', (e) => e.textContent ?? '')).includes('new lesson'));
+  await press(p, 'Teacher: Rao sir'); await p.waitForSelector('.teachers'); await press(p, 'Zoya'); await rest(200); await press(p, 'Ho gaya'); await p.waitForSelector('.note');
+  ok('another teacher for an old lesson says it makes a new one', (await p.$eval('.note', (e) => e.textContent ?? '')).includes('naya lesson'));
   await shot('4-old-lesson');
-  await press(p, 'Teacher: Zoya'); await p.waitForSelector('.teachers'); await press(p, 'Rao sir'); await rest(200); await press(p, 'Done'); await p.waitForSelector('.start .big'); await p.click('.start .big');
+  await press(p, 'Teacher: Zoya'); await p.waitForSelector('.teachers'); await press(p, 'Rao sir'); await rest(200); await press(p, 'Ho gaya'); await p.waitForSelector('.start .big'); await p.click('.start .big');
   const talks = await p.waitForSelector('.live .face .talk', { timeout: 8000 }).then(() => true, () => false);
   ok('the lesson has its own teacher, looking at the slide', talks && (await p.$eval('.face', (e) => e.ariaLabel)) === 'Rao sir' && !!(await p.$('.face .slide')));
   await shot('5-lesson');
   let hit = await covered(p);
   ok('the face covers nothing', !hit.length, hit);
-  await p.click('.controls [aria-label="Pause"]'); await rest(300);
+  await p.click('.controls [aria-label="Roko"]'); await rest(300);
   ok('paused: the mouth is still', !(await p.$('.talk')));
   await shot('6-paused');
   if (calm) ok('nothing moves when reduced motion is on', await p.evaluate(() => document.getAnimations().every((a) => a.playState !== 'running')));
