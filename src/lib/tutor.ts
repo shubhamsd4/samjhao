@@ -57,6 +57,7 @@ export interface State {
 export interface VoiceLike { playing: boolean; progress: number; play(text: string, speed: number, onStart: () => void): Promise<'ended' | 'stopped'>; stop(): void; duck(on: boolean): void; speed(x: number): void; prepare(texts: string[]): void; close(): void }
 export interface ApiLike {
   reply(id: string, heard: string, at: Where, each: (p: ReplyPart | { part: 'error' }) => void, signal: AbortSignal, frame?: string): Promise<void>;
+  ahead?(id: string, heard: string, at: Where): void;
   phrases?(lang: string, teacher: TeacherId): Promise<Record<PhraseKey | 'hello', Line>>;
   next?(id: string, after: number, learner: Learner, each: (p: Progress) => void): Promise<void>;
   home?(id: string): Promise<Activity | null>;
@@ -507,9 +508,33 @@ export class Tutor {
     // One word can still turn out to be "haan" or a cough, so the tutor only lowers its voice until there is more.
     if (!this.teaching || /\s/.test(text) || command(text) === 'stop') this.listenNow(text); else this.voice.duck(true);
     clearTimeout(this.finalTimer);
+    this.partialAt = Date.now();
+    this.getAhead();
     this.finalTimer = setTimeout(() => { this.onFinal(this.lastPartial); this.forced = Date.now(); }, this.time.finalWait);
   };
+  private partialAt = 0; private quietAt = 0; private loudest = 0; private begun: string[] = [];
+  /** How loud the microphone is, ten times a second. */
+  onLevel = (peak: number) => {
+    this.loudest = Math.max(peak, this.loudest * 0.985);
+    if (peak > Math.max(0.012, this.loudest * 0.12)) this.quietAt = 0;
+    else { this.quietAt ||= Date.now(); this.getAhead(); }
+  };
+  /** Once the learner goes quiet, the answer is begun while it is still open whether they have finished. If they go on, it is thrown away. */
+  private getAhead() {
+    const said = this.lastPartial, now = Date.now(), v = this.resumeView?.view ?? this.state.view, l = this.state.lesson;
+    if (!said || !this.quietAt || !this.api.ahead || !l?.steps.length || this.state.mode !== 'listen' || this.state.paused || this.state.camera || this.trying || this.unanswered || this.waiting) return;
+    // The words arrive a moment after they are spoken. If the last ones are still on their way, it is begun again with them.
+    if (this.partialAt <= this.quietAt && now - this.quietAt < 100) return;
+    if (this.begun.includes(said) || this.begun.length >= 4 || !/\s/.test(said) || command(said) || isNod(said) || isFiller(said) || isUnfinished(said) || this.where(v).stage !== 'teach') return;
+    this.begun.push(said);
+    this.api.ahead(l.id, withoutStop(said), this.where(v));
+  }
+  /** Where the learner is in the lesson, and what they may be replying to. */
+  private where(v: View): Where {
+    return { step: this.stepNow, stage: v.kind === 'quiz' && v.pick === undefined ? 'quiz' : v.kind === 'explain' ? 'explain' : this.guessing(v) ? 'guess' : v.kind === 'check' && !v.answered ? 'check' : 'teach', line: v.kind === 'check' ? v.ask.caption : this.resumeView?.caption ?? this.state.caption, history: this.history.slice(-4) };
+  }
   onFinal = (text: string) => {
+    this.begun = [];
     clearTimeout(this.finalTimer);
     clearTimeout(this.alarm);
     if (this.closed) return;
@@ -697,7 +722,7 @@ export class Tutor {
     const abort = this.abort = new AbortController();
     const parts: ReplyPart[] = [];
     let over = false, failed = false, end: Reply | null = null;
-    const at: Where = { step: this.stepNow, stage: v.kind === 'quiz' && v.pick === undefined ? 'quiz' : v.kind === 'explain' ? 'explain' : this.guessing(v) ? 'guess' : v.kind === 'check' && !v.answered ? 'check' : 'teach', line: v.kind === 'check' ? v.ask.caption : this.resumeView!.caption, history: this.history.slice(-4), ...(this.trying ? { stage: 'home', doing: doing(this.trying) } : {}), ...(paused ? { paused } : {}) };
+    const at: Where = { ...this.where(v), ...(this.trying ? { stage: 'home', doing: doing(this.trying) } : {}), ...(paused ? { paused } : {}) };
     this.api.reply(lesson.id, heard, at, (p) => { if (p.part === 'error') failed = true; else if (p.part === 'end') end = p.reply; else if (p.part === 'steer') { if (mine === this.turn) this.steered(p); } else if (p.part === 'web') { if (mine === this.turn) this.set({ sites: p.sites }); } else parts.push(p); if (p.part === 'line') this.voice.prepare([p.line.say]); if (p.part === 'slide') { this.drawSoon(p.slide); this.voice.prepare(p.slide.lines.map((x) => x.say)); } this.set({}); }, abort.signal, this.frame())
       .catch(() => { failed = true; }).finally(() => { over = true; this.set({}); });
 

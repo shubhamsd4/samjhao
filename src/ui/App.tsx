@@ -54,7 +54,7 @@ export function App() {
     if (gone()) { voice.close(); return; }
     const mic = new Mic(lang, {
       start: () => tutor.onStart(), partial: (t) => tutor.onPartial(t), final: (t) => tutor.onFinal(t),
-      level: (p) => loud.set(p), lost: (why) => tutor.setMic(why), back: () => tutor.setMic('on'),
+      level: (p) => { loud.set(p); tutor.onLevel(p); }, lost: (why) => tutor.setMic(why), back: () => tutor.setMic('on'),
     });
     tutor.subscribe(() => { if (mic.muted !== tutor.state.muted) mic.mute(tutor.state.muted); });
     tutor.onMenu = () => menu.current();

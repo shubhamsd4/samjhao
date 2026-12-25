@@ -89,24 +89,53 @@ export async function lines(a: Omit<Ask, 'schema'>, onLine: (line: string) => vo
   record(`sarvam:${a.label ?? 'lines'}`, { inr: (inTokens * 10 + outTokens * 25) / 1e6 });
 }
 
-/** Speech for one line, saved on disk so the same line is only paid for once. Speed is changed in the browser. */
-export async function speech(text: string, lang: string, who?: string): Promise<Buffer> {
+/** A line that is being spoken into being: whoever needs it can read along from the start. */
+interface Live { chunks: Buffer[]; done: boolean; error?: Error; wake: Set<() => void> }
+const live = new Map<string, Live>();
+const clipAt = (key: string) => path.join(DATA, 'speech', key + '.mp3');
+
+/** Starts making the speech for a line, unless it is on disk or already being made. Returns its key. Each line is only paid for once. */
+export function startSpeech(text: string, lang: string, who?: string): string {
   lang = spokenIn(text, language(lang).id);
   const l = language(lang), v = voiceOf(l.id, who);
-  const key = createHash('sha256').update([v.speaker, v.pace, v.pitch, l.tts, text].join('|')).digest('hex').slice(0, 32);
-  const dir = path.join(DATA, 'speech'), file = path.join(dir, key + '.mp3');
-  if (fs.existsSync(file)) return fs.promises.readFile(file);
+  const key = createHash('sha256').update([v.speaker, v.pace, v.pitch, l.tts, text].join('|')).digest('hex').slice(0, 32), file = clipAt(key);
+  if (live.has(key) || fs.existsSync(file)) return key;
   guard();
-  const res = await call('/text-to-speech', json({
-    model: 'bulbul:v4-flash', text: text.slice(0, 2400), language_code: l.tts, speaker: v.speaker, pace: v.pace, ...(v.pitch ? { pitch: v.pitch } : {}),
-    speech_sample_rate: 24000, output_audio_codec: 'mp3', enable_preprocessing: true,
-  }));
-  const audio = Buffer.from(((await res.json()) as any).audios[0], 'base64');
-  record('sarvam:speech', { inr: (text.length / 1000) * 2 });
-  await fs.promises.mkdir(dir, { recursive: true });
-  await fs.promises.writeFile(file + '.part' + process.pid, audio);
-  await fs.promises.rename(file + '.part' + process.pid, file);
-  return audio;
+  const at: Live = { chunks: [], done: false, wake: new Set() };
+  live.set(key, at);
+  const tell = () => { const w = [...at.wake]; at.wake.clear(); w.forEach((f) => f()); };
+  (async () => {
+    const res = await call('/text-to-speech/stream', json({
+      model: 'bulbul:v4-flash', text: text.slice(0, 2400), language_code: l.tts, speaker: v.speaker, pace: v.pace, ...(v.pitch ? { pitch: v.pitch } : {}),
+      speech_sample_rate: 24000, output_audio_codec: 'mp3', enable_preprocessing: true,
+    }));
+    for await (const b of res.body as unknown as AsyncIterable<Uint8Array>) { at.chunks.push(Buffer.from(b)); tell(); }
+    record('sarvam:speech', { inr: (text.length / 1000) * 2 });
+    if (!at.chunks.length) throw new Error('No speech came back.');
+    await fs.promises.mkdir(path.dirname(file), { recursive: true });
+    await fs.promises.writeFile(file + '.part' + process.pid, Buffer.concat(at.chunks));
+    await fs.promises.rename(file + '.part' + process.pid, file);
+  })().catch((e) => { at.error = e; console.error('speech:', e.message); }).finally(() => { at.done = true; live.delete(key); tell(); });
+  return key;
+}
+/** The speech for a key, piece by piece as it is made. Null when there is no such line. */
+export function readSpeech(key: string): AsyncGenerator<Buffer> | null {
+  const at = live.get(key);
+  if (!at) return fs.existsSync(clipAt(key)) ? (async function* () { yield await fs.promises.readFile(clipAt(key)); })() : null;
+  return (async function* () {
+    for (let k = 0; ; ) {
+      while (k < at.chunks.length) yield at.chunks[k++];
+      if (at.error) throw at.error;
+      if (at.done) return;
+      await new Promise<void>((r) => at.wake.add(r));
+    }
+  })();
+}
+/** The whole speech for one line. Speed is changed in the browser. */
+export async function speech(text: string, lang: string, who?: string): Promise<Buffer> {
+  const all: Buffer[] = [];
+  for await (const b of readSpeech(startSpeech(text, lang, who))!) all.push(b);
+  return Buffer.concat(all);
 }
 
 export type Question = { type: 'noul'; instructions: string } | { type: 'choice'; instructions: string; criteria: Record<string, string> };

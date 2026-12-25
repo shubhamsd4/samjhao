@@ -3,7 +3,7 @@ import { claude, hasClaude, SKETCH } from './claude.ts';
 import { searchWeb } from './web.ts';
 import { activity, tried } from './home.ts';
 import { randomUUID } from 'node:crypto';
-import { chat, lines, prism } from './sarvam.ts';
+import { chat, lines, prism, startSpeech } from './sarvam.ts';
 import { isFiller } from '../shared/commands.ts';
 import { PHRASES } from '../shared/phrases.ts';
 import { finished, finishedItems } from './partial.ts';
@@ -178,8 +178,19 @@ ${voiceRules(l.lang, l.teacher)}`, `Before the pause you were saying: ${m.line |
 THE LEARNER SAID: ${heard}`, { eyes: true, quick: true, schema: { type: 'object', additionalProperties: false, required: ['what', 'say'], properties: { what: { type: 'string', enum: ['stay', 'go', 'lesson', 'answer'] }, say: { type: 'string' } } } }));
 }
 
+/** The parts of an answer that can be made before it is certain that the learner has finished. Making them changes nothing in the lesson. */
+export interface Ahead { both: Promise<{ want: Want; web: boolean }>; first: { done: Promise<{ said: Line[]; cite?: Cite } | null>; open: (to?: (p: ReplyPart) => void) => void }; steer: (early: (say: string, to: Steer['language']) => void) => Promise<Steer> | null }
+export function ahead(l: Lesson, m: Moment, heard: string): Ahead {
+  let made!: Ahead;
+  const got = new Promise<void>((yes, no) => { reply(structuredClone(l), m, heard, () => {}, undefined, undefined, (a) => { made = a; yes(); }).then(() => no(new Error('nothing to begin')), no); });
+  got.catch(() => {});
+  const both = got.then(() => made.both), done = got.then(() => made.first.done);
+  both.catch(() => {}); done.catch(() => {});
+  return { both, first: { done, open: (to) => { got.then(() => made.first.open(to), () => {}); } }, steer: (early) => made?.steer(early) ?? null };
+}
+
 /** Works out what the learner said in the middle of a lesson, and answers it. Each spoken line is handed to `tell` as soon as it is written. */
-export async function reply(l: Lesson, m: Moment, heard: string, tell: (p: ReplyPart) => void = () => {}, sees?: Promise<string>): Promise<Reply> {
+export async function reply(l: Lesson, m: Moment, heard: string, tell: (p: ReplyPart) => void = () => {}, sees?: Promise<string>, use?: Ahead, keep?: (a: Ahead) => void): Promise<Reply> {
   if (isFiller(heard)) return { do: 'unclear' };
   if (m.stage === 'home' && m.doing) { const r = await tried(l, m.doing, heard, m.history, await sees?.catch(() => '')); if (r) { if (r.do === 'answer') r.lines.forEach((line) => tell({ part: 'line', line })); return r; } }
   let warm = false;
@@ -226,14 +237,18 @@ THE LEARNER SAID: ${heard}
 ${ask}`;
 
   // The answer is written while the intent is still being decided, so a question never waits for that decision.
-  const both = wants(heard, m), wanted = both.then((x) => x.want);
+  const both = use?.both ?? wants(heard, m), wanted = both.then((x) => x.want);
   wanted.catch(() => {});
   const own = person ? await spoken(PHRASES.notsaid[0], PHRASES.notsaid[1], l.lang) : null;
   /** Writes the spoken answer. Nothing is handed over until `open` is called. */
   const compose = (lang: Lang, how = '') => {
     const held: ReplyPart[] = [];
-    let open = false, checked = !person || !!how;
-    const send = (p: ReplyPart) => { if (open && !quiz) tell(p); else held.push(p); };
+    let open = false, checked = !person || !!how, out = tell;
+    const send = (p: ReplyPart) => {
+      if (open && !quiz) out(p); else held.push(p);
+      // The voice for the first line is started as well, if this is going to be said.
+      if (keep && p.part === 'line' && held.filter((x) => x.part === 'line').length === 1) wanted.then((w) => { if (w === 'ask') startSpeech(p.line.say, lang, l.teacher); }).catch(() => {});
+    };
     const done = (async () => {
     for (let n = 0; n < 3; n++) {
       let dodged = false;
@@ -276,9 +291,17 @@ Then start straight with the explanation: do not announce it again and do not sa
     return null;
     })();
     done.catch(() => {});
-    return { done, open: () => { open = true; held.splice(0).forEach(tell); } };
+    return { done, open: (to = tell) => { out = to; open = true; held.splice(0).forEach(out); } };
   };
-  const first = compose(l.lang);
+  const first = use?.first ?? compose(l.lang);
+  if (keep) {
+    let told: [string, Steer['language']] | null = null, on: ((say: string, to: Steer['language']) => void) | null = null;
+    // Working out a wish takes longest, and costs almost nothing, so it doesn't wait to hear whether there is one.
+    const change = steer(l, m, heard, (say, to) => { told = [say, to]; on?.(say, to); wanted.then((w) => { if (w === 'steer') startSpeech(forVoice(say.trim(), to === 'same' ? l.lang : to), to === 'same' ? l.lang : to, l.teacher); }).catch(() => {}); });
+    change.catch(() => {});
+    keep({ both, first, steer: (early) => { on = early; if (told) early(...told); return change; } });
+    return { do: 'unclear' };
+  }
 
   let want = await wanted;
   if (want === 'home' && quiz) want = 'ask';
@@ -292,7 +315,7 @@ Then start straight with the explanation: do not announce it again and do not sa
     const speak = (t: string, lang: Lang): Line => { const say = forVoice(t.trim(), lang); return { say, caption: forScreen(say, lang), focus: [] }; };
     let told: Line | null = null;
     const tellIt = (say: string, to: Steer['language']) => { if (told || quiz) return; told = speak(say, to === 'same' ? l.lang : to); tell({ part: 'line', line: told }); };
-    const s = await steer(l, m, heard, tellIt).catch((e) => { if (e.name === 'BudgetError') throw e; console.error('steer:', e.message); return null; });
+    const s = await (use?.steer(tellIt) ?? steer(l, m, heard, tellIt)).catch((e) => { if (e.name === 'BudgetError') throw e; console.error('steer:', e.message); return null; });
     if (process.env.SHOW_INTENT) console.log(JSON.stringify(s));
     if (s?.about_teaching && !s.clear && s.question.trim()) { const line = speak(s.question, l.lang); tell({ part: 'line', line }); return { do: 'answer', heard, lines: [line], slides: [], from: 'made', asks: true }; }
     if (s?.about_teaching && s.clear && s.say.trim()) {
@@ -343,7 +366,7 @@ ${voiceRules(l.lang, l.teacher)}${wishRules(l.wishes)}`, `${m.history.length ? `
     if (found) { if (found.sites.length) tell({ part: 'web', sites: found.sites }); rows(found.text, true); }
     if (said.length) return { do: 'answer', heard, lines: [wait, ...said], slides: [], from: 'made' };
   }
-  if (!quiz) first.open();
+  if (!quiz) first.open(tell);
   const done = await first.done;
   if (!done && quiz) { const line = await spoken(...HOLD, l.lang); tell({ part: 'line', line }); return { do: 'answer', heard, lines: [line], slides: [], from: 'made' }; }
   if (!done) return { do: 'unclear' };

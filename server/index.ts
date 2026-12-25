@@ -3,24 +3,25 @@ import path from 'node:path';
 import { getRequestListener } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
 import { createServer } from 'node:http';
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { stream } from 'hono/streaming';
 import { bodyLimit } from 'hono/body-limit';
 import { DATA, ROOT, env } from './env.ts';
 import { LIMIT, spent } from './budget.ts';
-import { hearRecording, readPdf, speech, sarvamKey } from './sarvam.ts';
+import { hearRecording, readPdf, readSpeech, startSpeech, sarvamKey } from './sarvam.ts';
 import { readVideo, videoId } from './youtube.ts';
 import { activity } from './home.ts';
 import { describe, isFrame, look } from './look.ts';
 import { advance, buildLesson, diagramSlides, draw, newLesson } from './lesson.ts';
 import { compare, guessOf, isGuess } from './guess.ts';
 import { diagnose, mend, type Doubt } from './stuck.ts';
-import { judge, reply, whichOption, type Moment } from './tutor.ts';
+import { ahead, judge, relevant, reply, whichOption, type Ahead, type Moment } from './tutor.ts';
 import { phrases } from './phrases.ts';
 import { PHOTO_FILE, photoAt } from './photos.ts';
 import { listen } from './listen.ts';
 import { language, type Lang } from '../shared/languages.ts';
 import { teacher } from '../shared/teachers.ts';
+import { sameWords } from '../shared/same.ts';
 import type { CheckPart, Learner, Lesson, LookAsk, MadeSlide, Progress, ReplyPart, Source } from '../shared/types.ts';
 
 const PORT = Number(process.env.PORT || 3210);
@@ -190,13 +191,24 @@ app.post('/api/lessons/:id/draw/:slide', async (c) => {
 const heardIn = (b: any) => { const h = String(b.heard ?? '').trim().slice(0, 1000); if (!h) throw new Oops('Nothing was heard.'); return h; };
 const stepIn = (l: Lesson, b: any) => { const n = Number(b.step); if (!Number.isInteger(n) || n < 0 || n >= l.steps.length) throw new Oops('That part of the lesson was not found.'); return n; };
 
+const momentIn = (b: any, step: number): Moment => ({
+  step, stage: b.stage, line: String(b.line ?? '').slice(0, 500),
+  history: (Array.isArray(b.history) ? b.history : []).slice(-4).map((h: any) => ({ heard: String(h.heard).slice(0, 400), said: String(h.said).slice(0, 600) })),
+  ...(b.doing ? { doing: text(b.doing, 600) } : {}), ...(b.paused === true ? { paused: true } : {}), camera: isFrame(b.frame),
+});
+/** The learner has gone quiet but may go on. An answer to what they said so far is begun, and kept only if that was all. */
+const begun = new Map<string, { heard: string; where: string; at: number; made: Ahead }>();
+app.post('/api/lessons/:id/ahead', async (c) => {
+  const l = load(c.req.param('id')), b = await c.req.json<any>(), heard = heardIn(b), m = momentIn(b, stepIn(l, b));
+  if (m.stage === 'teach' && !m.paused && !m.doing) begun.set(l.id, { heard, where: JSON.stringify([m, l.lang, l.wishes]), at: Date.now(), made: ahead(l, m, heard) });
+  return c.json({});
+});
 app.post('/api/lessons/:id/reply', async (c) => {
   const l = load(c.req.param('id')), b = await c.req.json<any>(), heard = heardIn(b), step = stepIn(l, b);
-  const m: Moment = {
-    step, stage: b.stage, line: String(b.line ?? '').slice(0, 500),
-    history: (Array.isArray(b.history) ? b.history : []).slice(-4).map((h: any) => ({ heard: String(h.heard).slice(0, 400), said: String(h.said).slice(0, 600) })),
-    ...(b.doing ? { doing: text(b.doing, 600) } : {}), ...(b.paused === true ? { paused: true } : {}), camera: isFrame(b.frame),
-  };
+  const m = momentIn(b, step), early = begun.get(l.id);
+  begun.delete(l.id);
+  const use = early && !m.camera && Date.now() - early.at < 10_000 && early.where === JSON.stringify([m, l.lang, l.wishes]) && sameWords(early.heard, heard) && relevant(l, l.steps[step], early.heard) === relevant(l, l.steps[step], heard) ? early.made : undefined;
+  if (process.env.SHOW_INTENT) console.log('ahead:', use ? 'used' : early ? 'not used' : 'none', early?.heard ?? '', '|', heard);
   c.header('content-type', 'application/x-ndjson; charset=utf-8');
   return stream(c, async (out) => {
     let last: Promise<unknown> = Promise.resolve();
@@ -206,10 +218,15 @@ app.post('/api/lessons/:id/reply', async (c) => {
       sees?.catch((e) => console.error('camera:', e.message));
       const pick = m.paused && m.stage !== 'quiz' ? null : m.stage === 'quiz' ? await whichOption(l, step, heard) : (m.stage === 'guess' || m.stage === 'check') && await isGuess(m.stage === 'guess' ? guessOf(l, step)?.ask.caption : doubts.get(`${l.id}/${step}`)?.ask.caption, heard) ? { do: 'guess' as const } : null;
       const was = JSON.stringify([l.wishes, l.lang, l.steps.map((s) => [s.id, s.state])]);
-      tell({ part: 'end', reply: pick ?? await reply(l, m, heard, (p) => {
+      let told = false;
+      const say = (p: ReplyPart) => {
+        told = true;
         if (p.part === 'slide') { extras.set(`${l.id}/${p.slide.id}`, p.slide); if (p.slide.visual.type === 'diagram' || p.slide.visual.type === 'photo') drawing(l, p.slide); }
         tell(p);
-      }, sees) });
+      };
+      // If the answer begun early went wrong, it is made again from the start.
+      const full = () => reply(l, m, heard, say, sees);
+      tell({ part: 'end', reply: pick ?? await (use ? reply(l, m, heard, say, sees, use).catch((e) => { if (told || e.name === 'BudgetError') throw e; return full(); }) : full()) });
       if (was !== JSON.stringify([l.wishes, l.lang, l.steps.map((s) => [s.id, s.state])])) save(l);
     } catch (e) { console.error(e); tell({ part: 'error' }); }
     await last;
@@ -310,8 +327,16 @@ app.post('/api/lessons/:id/home', async (c) => {
 app.post('/api/speech', async (c) => {
   const b = await c.req.json<any>(), text = String(b.text ?? '').trim();
   if (!text || text.length > 800) throw new Oops('That line can’t be spoken.');
-  return c.body(new Uint8Array(await speech(text, language(b.lang).id, String(b.teacher ?? ''))), 200, { 'content-type': 'audio/mpeg', 'cache-control': 'no-store' });
+  return spoken(c, startSpeech(text, language(b.lang).id, String(b.teacher ?? '')));
 });
+/** The same clip by its key, for an audio player that starts before the whole line has been made. */
+app.get('/api/speech/:key', (c) => { const key = c.req.param('key'); if (!/^[0-9a-f]{32}$/.test(key)) throw new Oops('That line was not found.', 404); return spoken(c, key); });
+function spoken(c: Context, key: string) {
+  const bits = readSpeech(key);
+  if (!bits) throw new Oops('That line was not found.', 404);
+  c.header('content-type', 'audio/mpeg'); c.header('cache-control', 'no-store'); c.header('x-clip', key);
+  return stream(c, async (out) => { try { for await (const b of bits) await out.write(new Uint8Array(b)); } catch { c.env?.outgoing?.destroy?.(); } });
+}
 
 app.all('/api/*', (c) => c.json({ error: 'Not found.' }, 404));
 

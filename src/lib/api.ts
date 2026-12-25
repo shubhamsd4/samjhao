@@ -56,5 +56,8 @@ export const api = {
   check: async (id: string, step: number, heard: string, each: (p: CheckPart | { part: 'error' }) => void) => read(await fetch(`/api/lessons/${id}/check`, post({ step, heard })), each),
   /** The picture arrives in pieces. Each call has everything drawn so far, and null means it couldn't be drawn. */
   draw: async (id: string, slide: string, each: (svg: string | null, photo?: Photo) => void) => read<{ svg: string | null; photo?: Photo }>(await fetch(`/api/lessons/${id}/draw/${slide}`, { method: 'POST' }), (x) => each(x.svg, x.photo)),
-  speech: async (text: string, lang: string, teacher: string) => (await check(await fetch('/api/speech', post({ text, lang, teacher })))).blob(),
+  /** The address answers at once, so a line can be played while the rest of it is still being made. */
+  speech: async (text: string, lang: string, teacher: string) => { const r = await check(await fetch('/api/speech', post({ text, lang, teacher }))); return { live: `/api/speech/${r.headers.get('x-clip')}`, whole: r.blob() }; },
+  /** The learner may have finished: the answer to what they said so far is begun. */
+  ahead: (id: string, heard: string, at: Where) => { fetch(`/api/lessons/${id}/ahead`, post({ heard, ...at })).catch(() => {}); },
 };
