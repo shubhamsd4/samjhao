@@ -4,6 +4,7 @@ export const PHRASES = {
   practiced: ['बस, ऐसे ही! चलो, शुरू करते हैं।', 'That is all it takes. Let us start.'],
   think: ['अच्छा सवाल, एक second।', 'Good question, one second.'],
   making: ['इसके लिए एक slide देखो, बस एक second।', 'Here comes a slide for that, one second.'],
+  looking: ['एक second, internet पर देखते हैं।', 'One second, let me look that up online.'],
   back: ['चलो, वहीं से आगे बढ़ते हैं।', 'Let us pick up where we stopped.'],
   unclear: ['ठीक से सुना नहीं, फिर से बोलो।', 'I did not catch that. Say it once more.'],
   right: ['बिल्कुल सही!', 'Exactly right!'],

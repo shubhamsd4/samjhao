@@ -1,21 +1,33 @@
 import { Fragment, useEffect, useRef, type ReactNode } from 'react';
-import type { MadeSlide as Made, Visual } from '../../shared/types.ts';
+import type { MadeSlide as Made, Photo, Visual } from '../../shared/types.ts';
 
 /** A slide the tutor made. Its picture builds up as each sentence is spoken. */
-export function MadeSlide({ slide, focus, reached, svg }: { slide: Made; focus: string[]; reached: number; svg?: string }) {
-  return <div className="made-slide"><h1>{slide.title}</h1><div className="pic"><Picture visual={slide.visual} focus={focus} reached={reached} svg={svg} title={slide.title} /></div></div>;
+export function MadeSlide({ slide, focus, reached, svg, photo }: { slide: Made; focus: string[]; reached: number; svg?: string; photo?: Photo }) {
+  return <div className="made-slide"><h1>{slide.title}</h1><div className="pic"><Picture visual={slide.visual} focus={focus} reached={reached} svg={svg} photo={photo} title={slide.title} /></div></div>;
 }
 
-export function Picture({ visual: v, focus, reached, svg, title }: { visual: Visual; focus: string[]; reached: number; svg?: string; title: string }) {
+export function Picture({ visual: v, focus, reached, svg, photo, title }: { visual: Visual; focus: string[]; reached: number; svg?: string; photo?: Photo; title: string }) {
   const look = (i: number) => `${i < Math.max(reached, 1) ? 'in' : ''}${focus.includes(String(i + 1)) ? ' lit' : ''}`;
   if (v.type === 'points' || v.type === 'steps') return <ol className="list">{v.items.map((x, i) => <li key={i} className={look(i)}>{v.type === 'steps' && <em>{i + 1}</em>}{x}</li>)}</ol>;
   if (v.type === 'compare') { const top = Math.max(...v.items.map((x) => x.value)); return <ul className="bars">{v.items.map((x, i) => <li key={i} className={look(i)}><b>{x.display}</b><span>{v.unit} {x.label}</span><i style={{ width: `${Math.max(1, (x.value / top) * 100)}%` }} /></li>)}</ul>; }
   if (v.type === 'formula') return <><div className="formula">{formula(v.formula)}</div><ul className="list">{v.parts.map((x, i) => <li key={i} className={look(i)}>{x}</li>)}</ul></>;
   if (v.type === 'chart') return <Chart v={v} title={title} />;
-  const art = svg || v.svg;
-  if (!art && !v.failed && svg !== '') return <div className="sketching" aria-label="Drawing"><i /><i /><i /></div>;
+  const real = photo ?? (v.type === 'photo' ? v.photo : undefined);
+  if (real) return <Real photo={real} />;
+  const art = svg || (v.type === 'diagram' ? v.svg : ''), failed = v.type === 'diagram' && v.failed;
+  if (!art && !failed && svg !== '') return <div className="sketching" aria-label="Drawing"><i /><i /><i /></div>;
   if (art) return <Art svg={art} reached={reached} title={title} />;
-  return <ul className={v.failed ? 'list' : 'list waiting'}>{v.labels.map((x, i) => <li key={i} className={look(i)}>{x}</li>)}</ul>;
+  return <ul className={failed ? 'list' : 'list waiting'}>{v.labels.map((x, i) => <li key={i} className={look(i)}>{x}</li>)}</ul>;
+}
+
+/** A photo with its maker, licence and page, which is what its licence asks for. */
+function Real({ photo: p }: { photo: Photo }) {
+  return (
+    <figure className="photo">
+      <img src={`/api/photos/${p.file}`} alt={p.alt} width={p.w} height={p.h} />
+      <figcaption><a href={p.page} target="_blank" rel="noopener noreferrer">{p.title}</a>{p.by && ` by ${p.by}`}, {p.licenseUrl ? <a href={p.licenseUrl} target="_blank" rel="noopener noreferrer">{p.license}</a> : p.license}, Wikimedia Commons</figcaption>
+    </figure>
+  );
 }
 
 /** The server lets only plain drawing tags through, so this markup can't run anything. */

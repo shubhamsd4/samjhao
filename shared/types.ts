@@ -28,14 +28,21 @@ export type Visual =
   | { type: 'steps'; items: string[] }
   | { type: 'chart'; xLabel: string; yLabel: string; x: number[]; series: { name: string; values: number[] }[] }
   | { type: 'formula'; formula: string; parts: string[] }
-  | { type: 'diagram'; brief: string; labels: string[]; svg?: string; failed?: boolean };
+  | { type: 'diagram'; brief: string; labels: string[]; svg?: string; failed?: boolean }
+  /** A real photo. `brief` is the drawing to make instead when no suitable photo is found. */
+  | { type: 'photo'; search: string; shows: string; brief: string; labels: string[]; photo?: Photo };
+
+/** A photo from an open collection, with everything its licence asks to be shown. */
+export interface Photo { file: string; title: string; by: string; license: string; licenseUrl: string; page: string; alt: string; w: number; h: number }
+/** A web page that an answer came from. */
+export interface Site { name: string; title: string; url: string }
 
 export interface Cite { sourceId: string; name: string; page?: number; label?: string; blocks: string[]; quote?: string; start?: number; end?: number }
 
 interface SlideBase { id: string; title: string; lines: Line[] }
 export interface PageSlide extends SlideBase { kind: 'page'; cite: Cite }
 export interface VideoSlide extends SlideBase { kind: 'video'; cite: Cite; videoId: string; start: number; end: number; quote: string }
-export interface MadeSlide extends SlideBase { kind: 'made'; visual: Visual; /** Where the idea comes from in the source. The picture itself is drawn. */ cite?: Cite }
+export interface MadeSlide extends SlideBase { kind: 'made'; visual: Visual; /** Where the idea comes from in the source. The picture itself is drawn. */ cite?: Cite; /** Pages on the web that the facts came from. */ sites?: Site[] }
 export type Slide = PageSlide | VideoSlide | MadeSlide;
 
 export interface Quiz { ask: string; say: string; options: string[]; answer: number; right: Line; wrong: Line; /** The question as a picture. Its first part is the situation, its second part shows the answer. */ picture?: MadeSlide }
@@ -85,6 +92,8 @@ export interface Lesson {
   /** Spoken before the first slide. Topic lessons say here that there is no source. */
   intro: Line[];
   note?: string;
+  /** What was looked up on the web before the lesson was planned. */
+  web?: { text: string; sites: Site[] };
 }
 
 const wishesOf = (l: Pick<Lesson, 'wishes'>) => (l.wishes ?? []).join('\n');
@@ -103,7 +112,7 @@ export type Progress =
   | { type: 'error'; message: string };
 
 /** Sent while an answer is being written. */
-export type ReplyPart = { part: 'cite'; cite: Cite } | { part: 'line'; line: Line } | { part: 'making' } | { part: 'steer'; wishes: string[]; steps: Step[]; lang: Lang } | { part: 'slide'; slide: MadeSlide } | { part: 'end'; reply: Reply };
+export type ReplyPart = { part: 'cite'; cite: Cite } | { part: 'line'; line: Line } | { part: 'making' } | { part: 'web'; sites: Site[] } | { part: 'steer'; wishes: string[]; steps: Step[]; lang: Lang } | { part: 'slide'; slide: MadeSlide } | { part: 'end'; reply: Reply };
 
 /** What the learner's words mean, decided by the server when the browser can't tell on its own. */
 export type Reply =

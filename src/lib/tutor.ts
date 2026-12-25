@@ -2,7 +2,7 @@ import { fits } from '../../shared/types.ts';
 import type { TeacherId } from '../../shared/teachers.ts';
 import { isNod, isUnderstood, isUnfinished, command, isFiller, spokenOption, withoutStop } from '../../shared/commands.ts';
 import type { PhraseKey } from '../../shared/phrases.ts';
-import type { Cite, Command, Learner, Look, LookAsk, Lesson, Line, MadeSlide, Progress, Reply, ReplyPart, Slide, Step } from '../../shared/types.ts';
+import type { Cite, Command, Learner, Look, LookAsk, Lesson, Line, MadeSlide, Photo, Progress, Reply, ReplyPart, Site, Slide, Step } from '../../shared/types.ts';
 import type { Where } from './api.ts';
 
 export type View =
@@ -28,6 +28,8 @@ export interface State {
   /** The furthest item reached on a made slide, so pictures build up and never go backwards. */
   reached: number;
   cite?: Cite;
+  /** Web pages the current answer came from. */
+  sites?: Site[];
   /** The current answer is the tutor's own knowledge, not the source. */
   own: boolean;
   practising: boolean;
@@ -39,6 +41,7 @@ export interface State {
   outcomes: Record<number, Outcome>;
   error: string;
   pictures: Record<string, string>;
+  photos: Record<string, Photo>;
   camera: boolean;
   /** The teacher noticed that the learner is busy, and is waiting for them. */
   holding: boolean;
@@ -52,7 +55,7 @@ export interface ApiLike {
   /** Keeps a local record of what was heard and what the tutor did about it. */
   log?(id: string, heard: string, did: string): void;
   judge(id: string, step: number, heard: string, frame?: string): Promise<{ verdict: 'yes' | 'partly' | 'no'; line: Line }>;
-  draw(id: string, slide: string, each: (svg: string | null) => void): Promise<void>;
+  draw(id: string, slide: string, each: (svg: string | null, photo?: Photo) => void): Promise<void>;
 }
 export interface Timing { falseAlarm: number; finalWait: number; afterAnswer: number; practice: number; afterMark: number; afterNudge: number; longestHold: number; unfinished: number }
 const TIMING: Timing = { falseAlarm: 1600, finalWait: 5000, afterAnswer: 2600, practice: 9000, afterMark: 500, afterNudge: 9000, longestHold: 120_000, unfinished: 2200 };
@@ -69,7 +72,7 @@ const SPEEDS = [1, 1.25, 1.5, 0.8];
 export class Tutor {
   state: State = {
     lesson: null, building: true, view: { kind: 'prep' }, mode: 'wait', caption: '', heard: '', focus: [], reached: 0, own: false, practising: false,
-    paused: false, muted: false, speed: 1, captions: true, mic: 'asking', outcomes: {}, error: '', pictures: {}, camera: false, holding: false,
+    paused: false, muted: false, speed: 1, captions: true, mic: 'asking', outcomes: {}, error: '', pictures: {}, photos: {}, camera: false, holding: false,
   };
   private listeners = new Set<() => void>();
   private time: Timing;
@@ -322,7 +325,7 @@ export class Tutor {
 
   private show(view: View) {
     this.early = null;
-    this.set({ view, focus: [], reached: 0, cite: undefined, own: false });
+    this.set({ view, focus: [], reached: 0, cite: undefined, sites: undefined, own: false });
   }
 
   // ---------- Speaking ----------
@@ -469,7 +472,7 @@ export class Tutor {
     const r = this.resumeView;
     this.resumeView = null;
     if (back && r) this.set({ view: r.view, focus: r.focus, caption: r.caption, reached: r.reached });
-    this.set({ mode: this.waiting ? 'wait' : 'speak', cite: undefined, own: false, heard: '' });
+    this.set({ mode: this.waiting ? 'wait' : 'speak', cite: undefined, sites: undefined, own: false, heard: '' });
     const b = this.busy;
     this.busy = null;
     b?.resolve();
@@ -573,12 +576,12 @@ export class Tutor {
     this.unanswered = heard;
     if (isUnfinished(heard)) { this.set({ mode: 'think', caption: '' }); await this.rest(this.time.unfinished); if (mine !== this.turn) throw new Stale(); }
     const v = this.resumeView!.view, slideNow = v.kind === 'slide' ? v.slide : null;
-    this.set({ mode: 'think', caption: '', cite: undefined });
+    this.set({ mode: 'think', caption: '', cite: undefined, sites: undefined });
     const abort = this.abort = new AbortController();
     const parts: ReplyPart[] = [];
     let over = false, failed = false, end: Reply | null = null;
     const at: Where = { step: this.stepNow, stage: v.kind === 'quiz' && v.pick === undefined ? 'quiz' : v.kind === 'explain' ? 'explain' : 'teach', line: this.resumeView!.caption, history: this.history.slice(-4) };
-    this.api.reply(lesson.id, heard, at, (p) => { if (p.part === 'error') failed = true; else if (p.part === 'end') end = p.reply; else if (p.part === 'steer') { if (mine === this.turn) this.steered(p); } else parts.push(p); if (p.part === 'line') this.voice.prepare([p.line.say]); if (p.part === 'slide') { this.drawSoon(p.slide); this.voice.prepare(p.slide.lines.map((x) => x.say)); } this.set({}); }, abort.signal, this.frame())
+    this.api.reply(lesson.id, heard, at, (p) => { if (p.part === 'error') failed = true; else if (p.part === 'end') end = p.reply; else if (p.part === 'steer') { if (mine === this.turn) this.steered(p); } else if (p.part === 'web') { if (mine === this.turn) this.set({ sites: p.sites }); } else parts.push(p); if (p.part === 'line') this.voice.prepare([p.line.say]); if (p.part === 'slide') { this.drawSoon(p.slide); this.voice.prepare(p.slide.lines.map((x) => x.say)); } this.set({}); }, abort.signal, this.frame())
       .catch(() => { failed = true; }).finally(() => { over = true; this.set({}); });
 
     // Silence longer than this feels broken, so the tutor says it's thinking.
@@ -715,8 +718,8 @@ export class Tutor {
   // ---------- Pictures ----------
 
   private drawSoon(s: Slide | MadeSlide) {
-    if (s.kind !== 'made' || s.visual.type !== 'diagram' || s.visual.svg || this.state.pictures[s.id] || this.drawing.has(s.id)) return;
-    this.drawing.set(s.id, this.api.draw(this.state.lesson!.id, s.id, (svg) => { if (!this.closed) this.set({ pictures: { ...this.state.pictures, [s.id]: svg ?? '' } }); }).catch(() => {}));
+    if (s.kind !== 'made' || (s.visual.type !== 'diagram' && s.visual.type !== 'photo') || (s.visual.type === 'photo' ? s.visual.photo : s.visual.svg) || this.state.photos[s.id] || this.state.pictures[s.id] || this.drawing.has(s.id)) return;
+    this.drawing.set(s.id, this.api.draw(this.state.lesson!.id, s.id, (svg, photo) => { if (this.closed) return; if (photo) this.set({ photos: { ...this.state.photos, [s.id]: photo } }); else this.set({ pictures: { ...this.state.pictures, [s.id]: svg ?? '' } }); }).catch(() => {}));
   }
 
   // ---------- Controls ----------

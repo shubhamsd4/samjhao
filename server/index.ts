@@ -14,6 +14,7 @@ import { describe, isFrame, look } from './look.ts';
 import { advance, buildLesson, diagramSlides, draw, newLesson } from './lesson.ts';
 import { judge, reply, whichOption, type Moment } from './tutor.ts';
 import { phrases } from './phrases.ts';
+import { PHOTO_FILE, photoAt } from './photos.ts';
 import { listen } from './listen.ts';
 import { language, type Lang } from '../shared/languages.ts';
 import { teacher } from '../shared/teachers.ts';
@@ -64,6 +65,12 @@ app.get('/api/lessons/:id/files/:source', (c) => {
   const at = s && path.join(FILES, `${l.id}-${s.id}.pdf`);
   if (!at || !fs.existsSync(at)) throw new Oops('That file was not found.', 404);
   return c.body(fs.readFileSync(at), 200, { 'content-type': 'application/pdf', 'cache-control': 'private, max-age=86400' });
+});
+
+app.get('/api/photos/:file', (c) => {
+  const f = c.req.param('file');
+  if (!PHOTO_FILE.test(f) || !fs.existsSync(photoAt(f))) throw new Oops('That photo was not found.', 404);
+  return c.body(fs.readFileSync(photoAt(f)), 200, { 'content-type': `image/${f.endsWith('jpg') ? 'jpeg' : f.split('.')[1]}`, 'x-content-type-options': 'nosniff', 'cache-control': 'private, max-age=604800, immutable' });
 });
 
 app.post('/api/lessons', bodyLimit({ maxSize: MAX_FILES * MAX_BYTES }), async (c) => {
@@ -147,7 +154,7 @@ function drawing(l: Lesson, s: MadeSlide): Drawing {
   if (!d) {
     const mine: Drawing = d = { soFar: '', watchers: new Set(), done: Promise.resolve() };
     busy.set(key, mine);
-    mine.done = draw(s, (svg) => { mine.soFar = svg; mine.watchers.forEach((w) => w(svg)); })
+    mine.done = draw(s, (svg) => { mine.soFar = svg; mine.watchers.forEach((w) => w(svg)); }, diagramSlides(l).flatMap((x) => (x.visual.type === 'photo' && x.visual.photo ? [x.visual.photo.page] : [])))
       .then(() => { if (l.steps.every((x) => x.state !== 'writing' && x.state !== 'slide')) save(l); })
       .finally(() => busy.delete(key));
     mine.done.catch(() => {});
@@ -159,19 +166,21 @@ const extras = new Map<string, MadeSlide>();
 app.post('/api/lessons/:id/draw/:slide', async (c) => {
   const l = load(c.req.param('id')), id = c.req.param('slide');
   const s = diagramSlides(l).find((x) => x.id === id) ?? extras.get(`${l.id}/${id}`);
-  if (!s || s.visual.type !== 'diagram') throw new Oops('That picture was not found.', 404);
-  const v = s.visual;
+  if (!s || (s.visual.type !== 'diagram' && s.visual.type !== 'photo')) throw new Oops('That picture was not found.', 404);
+  const ready = () => (s.visual.type === 'photo' ? !!s.visual.photo : s.visual.type === 'diagram' && (!!s.visual.svg || !!s.visual.failed));
   c.header('content-type', 'application/x-ndjson; charset=utf-8');
   return stream(c, async (out) => {
     const send = (svg: string | null) => out.write(JSON.stringify({ svg }) + '\n').catch(() => {});
-    if (!v.svg && !v.failed) {
+    if (!ready()) {
       const d = drawing(l, s);
       if (d.soFar) send(d.soFar);
       d.watchers.add(send);
       await d.done.catch(() => {});
       d.watchers.delete(send);
     }
-    await send(v.svg ?? null);
+    // The slide may have become a drawing when no photo was suitable.
+    if (s.visual.type === 'photo' && s.visual.photo) await out.write(JSON.stringify({ svg: null, photo: s.visual.photo }) + '\n').catch(() => {});
+    else await send(s.visual.type === 'diagram' ? s.visual.svg ?? null : null);
   });
 });
 
@@ -194,7 +203,7 @@ app.post('/api/lessons/:id/reply', async (c) => {
       const pick = m.stage === 'quiz' ? await whichOption(l, step, heard) : null;
       const was = JSON.stringify([l.wishes, l.lang, l.steps.map((s) => [s.id, s.state])]);
       tell({ part: 'end', reply: pick ?? await reply(l, m, heard, (p) => {
-        if (p.part === 'slide') { extras.set(`${l.id}/${p.slide.id}`, p.slide); if (p.slide.visual.type === 'diagram') drawing(l, p.slide); }
+        if (p.part === 'slide') { extras.set(`${l.id}/${p.slide.id}`, p.slide); if (p.slide.visual.type === 'diagram' || p.slide.visual.type === 'photo') drawing(l, p.slide); }
         tell(p);
       }, sees) });
       if (was !== JSON.stringify([l.wishes, l.lang, l.steps.map((s) => [s.id, s.state])])) save(l);

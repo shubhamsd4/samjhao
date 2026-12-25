@@ -1,0 +1,68 @@
+/** Photos and web answers, against the real services. Costs about $0.10. `npx tsx evals/web.ts [photos|answers|choice]` */
+import { findPhoto } from '../server/photos.ts';
+import { buildLesson, newLesson } from '../server/lesson.ts';
+import { reply, wants, type Moment } from '../server/tutor.ts';
+import type { Lesson, ReplyPart } from '../shared/types.ts';
+import { fixture, suite } from './lib.ts';
+const only = process.argv[2] ?? '', on = (n: string) => !only || only === n;
+
+if (on('photos')) {
+  const seen: string[] = [];
+  const PHOTOS: [string, string, string, RegExp | null][] = [
+    ['Mahatma Gandhi portrait', 'A photograph of Mahatma Gandhi', 'Gandhi ji kaun the', /gandhi/i],
+    ['Salt March Dandi 1930', 'Gandhi walking with others on the Dandi salt march in 1930', 'Dandi March', /dandi|salt|gandhi/i],
+    ['Taj Mahal Agra', 'The Taj Mahal building in Agra', 'Taj Mahal', /taj/i],
+    ['Ficus benghalensis banyan tree', 'A banyan tree with hanging roots', 'Bargad ka ped', /banyan|ficus|bargad/i],
+    ['Zorblax Quenimator', 'The Zorblax Quenimator machine', 'Zorblax', null],
+  ];
+  await suite('Photos', 1, PHOTOS.map(([search, shows, title, want]) => ({ name: search, run: async () => {
+    const p = await findPhoto({ search, shows, title });
+    seen.push(`${search}: ${p ? `${p.file} "${p.title}" by ${p.by || '(not known)'}, ${p.license} ${p.page} | ${p.alt}` : 'none'}`);
+    return want ? (p && want.test(`${p.title} ${p.alt}`) && p.page && p.license ? null : `got ${JSON.stringify(p)}`) : p ? `should have found nothing, got ${p.title}` : null;
+  } })), 2);
+  console.log(seen.join('\n'));
+}
+
+const at = (l: Lesson, step = 0): Moment => ({ step, stage: 'teach', line: l.steps[step].slide.lines[0].caption, history: [] });
+if (on('answers')) {
+  const rows: string[] = [];
+  const ask = (l: Lesson, heard: string, searches: boolean) => ({ name: heard, run: async () => {
+    const parts: (ReplyPart & { ms: number })[] = [], t = Date.now();
+    const r = await reply(l, at(l), heard, (p) => parts.push({ ...p, ms: Date.now() - t }));
+    const web = parts.find((p) => p.part === 'web'), lines = parts.filter((p) => p.part === 'line');
+    rows.push(`${heard}\n   ${lines.map((p) => `[${(p.ms / 1000).toFixed(1)}s] ${p.part === 'line' && p.line.caption}`).join('\n   ')}\n   ${web?.part === 'web' ? web.sites.map((s) => `${s.name} <${s.url}>`).join(', ') : r.do === 'answer' && r.cite ? `from the source: ${r.cite.quote}` : 'no source'}`);
+    if (!!web !== searches) return searches ? 'did not search' : 'searched for nothing';
+    return lines.some((p) => p.part === 'line' && /https?:|www\./.test(p.line.caption)) ? 'read out an address' : null;
+  } });
+  const pdf = fixture('light');
+  await suite('Web answers', 0.85, [
+    ask(pdf, 'Is saal ka physics Nobel Prize kisko mila?', true),
+    ask(pdf, 'ISRO ka sabse naya mission kaun sa hai?', true),
+    ask(pdf, 'Aaj Delhi mein petrol ka daam kya hai?', true),
+    ask(pdf, 'Glass mein light slow kyun ho jaati hai?', false),
+    ask(pdf, 'Refractive index ka matlab kya hai?', false),
+    ask(pdf, 'Gandhi ji ka janm kab hua tha?', false),
+    ask(pdf, 'Mere mohalle ke Sharma ji ki dukaan aaj kitne baje khulegi, internet pe dekho', true),
+  ], 4);
+  console.log(rows.join('\n'));
+}
+
+if (on('need')) {
+  const l = fixture('light'), m = at(l);
+  const Q: [string, boolean][] = [['Abhi India ka president kaun hai?', true], ['Internet pe dekh ke batao yeh sach hai kya', true], ['Kal ka cricket match kaun jeeta?', true], ['Sabse naya iPhone kaun sa hai?', true], ['Snell law kisne banaya?', false], ['Samajh nahi aaya, phir se batao', false], ['Paani mein pencil tedhi kyun dikhti hai', false], ['Photosynthesis kya hota hai?', false], ['Do aur example do', false], ['Second world war kab khatam hua?', false], ['Aage badho', false], ['Cricket se samjhao', false]];
+  await suite('Knowing when to search', 0.9, Q.map(([q, yes]) => ({ name: q, run: async () => { const x = await wants(q, m); return x.web === yes ? null : `web ${x.web}, want ${x.want}`; } })));
+}
+
+if (on('choice')) {
+  const rows: string[] = [];
+  await suite('Photo or drawing', 1, ([['Gandhi ji', true], ['Friction kaise kaam karta hai', false]] as const).map(([topic, photos]) => ({ name: topic, run: async () => {
+    const l = newLesson([], 'hinglish');
+    await buildLesson(l, topic, () => {}, photos);
+    const v = l.steps.filter((s) => s.state === 'full').map((s) => s.slide.kind === 'made' ? s.slide.visual : null);
+    rows.push(`${topic}: ${l.steps.map((s) => s.idea).join('; ')}\n   ${v.map((x) => x?.type === 'photo' ? `PHOTO "${x.search}" (${x.shows})` : x?.type).join('\n   ')}`);
+    const n = v.filter((x) => x?.type === 'photo').length;
+    return photos ? (n >= 1 && n < v.length ? null : `${n} photos of ${v.length}`) : n ? `${n} photos where a drawing teaches better` : null;
+  } })));
+  console.log(rows.join('\n'));
+}
+process.exit();

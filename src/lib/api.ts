@@ -1,6 +1,6 @@
 import type { PhraseKey } from '../../shared/phrases.ts';
 import type { TeacherId } from '../../shared/teachers.ts';
-import type { Judged, Learner, Lesson, Line, Look, LookAsk, Progress, ReplyPart } from '../../shared/types.ts';
+import type { Judged, Learner, Lesson, Line, Look, LookAsk, Photo, Progress, ReplyPart } from '../../shared/types.ts';
 
 async function check(res: Response): Promise<Response> {
   if (res.ok) return res;
@@ -47,6 +47,6 @@ export const api = {
   look: async (id: string, ask: LookAsk) => (await check(await fetch(`/api/lessons/${id}/look`, post(ask)))).json() as Promise<Look>,
   judge: async (id: string, step: number, heard: string, frame?: string) => (await check(await fetch(`/api/lessons/${id}/judge`, post({ step, heard, frame })))).json() as Promise<Judged>,
   /** The picture arrives in pieces. Each call has everything drawn so far, and null means it couldn't be drawn. */
-  draw: async (id: string, slide: string, each: (svg: string | null) => void) => read<{ svg: string | null }>(await fetch(`/api/lessons/${id}/draw/${slide}`, { method: 'POST' }), (x) => each(x.svg)),
+  draw: async (id: string, slide: string, each: (svg: string | null, photo?: Photo) => void) => read<{ svg: string | null; photo?: Photo }>(await fetch(`/api/lessons/${id}/draw/${slide}`, { method: 'POST' }), (x) => each(x.svg, x.photo)),
   speech: async (text: string, lang: string, teacher: string) => (await check(await fetch('/api/speech', post({ text, lang, teacher })))).blob(),
 };

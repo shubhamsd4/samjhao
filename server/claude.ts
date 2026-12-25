@@ -18,22 +18,28 @@ const client = () => (made ??= new Anthropic({
 }));
 export const hasClaude = () => !!env('ANTHROPIC_API_KEY');
 
-export async function claude(label: string, system: string, content: string | Anthropic.Beta.BetaContentBlockParam[], opts: { /** Answers straight away, for things said in a conversation. */ quick?: boolean; effort?: 'low' | 'medium' | 'high'; eyes?: boolean; model?: keyof typeof PRICE; schema?: Record<string, unknown>; onText?: (soFar: string) => void } = {}): Promise<string> {
+type Opts = { /** Searches the web, at most this many times. */ web?: number; /** Answers straight away, for things said in a conversation. */ quick?: boolean; effort?: 'low' | 'medium' | 'high'; eyes?: boolean; model?: keyof typeof PRICE; schema?: Record<string, unknown>; onText?: (soFar: string) => void };
+type Content = string | Anthropic.Beta.BetaContentBlockParam[];
+export const claude = async (label: string, system: string, content: Content, opts: Opts = {}): Promise<string> => (await ask(label, system, content, opts)).text;
+
+export async function ask(label: string, system: string, content: Content, opts: Opts = {}): Promise<{ text: string; blocks: Anthropic.Beta.BetaContentBlock[] }> {
   const model = opts.model ?? (opts.eyes ? EYES : MODEL);
-  guard(model === EYES ? 0.005 : 0.12);
+  guard((model === EYES ? 0.005 : 0.12) + (opts.web ?? 0) * 0.02);
   const run = client().beta.messages.stream({
     model, max_tokens: opts.eyes ? 3000 : 16000, system,
     ...(model === EYES ? {} : { betas: ['server-side-fallback-2026-07-01' as const], fallbacks: 'default' as const }),
     output_config: { effort: opts.effort ?? 'low', ...(opts.schema ? { format: { type: 'json_schema' as const, schema: opts.schema } } : {}) },
     ...(opts.quick && model === EYES ? { thinking: { type: 'disabled' as const } } : {}),
+    // Called directly, without the extra step that filters results in code, because someone is waiting.
+    ...(opts.web ? { tools: [{ type: 'web_search_20260318' as const, name: 'web_search' as const, max_uses: opts.web, allowed_callers: ['direct' as const] }] } : {}),
     messages: [{ role: 'user', content }],
   });
-  if (opts.onText) run.on('text', (_, soFar) => opts.onText!(soFar));
+  if (opts.onText) { let whole = ''; run.on('text', (more) => opts.onText!(whole += more)); }
   const res = await run.finalMessage();
   const u = res.usage;
-  record(`claude:${label}`, { usd: ((u.input_tokens + (u.cache_creation_input_tokens ?? 0) * 1.25) * PRICE[model].in + u.output_tokens * PRICE[model].out) / 1e6 });
+  record(`claude:${label}`, { usd: ((u.input_tokens + (u.cache_creation_input_tokens ?? 0) * 1.25) * PRICE[model].in + u.output_tokens * PRICE[model].out) / 1e6 + (u.server_tool_use?.web_search_requests ?? 0) * 0.01 });
   if (res.stop_reason !== 'end_turn') throw new Error(`Claude stopped early: ${res.stop_reason}`);
-  return res.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('');
+  return { text: res.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join(''), blocks: res.content };
 }
 
 export const DIAGRAM_RULES = `You are the best teacher in the world drawing on a board while you talk. Draw one picture as SVG that makes the idea obvious to someone who has never met it. Reply with the <svg> element only.
@@ -52,6 +58,7 @@ Movement: show motion and change by moving things, not by describing them. Put t
 - data-flow="1": a dashed line whose dashes run from its start to its end. For current, light, heat, water, money. Give it stroke-dasharray="18 14".
 - data-turn="degrees": swings or turns around its own centre. For a wheel, a pendulum, a door.
 - data-pulse="1": grows and shrinks slightly. For the one thing to look at now.
+Never draw the face or likeness of a real, named person: show the things, the place or plain figures seen from behind.
 Never draw faint copies to show motion; move the thing itself. Use movement on 1 to 4 things where the idea is about motion, flow or change. If the scene has something that is going somewhere (a lift, a car, a ball), it must move with data-move, together with everything on it. What stands still in reality stands still.
 Allowed elements: g, path, line, rect, circle, ellipse, polyline, polygon, text, tspan. Draw arrowheads as small filled paths. No style, script, image, gradient, filter or animation tags.`;
 

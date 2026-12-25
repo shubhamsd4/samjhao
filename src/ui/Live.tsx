@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { language } from '../../shared/languages.ts';
 import { roman } from '../../shared/roman.ts';
 import { clockOf, words } from '../lib/words.ts';
@@ -103,6 +103,8 @@ function Origin({ s }: { s: State }) {
   const l = s.lesson, v = s.view;
   if (!l || v.kind === 'prep' || v.kind === 'done') return null;
   const made = <div className="origin">{l.kind === 'topic' ? 'Made for you, no source' : l.kind === 'voice' ? `Made for you, not from ${l.sources[0].name}` : `Made for you, not in your ${l.kind === 'pdf' ? 'PDF' : 'video'}`}</div>;
+  const sites = s.sites ?? (!s.cite && v.kind === 'slide' && v.slide.kind === 'made' ? v.slide.sites : undefined);
+  if (sites?.length) return <div className="origin web"><span>From the web: {sites.slice(0, 2).map((x, i) => <Fragment key={x.url}>{i > 0 && ', '}<a href={x.url} title={x.title} target="_blank" rel="noopener noreferrer">{x.name}</a></Fragment>)}</span></div>;
   if (s.own) return made;
   const c = s.cite ?? (v.kind === 'page' ? v.cite : v.kind === 'slide' ? v.slide.cite : v.kind === 'clip' ? (l.steps[v.step].slide as { cite?: typeof s.cite }).cite : undefined);
   if (c) return <div className="origin"><span>{l.kind === 'voice' ? `${c.name}, ${clockOf(c.start ?? 0)}` : c.start !== undefined ? `Video, ${clockOf(c.start)}` : `${l.sources.length > 1 ? `${c.name.replace(/\.pdf$/i, '')}, page` : 'Page'} ${c.label}`}</span>{c.page && <Paper />}</div>;
@@ -127,8 +129,8 @@ function Stage({ s, session: { files, tutor, names, text }, home }: { s: State; 
     if (x.kind === 'page') return <PageSlide key={x.id} lesson={l} cite={x.cite} focus={s.focus} files={files} />;
     if (x.kind === 'video') return <div className="film-slide" key={x.id}><blockquote>“{x.quote.replace(/^["“]|["”]$/g, '')}”</blockquote><div className="screen"><img src={`https://i.ytimg.com/vi/${x.videoId}/hqdefault.jpg`} alt="" style={{ objectFit: 'cover' }} /></div></div>;
     // The real page is shown until the drawing has begun, so there is always something to look at.
-    if (x.cite?.page && x.visual.type === 'diagram' && !x.visual.svg && !x.visual.failed && s.pictures[x.id] === undefined) return <PageSlide key={`p${x.id}`} lesson={l} cite={x.cite} focus={[]} files={files} />;
-    return <MadeSlide key={x.id} slide={x} focus={s.focus} reached={s.reached} svg={s.pictures[x.id]} />;
+    if (x.cite?.page && ((x.visual.type === 'diagram' && !x.visual.svg && !x.visual.failed) || (x.visual.type === 'photo' && !x.visual.photo && !s.photos[x.id])) && s.pictures[x.id] === undefined) return <PageSlide key={`p${x.id}`} lesson={l} cite={x.cite} focus={[]} files={files} />;
+    return <MadeSlide key={x.id} slide={x} focus={s.focus} reached={s.reached} svg={s.pictures[x.id]} photo={s.photos[x.id]} />;
   }
   if (v.kind === 'quiz') {
     const q = l.steps[v.step].quiz, done = v.pick !== undefined, p = q.picture, art = p && p.visual.type === 'diagram' && !p.visual.failed && s.pictures[p.id] !== '';

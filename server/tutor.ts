@@ -1,5 +1,6 @@
 import { LANGUAGES, language, type Lang } from '../shared/languages.ts';
 import { claude, hasClaude, SKETCH } from './claude.ts';
+import { searchWeb } from './web.ts';
 import { randomUUID } from 'node:crypto';
 import { chat, lines, prism } from './sarvam.ts';
 import { isFiller } from '../shared/commands.ts';
@@ -16,7 +17,7 @@ const str = { type: 'string' };
 export const HOLD = ['पहले खुद सोचो, फिर A, B या C चुनो।', 'Think it through yourself first, then choose A, B or C.'] as const;
 export interface Moment { step: number; stage: 'teach' | 'again' | 'quiz' | 'explain' | 'answer' | 'done'; line: string; history: { heard: string; said: string }[] }
 
-const slideText = (s: Step['slide'], l: Lesson): string => s.kind === 'page' || (s.kind === 'made' && s.cite?.blocks.length) ? (s.kind === 'made' ? `A drawing: ${s.visual.type === 'diagram' ? s.visual.brief : JSON.stringify(s.visual)}\nMade from this part of the page:\n` : '') + s.cite!.blocks.map((b) => findBlock(l.sources, b)).filter((x) => !!x).map((x) => blockLine(x.block)).join('\n')
+const slideText = (s: Step['slide'], l: Lesson): string => s.kind === 'page' || (s.kind === 'made' && s.cite?.blocks.length) ? (s.kind === 'made' ? `A drawing: ${s.visual.type === 'diagram' ? s.visual.brief : s.visual.type === 'photo' ? `a photo of ${s.visual.shows}` : JSON.stringify(s.visual)}\nMade from this part of the page:\n` : '') + s.cite!.blocks.map((b) => findBlock(l.sources, b)).filter((x) => !!x).map((x) => blockLine(x.block)).join('\n')
   : s.kind === 'video' ? `Clip ${clock(s.start)} to ${clock(s.end)}: ${s.quote}` : `${s.title}: ${JSON.stringify({ ...s.visual, svg: undefined })}`;
 
 const words = (s: string) => new Set(s.toLowerCase().match(/[\p{L}\p{M}\p{N}]{3,}/gu) ?? []);
@@ -42,7 +43,7 @@ const chunk = <T>(a: T[], n: number): T[][] => Array.from({ length: Math.ceil(a.
 const INTENTS: Record<Exclude<Command, 'menu'> | 'ask' | 'steer' | 'slides' | 'noise' | 'aside', string> = {
   ask: 'Asks a question, says they are confused, asks for an explanation, an example, a reason or the answer, states a belief about the subject, answers or reacts to something the tutor said, says no or disagrees, or wants to know about something else',
   steer: 'Tells the tutor how to teach, now or from here on: in what style, language, depth or order, through what kind of examples, for what goal, what to leave out or cover instead, or how to question them. Also when they say what they like, dislike or need when learning, or ask for it to be told in some form. Also a short answer to the tutor asking about this',
-  slides: 'Asks the tutor to make or show a new slide, picture, diagram, drawing or chart',
+  slides: 'Asks the tutor to make or show a new slide, picture, photo, diagram, drawing or chart',
   stop: 'Wants the tutor to stop or wait, and says nothing else',
   go: 'Says yes, okay, understood, or let us continue',
   next: 'Wants to skip ahead to the next slide or topic',
@@ -56,9 +57,15 @@ const INTENTS: Record<Exclude<Command, 'menu'> | 'ask' | 'steer' | 'slides' | 'n
   noise: 'Only a filler such as "umm", or a cut-off fragment with no meaning',
 };
 
-export async function intent(heard: string, m: Moment): Promise<keyof typeof INTENTS> {
+type Want = keyof typeof INTENTS;
+/** What the learner wants, and whether answering needs the web. Both are decided in one fast call. */
+export async function intent(heard: string, m: Moment): Promise<Want> { return (await wants(heard, m)).want; }
+export async function wants(heard: string, m: Moment): Promise<{ want: Want; web: boolean }> {
+  let web = false;
+  const want = await (async (): Promise<Want> => {
   try {
-    const a = await prism(`A learner is in a live voice lesson, in Hindi, English or a mix.${m.history.length ? `\nJust before, the learner said "${m.history.at(-1)!.heard}" and the tutor said "${m.history.at(-1)!.said}"` : ''}\nThe tutor was saying: "${m.line}"\nThe learner interrupted and said: "${heard}"`, { want: { type: 'choice', instructions: 'What does the learner want?', criteria: INTENTS } });
+    const a = await prism(`A learner is in a live voice lesson, in Hindi, English or a mix.${m.history.length ? `\nJust before, the learner said "${m.history.at(-1)!.heard}" and the tutor said "${m.history.at(-1)!.said}"` : ''}\nThe tutor was saying: "${m.line}"\nThe learner interrupted and said: "${heard}"`, { want: { type: 'choice', instructions: 'What does the learner want?', criteria: INTENTS }, web: { type: 'noul', instructions: `The learner asks for a fact that has to be looked up online: recent news or events, who holds an office or record now, today's prices, scores, weather or dates, the latest version or count of something, or they ask to search the internet. Today is ${new Date().toDateString()}. Explaining ideas, science, history, definitions and worked examples never needs it.` } });
+    web = a.web.noul >= 0.6;
     const p = a.want.probabilities as Record<keyof typeof INTENTS, number>;
     if (process.env.SHOW_INTENT) console.log(heard, '->', a.want.choice, JSON.stringify(Object.fromEntries(Object.entries(p).filter(([, v]) => v > 0.05).map(([k, v]) => [k, +v.toFixed(2)]))));
     // When it isn't clear, answering is safer than jumping somewhere else in the lesson.
@@ -68,6 +75,8 @@ export async function intent(heard: string, m: Moment): Promise<keyof typeof INT
     const need = { aside: 0.85, noise: 0.7, next: 0.7 }[a.want.choice as string] ?? 0.5;
     return p[a.want.choice as keyof typeof INTENTS] >= need ? a.want.choice : 'ask';
   } catch (e) { if ((e as Error).name === 'BudgetError') throw e; return 'ask'; }
+  })();
+  return { want, web };
 }
 
 /** Whether an answer gives away the quiz: it names the right letter, or uses the words that set the right option apart. */
@@ -162,7 +171,8 @@ THE LEARNER SAID: ${heard}
 ${ask}`;
 
   // The answer is written while the intent is still being decided, so a question never waits for that decision.
-  const wanted = intent(heard, m);
+  const both = wants(heard, m), wanted = both.then((x) => x.want);
+  wanted.catch(() => {});
   const own = person ? await spoken(PHRASES.notsaid[0], PHRASES.notsaid[1], l.lang) : null;
   /** Writes the spoken answer. Nothing is handed over until `open` is called. */
   const compose = (lang: Lang, how = '') => {
@@ -236,6 +246,18 @@ ${ask}`;
   }
   if (want === 'slides') { tell({ part: 'making' }); return { do: 'answer', heard, lines: [], slides: await makeSlides(l, m, heard, (slide) => tell({ part: 'slide', slide })), from: 'made' }; }
   if (want !== 'ask' && want !== 'steer') return { do: 'command', command: want };
+  // The learner's own material comes first. The web is used only when it doesn't have the answer.
+  if (!quiz && (await both).web && hasClaude() && !(await first.done)?.cite) {
+    const wait = await spoken(PHRASES.looking[0], PHRASES.looking[1], l.lang), said: Line[] = [];
+    tell({ part: 'line', line: wait });
+    let read = 0;
+    const rows = (t: string, all: boolean) => { const x = t.split('\n'), end = all ? x.length : x.length - 1; for (; read < end; read++) { const say = x[read].match(/^\W*SAY\W*:\s*(.*\S)/i)?.[1]; if (say && said.length < 3) { const s = forVoice(say, l.lang), line: Line = { say: s, caption: forScreen(s, l.lang), focus: [] }; said.push(line); tell({ part: 'line', line }); } } };
+    const found = await searchWeb('web', `You are the live voice tutor in a lesson called "${l.title}". The learner asked something that needs the web.
+After searching, reply only with 1 to 3 lines, each starting with "SAY: " and holding one spoken sentence. Write nothing before the search and nothing else after it. Answer in the first line, and name the source in passing, such as "ISRO ke mutabik".
+${voiceRules(l.lang, l.teacher)}${wishRules(l.wishes)}`, `${m.history.length ? `EARLIER: ${m.history.slice(-2).map((h) => `Learner: ${h.heard} | You: ${h.said}`).join('\n')}\n` : ''}ON SCREEN: ${step?.idea ?? 'end of lesson'}\nTHE LEARNER ASKED: ${heard}`, (t) => rows(t, false)).catch((e) => { if (e.name === 'BudgetError') throw e; console.error('web:', e.message); return null; });
+    if (found) { rows(found.text, true); tell({ part: 'web', sites: found.sites }); }
+    if (said.length) return { do: 'answer', heard, lines: [wait, ...said], slides: [], from: 'made' };
+  }
   if (!quiz) first.open();
   const done = await first.done;
   if (!done && quiz) { const line = await spoken(...HOLD, l.lang); return { do: 'answer', heard, lines: [line], slides: [], from: 'made' }; }
