@@ -27,6 +27,8 @@ try {
   let r = await reply('Thoda dheere bolo, aur yeh baat guitar ke example se samjhao', 15_000); await shot('two-things'); ok('explained it with a guitar', /guitar|string/i.test(r.join(' '))); const speed = await p.$eval('[aria-label^=Speed]', (x) => x.textContent ?? ''); ok('and speaks slower', /0[.,]/.test(speed), speed);
   r = await reply('Ek diagram bana ke dikhao na', 28_000); await shot('drawing'); ok('drew something', r.length > 0);
   await say('Aage badho');
+  // Sometimes something to try at home comes first.
+  l = await until('quiz or something to try', (x) => /^quiz/.test(x.cls) || (/^made/.test(x.cls) && /skip|mahsoos|try/i.test(x.cap)), 60_000); if (!/^quiz/.test(l.cls)) { await shot('try-at-home'); await say('Skip karo'); }
   l = await until('quiz', (x) => /^quiz/.test(x.cls) || !!x.all.match(/\bA\b.*\bB\b.*\bC\b/s), 60_000); await rest(2500); await shot('quiz');
   const steps = (await (await fetch(`${url}/api/lessons/${l.id}`)).json()).steps as any[], s = steps.find((x) => x.quiz?.ask && l.all.includes(x.quiz.ask.slice(0, 30)));
   await say('option ' + 'ABC'[s?.quiz.answer ?? 0]); l = await until('explain', (x) => /^you/.test(x.cls), 30_000); await rest(3000); await shot('explain');

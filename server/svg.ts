@@ -38,7 +38,7 @@ export function svgProblems(svg: string, parts: number): string[] {
   // Text outside any transform must stay inside the picture.
   if (!/transform=/.test(svg)) for (const m of svg.matchAll(/<text([^>]*)>([\s\S]*?)<\/text>/g)) {
     const at = (k: string) => Number(m[1].match(new RegExp(`\\b${k}="([-\\d.]+)"`))?.[1] ?? NaN);
-    const size = at('font-size') || 26, words = m[2].replace(/<[^>]+>/g, '').trim(), wide = words.length * size * 0.52, x = at('x'), y = at('y');
+    const size = at('font-size') || 26, words = m[2].replace(/<[^>]+>/g, '').trim(), wide = words.length * size * 0.55, x = at('x'), y = at('y');
     const anchor = m[1].match(/text-anchor="(\w+)"/)?.[1] ?? 'start';
     const left = anchor === 'middle' ? x - wide / 2 : anchor === 'end' ? x - wide : x;
     if (left < -12 || left + wide > w + 12 || y < size * 0.6 || y > h) bad.push(`The text "${words}" runs outside the picture.`);
