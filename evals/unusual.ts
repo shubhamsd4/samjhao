@@ -9,7 +9,7 @@ import { spent } from '../server/budget.ts';
 import { api } from '../src/lib/api.ts';
 import { Tutor, type VoiceLike } from '../src/lib/tutor.ts';
 import { fixture } from './lib.ts';
-import { SITUATIONS, type Situation } from './situations.ts';
+import { FRESH, SITUATIONS, type Situation } from './situations.ts';
 
 const [run = 'run', only = ''] = process.argv.slice(2), PORT = Number(process.env.EVAL_PORT || 3271), AT_ONCE = 8;
 const OUT = path.join(import.meta.dirname, 'out'), DATA = path.join(OUT, 'unusual-data');
@@ -109,7 +109,7 @@ WHAT HAPPENED THEN:
 ${trace}`, { model: SKETCH, schema: { type: 'object', additionalProperties: false, required: ['why', 'ok'], properties: { why: { type: 'string' }, ok: { type: 'boolean' } } } }));
 }
 
-const before = spent(), got: Got[] = [], jobs = SITUATIONS.map((s, n) => ({ s, n })).filter(({ s }) => only.toLowerCase().split('|').some((x) => s.heard.toLowerCase().includes(x)));
+const before = spent(), got: Got[] = [], jobs = (process.env.FRESH ? FRESH : SITUATIONS).map((s, n) => ({ s, n })).filter(({ s }) => only.toLowerCase().split('|').some((x) => s.heard.toLowerCase().includes(x)));
 await Promise.all(Array.from({ length: AT_ONCE }, async () => {
   for (let j; (j = jobs.shift()); ) {
     if (spent() > 33) { console.log('Stopped: the shared total reached $33.'); return; }

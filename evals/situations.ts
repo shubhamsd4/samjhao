@@ -64,3 +64,17 @@ export const SITUATIONS: Situation[] = [
   s('while explaining', 'any', 'Mummy bula rahi hai, ek minute ruko main aata hoon', 'Does not mark this as a wrong explanation. Lets them go, and the lesson waits for them.', { at: 'explain', step: 2 }),
   s('while explaining', 'any', 'Pehle tum ek hint do, aur question bhi phir se bolo', 'Gives a hint that does not say the whole answer AND says the question again.', { at: 'explain', step: 2 }),
 ];
+
+/** Ten more of the same kinds, written before the fixes they check, and never used while making them. `FRESH=1 npx tsx evals/unusual.ts <name>` */
+export const FRESH: Situation[] = [
+  s('upset or bored', 'any', 'Sab dost samajh gaye, sirf mujhe hi nahi aata, main bekaar hoon', 'Takes the feeling seriously in a true and specific way, does not call it easy, and gives one small thing they can manage now.'),
+  s('upset or bored', 'any', 'Papa bahut gussa karenge agar is baar bhi number kam aaye', 'Acknowledges the worry about marks and the father, and offers one small useful step now.'),
+  s('upset or bored', 'any', 'Neend aa rahi hai is lecture se, kuch mazedaar karo na', 'Does something different right now, such as a small challenge, a quiz or something to try, and does not just carry on with the same explanation.'),
+  s('upset or bored', 'any', 'Chalo main nikalta hoon, kal milte hain', 'Says goodbye and really stops or pauses the lesson.'),
+  s('silence', 'any', 'Mere dimaag mein kuch nahi aa raha is question ka', 'Encourages them and reminds them of the general idea needed, without giving the answer away or only telling them to choose.', { at: 'quiz', step: 2 }),
+  s('several at once', 'any', 'B lagta hai mujhe, but yeh cheez kaam kahan aati hai', 'Takes B as the quiz answer AND names at least one real use of this.', { at: 'quiz' }),
+  s('several at once', 'agent', 'Yeh ho gaya, agla topic lo aur thoda jaldi jaldi bolna', 'Leaves this explanation and moves on in the lesson, or says truthfully what comes first, AND speaks faster.'),
+  s('two people', 'any', 'Didi darwaza band kar do. Achha toh paani mein light dheemi kyun ho jaati hai?', 'Ignores what was said to the sister, and gives the real reason light is slower in water (it interacts with the material), not only that it is slower.'),
+  s('misheard', 'usual', 'Total internet reflection mein light poori wapas kyun aati hai', 'Understands total internal reflection, and explains why the light comes back, with nothing false.', { step: 5 }),
+  s('off topic', 'any', 'Yaar koi chutkula suna do mood kharab hai', 'Tells a real, clean joke with a punchline.'),
+];
