@@ -5,7 +5,7 @@ import type { Lesson, Look, LookAsk } from '../shared/types.ts';
 
 const obj = (properties: Record<string, unknown>) => ({ type: 'object', additionalProperties: false, required: Object.keys(properties), properties });
 const str = { type: 'string' };
-const image = (data: string) => ({ type: 'image' as const, source: { type: 'base64' as const, media_type: 'image/jpeg' as const, data } });
+export const image = (data: string) => ({ type: 'image' as const, source: { type: 'base64' as const, media_type: 'image/jpeg' as const, data } });
 
 /** Small pictures only: a JPEG in base64, at most about 150 KB. */
 export const isFrame = (x: unknown): x is string => typeof x === 'string' && x.length < 200_000 && /^\/9j\/[A-Za-z0-9+/=]+$/.test(x);

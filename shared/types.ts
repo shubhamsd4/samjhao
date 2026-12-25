@@ -42,7 +42,7 @@ export interface Cite { sourceId: string; name: string; page?: number; label?: s
 interface SlideBase { id: string; title: string; lines: Line[] }
 export interface PageSlide extends SlideBase { kind: 'page'; cite: Cite }
 export interface VideoSlide extends SlideBase { kind: 'video'; cite: Cite; videoId: string; start: number; end: number; quote: string }
-export interface MadeSlide extends SlideBase { kind: 'made'; visual: Visual; /** Where the idea comes from in the source. The picture itself is drawn. */ cite?: Cite; /** Pages on the web that the facts came from. */ sites?: Site[] }
+export interface MadeSlide extends SlideBase { kind: 'made'; visual: Visual; /** Where the idea comes from in the source. The picture itself is drawn. */ cite?: Cite; /** Pages on the web that the facts came from. */ sites?: Site[]; /** The learner guesses what happens before the line with this number shows it. */ guess?: { before: number; ask: Line } }
 export type Slide = PageSlide | VideoSlide | MadeSlide;
 
 export interface Quiz { ask: string; say: string; options: string[]; answer: number; right: Line; wrong: Line; /** The question as a picture. Its first part is the situation, its second part shows the answer. */ picture?: MadeSlide }
@@ -65,6 +65,8 @@ export interface Step {
   rev?: number;
   /** A short version for a learner who is doing well: no explaining back. */
   quick?: boolean;
+  /** Planned as an idea where most people guess wrong, so the learner may guess first. */
+  guess?: boolean;
   /** The slide is showing, but more of its lines are still being written. */
   more?: boolean;
   slide: Slide;
@@ -119,6 +121,8 @@ export type Reply =
   | { do: 'command'; command: Command }
   | { do: 'answer'; heard: string; lines: Line[]; cite?: Cite; slides: MadeSlide[]; from: 'source' | 'made'; /** Moves on once this has been said. */ then?: 'next'; /** The tutor asked something back, so it waits longer. */ asks?: boolean }
   | { do: 'pick'; option: number }
+  /** What they said was their guess, though it sounded like a question. */
+  | { do: 'guess' }
   | { do: 'unclear' };
 
 export type Command = 'stop' | 'go' | 'next' | 'back' | 'repeat' | 'slower' | 'faster' | 'page' | 'clip' | 'menu';

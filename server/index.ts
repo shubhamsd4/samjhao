@@ -12,6 +12,7 @@ import { hearRecording, readPdf, speech, sarvamKey } from './sarvam.ts';
 import { readVideo, videoId } from './youtube.ts';
 import { describe, isFrame, look } from './look.ts';
 import { advance, buildLesson, diagramSlides, draw, newLesson } from './lesson.ts';
+import { compare, isGuess } from './guess.ts';
 import { judge, reply, whichOption, type Moment } from './tutor.ts';
 import { phrases } from './phrases.ts';
 import { PHOTO_FILE, photoAt } from './photos.ts';
@@ -200,7 +201,7 @@ app.post('/api/lessons/:id/reply', async (c) => {
     try {
       const sees = isFrame(b.frame) ? describe(l, b.frame, heard) : undefined;
       sees?.catch((e) => console.error('camera:', e.message));
-      const pick = m.stage === 'quiz' ? await whichOption(l, step, heard) : null;
+      const pick = m.stage === 'quiz' ? await whichOption(l, step, heard) : m.stage === 'guess' && await isGuess(l, step, heard) ? { do: 'guess' as const } : null;
       const was = JSON.stringify([l.wishes, l.lang, l.steps.map((s) => [s.id, s.state])]);
       tell({ part: 'end', reply: pick ?? await reply(l, m, heard, (p) => {
         if (p.part === 'slide') { extras.set(`${l.id}/${p.slide.id}`, p.slide); if (p.slide.visual.type === 'diagram' || p.slide.visual.type === 'photo') drawing(l, p.slide); }
@@ -216,6 +217,13 @@ app.post('/api/lessons/:id/judge', async (c) => {
   const l = load(c.req.param('id')), b = await c.req.json<any>();
   const step = stepIn(l, b), heard = heardIn(b);
   return c.json(await judge(l, step, heard, isFrame(b.frame) ? await describe(l, b.frame, heard).catch(() => '') : ''));
+});
+
+/** Compares the learner's guess with what really happened. Their drawing is used once and never saved. */
+app.post('/api/lessons/:id/guess', bodyLimit({ maxSize: 700_000 }), async (c) => {
+  const l = load(c.req.param('id')), b = await c.req.json<any>(), step = stepIn(l, b), heard = text(b.heard, 400).trim(), pictures = (Array.isArray(b.pictures) ? b.pictures : []).filter(isFrame).slice(0, 2);
+  if (!heard && !pictures.length) throw new Oops('There was no guess.');
+  return c.json({ line: await compare(l, step, heard, pictures) });
 });
 
 const text = (x: unknown, n: number) => String(x ?? '').slice(0, n);

@@ -11,6 +11,7 @@ import { PageSlide, Sheets, WholePage } from './PageSlide.tsx';
 import { Wave } from './Wave.tsx';
 import { CameraButton, SelfView } from './Eyes.tsx';
 import { Face } from './Face.tsx';
+import { Board, GuessNote } from './Guess.tsx';
 
 export function Live({ session, home, menu }: { session: Session; home: () => void; menu: () => void }) {
   const { tutor, files, loud } = session, s = useSyncExternalStore(tutor.subscribe, tutor.snapshot);
@@ -40,7 +41,7 @@ export function Live({ session, home, menu }: { session: Session; home: () => vo
   const heard = language(s.lesson?.lang ?? '').roman ? roman(s.heard) : s.heard;
   const v = s.view, listening = s.mode === 'listen' || s.mode === 'think';
   // A question that is already the headline isn't repeated underneath.
-  const headline = v.kind === 'quiz' ? s.lesson!.steps[v.step].quiz.ask : v.kind === 'explain' ? s.lesson!.steps[v.step].explain.ask.caption : '';
+  const headline = v.kind === 'quiz' ? s.lesson!.steps[v.step].quiz.ask : v.kind === 'explain' ? s.lesson!.steps[v.step].explain.ask.caption : guessOn(s)?.open ? s.guess!.ask.caption : '';
   const caption = listening ? heard : s.caption === headline ? '' : s.caption;
   const look = v.kind === 'quiz' ? 'quiz' : v.kind === 'explain' || v.kind === 'done' ? 'you' : v.kind === 'clip' || (v.kind === 'slide' && v.slide.kind === 'video') ? 'film' : v.kind === 'page' ? 'page' : v.kind === 'slide' && v.slide.kind === 'made' ? 'made' : '';
   const floor = listening && look !== 'you' ? ' you' : '';
@@ -80,6 +81,10 @@ export function Live({ session, home, menu }: { session: Session; home: () => vo
   );
 }
 
+/** The guess that belongs to the slide on screen, and the tutor's picture there. */
+const guessOn = (s: State) => (s.view.kind === 'slide' && s.guess?.slide === s.view.slide.id ? s.guess : null);
+const svgOn = (s: State) => (s.view.kind === 'slide' && s.view.slide.kind === 'made' ? s.pictures[s.view.slide.id] || (s.view.slide.visual.type === 'diagram' && s.view.slide.visual.svg) || '' : '');
+
 function hint(s: State, t: ReturnType<typeof words>, noMic: boolean): string {
   if (s.mode === 'listen') return t.listening;
   if (s.paused) return t.paused;
@@ -88,6 +93,7 @@ function hint(s: State, t: ReturnType<typeof words>, noMic: boolean): string {
   if (s.muted) return t.muted;
   if (s.mode === 'think') return s.view.kind === 'explain' ? t.checking : t.thinking;
   if (s.holding) return t.paused;
+  if (guessOn(s)?.open) return svgOn(s) ? t.guess : t.guessSay;
   if (s.practising) return t.practise;
   if (s.view.kind === 'prep') return s.lesson?.note ?? '';
   if (s.view.kind === 'quiz') return s.view.pick === undefined ? t.quiz : '';
@@ -125,12 +131,12 @@ function Stage({ s, session: { files, tutor, names, text }, home }: { s: State; 
   if (v.kind === 'page') return <WholePage lesson={l} cite={v.cite} files={files} />;
   if (v.kind === 'clip') { const x = clipOf(l.steps[v.step]); return x ? <Clip key={v.step} id={x.videoId} start={x.start} end={x.end} tutor={tutor} /> : null; }
   if (v.kind === 'slide') {
-    const x = v.slide;
+    const x = v.slide, g = guessOn(s);
     if (x.kind === 'page') return <PageSlide key={x.id} lesson={l} cite={x.cite} focus={s.focus} files={files} />;
     if (x.kind === 'video') return <div className="film-slide" key={x.id}><blockquote>“{x.quote.replace(/^["“]|["”]$/g, '')}”</blockquote><div className="screen"><img src={`https://i.ytimg.com/vi/${x.videoId}/hqdefault.jpg`} alt="" style={{ objectFit: 'cover' }} /></div></div>;
     // The real page is shown until the drawing has begun, so there is always something to look at.
     if (x.cite?.page && ((x.visual.type === 'diagram' && !x.visual.svg && !x.visual.failed) || (x.visual.type === 'photo' && !x.visual.photo && !s.photos[x.id])) && s.pictures[x.id] === undefined) return <PageSlide key={`p${x.id}`} lesson={l} cite={x.cite} focus={[]} files={files} />;
-    return <MadeSlide key={x.id} slide={x} focus={s.focus} reached={s.reached} svg={s.pictures[x.id]} photo={s.photos[x.id]} />;
+    return <MadeSlide key={x.id} slide={x} focus={s.focus} reached={s.reached} svg={s.pictures[x.id]} photo={s.photos[x.id]} head={g?.open ? g.ask.caption : undefined} note={g && <GuessNote guess={g} tutor={tutor} t={t} />} over={g && svgOn(s) && (g.open || g.marks.length > 0) && <Board guess={g} svg={svgOn(s)} tutor={tutor} label={g.open ? g.ask.caption : t.yourGuess} />} />;
   }
   if (v.kind === 'quiz') {
     const q = l.steps[v.step].quiz, done = v.pick !== undefined, p = q.picture, art = p && p.visual.type === 'diagram' && !p.visual.failed && s.pictures[p.id] !== '';
