@@ -1,0 +1,105 @@
+/** Choosing a teacher, and their face in a lesson, in real Chrome. Lessons and listening are faked; only the short hellos are really spoken. `npx tsx e2e/teachers.ts <url> <out folder> [desktop|phone|small-phone|tablet]` */
+import fs from 'node:fs';
+import path from 'node:path';
+import puppeteer, { type Page } from 'puppeteer-core';
+import { TEACHERS } from '../shared/teachers.ts';
+const [url = 'http://localhost:3252', out = 'evals/out/teachers', only = ''] = process.argv.slice(2);
+fs.mkdirSync(out, { recursive: true });
+const base = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../evals/fixtures/light.json'), 'utf8'));
+const lesson = { ...base, id: 'aaa', kind: 'topic', teacher: 'rao', intro: [], steps: base.steps.map((s: any) => ({ ...s, state: 'full', slide: { ...s.slide, kind: 'made', cite: undefined, visual: { type: 'points', items: ['Light slows down in glass', 'It bends towards the normal'] } } })) };
+const wav = (() => { const n = 8000 * 4, b = Buffer.alloc(44 + n * 2); b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(8000, 24); b.writeUInt32LE(16000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40); return b; })();
+const browser = await puppeteer.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
+let bad = 0;
+const ok = (what: string, yes: boolean, more: unknown = '') => { if (!yes) bad++; console.log(yes ? 'ok  ' : 'FAIL', what, yes ? '' : JSON.stringify(more)); };
+const rest = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const press = (p: Page, label: string) => p.evaluate((t) => { const b = [...document.querySelectorAll<HTMLElement>('button')].find((x) => x.innerText.trim().startsWith(t)); b?.click(); return !!b; }, label);
+const chosen = (p: Page) => p.$eval('.teachers [aria-pressed=true] b', (e) => e.textContent);
+const line = (p: Page) => p.$eval('.foot .line', (e) => e.textContent ?? '');
+const settings = (p: Page) => p.$eval('.settings', (e) => (e as HTMLElement).innerText);
+/** What the face lies on top of in a lesson. */
+const covered = (p: Page) => p.evaluate(() => {
+  const f = document.querySelector('.face')!.getBoundingClientRect();
+  return ['.live > main', '.caption', '.hint', '.controls', '.live > header'].filter((s) => {
+    const e = document.querySelector(s);
+    if (!e) return false;
+    const r = document.createRange();
+    r.selectNodeContents(e);
+    const b = s === '.caption' || s === '.hint' ? r.getBoundingClientRect() : e.getBoundingClientRect();
+    return b.width > 0 && b.left < f.right && b.right > f.left && b.top < f.bottom && b.bottom > f.top;
+  });
+});
+
+for (const [name, w, h, calm] of [['desktop', 1440, 900, false], ['phone', 390, 844, false], ['small-phone', 360, 640, true], ['tablet', 820, 1100, false]] as [string, number, number, boolean][]) {
+  if (only && only !== name) continue;
+  console.log(`\n${name}`);
+  const ctx = await browser.createBrowserContext(), p = await ctx.newPage(), errors: string[] = [], said: any[] = [];
+  await p.setViewport({ width: w, height: h });
+  if (calm) await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+  p.on('pageerror', (e: any) => errors.push(e.message));
+  p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  await p.evaluateOnNewDocument(() => {
+    (globalThis as any).__name = (f: unknown) => f;
+    localStorage.setItem('samjhao:practised', '1');
+    const Real = window.WebSocket;
+    (window as any).WebSocket = new Proxy(Real, { construct(T, a: any) { if (!String(a[0]).includes('/api/listen')) return new T(a[0], a[1]); const w: any = { readyState: 1, send() {}, close() { w.readyState = 3; } }; setTimeout(() => w.onmessage?.({ data: '{"event":"session.begin"}' }), 60); return w; } });
+  });
+  await p.setRequestInterception(true);
+  p.on('request', (r) => {
+    const u = new URL(r.url()), json = (x: unknown) => r.respond({ status: 200, contentType: 'application/json', body: JSON.stringify(x) });
+    if (!u.pathname.startsWith('/api/') || u.pathname.startsWith('/api/phrases')) return r.continue();
+    if (u.pathname === '/api/speech') {
+      const b = JSON.parse(r.postData()!);
+      said.push(b);
+      return TEACHERS.some((t) => t.hello[0] === b.text) ? r.continue() : r.respond({ status: 200, contentType: 'audio/wav', body: wav });
+    }
+    return json(u.pathname === '/api/lessons/aaa' ? lesson : { ok: true, svg: null });
+  });
+  const shot = async (n: string) => { await rest(500); await p.screenshot({ path: `${out}/${name}-${n}.png` as `${string}.png` }); };
+  const open = async () => { await p.waitForSelector('.settings'); await p.click('.fields .plain'); await p.waitForSelector('.teachers'); await rest(500); };
+
+  await p.goto(`${url}/#/settings`);
+  await open();
+  ok('Meera is already chosen, with her line and no sound', (await chosen(p)) === 'Meera' && (await line(p)).includes('Meera') && !said.length, await line(p));
+  await shot('1-choose');
+  ok('no sideways scrolling', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  const tall = await p.evaluate(() => document.documentElement.scrollHeight);
+  ok('fits without scrolling', h < 700 || tall <= h + 1, tall);
+  for (const t of [...TEACHERS.slice(1), TEACHERS[0]]) {
+    await press(p, t.name);
+    const moved = await p.waitForSelector('.teachers [aria-pressed=true] .talk', { timeout: 15000 }).then(() => true, () => false);
+    const last = said.at(-1), now = { chosen: await chosen(p), line: await line(p), moved, last };
+    ok(`${t.name} is picked, speaks and shows the line`, now.chosen === t.name && moved && last?.teacher === t.id && last.text === t.hello[0] && !!now.line, now);
+    if (t.id === 'dadi') await shot('2-talking');
+  }
+  ok('the mouth closes when the hello ends', await p.waitForFunction(() => !document.querySelector('.talk'), { timeout: 15000 }).then(() => true, () => false));
+  await press(p, 'Kabir'); await press(p, 'Zoya'); await press(p, 'Rao sir');
+  await p.waitForSelector('.talk');
+  ok('after quick taps only the last one counts', (await chosen(p)) === 'Rao sir' && (await line(p)).includes('Rao') && (await p.$$('.talk')).length === 1, await line(p));
+  await press(p, 'Done'); await p.waitForSelector('.settings'); await p.reload(); await p.waitForSelector('.settings');
+  ok('the choice survives a reload', (await settings(p)).includes('Teacher: Rao sir'));
+  await shot('3-settings');
+  await open(); await press(p, 'Dadi'); await rest(200); await p.keyboard.press('Escape'); await p.waitForSelector('.settings');
+  ok('it can be changed later, and Escape goes back', (await settings(p)).includes('Teacher: Dadi'));
+
+  await p.goto(`${url}/#/lesson/aaa`); await p.waitForSelector('.big');
+  await press(p, 'Teacher: Rao sir'); await p.waitForSelector('.teachers'); await press(p, 'Zoya'); await rest(200); await press(p, 'Done'); await p.waitForSelector('.note');
+  ok('another teacher for an old lesson says it makes a new one', (await p.$eval('.note', (e) => e.textContent ?? '')).includes('new lesson'));
+  await shot('4-old-lesson');
+  await press(p, 'Teacher: Zoya'); await p.waitForSelector('.teachers'); await press(p, 'Rao sir'); await rest(200); await press(p, 'Done'); await p.waitForSelector('.start .big'); await p.click('.start .big');
+  const talks = await p.waitForSelector('.live .face .talk', { timeout: 8000 }).then(() => true, () => false);
+  ok('the lesson has its own teacher, looking at the slide', talks && (await p.$eval('.face', (e) => e.ariaLabel)) === 'Rao sir' && !!(await p.$('.face .slide')));
+  await shot('5-lesson');
+  let hit = await covered(p);
+  ok('the face covers nothing', !hit.length, hit);
+  await p.click('.controls [aria-label="Pause"]'); await rest(300);
+  ok('paused: the mouth is still', !(await p.$('.talk')));
+  await shot('6-paused');
+  if (calm) ok('nothing moves when reduced motion is on', await p.evaluate(() => document.getAnimations().every((a) => a.playState !== 'running')));
+  hit = await covered(p);
+  ok('and still covers nothing', !hit.length, hit);
+  ok('no errors in the page', !errors.length, errors);
+  await ctx.close();
+}
+console.log(bad ? `\n${bad} FAILED` : '\nAll passed');
+await browser.close();
+process.exit(bad ? 1 : 0);

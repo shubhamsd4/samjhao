@@ -56,7 +56,7 @@ export function Live({ session, home, menu }: { session: Session; home: () => vo
       </header>
       <main><Stage s={s} session={session} home={home} /></main>
       <div className={`floor${floor}`}>
-        <Face id={s.lesson?.teacher ?? 'meera'} talking={s.mode === 'speak' && !s.paused} at={s.mode === 'speak' && v.kind === 'slide' && !s.own ? 'slide' : 'learner'} />
+        <Face id={s.lesson?.teacher ?? session.who} talking={s.mode === 'speak' && !s.paused} at={s.mode === 'speak' && v.kind === 'slide' && !s.own ? 'slide' : 'learner'} />
         <div className="words">
           {typing || noMic ? (
             <form onSubmit={(e) => { e.preventDefault(); const f = field.current!; if (f.value.trim()) tutor.type(f.value); f.value = ''; setTyping(false); }}>
