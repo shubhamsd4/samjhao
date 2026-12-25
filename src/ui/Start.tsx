@@ -73,7 +73,7 @@ export function Start({ begin, problem, first }: { begin: (a: Ask) => void; prob
           <Language value={lang} pick={(l) => { setLang(l); localStorage.setItem('samjhao:lang', l); }} />
         </div>
       </main>
-      <div className="wave" style={{ '--loud': 0.7 } as React.CSSProperties}><Wave color="#ffc21a" still /></div>
+      <div className="wave" style={{ '--loud': 0.7 } as React.CSSProperties}><Wave color="#ffc21a" width={4} still /></div>
     </div>
   );
 }

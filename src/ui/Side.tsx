@@ -24,7 +24,7 @@ export function Side({ at, id, tutor, fresh, open, idea, close }: SideProps & { 
               <li key={l.id}>
                 {editing === l.id ? <Edit l={l} name={name} done={() => setEditing('')} /> : (
                   <div className={here ? 'entry here' : 'entry'}>
-                    <button className="go" aria-current={here ? 'page' : undefined} onClick={() => open(l)}><b>{name}</b><small>{KIND[l.kind]}, {l.done ? 'finished' : `${l.n} of ${l.of}`}</small></button>
+                    <button className="go" aria-current={here ? 'page' : undefined} title={name} onClick={() => open(l)}><b>{name}</b><small>{KIND[l.kind]}, {l.done ? 'finished' : `${l.n} of ${l.of}`}</small></button>
                     <button className="dot" aria-label={`Rename or remove ${name}`} title="Rename or remove" onClick={() => setEditing(l.id)}><More /></button>
                   </div>
                 )}

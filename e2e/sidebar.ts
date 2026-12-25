@@ -55,8 +55,9 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as [str
   await p.goto(url); await p.waitForSelector('.box'); await shot(p, '1-start');
   ok('no sideways scrolling', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await openBar(); if (phone) await shot(p, '2-drawer');
-  const small = await p.$$eval('.side-bar button', (b) => b.filter((x) => x.offsetHeight < 44 || x.offsetWidth < 44).map((x) => x.innerText || x.ariaLabel));
-  ok('every button is at least 44 px', !small.length, small);
+  // A finger needs 44, a mouse 36.
+  const least = w < 1000 ? 44 : 36, small = await p.$$eval('.side-bar button', (b, least) => b.filter((x) => x.offsetHeight < least || x.offsetWidth < least).map((x) => x.innerText || x.ariaLabel), least);
+  ok(`every button is at least ${least} px`, !small.length, small);
   await click(p, 'Light and refraction'); await p.waitForSelector('.live .made-slide');
   ok('opens an old lesson at the right idea', (await place(p)) === `${S.length} mein se 3`, await place(p)); ok('its address', (await hash(p)) === '#/lesson/aaa');
   await shot(p, '3-lesson');

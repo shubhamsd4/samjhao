@@ -64,7 +64,7 @@ export function Teachers({ value, lang, pick, close }: { value: TeacherId; lang:
             <button key={x.id} ref={on ? first : undefined} aria-pressed={on} style={{ background: x.bg }} onClick={() => { pick(x.id); hello(x.id, true); }}>
               <span className="who"><b>{t.named(x.id)}</b><span>{t[x.id]}</span></span>
               <Portrait id={x.id} talking={on && talking} mouth={mouth} box="-150 -150 300 420" />
-              {on && <i><Tick size={26} /></i>}
+              {on && <i><Tick size={14} /></i>}
             </button>
           );
         })}
