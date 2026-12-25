@@ -60,7 +60,7 @@ export const wishRules = (wishes: string[] = []) => (wishes.length ? `\nHOW THIS
 export function voiceRules(lang: Lang, who?: TeacherId): string {
   const l = language(lang), t = teacher(who);
   const script = l.script === 'Latin' ? '' : l.script === 'Devanagari'
-    ? ' Write Hindi or Marathi words in Devanagari and English words in Latin letters, like: "Light glass में जाते ही slow हो जाती है।" Never write Hindi words in Latin letters.'
+    ? ' Write Hindi or Marathi words in Devanagari and English words in Latin letters, like: "Light glass में जाते ही slow हो जाती है।" Never write Hindi words in Latin letters.' + (l.roman ? ' Write names of people and places in Latin letters with a capital, like "Gandhi ji" and "South Africa".' : '')
     : ` Write ${l.script} script; keep technical English words in Latin letters.`;
   return `Language: ${l.say}.${script}
 You are ${t.name}, ${t.man ? 'a man: use masculine verb forms for yourself' : 'a woman: use feminine verb forms for yourself'}. Your manner: ${t.manner} Keep this manner in everything you say, but facts, numbers and the asked format always come first.

@@ -67,4 +67,15 @@ if (on('choice')) {
   } })));
   console.log(rows.join('\n'));
 }
+if (on('asked')) {
+  const rows: string[] = [];
+  const ask = async (l: Lesson, heard: string, m = at(l)) => { const parts: ReplyPart[] = [], t = Date.now(); const r = await reply(l, m, heard, (p) => { parts.push(p); }); const slide = parts.find((p) => p.part === 'slide'); const v = slide?.part === 'slide' && slide.slide.kind === 'made' ? slide.slide.visual : null; rows.push(`${heard} (${Date.now() - t} ms)\n   ${r.do === 'answer' ? r.lines.map((x) => x.caption).join(' ') : r.do}\n   ${v ? `${v.type} ${v.type === 'photo' ? `${v.search} | ${v.shows}` : v.type === 'diagram' ? v.brief : ''}` : 'no slide'}`); return { v, l }; };
+  await suite('Photos when asked', 1, [
+    { name: 'photo of a thing', run: async () => ((await ask(fixture('light'), 'Prism ki asli photo dikhao na')).v?.type === 'photo' ? null : 'no photo') },
+    { name: 'photo of a person', run: async () => ((await ask(fixture('light'), 'Isaac Newton kaise dikhte the, photo dikhao')).v?.type === 'photo' ? null : 'no photo') },
+    { name: 'a drawing is still a drawing', run: async () => ((await ask(fixture('light'), 'Light kaise mudti hai, slide pe draw karke dikhao')).v?.type === 'diagram' ? null : 'not a drawing') },
+    { name: 'no photos from now on', run: async () => { const l = fixture('light'); await ask(l, 'Photos mat dikhao ab, bas drawing se samjhao'); rows.push(`   wishes: ${JSON.stringify(l.wishes)}`); if (!l.wishes?.length) return 'not remembered'; const { v } = await ask(l, 'Taj Mahal ke baare mein ek slide banao'); return v?.type === 'photo' ? 'showed a photo anyway' : null; } },
+  ], 2);
+  console.log(rows.join('\n'));
+}
 process.exit();
