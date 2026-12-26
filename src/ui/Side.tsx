@@ -7,6 +7,7 @@ import type { Known as Fact } from '../lib/student.ts';
 import { teacher, type TeacherId } from '../../shared/teachers.ts';
 import { Account } from './Account.tsx';
 import { Portrait } from './Face.tsx';
+import { useHost } from './Room.tsx';
 import { Cross, Down, KindIcon, More, Next, Plus, StateIcon } from './icons.tsx';
 
 export interface SideProps { at: 'start' | 'known' | 'lesson'; id: string | null; tutor: Tutor | null; fresh: () => void; about: () => void; open: (l: Shelved) => void; idea: (i: number) => void }
@@ -53,7 +54,7 @@ export function Side({ at, id, tutor, fresh, about, open, idea, close }: SidePro
           </li>)}</ul>
         </>}
       </div>
-      <Remembers at={at} who={top?.teacher} about={about} />
+      <Remembers at={at} about={about} />
       <Account making={!!tutor && !id} />
     </nav>
   );
@@ -66,8 +67,8 @@ const Mini = ({ id }: { id: TeacherId }) => <i className="mini" style={{ backgro
 const Progress = ({ l }: { l: Shelved }) => <span className="ideas-bar" aria-hidden>{Array.from({ length: Math.min(l.of, 24) }, (_, i) => <i key={i} className={l.done || i < l.n - 1 ? 'past' : i === l.n - 1 ? 'here' : ''} />)}</span>;
 
 /** What the teacher remembers is in sight, with the newest thing as an example, and one tap from being changed. */
-function Remembers({ at, who, about }: { at: SideProps['at']; who?: TeacherId; about: () => void }) {
-  const [facts, setFacts] = useState<Fact[] | null>(null), me = who ?? teacher(localStorage.getItem('samjhao:teacher') ?? '').id;
+function Remembers({ at, about }: { at: SideProps['at']; about: () => void }) {
+  const [facts, setFacts] = useState<Fact[] | null>(null), me = useHost();
   useEffect(() => {
     let on = true;
     // Without an answer the way to the page still works.

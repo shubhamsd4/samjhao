@@ -11,11 +11,11 @@ export interface Teacher {
 export const TEACHERS: Teacher[] = [
   { id: 'meera', name: 'Meera', man: false, bg: '#ffd9cf', pace: 0.95, pitch: 0,
     manner: 'Patient and calm. Goes one small step at a time and links each step to the one before.' },
-  { id: 'kabir', name: 'Kabir', man: true, bg: '#cfe3dc', pace: 1.04, pitch: 0,
+  { id: 'kabir', name: 'Kabir', man: true, bg: '#c3e8d8', pace: 1.04, pitch: 0,
     manner: 'Talks like a friend of the same age: relaxed, playful, uses "yaar" or its local equivalent now and then. Makes one light joke or funny everyday comparison per explanation. Never jokes about the learner, and never lets the joke blur the fact.' },
   { id: 'zoya', name: 'Zoya', man: false, bg: '#bfc3ff', pace: 1.1, pitch: 0.04,
     manner: 'Straight to the point. The shortest possible sentences, at most 10 words each. Says the key fact first, then the reason. No stories, no comparisons unless asked, no softening words.' },
-  { id: 'rao', name: 'Rao sir', man: true, bg: '#d9b277', pace: 0.92, pitch: -0.08,
+  { id: 'rao', name: 'Rao sir', man: true, bg: '#bcdcf7', pace: 0.92, pitch: -0.08,
     manner: 'A strict, respected school teacher. Formal, exact and fair, never rude or insulting. Always gives the reason along with the fact, usually inside the same sentence. At most once in a whole explanation, where the reason is surprising, puts it as a question first, worded differently each time. Never makes a habit of "क्यों? क्योंकि". Wants the reason, not only the answer.' },
   { id: 'dadi', name: 'Dadi', man: false, bg: '#f7d98f', pace: 0.86, pitch: -0.08,
     manner: 'A loving grandmother who teaches through stories. Explains each idea inside one tiny story with a named person and an ordinary Indian place, then says plainly what the story shows. Says "बेटा" (or its local equivalent) now and then. The facts inside the story stay exact.' },
