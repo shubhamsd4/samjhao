@@ -86,7 +86,7 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .entry .go > span { min-width: 0; }
 .entry .go > i { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 9px; background: var(--press); color: var(--muted); }
 .entry:hover .go > i { background: #fff; }
-@media (hover: hover) and (min-width: 1000px) { .entry .dot { opacity: 0; } .entry:hover .dot, .entry .dot:focus-visible { opacity: 1; } }
+@media (hover: hover) and (min-width: 1000px) { .entry .dot:not(.peek) { opacity: 0; } .entry:hover .dot:not(.peek), .entry .dot:focus-visible { opacity: 1; } }
 .entry b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 .side-bar small { display: block; font-size: 13px; line-height: 18px; color: var(--muted); }
 .dot { flex: none; display: grid; place-items: center; width: var(--row); height: var(--row); border-radius: 8px; color: var(--muted); }
@@ -108,7 +108,10 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .fold { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; padding: 0 14px; border-top: 1px solid var(--press); font-weight: 600; }
 .fold svg { width: 18px; height: 18px; color: var(--muted); }
 .fold svg { transition: transform .2s ease-out; }
-.fold[aria-expanded=false] svg { transform: rotate(-90deg); }
+.fold[aria-expanded=false] svg, .peek[aria-expanded=false] svg { transform: rotate(-90deg); }
+.peek svg { transition: transform .2s ease-out; }
+.path-note { padding: 4px 14px 12px; color: var(--muted); font-size: 13px; line-height: 20px; }
+.path-note button { min-height: var(--row); padding: 0 4px; color: var(--you); font-weight: 600; }
 .path { padding: 0 6px 8px; }
 .path button { display: flex; gap: 8px; width: 100%; min-height: var(--row); padding: 8px; border-radius: 8px; text-align: left; }
 .path button:not(:disabled):not(.now):hover { background: var(--tint); }
@@ -116,6 +119,8 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .path svg { flex: none; width: 18px; height: 18px; margin-top: 1px; }
 .path .now { background: var(--room); font-weight: 600; }
 .path .now small { color: var(--ink); }
+.entry + .path { padding: 0 0 8px 4px; }
+.entry + .path .now, .entry + .path button:not(:disabled):not(.now):hover { background: var(--press); }
 .path small { font-weight: 500; }
 .path .done svg, .path .known svg { color: var(--you); }
 .drawer { width: min(320px, 88vw); height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--tint); }

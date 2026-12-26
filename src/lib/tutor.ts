@@ -1541,6 +1541,8 @@ export class Tutor {
   onMenu: () => void = () => {};
   /** How the ideas went last time, by their ids. */
   remember(marks: Record<string, Outcome>) { this.set({ outcomes: Object.fromEntries((this.state.lesson?.steps ?? []).flatMap((s, i) => (marks[s.id] ? [[i, marks[s.id]]] : []))) }); }
+  /** The lesson is about to start at an idea the learner chose, so that one is written if it isn't yet. */
+  aim(i: number) { this.goal = this.stepAt(i)?.id ?? ''; }
   /** Goes to an idea the learner chose. Whatever is being said or answered ends at once. */
   goTo(i: number) {
     const s = this.stepAt(i);
@@ -1579,10 +1581,11 @@ export class Tutor {
 }
 
 /** Where an idea stands for this learner, for the list of ideas. */
-export function ideaState(s: State, i: number): 'now' | 'done' | 'known' | 'again' | 'skipped' | 'coming' {
-  if ('step' in s.view && s.view.step === i) return 'now';
-  const o = s.outcomes[i];
-  return o === 'first' || o === 'second' ? 'done' : o === 'known' || s.lesson?.steps[i]?.state === 'known' ? 'known' : o === 'missed' ? 'again' : o === 'skipped' ? 'skipped' : 'coming';
+export type IdeaState = 'now' | 'done' | 'known' | 'again' | 'skipped' | 'coming';
+export const ideaState = (s: State, i: number): IdeaState => ('step' in s.view && s.view.step === i ? 'now' : wentState(s.outcomes[i], s.lesson?.steps[i]));
+/** The same for a lesson that isn't open, from what was kept about it. */
+export function wentState(o: Outcome | undefined, step: Step | undefined): IdeaState {
+  return o === 'first' || o === 'second' ? 'done' : o === 'known' || step?.state === 'known' ? 'known' : o === 'missed' ? 'again' : o === 'skipped' ? 'skipped' : 'coming';
 }
 /** The part of the video an idea comes from. Older lessons keep it on the slide. */
 export const clipOf = (s: Step): { videoId: string; start: number; end: number } | undefined => s.clip ?? (s.slide.kind === 'video' ? s.slide : undefined);

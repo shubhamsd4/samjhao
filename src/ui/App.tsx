@@ -56,7 +56,7 @@ export function App() {
   useEffect(() => { unlisted().forEach((id) => api.lesson(id).then((l) => add(l, 0), () => {})); }, []);
 
   /** Everything that needs a tap (sound and the microphone) starts here, inside the tap. */
-  const begin = useCallback(async (lang: string, who: TeacherId, ask: Ask | null, id: string | null) => {
+  const begin = useCallback(async (lang: string, who: TeacherId, ask: Ask | null, id: string | null, idea?: number) => {
     if (ask && mustEnter()) { setAsking(ask); return; }
     leave(); setKept(false);
     const mine = run.current, gone = () => mine !== run.current;
@@ -85,8 +85,9 @@ export function App() {
         const lesson = await api.lesson(id), before = lessons().find((x) => x.id === id);
         if (gone()) return;
         add(lesson); touch(id);
-        from = placeOf(id); tutor.progress({ type: 'read', lesson }); tutor.progress({ type: 'ready', lesson });
-        if (before && !before.done) tutor.remember(before.marks);
+        from = idea ?? placeOf(id); tutor.progress({ type: 'read', lesson }); tutor.progress({ type: 'ready', lesson });
+        if (before && (!before.done || idea !== undefined)) tutor.remember(before.marks);
+        if (idea !== undefined) tutor.aim(idea);
         heard.then((ok) => ok && mic.terms([...lesson.keyterms, lesson.title]));
       } catch { if (!gone()) leave(); return; } // The page for this lesson says why.
     } else {
@@ -117,10 +118,10 @@ export function App() {
   const side: SideProps = {
     at: route.at, id: session ? live.current : route.id, tutor, fresh: home, about: () => { held.current = null; setOpen(false); go('#/you'); },
     idea: (i) => { held.current = null; setOpen(false); tutor?.goTo(i); },
-    open: (l) => {
-      if (tutor && live.current === l.id) return shut();
+    open: (l, i) => {
+      if (tutor && live.current === l.id) return i === undefined ? shut() : side.idea(i);
       held.current = null; setOpen(false);
-      go(`#/lesson/${l.id}`); begin(l.lang, l.teacher, null, l.id);
+      go(`#/lesson/${l.id}`); begin(l.lang, l.teacher, null, l.id, i);
     },
   };
   const drawer = <Drawer open={open && (!!session || !bar)} close={shut} side={side} />;
