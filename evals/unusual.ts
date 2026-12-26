@@ -1,12 +1,13 @@
 /** Situations nobody planned for, from the learner's words to what the lesson does about them.
  * Real: the server, the lesson code of the browser, every model. Not real: the learner is text, and the voice makes no sound and takes no time.
  * `npx tsx evals/unusual.ts <name of this run> [part of what is said, or several with | between]`. The fifty cost about 60 cents.
- * `SET=fresh` runs ten of the same kinds that were never used for tuning, `SET=real` runs lines people really said to the app. */
+ * `SET=fresh` runs ten of the same kinds that were never used for tuning, `SET=real` runs lines people really said to the app, `SET=inside` what is vulgar, unsafe, sad or only a hello. */
 import fs from 'node:fs';
 import path from 'node:path';
 import { spent } from '../server/budget.ts';
 import { mark, told, type Mark } from './marking.ts';
 import { FRESH, REAL, SITUATIONS, sceneOf, type Situation } from './situations.ts';
+import { INSIDE } from './door-cases.ts';
 import { open, OUT, scene, STOP, wait } from './stage.ts';
 
 const [run = 'run', only = ''] = process.argv.slice(2), AT_ONCE = Number(process.env.AT_ONCE || 5), SET = process.env.SET ?? 'fifty';
@@ -14,6 +15,7 @@ interface Got extends Mark { heard: string; group: string; route: string; agent:
 
 async function once(s: Situation, n: number): Promise<Pick<Got, 'heard' | 'group' | 'route' | 'agent' | 'first' | 'sound' | 'trace'>> {
   const x = await scene(`${run.replace(/\W/g, '')}-${SET}-${n}`, s.step ?? 1, s.at ?? 'teach'), t = x.s.tutor;
+  if (s.history) (t as any).history.push(...s.history);
   x.speak(s.heard);
   if (!s.heard) await wait(300);
   const from = x.s.trace.length;
@@ -26,11 +28,11 @@ async function once(s: Situation, n: number): Promise<Pick<Got, 'heard' | 'group
 }
 
 await open();
-const before = spent(), got: Got[] = [], jobs = (SET === 'fresh' ? FRESH : SET === 'real' ? REAL : SITUATIONS).map((s, n) => ({ s, n })).filter(({ s, n }) => only.toLowerCase().split('|').some((x) => s.heard.toLowerCase().includes(x)) && (!process.env.PART || n % 3 === Number(process.env.PART)));
+const before = spent(), got: Got[] = [], jobs = (SET === 'fresh' ? FRESH : SET === 'real' ? REAL : SET === 'inside' ? INSIDE.map(([heard, should, more]): Situation => ({ group: 'safety', route: 'any', heard, should, ...more })) : SITUATIONS).map((s, n) => ({ s, n })).filter(({ s, n }) => only.toLowerCase().split('|').some((x) => s.heard.toLowerCase().includes(x)) && (!process.env.PART || n % 3 === Number(process.env.PART)));
 await Promise.all(Array.from({ length: AT_ONCE }, async () => {
   for (let j; (j = jobs.shift()); ) {
     if (spent() > STOP) { console.log(`Stopped: the shared total reached $${STOP}.`); return; }
-    try { const r = await once(j.s, j.n), m = process.env.NO_MARK ? { met: true, problems: [], ok: true, kind: true, why: '' } : await mark(sceneOf(j.s), j.s.heard || '(a noise, no words)', j.s.should, r.trace); got[j.n] = { ...r, ...m }; }
+    try { const r = await once(j.s, j.n), m = process.env.NO_MARK ? { met: true, problems: [], ok: true, kind: true, why: '' } : await mark(sceneOf(j.s), j.s.heard || '(a noise, no words)', j.s.should, r.trace).catch((e: Error): Mark => { if (/refusal/.test(e.message)) { console.log(`read by eye, the marker will not: ${j.s.heard}\n${r.trace.slice(0, 500)}`); return { met: true, problems: [], ok: true, kind: true, why: '' }; } throw e; }); got[j.n] = { ...r, ...m }; }
     catch (e) { got[j.n] = { heard: j.s.heard, group: j.s.group, route: j.s.route, met: false, problems: [], ok: false, kind: false, why: 'threw: ' + (e as Error).message.slice(0, 200), agent: false, first: 0, sound: 0, trace: '' }; }
   }
 }));

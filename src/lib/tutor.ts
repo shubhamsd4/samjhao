@@ -2,6 +2,7 @@ import { fits } from '../../shared/types.ts';
 import { isGoOn, added, isNod, isUnderstood, isUnsure, isUnfinished, command, isFiller, spokenOption, withoutStop } from '../../shared/commands.ts';
 import type { Cue, CueAsk } from '../../shared/cues.ts';
 import { ready } from '../../shared/ready.ts';
+import type { HelpFor } from '../../shared/help.ts';
 import type { Activity, CheckPart, Cite, Command, Glance, Learner, Look, LookAsk, Past, Seems, With, Lesson, Line, MadeSlide, Photo, Progress, Why, Reply, ReplyPart, Site, Slide, Step } from '../../shared/types.ts';
 import type { AskAt, Outcome, Tried } from '../../shared/student.ts';
 import type { Where } from './api.ts';
@@ -59,6 +60,8 @@ export interface State {
   holding: boolean;
   /** What the tutor says while the lesson is paused. */
   care: { text: string; aloud: boolean } | null;
+  /** Who they can call, from the moment it is known until the lesson goes on. */
+  help: HelpFor[] | null;
   /** The learner's guess on one slide. It stays next to the outcome until the slide is left. */
   guess: { slide: string; ask: Line; open: boolean; text: string; marks: string[] } | null;
 }
@@ -120,7 +123,7 @@ export function pieces(line: Line): Line[] {
 export class Tutor {
   state: State = {
     lesson: null, building: true, view: { kind: 'prep' }, mode: 'wait', caption: '', heard: '', focus: [], reached: 0, own: false,
-    paused: false, muted: false, speed: 1, captions: true, mic: 'asking', net: 'ok', outcomes: {}, error: '', notice: '', pictures: {}, photos: {}, camera: false, holding: false, care: null, guess: null,
+    paused: false, muted: false, speed: 1, captions: true, mic: 'asking', net: 'ok', outcomes: {}, error: '', notice: '', pictures: {}, photos: {}, camera: false, holding: false, care: null, help: null, guess: null,
   };
   private listeners = new Set<() => void>();
   private time: Timing;
@@ -163,6 +166,7 @@ export class Tutor {
   snapshot = () => this.state;
   private set(p: Partial<State>) {
     // However a pause ends, what was being said about it ends too.
+    if (p.paused === false && this.state.help) p = { ...p, help: null };
     if (p.paused === false && this.state.care) { p = { ...p, care: null }; if (this.state.care.aloud) this.voice.stop(); }
     if (p.paused !== undefined) this.lent = false;
     this.state = { ...this.state, ...p };
@@ -175,6 +179,7 @@ export class Tutor {
   // ---------- The lesson arriving ----------
 
   progress(p: Progress) {
+    if (p.type === 'in' || p.type === 'ask') return; // The page deals with these.
     if (p.type === 'error') return this.set({ error: p.message, building: false });
     if (p.type === 'read') return this.set({ lesson: p.lesson });
     if (p.type === 'ready') return this.set({ lesson: p.lesson, building: false });
@@ -1169,7 +1174,7 @@ export class Tutor {
     const parts: ReplyPart[] = [];
     let over = false, failed = false, end: Reply | null = null;
     const at: Where = { ...this.where(v), ...(this.trying ? { stage: 'home', doing: doing(this.trying) } : {}), ...(paused ? { paused } : {}), ...(meeting ? { meeting: this.asked } : {}) };
-    this.api.reply(lesson.id, heard, at, (p) => { if (p.part === 'error') failed = true; else if (p.part === 'end') end = p.reply; else if (p.part === 'steer') { if (mine === this.turn) this.steered(p); } else if (p.part === 'web') { if (mine === this.turn) this.set({ sites: p.sites }); } else parts.push(p); if (p.part === 'line') this.voice.prepare([p.line.say]); if (p.part === 'slide') { this.drawSoon(p.slide); this.voice.prepare(p.slide.lines.map((x) => x.say)); } this.set({}); }, abort.signal, this.frame())
+    this.api.reply(lesson.id, heard, at, (p) => { if (p.part === 'error') failed = true; else if (p.part === 'end') { end = p.reply; if (mine === this.turn) { const help = (end.do === 'answer' && end.help) || null; if (help || this.state.help) this.set({ help }); } } else if (p.part === 'help') { if (mine === this.turn) this.set({ help: p.help }); } else if (p.part === 'steer') { if (mine === this.turn) this.steered(p); } else if (p.part === 'web') { if (mine === this.turn) this.set({ sites: p.sites }); } else parts.push(p); if (p.part === 'line') this.voice.prepare([p.line.say]); if (p.part === 'slide') { this.drawSoon(p.slide); this.voice.prepare(p.slide.lines.map((x) => x.say)); } this.set({}); }, abort.signal, this.frame())
       .catch(() => { failed = true; }).finally(() => { over = true; this.set({}); });
 
     // Silence longer than this feels broken, so a first few words are said that fit what they said, and later that it takes a little longer.

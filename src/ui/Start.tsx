@@ -11,12 +11,18 @@ import { isAudio, toWav, wavSeconds } from '../lib/note.ts';
 import { clockOf, fill, langTag, words } from '../lib/words.ts';
 import { Language } from './Language.tsx';
 import { Landing } from './Landing.tsx';
+import { Helplines } from './Helplines.tsx';
+import type { Voice } from '../lib/voice.ts';
+import type { HelpFor } from '../../shared/help.ts';
+import type { Line } from '../../shared/types.ts';
 
 export interface Ask { text: string; files: File[]; lang: string; teacher: TeacherId; voice?: Blob; from?: string }
+/** What the teacher answered when it was nothing to make a lesson of. */
+export interface Said { line: Line | null; help?: HelpFor[]; voice: Voice }
 const MAX = 5;
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function Start({ begin, problem, first, back }: { begin: (a: Ask) => void; problem: string; first: Ask | null; /** They have just logged in, and what they asked for is here again. */ back?: boolean }) {
+export function Start({ begin, problem, said, first, back }: { begin: (a: Ask) => void; problem: string; said: Said | null; first: Ask | null; /** They have just logged in, and what they asked for is here again. */ back?: boolean }) {
   const [text, setText] = useState(first?.text ?? ''), [files, setFiles] = useState<File[]>(first?.files ?? []), [over, setOver] = useState(false), [note, setNote] = useState('');
   const [lang, setLang] = useState(() => localStorage.getItem('samjhao:lang') ?? 'hinglish'), t = words(lang);
   const [who, setWho] = useState<TeacherId>(() => teacher(localStorage.getItem('samjhao:teacher') ?? '').id), hello = useHello(lang), asks = useAsks(lang);
@@ -24,6 +30,7 @@ export function Start({ begin, problem, first, back }: { begin: (a: Ask) => void
   const pick = useRef<HTMLInputElement>(null), field = useRef<HTMLInputElement>(null);
   useLayoutEffect(() => paint(who), [who]);
   useEffect(() => { if (voice) field.current?.focus(); }, [voice]);
+  useEffect(() => { if (said?.line) void hello.answer(said.voice, said.line.say); }, [said, hello.answer]);
   const ready = !!voice || files.length > 0 || text.trim().length > 1, soon = ready || text.length > 0;
   useEffect(() => { if (soon) getReady(lang, who); }, [soon, lang, who]);
 
@@ -85,6 +92,10 @@ export function Start({ begin, problem, first, back }: { begin: (a: Ask) => void
               {ready && <button type="submit" className="round go" aria-label={t.start} title={t.start}><Arrow /></button>}
             </div>
           </div>
+          {said && <div className="answer" role="status">
+            {said.line && <p>{said.line.caption}</p>}
+            {said.help && <Helplines who={said.help} />}
+          </div>}
           {(note || problem) && <p className="problem" role="alert">{note || problem}</p>}
           {back && ready && !note && !problem && <p className="back" role="status">{t.loggedIn}</p>}
         </form>

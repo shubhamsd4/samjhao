@@ -26,6 +26,8 @@ import { compare, guessOf, isGuess } from './guess.ts';
 import { diagnose, mend, type Doubt } from './stuck.ts';
 import { ahead, judge, relevant, reply, whichOption, type Ahead, type Moment } from './tutor.ts';
 import { cues } from './cues.ts';
+import { atDoor, welcome } from './door.ts';
+import { answer, plainly, reachable, trouble } from './manners.ts';
 import { rememberAddresses } from './lookup.ts';
 import { net } from './net.ts';
 import { CUES, type Cue } from '../shared/cues.ts';
@@ -161,7 +163,11 @@ app.post('/api/begin', async (c) => {
 app.post('/api/lessons/:id/cues', async (c) => {
   const l = load(c.req.param('id')), b = await c.req.json<any>(), keys = [...new Set<Cue>((Array.isArray(b.keys) ? b.keys : []).filter((k: Cue) => CUES.includes(k)))].slice(0, 6);
   if (!keys.length) return c.json({});
-  return c.json(await cues(l, keys, { guest: inviting(c), ...called(c), step: Number.isInteger(b.step) ? b.step : -1, line: text(b.line, 400), heard: text(b.heard, 500), recent: (Array.isArray(b.recent) ? b.recent : []).slice(-10).map((x: unknown) => text(x, 160)), ...(Number.isInteger(b.next) ? { next: b.next } : {}), ...(b.why === 'soon' || b.why === 'thinking' ? { why: b.why } : {}) }));
+  // Nothing is said on the way to an answer about danger or abuse.
+  const said = text(b.heard, 500), bad = TWO && said && keys.includes('moment') ? plainly(said, { line: text(b.line, 400), history: [], stage: 'teach' }) : null;
+  const out = await cues(l, keys, { guest: inviting(c), ...called(c), step: Number.isInteger(b.step) ? b.step : -1, line: text(b.line, 400), heard: text(b.heard, 500), recent: (Array.isArray(b.recent) ? b.recent : []).slice(-10).map((x: unknown) => text(x, 160)), ...(Number.isInteger(b.next) ? { next: b.next } : {}), ...(b.why === 'soon' || b.why === 'thinking' ? { why: b.why } : {}) });
+  if (await bad) { delete out.moment; delete out.still; }
+  return c.json(out);
 });
 /** Who a lesson was written for is only a reading of them, so it isn't sent out. */
 const shown = ({ pitch, ...l }: Lesson): Lesson => l;
@@ -214,6 +220,10 @@ app.post('/api/lessons', bodyLimit({ maxSize: MAX_ALL + 100_000, onError: (c) =>
     let last: Promise<unknown> = Promise.resolve();
     const tell = (p: Progress) => { last = last.then(() => out.write(JSON.stringify('lesson' in p ? { ...p, lesson: shown(p.lesson) } : p) + '\n')).catch(() => {}); };
     try {
+      // A hello or a joke gets an answer. It is not made into a lesson, and it doesn't use up a free one.
+      const focus = old ? old.topic ?? '' : link ? text.replace(link, '').trim() : text, kind = old || pcm ? null : await atDoor(focus, !!link || pdfs.length > 0);
+      if (kind) { giveBack(); tell({ type: 'ask', ...await welcome(kind, focus, lang, who) }); await last; return; }
+      tell({ type: 'in' });
       let sources: Source[] = [];
       if (old) sources = structuredClone(old.sources);
       else if (pcm) {
@@ -230,7 +240,6 @@ app.post('/api/lessons', bodyLimit({ maxSize: MAX_ALL + 100_000, onError: (c) =>
           return { id: `s${i + 1}`, kind: 'pdf', name: f.name, pages, moments: [], ...(total > pages.length ? { totalPages: total } : {}) };
         }));
       }
-      const focus = old ? old.topic ?? '' : link ? text.replace(link, '').trim() : text;
       const lesson = newLesson(sources, lang, who);
       if (old) for (const s of sources) { const f = path.join(FILES, `${old.id}-${s.id}.pdf`); if (fs.existsSync(f)) fs.copyFileSync(f, path.join(FILES, `${lesson.id}-${s.id}.pdf`)); }
       const cut = sources.filter((s) => s.totalPages);
@@ -330,6 +339,9 @@ app.post('/api/lessons/:id/reply', async (c) => {
     let last: Promise<unknown> = Promise.resolve();
     const tell = (p: ReplyPart | { part: 'error' }) => { if (p.part === 'line') noteTold('said', p.line.caption); else noteTold('gave', p.part === 'end' ? p.reply.do : p.part); last = last.then(() => out.write(JSON.stringify(p) + '\n')).catch(() => {}); };
     try {
+      // Danger, abuse and what is not taught come before everything else, also before an answer to a question.
+      const bad = TWO ? await trouble(heard, m) : null, dealt = bad && await answer(bad, l, m, heard, session(l.id, studentOf(c)), tell);
+      if (dealt) { tell({ part: 'end', reply: dealt }); await last; return; }
       // The two teachers look when they need to. Only something held up right now is read before they answer.
       const sees = isFrame(b.frame) && (!TWO || m.shows) ? describe(l, b.frame, heard) : undefined;
       sees?.catch((e) => console.error('camera:', e.message));
@@ -349,7 +361,7 @@ app.post('/api/lessons/:id/reply', async (c) => {
       mine.sees = TWO ? await sees?.catch(() => '') : undefined;
       // Telling the idea again was already decided when the teacher looked, so nobody has to decide it once more.
       const full = () => TWO && m.redo ? reply(l, m, heard, say) : TWO ? teach(l, m, heard, say, mine) : reply(l, m, heard, say, sees, more ? { both: Promise.resolve({ want: 'ask', web: false, fresh: false, brief: false, odd: true }) } : undefined);
-      tell({ part: 'end', reply: pick ?? await (use?.thinking ? teach(l, m, heard, say, session(l.id, studentOf(c)), use.thinking) : use?.made ? reply(l, m, heard, say, sees, use.made).catch((e) => { if (told || e.name === 'BudgetError') throw e; return full(); }) : full()) });
+      tell({ part: 'end', reply: pick ?? reachable(await (use?.thinking ? teach(l, m, heard, say, session(l.id, studentOf(c)), use.thinking) : use?.made ? reply(l, m, heard, say, sees, use.made).catch((e) => { if (told || e.name === 'BudgetError') throw e; return full(); }) : full())) });
       if (was !== JSON.stringify([l.wishes, l.lang, l.steps.map((s) => [s.id, s.state])])) save(l);
     } catch (e) { console.error(e); tell({ part: 'error' }); }
     // A camera picture is used for this one answer and then let go of.
@@ -366,7 +378,9 @@ app.post('/api/lessons/:id/asks', async (c) => {
 app.post('/api/lessons/:id/judge', async (c) => {
   const l = load(c.req.param('id')), b = await c.req.json<any>();
   const step = stepIn(l, b), heard = heardIn(b);
-  const other = notAnExplanation(l.steps[step].explain.ask.caption, heard), r = await judge(l, step, heard, isFrame(b.frame) ? await describe(l, b.frame, heard).catch(() => '') : '');
+  const bad = TWO ? trouble(heard, { stage: 'explain', line: l.steps[step].explain.ask.caption, history: [] }) : null, other = notAnExplanation(l.steps[step].explain.ask.caption, heard), r = await judge(l, step, heard, isFrame(b.frame) ? await describe(l, b.frame, heard).catch(() => '') : '');
+  // It goes to the teacher, who deals with it.
+  if (await bad) return c.json({ ...r, verdict: 'no', other: true });
   return c.json(r.verdict !== 'yes' && r.verdict !== 'aside' && (await other) ? { ...r, other: true } : r);
 });
 

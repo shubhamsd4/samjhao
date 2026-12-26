@@ -10,7 +10,7 @@ import { fixture } from './lib.ts';
 export const OUT = path.join(import.meta.dirname, 'out');
 const DATA = path.join(OUT, `unusual-data-${process.env.EVAL_PORT || 3271}`);
 /** The build of the two teachers may use about 8 dollars, and began at 39.63. */
-export const STOP = 47;
+export const STOP = Number(process.env.STOP || 47);
 export const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Starts a server of its own, which stops again with this process. */

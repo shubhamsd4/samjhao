@@ -141,7 +141,11 @@ describe('the fast teacher', () => {
     const { r, parts } = await talk([['SOURCE: none', 'QUOTE: none', 'SAY: Light मुड़ती है।', 'SAY: दूसरी बात।']]);
     expect(ai.asked).toHaveLength(1); expect(parts.filter((p) => p.part === 'line')).toHaveLength(2); expect(r).toMatchObject({ do: 'answer' });
   });
-  it.each([['next', { do: 'command', command: 'next' }], ['repeat', { do: 'command', command: 'repeat' }], ['carry_on', { do: 'command', command: 'go' }], ['ignore', { do: 'aside' }], ['slower', { do: 'command', command: 'slower' }]])('%s alone needs no words', async (t, want) => { expect((await talk([[`DO: ${t}`]])).r).toEqual(want); });
+  it.each([['next', { do: 'command', command: 'next' }], ['repeat', { do: 'command', command: 'repeat' }], ['carry_on', { do: 'command', command: 'go' }], ['slower', { do: 'command', command: 'slower' }]])('%s alone needs no words', async (t, want) => { expect((await talk([[`DO: ${t}`]])).r).toEqual(want); });
+  it('looks twice before it meets a question with silence', async () => {
+    expect((await talk([['DO: ignore'], ['DO: ignore']])).r).toEqual({ do: 'aside' }); expect(ai.asked).toHaveLength(2);
+    expect((await talk([['DO: ignore'], ['SAY: यह ज़हर साँस रोक देता है।']])).r).toMatchObject({ do: 'answer' });
+  });
   it('does several things, and the move comes last', async () => {
     const { r, parts } = await talk([['DO: next', 'DO: slower', 'SAY: ठीक है, धीरे।']]);
     expect(parts.map((p) => p.part)).toEqual(['line', 'do']); expect(r).toMatchObject({ do: 'answer', then: 'next' });

@@ -77,6 +77,8 @@ export function readRow(row: string): { tag: 'SOURCE' | 'QUOTE' | 'SAY'; value: 
   if (tag === 'DO') { const [name, ...rest] = value.split('|'), n = name.trim().toLowerCase().replace(/[^a-z_]/g, ''); return !n || n === 'none' ? null : { tag: 'DO', wish: { name: n, input: rest.join('|').trim().replace(/^["“](.*)["”]$/, '$1') } }; }
   return { tag: tag as 'SAY', value: value.replace(/^["“](.*)["”]$/, '$1') };
 }
+/** The words of a question, in the languages it is mostly asked in. */
+const ASKS = /[?？]|(^|[^\p{L}\p{M}])(kya|kyun|kyu|kyon|kaise|kaun|kab|kahan|kitn[aei]|what|why|how|who|when|where|which|क्या|क्यों|कैसे|कौन|कब|कहाँ|कितन[ाेी])(?![\p{L}\p{M}])/iu;
 /** With these the learner's words were an answer or not for the teacher, so nothing is said. */
 const SILENT = ['their_answer', 'ignore', 'carry_on'];
 /** "A, and where is this used?": an answer together with something else. Only then words are wanted next to the answer. */
@@ -124,6 +126,12 @@ export async function teach(l: Lesson, m: Moment, heard: string, tell: (p: Reply
       const r = await runTool(look.name, inputFor(toolOf(look.name)!, look.input || heard), h);
       looked = true; forgot ||= look.name === 'forget';
       extra = `\n\nYOU USED ${look.name}. WHAT CAME BACK:\n${r.text}\nNow write your reply with it. It is done, so do not name that tool again.`;
+      continue;
+    }
+    // A question about something else was taken for talk with someone in the room. Before it is met with silence, a second look.
+    if (!n && !held.length && wishes.length === 1 && wishes[0].name === 'ignore' && ASKS.test(heard)) {
+      extra = '\n\nYou took this as not meant for you. It is a question, and it may well be for you, even if it has nothing to do with the lesson. If so, answer it in a few words. Use ignore again only if it is plainly said to someone else in the room.';
+      if (hasClaude()) model = 'sonnet';
       continue;
     }
     if (dodged || (!held.length && !wishes.length)) {

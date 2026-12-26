@@ -22,6 +22,13 @@ export function useHello(lang: string) {
     } catch { if (mine === turn.current) setLine(words(lang).noSound); }
     if (mine === turn.current) setTalking(false);
   };
-  return { talking, line, meet, hush, mouth: () => voice.current?.mouth ?? SHUT };
+  /** Something the teacher answers on the start page. The voice was made ready in the tap that asked for it. */
+  const answer = useCallback(async (v: Voice, say: string) => {
+    hush();
+    const mine = turn.current; voice.current = v;
+    try { await v.play(say, 1, () => { if (mine === turn.current) setTalking(true); }); } catch { /* It can still be read. */ }
+    if (mine === turn.current) setTalking(false);
+  }, [hush]);
+  return { talking, line, answer, meet, hush, mouth: () => voice.current?.mouth ?? SHUT };
 }
 export type Hello = ReturnType<typeof useHello>;
