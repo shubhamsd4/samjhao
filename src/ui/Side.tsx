@@ -12,7 +12,7 @@ import { useHost } from './Room.tsx';
 import { Bin, Cross, Down, KindIcon, More, Next, Pencil, Plus, StateIcon } from './icons.tsx';
 import { Sure } from './Sure.tsx';
 
-export interface SideProps { at: 'start' | 'known' | 'lesson'; id: string | null; tutor: Tutor | null; fresh: () => void; about: () => void; /** At the idea they chose, or else where they stopped. */ open: (l: Shelved, idea?: number) => void; idea: (i: number) => void }
+export interface SideProps { at: 'start' | 'known' | 'lesson'; id: string | null; tutor: Tutor | null; /** They are reading or watching by themselves right now. */ reading?: boolean; fresh: () => void; about: () => void; /** At the idea they chose, or else where they stopped. */ open: (l: Shelved, idea?: number) => void; idea: (i: number) => void }
 /** Whether the ideas are folded away is kept, so it stays that way in the next lesson too. */
 const FOLD = 'samjhao:folded';
 const wasFolded = () => { try { return localStorage.getItem(FOLD) === '1'; } catch { return false; } };
@@ -20,12 +20,12 @@ const KIND = { pdf: 'PDF', video: 'Video', topic: 'Topic', voice: 'Voice note' }
 
 export const useWide = () => useSyncExternalStore((f) => { const m = matchMedia('(min-width: 1000px)'); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, () => matchMedia('(min-width: 1000px)').matches);
 
-export function Side({ at, id, tutor, fresh, about, open, idea, close }: SideProps & { close?: () => void }) {
+export function Side({ at, id, tutor, reading, fresh, about, open, idea, close }: SideProps & { close?: () => void }) {
   const list = useSyncExternalStore(watch, lessons), [naming, setNaming] = useState(''), [going, setGoing] = useState<Shelved | null>(null), bar = useRef<HTMLElement>(null), [folded, setFolded] = useState(wasFolded), [shown, setShown] = useState<string[]>([]);
   const peek = (id: string) => setShown(shown.includes(id) ? shown.filter((x) => x !== id) : [...shown, id]);
   const fold = () => { setFolded(!folded); try { localStorage.setItem(FOLD, folded ? '' : '1'); } catch { /* Blocked: it lasts until the page is closed. */ } };
   // The open lesson, or else the one they were in last.
-  const top = list.find((l) => l.id === id) ?? list[0], rest = list.filter((l) => l !== top), live = !!tutor && top?.id === id;
+  const top = list.find((l) => l.id === id) ?? list[0], rest = list.filter((l) => l !== top), live = (!!tutor || !!reading) && !!top && top.id === id;
   // The keyboard goes back to the button the menu came from.
   const back = (id: string) => requestAnimationFrame(() => bar.current?.querySelector<HTMLElement>(`[data-of="${id}"]`)?.focus());
   const named = (l: Shelved) => <Rename l={l} done={(byKey) => { setNaming(''); if (byKey) back(l.id); }} />;
@@ -42,11 +42,11 @@ export function Side({ at, id, tutor, fresh, about, open, idea, close }: SidePro
             </button>
             {options(top)}
           </>}
-          {live && <>
+          {live && tutor && <>
             <button className="fold" aria-expanded={!folded} onClick={fold}>Ideas in this lesson<Down /></button>
-            {!folded && <Ideas tutor={tutor!} go={idea} />}
+            {!folded && <Ideas tutor={tutor} go={idea} />}
           </>}
-          {!live && top.of > 1 && <>
+          {!live && !top.self && top.of > 1 && <>
             <button className="fold" aria-expanded={shown.includes(top.id)} onClick={() => peek(top.id)}>All {top.of} ideas<Down /></button>
             {shown.includes(top.id) && <Kept l={top} go={(i) => open(top, i)} />}
           </>}
@@ -59,11 +59,11 @@ export function Side({ at, id, tutor, fresh, about, open, idea, close }: SidePro
             <div className="entry">
               {naming === l.id ? <div className="go"><i><KindIcon of={l.kind} /></i>{named(l)}</div> : <>
                 <button className="go" title={called(l)} onClick={() => open(l)}><i><KindIcon of={l.kind} /></i><span><b>{called(l)}</b><small>{place(l)}<span className="sr">, {KIND[l.kind]}</span></small></span></button>
-                {l.of > 1 && <button className="dot peek" aria-expanded={shown.includes(l.id)} aria-label={`All ${l.of} ideas in ${called(l)}`} title={`All ${l.of} ideas`} onClick={() => peek(l.id)}><Down /></button>}
+                {!l.self && l.of > 1 && <button className="dot peek" aria-expanded={shown.includes(l.id)} aria-label={`All ${l.of} ideas in ${called(l)}`} title={`All ${l.of} ideas`} onClick={() => peek(l.id)}><Down /></button>}
                 {options(l)}
               </>}
             </div>
-            {shown.includes(l.id) && <Kept l={l} go={(i) => open(l, i)} />}
+            {!l.self && shown.includes(l.id) && <Kept l={l} go={(i) => open(l, i)} />}
           </li>)}</ul>
         </>}
       </div>
@@ -75,7 +75,7 @@ export function Side({ at, id, tutor, fresh, about, open, idea, close }: SidePro
 }
 
 const called = (l: Shelved) => l.name ?? l.title;
-const place = (l: Shelved) => (l.done ? 'Finished' : `Idea ${l.n} of ${l.of}`);
+const place = (l: Shelved) => (l.self ? (l.of ? `${l.kind === 'video' ? 'Minute' : 'Page'} ${l.n} of ${l.of}` : l.kind === 'video' ? 'Watch it yourself' : 'Read it yourself') : l.done ? 'Finished' : `Idea ${l.n} of ${l.of}`);
 /** Lessons from before there was a choice have no teacher. */
 const Mini = ({ id }: { id: TeacherId }) => <i className="mini" style={{ background: teacher(id).bg }}><Portrait id={teacher(id).id} box="-150 -140 300 300" /></i>;
 /** One piece for each idea: behind them, the one they are at, still to come. The words next to it say the same. */

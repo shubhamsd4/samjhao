@@ -11,8 +11,10 @@ import { isAudio, toWav, wavSeconds } from '../lib/note.ts';
 import { clockOf, fill, langTag, words } from '../lib/words.ts';
 import { Language } from './Language.tsx';
 import { Landing } from './Landing.tsx';
+import { How } from './How.tsx';
+import { videoIn } from '../lib/begin-study.ts';
 
-export interface Ask { text: string; files: File[]; lang: string; teacher: TeacherId; voice?: Blob; from?: string }
+export interface Ask { text: string; files: File[]; lang: string; teacher: TeacherId; voice?: Blob; from?: string; /** They read or watch it by themselves. */ how?: 'self'; /** The teacher begins at this page, or this second. */ at?: number }
 const MAX = 5;
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -44,12 +46,14 @@ export function Start({ begin, problem, first, back }: { begin: (a: Ask) => void
     return () => removeEventListener('paste', paste);
   });
 
-  const go = () => {
+  // A PDF or a video can be taught, or they go through it themselves.
+  const film = !files.length && !voice && !!videoIn(text), choose = files.length > 0 || film;
+  const go = (how: 'taught' | 'self' = 'taught') => {
     if (!ready) return;
     hello.hush();
     if (voice && !text.trim()) { setNote(t.whose); field.current?.focus(); return; }
     dropAsks();
-    begin({ text: text.trim(), files, lang, teacher: who, ...(voice ? { voice } : {}) });
+    begin({ text: text.trim(), files, lang, teacher: who, ...(voice ? { voice } : {}), ...(how === 'self' ? { how } : {}) });
   };
   const pickTeacher = (t: TeacherId) => { setWho(t); localStorage.setItem('samjhao:teacher', t); }, pickLang = (l: string) => { setLang(l); localStorage.setItem('samjhao:lang', l); };
   /** Back up to the chat box, with a topic already in it or the file window open. */
@@ -67,7 +71,7 @@ export function Start({ begin, problem, first, back }: { begin: (a: Ask) => void
       <main>
         <h1 lang={langTag(lang)}>{t.ask}</h1>
         <p className="what" lang={langTag(lang)}>{t.what}</p>
-        <form lang={langTag(lang)} onSubmit={(e) => { e.preventDefault(); go(); }}>
+        <form lang={langTag(lang)} onSubmit={(e) => { e.preventDefault(); if (!choose) go(); else document.querySelector<HTMLElement>('.how-learn button')?.focus(); }}>
           <div className={over ? 'box over' : 'box'}>
             {files.length > 0 && (
               <ul className="files">
@@ -82,7 +86,7 @@ export function Start({ begin, problem, first, back }: { begin: (a: Ask) => void
               <input ref={pick} type="file" accept="application/pdf,.pdf,audio/*,.opus,.m4a" multiple hidden onChange={(e) => { add(e.target.files!); e.target.value = ''; }} />
               <input ref={field} type="text" autoFocus maxLength={voice ? 40 : 500} aria-label={voice ? t.whose : t.ask} placeholder={voice ? t.whose : files.length ? t.focus : t.topic} value={text} onChange={(e) => { setText(e.target.value); setNote(''); }} />
               {!ready && <Recorder t={t} done={(f) => add([f])} fail={setNote} />}
-              {ready && <button type="submit" className="round go" aria-label={t.start} title={t.start}><Arrow /></button>}
+              {ready && !choose && <button type="submit" className="round go" aria-label={t.start} title={t.start}><Arrow /></button>}
             </div>
           </div>
           {(note || problem) && <p className="problem" role="alert">{note || problem}</p>}
@@ -92,7 +96,8 @@ export function Start({ begin, problem, first, back }: { begin: (a: Ask) => void
           <Choose who={who} lang={lang} hello={hello} pick={pickTeacher} />
           <Language value={lang} pick={pickLang} />
         </div>
-        {!files.length && !voice && <div className="room-asks" lang={langTag(lang)}>
+        {choose && <How who={who} name={t.named(who)} film={film} pick={go} />}
+        {!choose && !voice && <div className="room-asks" lang={langTag(lang)}>
           <h2>{asks?.length ? t.yours : t.or}</h2>
           {!asks ? <ul className="coming" aria-hidden>{[1, 2, 3].map((n) => <li key={n} />)}</ul> : <ul>{[...new Set([...asks, t.sky, t.ball, t.thunder])].slice(0, 3).map((q) => <li key={q}><button type="button" onClick={() => ask({ text: q })}>{q}</button></li>)}</ul>}
         </div>}

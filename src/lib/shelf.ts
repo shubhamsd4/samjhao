@@ -17,6 +17,8 @@ export interface Shelved {
   n: number; of: number; done: boolean;
   /** How each idea went, by its id. */
   marks: Record<string, Outcome>;
+  /** They read or watch it by themselves. Then `n` and `of` are pages, or minutes. */
+  self?: true;
   /** The learner's own name for it. */
   name?: string;
 }
@@ -55,7 +57,7 @@ export const counted = (l: Lesson, step: number) => ({ n: Math.max(1, shown({ ..
 
 export function add(l: Lesson, at = Date.now()) {
   if (lessons().some((x) => x.id === l.id)) return;
-  write([...lessons(), { id: l.id, title: l.title, kind: l.kind, lang: l.lang, teacher: l.teacher, at, ...counted(l, placeOf(l.id)), done: false, marks: {} }]);
+  write([...lessons(), { id: l.id, title: l.title, kind: l.kind, lang: l.lang, teacher: l.teacher, at, ...counted(l, placeOf(l.id)), done: false, marks: {}, ...(l.self ? { self: true as const } : {}) }]);
 }
 /** Keeps an entry up to date. A lesson the learner removed from the list isn't put back. */
 export function keep(l: Lesson, step: number, outcomes: Record<number, Outcome>, done: boolean) {
@@ -65,6 +67,11 @@ export function keep(l: Lesson, step: number, outcomes: Record<number, Outcome>,
   const marks = Object.fromEntries(Object.entries(outcomes).flatMap(([i, o]) => (l.steps[+i] ? [[l.steps[+i].id, o]] : [])));
   const next: Shelved = { ...old, title: l.title, lang: l.lang, teacher: l.teacher, ...(step >= 0 ? counted(l, step) : {}), done, marks };
   if (JSON.stringify(next) !== JSON.stringify(old)) write(lessons().map((x) => (x.id === l.id ? next : x)));
+}
+/** How far they have read or watched by themselves. */
+export function reached(id: string, n: number, of: number) {
+  const old = lessons().find((x) => x.id === id), at = Math.max(1, Math.min(n, of));
+  if (old && of > 0 && (old.n !== at || old.of !== of)) write(lessons().map((x) => (x.id === id ? { ...x, n: at, of } : x)));
 }
 /** Opening a lesson brings it to the top. */
 export function touch(id: string, seen = Date.now()) { write(lessons().map((x) => (x.id === id ? { ...x, seen } : x))); }

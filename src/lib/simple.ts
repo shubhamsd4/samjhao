@@ -1,0 +1,34 @@
+import { roman } from '../../shared/roman.ts';
+import type { Act, Scope } from '../../shared/study.ts';
+
+const norm = (s: string) => ` ${roman(s).toLowerCase().normalize('NFC').replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim()} `;
+export interface Simple { act: Act; n?: number; scope?: Scope }
+const PAGE = '(page|pej|panna|panne|पेज|पन्ना)', PLEASE = '( (please|karo|kar do|par chalo|pe chalo|par jao|pe jao|dikhao|kholo|chalo|na|zara))*';
+const NEXT = new RegExp(`^ ((go to |chalo )?(the )?(next|agla|agle|agli) ${PAGE}${PLEASE}|${PAGE} (palto|palat do|aage badhao)|next) $`), BACK = new RegExp(`^ ((go to |chalo )?(the )?(previous|last|pichla|pichhla|pichle|pichhle|peeche ka|piche ka) ${PAGE}${PLEASE}|(go )?back) $`), AT = new RegExp(`^ (go to |open |chalo )?${PAGE} (number |no |nambar )?(\\d{1,4})${PLEASE} $`);
+const scope = (s: string): Scope | undefined => (/ (is|this|ye|yeh) (wali )?(line|lain) /.test(s) ? 'line' : new RegExp(` (is|this|ye|yeh) ${PAGE} `).test(s) ? 'page' : / (poori|poora|poore|pura|pure|puri|whole|entire|full|saara|sara|sab) /.test(s) ? 'all' : / (ab tak|abhi tak|so far) /.test(s) ? 'read' : undefined);
+/** Short commands that need nobody to think about them, so they happen at once. Everything else goes to the teacher. */
+export function simple(heard: string, video: boolean): Simple | null {
+  const s = norm(heard), n = s.trim().split(' ').length;
+  if (!video) {
+    if (NEXT.test(s)) return { act: 'next' };
+    if (BACK.test(s)) return { act: 'back' };
+    const p = s.match(AT); if (p) return { act: 'page', n: Number(p[4]) };
+  } else {
+    if (/^ (play|resume|continue|chalao|chala do|chalu karo|video (chalao|chala do|chalu karo|play karo)|play (the |karo )?(video )?|aage (chalo|chalao)) $/.test(s)) return { act: 'play' };
+    if (/^ (pause|stop|ruko|roko|rok do|video (roko|rok do|band karo)|pause (karo|the video|it)) $/.test(s)) return { act: 'pause' };
+    const r = s.match(/^ (?:go )?(?:back )?(\d{1,3}) (?:second|seconds|sec|sekand)(?: (?:peeche|piche|back|pehle|jao|chalo|karo|se))* $/); if (r && / (peeche|piche|back|pehle) /.test(s)) return { act: 'rewind', n: Number(r[1]) };
+  }
+  if (n <= 7 && !/ (kya hai|kya hota|what is|kyun|why|kaise|how) /.test(s)) {
+    const where = scope(s);
+    if (/ (quiz|kwiz|kvij|kviz|quizz) /.test(s) || / (test me|mera test lo|sawal pucho|sawal poocho) /.test(s)) return { act: 'quiz', ...(where ? { scope: where } : {}) };
+    if (/ (flash ?cards?|flaish ?kards?|flash ?kards?) /.test(s)) return { act: 'cards', ...(where ? { scope: where } : {}) };
+  }
+  if (/^ (close|band karo|band kar do|hatao|hata do|close it|page par wapas|wapas (page|video) par( chalo)?|back to (the )?(page|video)) $/.test(s)) return { act: 'clear' };
+  return null;
+}
+export const isNo = (heard: string) => /^ (nahi|nahin|na|no|nope|abhi nahi|not now|rehne do|baad mein|later|mat karo|zaroorat nahi)( (nahi|nahin|abhi|yaar|thanks|thank you|rehne do|baad mein))* $/.test(norm(heard));
+export const isKnown = (heard: string) => /^ (pata nahi|pata nahin|nahi pata|don t know|dont know|i don t know|no idea|palto|palat do|dikhao|jawab dikhao|show (me|it|the answer)|flip( it)?|turn( it)?) $/.test(norm(heard));
+export const isOn = (heard: string) => /^ (next|agla|agli|agla wala|aage|aage badho|aage chalo|haan|haan next|ok|okay|ok next|continue|chalo)( (chalo|sawal|question|card|please))* $/.test(norm(heard));
+const plain = (s: string) => norm(s).trim().split(' ').filter((w) => w.length > 1);
+/** The microphone sometimes hears the teacher. Those words are nearly all in the line that is being said. */
+export const isEcho = (heard: string, saying: string) => { const a = plain(heard), b = new Set(plain(saying)); return a.length > 0 && a.filter((w) => b.has(w)).length >= a.length * 0.8; };

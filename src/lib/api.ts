@@ -2,6 +2,7 @@ import type { Cue, CueAsk } from '../../shared/cues.ts';
 import type { TeacherId } from '../../shared/teachers.ts';
 import { snapshots, type Guessed } from './sketch.ts';
 import { student, type Known } from './student.ts';
+import type { AskPart, Item, Marked, PracticeAsk, Say, Spot, Turn } from '../../shared/study.ts';
 import type { Level, Skill } from '../../shared/level.ts';
 import type { AskAt, FactType, Note, Outcome, Tried } from '../../shared/student.ts';
 import type { Activity, CheckPart, Glance, GlanceAsk, Judged, Learner, Lesson, Line, Look, LookAsk, Photo, Progress, ReplyPart } from '../../shared/types.ts';
@@ -35,12 +36,14 @@ async function read<T>(res: Response, each: (x: T) => void) {
 export interface Where { step: number; stage: string; line: string; history: { heard: string; said: string }[]; /** The option they picked in the quiz about this idea. */ picked?: number; /** The activity they are trying at home. */ doing?: string; /** They spoke while the lesson was paused. */ paused?: boolean; /** The question about themselves they are answering before the lesson. */ meeting?: string; /** How they came across on camera just now. */ seems?: string; /** Their camera is on. */ camera?: boolean; /** What they are holding up right now. */ shows?: string; /** What was last read on their page. */ page?: string; /** The teacher tells the idea again by itself, like this. */ redo?: string }
 
 export const api = {
-  async create(input: { text: string; lang: string; teacher: TeacherId; files: File[]; voice?: Blob; from?: string }, each: (p: Progress) => void, signal: AbortSignal) {
+  async create(input: { text: string; lang: string; teacher: TeacherId; files: File[]; voice?: Blob; from?: string; how?: 'self'; at?: number }, each: (p: Progress) => void, signal: AbortSignal) {
     const form = new FormData();
     form.append('text', input.text);
     form.append('lang', input.lang);
     form.append('teacher', input.teacher);
     if (input.from) form.append('from', input.from);
+    if (input.how) form.append('how', input.how);
+    if (input.at) form.append('at', String(input.at));
     if (input.voice) { form.set('text', ''); form.append('by', input.text); form.append('voice', input.voice, 'note.wav'); }
     input.files.forEach((f) => form.append('files', f));
     await read<Progress>(await fetch('/api/lessons', { method: 'POST', headers: me(), body: form, signal }), each);
@@ -54,6 +57,14 @@ export const api = {
   async reply(id: string, heard: string, at: Where, each: (p: ReplyPart | { part: 'error' }) => void, signal: AbortSignal, frame?: string) {
     await read(await fetch(`/api/lessons/${id}/reply`, { ...post({ heard, ...at, frame }), signal }), each);
   },
+  // ---------- Reading or watching by oneself ----------
+  sayings: async (id: string) => (await check(await fetch(`/api/lessons/${id}/sayings`))).json() as Promise<Record<Say, Line>>,
+  ask: async (id: string, heard: string, spot: Spot, history: Turn[], typed: boolean, each: (p: AskPart) => void, signal: AbortSignal) => read<AskPart>(await fetch(`/api/lessons/${id}/ask`, { ...post({ heard, spot, history, typed }), signal }), each),
+  practice: async (id: string, a: PracticeAsk, signal: AbortSignal) => ((await (await check(await fetch(`/api/lessons/${id}/practice`, { ...post(a), signal }))).json()) as { items: Item[] }).items,
+  mark: async (id: string, i: Item, heard: string) => (await check(await fetch(`/api/lessons/${id}/mark`, post({ heard, ask: i.ask.caption, back: i.back.caption, quote: i.cite.quote })))).json() as Promise<Marked>,
+  practised: (id: string, i: Item, right: boolean) => { fetch(`/api/lessons/${id}/practised`, post({ ask: i.ask.caption, right })).catch(() => {}); },
+  translate: async (id: string, line: string) => ((await (await check(await fetch(`/api/lessons/${id}/translate`, post({ line })))).json()) as { line: Line }).line,
+
   log: (id: string, heard: string, did: string) => { fetch(`/api/lessons/${id}/log`, post({ heard, did })).catch(() => {}); },
   /** A question about the learner, when this is a good moment for one. */
   wonder: async (id: string, at: AskAt, w: { step: number; line: string; recent: string[]; heard?: string }) => (await (await check(await fetch(`/api/lessons/${id}/wonder`, post({ at, ...w })))).json() as { line: Line | null }).line,
