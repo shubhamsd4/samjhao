@@ -20,7 +20,7 @@ const askAt = () => (fake() ? `${fake()}/auth` : 'https://accounts.google.com/o/
 const tokenAt = () => (fake() ? `${fake()}/token` : 'https://oauth2.googleapis.com/token');
 
 /** Our own address, as Google knows it. Anywhere but this computer it has to be set, so that nobody can choose it by what they send. */
-const base = (c: Context) => { const set = env('SAMJHAO_URL').replace(/\/+$/, ''), host = c.req.header('host') ?? ''; return set || (LOCAL.test(host) ? `http://${host}` : ''); };
+const base = (c: Context) => { const set = (env('SAMJHAO_URL') || process.env.RENDER_EXTERNAL_URL || '').replace(/\/+$/, ''), host = c.req.header('host') ?? ''; return set || (LOCAL.test(host) ? `http://${host}` : ''); };
 const ready = (c: Context) => !!(key('GOOGLE_CLIENT_ID') && key('GOOGLE_CLIENT_SECRET') && base(c));
 const secret = () => randomBytes(32).toString('base64url');
 const same = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };

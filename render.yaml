@@ -1,0 +1,33 @@
+# Samjhao on Render: one server that stays on, with a disk for lessons, voices, accounts and what is remembered.
+services:
+  - type: web
+    runtime: node
+    name: samjhao
+    region: singapore
+    plan: 0.5c-512mb
+    branch: main
+    autoDeployTrigger: 'off'
+    # The build needs the tools that running doesn't.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    disk:
+      name: samjhao-data
+      mountPath: /opt/render/project/src/.data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: 22.18.0
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: ANTHROPIC_WORKSPACE_ID
+        sync: false
+      # US dollars: altogether, in one day, and by one visitor in one day.
+      - key: SAMJHAO_BUDGET_USD
+        value: '40'
+      - key: SAMJHAO_DAY_USD
+        value: '10'
+      - key: SAMJHAO_VISITOR_USD
+        value: '3'

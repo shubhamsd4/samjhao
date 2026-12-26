@@ -2,14 +2,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { getRequestListener } from '@hono/node-server';
 import { serveStatic } from '@hono/node-server/serve-static';
-import { createServer } from 'node:http';
+import { createServer, type IncomingMessage } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { Hono, type Context } from 'hono';
 import { stream } from 'hono/streaming';
 import { bodyLimit } from 'hono/body-limit';
 import { DATA, ROOT, env } from './env.ts';
 import { carryOn, going, heard as noted, inLesson, request, told as noteTold, tracing, type Going } from './smith.ts';
-import { LIMIT, spent } from './budget.ts';
+import { LIMIT, payFor, spent } from './budget.ts';
+import { addressOf } from './address.ts';
 import { hearRecording, readPdf, readSpeech, startSpeech, sarvamKey } from './sarvam.ts';
 import { readVideo, videoId } from './youtube.ts';
 import { activity } from './home.ts';
@@ -97,6 +98,8 @@ app.onError((e, c) => {
 });
 
 login(app);
+/** Whoever sends a request pays for what it starts, up to their share of the day. */
+app.use('/api/*', (c, next) => payFor({ visitor: userOf(c)?.student ?? guestOf(c) ?? undefined, address: addressOf((c.env as { incoming?: IncomingMessage }).incoming) }, next));
 /** Every request is one trace. The camera's quick looks are left out, because there is one every few seconds. */
 app.use('/api/*', (c, next) => {
   const [, , first, id, last] = c.req.path.split('/'), name = first === 'lessons' ? last ?? 'new lesson' : first === 'speech' ? 'voice' : first;
