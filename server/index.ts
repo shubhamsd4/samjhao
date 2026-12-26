@@ -41,7 +41,7 @@ import { memory } from './memory.ts';
 import { noteLesson } from './notes.ts';
 import { forLesson } from './context.ts';
 import { forgetSessions, session } from './session.ts';
-import { known } from './lesson.ts';
+import { known, likes } from './lesson.ts';
 import { guestOf, login, userOf } from './login.ts';
 import { ASK_AT, FACT_TYPES, MOST_WORDS, OUTCOMES, WAYS, type Tried } from '../shared/student.ts';
 import type { CheckPart, Learner, Lesson, Line, LookAsk, MadeSlide, Progress, ReplyPart, Source, Why } from '../shared/types.ts';
@@ -93,10 +93,13 @@ const TWO = env('SAMJHAO_TEACHER') !== 'one';
 /** Someone who is logged in is the same learner everywhere. Anyone else is known by the id their browser made, which only that browser knows. Without one, nothing is remembered. */
 const studentOf = (c: Context) => userOf(c)?.student ?? guestOf(c) ?? `nobody-${randomUUID()}`;
 /** Has what is known about them ready for whoever writes this lesson. An interest is offered for every third idea at most, so the lesson isn't all about it. */
-function knowing(l: Lesson, student: string) {
+function knowing(l: Lesson, student: string, isNew = false) {
   if (!TWO) return;
   let n = 0;
-  known.set(l.id, () => forLesson(student, l.title || l.topic || '', '', memory(), n++ % 3 === 1));
+  // What another teacher passed on is used straight away, once: the first words have just said that it is known.
+  const told = isNew ? memory().handed(student, l.teacher) : null;
+  if (told) { memory().told(student, told.id, l.teacher); likes.set(l.id, told.fact); }
+  known.set(l.id, () => forLesson(student, l.title || l.topic || '', told && !n ? `They were just told that you know this: "${told.fact}" Teach the first idea through it, with that as its main example, unless the idea does not truly happen in it.` : '', memory(), n++ % 3 === (told ? 0 : 1)));
   if (known.size > 300) known.delete(known.keys().next().value!);
 }
 
@@ -142,8 +145,8 @@ app.get('/api/net', (c) => {
 });
 /** The first words of a lesson that is about to be asked for. New ones every time. */
 app.post('/api/begin', async (c) => {
-  const b = await c.req.json<any>();
-  return c.json({ line: (await cues(null, ['begin'], { step: -1, first: b.first === true }, { lang: language(String(b.lang)).id, teacher: teacher(String(b.teacher)).id })).begin ?? null });
+  const b = await c.req.json<any>(), who = teacher(String(b.teacher)).id, told = TWO && b.fresh === true ? memory().handed(studentOf(c), who) : null;
+  return c.json({ line: (await cues(null, ['begin'], { step: -1, first: b.first === true, ...(told ? { told: { from: teacher(told.from).name, fact: told.fact } } : {}) }, { lang: language(String(b.lang)).id, teacher: who })).begin ?? null });
 });
 /** Short words for a moment in the lesson. Ones that couldn't be made are missing. */
 app.post('/api/lessons/:id/cues', async (c) => {
@@ -224,7 +227,7 @@ app.post('/api/lessons', bodyLimit({ maxSize: MAX_ALL + 100_000, onError: (c) =>
       pdfs.forEach((f, i) => fs.writeFileSync(path.join(FILES, `${lesson.id}-s${i + 1}.pdf`), f.bytes));
       // The lesson is open from here on: questions work while later slides are still being written.
       open.set(lesson.id, lesson); inLesson(lesson.id);
-      knowing(lesson, student);
+      knowing(lesson, student, true);
       await buildLesson(lesson, focus, (p) => {
         tell(p);
         // The first picture is started at once, because it is the only one the learner could be left waiting for.
