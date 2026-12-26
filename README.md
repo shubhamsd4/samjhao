@@ -73,6 +73,7 @@ npx tsx evals/read.ts                 # reads a page, finds the first wrong step
 npx tsx evals/closer.ts               # the teacher looks through the camera when a question needs it (paid, about $0.05)
 npx tsx evals/home.ts                 # things to try at home are safe and useful (paid, about $0.20)
 npx tsx e2e/eyes.ts <url>             # the camera in Chrome, on a fake camera (one paid look)
+npx tsx e2e/phone.ts <url>            # how soon a learner on their phone is called back, free
 npx tsx e2e/page.ts <url> [phone]     # the learner solves on paper under the camera (about $0.03)
 npx tsx e2e/home.ts <url>             # trying something at home in Chrome, free
 npx tsx e2e/face.ts <out>              # the teacher at every moment, all five, at six sizes, free and without a server

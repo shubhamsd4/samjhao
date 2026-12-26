@@ -1,5 +1,5 @@
 import { fits } from '../../shared/types.ts';
-import { added, isNod, isUnderstood, isUnsure, isUnfinished, command, isFiller, spokenOption, withoutStop } from '../../shared/commands.ts';
+import { isGoOn, added, isNod, isUnderstood, isUnsure, isUnfinished, command, isFiller, spokenOption, withoutStop } from '../../shared/commands.ts';
 import type { Cue, CueAsk } from '../../shared/cues.ts';
 import type { Activity, CheckPart, Cite, Command, Glance, Learner, Look, LookAsk, Past, Seems, With, Lesson, Line, MadeSlide, Photo, Progress, Reply, ReplyPart, Site, Slide, Step } from '../../shared/types.ts';
 import type { AskAt, Outcome, Tried } from '../../shared/student.ts';
@@ -142,6 +142,11 @@ export class Tutor {
   private forced = 0;
   /** Most of the interrupted line was already said, so it isn't said again. */
   private enough = false;
+  /** The lesson was left for a question, theirs or the teacher's. Until a moment after it is taken up again, "aage badhiye" means: carry on from there. */
+  private aside = false;
+  private asideTill = 0;
+  /** What they are saying now asks for that. */
+  private onward = false;
   private history: { heard: string; said: string }[] = [];
   private abort: AbortController | null = null;
   private closed = false;
@@ -892,6 +897,7 @@ export class Tutor {
 
   private listenNow(text: string) {
     if (this.state.mode !== 'listen') {
+      this.onAside = this.aside || Date.now() < this.asideTill;
       this.enough = false;
       this.answering = false;
       this.turn++;
@@ -906,6 +912,8 @@ export class Tutor {
     this.set({ mode: 'listen', heard: text, notice: '' });
   }
   private lastProgress = 0;
+  /** They began to speak while the lesson was left for a question, or just after. */
+  private onAside = false;
 
   /** The learner is only showing that they follow, while the tutor is teaching. */
   private get teaching() { return this.voice.playing && !this.busy && !this.waiting && this.state.mode === 'speak'; }
@@ -930,6 +938,7 @@ export class Tutor {
 
   /** Ends the interruption: the lesson goes back to where it was. */
   private release(back = true) {
+    if (this.aside) { this.aside = false; this.asideTill = Date.now() + this.time.finalWait; }
     if (back && this.trying) { this.leaveToIt(); return; }
     const r = this.resumeView;
     this.resumeView = null;
@@ -960,6 +969,9 @@ export class Tutor {
       // While paused, "aage badho" means carry on, not skip.
       if (was && c === 'next' && !/next|skip|agl[ai]|अगल/i.test(raw)) c = 'go';
       if (want === 'quiz') { const o = this.stepAt(this.stepNow)!.quiz.options, pick = spokenOption(fresh, o) ?? spokenOption(text, o); if (pick !== null && !added(text, o)) { this.give('quiz', pick); return; } }
+      // After an answer or a question of the teacher's, "aage badhiye" goes back to the lesson. Said once more, it moves on.
+      this.onward = this.onAside && !this.trying && want !== 'guess' && isGoOn(raw);
+      if (this.onward && c === 'next') { this.log(raw, 'carry on'); await this.carryOn(want, mine); return; }
       if (want === 'guess') {
         // Not wanting to guess is fine, and "haan" can be the guess itself.
         if (isUnsure(raw)) { this.undraw(); this.give('guess', ''); return; }
@@ -1019,6 +1031,13 @@ export class Tutor {
   private guessing(v: View) { return v.kind === 'slide' && !!this.state.guess?.open && this.state.guess.slide === v.slide.id; }
   private get stepNow(): number { const v = this.resumeView?.view ?? this.state.view; return 'step' in v ? v.step : Math.max(0, (this.state.lesson?.steps.length ?? 1) - 1); }
 
+  private async carryOn(want: Wait['kind'] | null, mine: number) {
+    this.aside = false; this.asideTill = 0;
+    // An open question is put to them again, because that is where the lesson was.
+    if (want === 'quiz' || want === 'explain') { await this.obey('go', mine); return; }
+    this.release();
+    this.asideTill = 0;
+  }
   private async obey(c: Command, mine: number) {
     if (this.trying) {
       if (c === 'stop' || c === 'go') { this.release(); return; }
@@ -1084,6 +1103,9 @@ export class Tutor {
     const lesson = this.state.lesson;
     if (!lesson || (!lesson.steps.length && !this.wondering)) { this.learner.said.push(heard); await this.sayNowFrom(this.write(['noted'], { heard }), 'noted', mine); this.release(); return; }
     this.log(heard, 'answering');
+    const onward = this.onward;
+    this.onward = false;
+    this.aside = true;
     this.unanswered = heard;
     if (isUnfinished(heard)) { this.set({ mode: 'think', caption: '' }); await this.rest(this.time.unfinished); if (mine !== this.turn) throw new Stale(); }
     const v = this.resumeView!.view, slideNow = v.kind === 'slide' ? v.slide : null;
@@ -1143,6 +1165,7 @@ export class Tutor {
       if (filler) { await filler; if (mine !== this.turn) throw new Stale(); }
       if (failed || !r) this.trouble();
       else if (r.do === 'aside') { this.release(); if (paused) this.set({ paused: true, mode: 'wait' }); return; }
+      else if (onward && r.do === 'command' && r.command === 'next') return this.carryOn(this.waiting?.kind ?? null, mine);
       else if (r.do === 'command') return this.obey(r.command, mine);
       else if (r.do === 'pick') { this.give('quiz', r.option); return; }
       else if (r.do === 'guess') { this.give(this.guessing(v) ? 'guess' : v.kind === 'explain' ? 'explain' : 'check', heard); return; }
@@ -1155,6 +1178,7 @@ export class Tutor {
     if (r?.do === 'answer' && r.stay) { const text = said.join(' '); this.release(); this.stopped = Date.now(); this.set({ paused: true, mode: 'wait', care: { text, aloud: false } }); this.lent = this.state.camera; this.clipPause(true); return; }
     this.learner.said.push(heard);
     if (this.trying) { if (r?.do === 'answer' && r.then === 'next') this.endTry(); else this.release(); return; }
+    if (onward && r?.do === 'answer' && r.then === 'next') { await this.carryOn(this.waiting?.kind ?? null, mine); return; }
     if (r?.do === 'answer' && r.then === 'next') { this.jump = new Jump('next'); this.clipDone?.(); this.release(false); return; }
     if (r?.do === 'answer' && r.then && this.moveTo(r.then, r.to)) return;
     await this.pauseFor(shown ? this.time.page : r?.do === 'answer' && r.asks ? this.time.afterNudge : this.time.afterAnswer * (slides ? 1.6 : 1), mine);
@@ -1307,7 +1331,12 @@ export class Tutor {
     if (l.do === 'go') { this.endHold?.(l.line); return; }
     if (l.do === 'nothing' || !l.line || this.state.holding || this.spokenUp.some((x) => alike(x, l.line!.caption))) return;
     this.nudge = { look: l, step: m.step, stage: m.stage, at: Date.now() };
-    if (this.trying || this.state.paused || (this.waiting && this.state.mode === 'wait' && !this.busy)) this.speakUp(); else this.set({});
+    if (this.trying || this.state.paused || (this.waiting && this.state.mode === 'wait' && !this.busy)) this.speakUp();
+    else {
+      this.set({});
+      // Nobody hears the rest of this sentence, so they are called back now and it is told again afterwards.
+      if (l.with === 'drifting' && this.voice.playing && !this.busy && this.voice.progress < 0.8) { this.enough = false; this.voice.stop(); }
+    }
   }
   /** Says it, and for a question leaves room for the answer. Whatever the learner says is handled like any other interruption. */
   private speakUp() {
@@ -1317,6 +1346,7 @@ export class Tutor {
     if (!this.moment() || (n.look.with !== 'drifting' && (this.moment()!.step !== n.step || this.moment()!.stage !== n.stage)) || this.heardAt > n.at || Date.now() - n.at > this.time.freshLook) return;
     const l = n.look, line = l.line!, mine = ++this.turn, rest = this.state.paused;
     this.busy ??= holder();
+    this.aside = true;
     if (rest) this.set({ paused: false });
     this.resumeView ??= { view: this.state.view, focus: this.state.focus, caption: this.state.caption, reached: this.state.reached };
     this.spokeAt = Date.now();
@@ -1353,6 +1383,8 @@ export class Tutor {
         if (k >= lines.length) break;
         await this.sayNowLine(lines[k], mine);
       }
+      // It has just been told in full, so the sentence it broke into isn't needed any more.
+      if (lines.length) this.enough = true;
       if (!lines.length) return;
       const words = this.write(['back']);
       this.history.push({ heard: '(said nothing)', said: lines.map((l) => l.caption).join(' ') });
@@ -1505,7 +1537,7 @@ export class Tutor {
     this.turn++;
     this.abort?.abort();
     clearTimeout(this.alarm); clearTimeout(this.finalTimer);
-    Object.assign(this, { lastPartial: '', unanswered: '', early: null, nudge: null, trying: null, enough: false, rewind: false, skipLine: false });
+    Object.assign(this, { lastPartial: '', unanswered: '', early: null, nudge: null, trying: null, enough: false, aside: false, asideTill: 0, onward: false, rewind: false, skipLine: false });
     this.goal = s.id;
     this.set({ guess: null });
     this.failed.delete(i);

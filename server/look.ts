@@ -15,12 +15,14 @@ export const PRIVATE = 'Never mention or describe looks, body, face shape, age, 
 
 /** At most this often is a learner asked to come back, in seconds. */
 export const BETWEEN = 90;
+/** A phone takes all of their attention, so there they are called sooner. How often is worked out in src/lib/notice.ts; this only keeps two calls from running into each other. */
+const PHONE = 6;
 const FRESH: Past = { seen: [], tries: 0, sinceTry: 9999, followed: '', missed: [], mayChange: false };
 /** Someone who drifts off is called back soon, also when the teacher has just asked something: a question nobody heard is no reason to stay quiet. Only the calls themselves are spread out. */
-const tooSoon = (p: Past, sinceSpoke: number) => p.sinceTry < BETWEEN || sinceSpoke < 6;
+const tooSoon = (p: Past, sinceSpoke: number, phone = false) => p.sinceTry < (phone ? PHONE : BETWEEN) || sinceSpoke < 6;
 /** What to try next. Each time it is something else, because what didn't hold them once won't the second time. */
-export function plan(p: Past, sinceSpoke = 9999, quizzing = false) {
-  const drifting = tooSoon(p, sinceSpoke) ? '"nothing": you tried a moment ago, so give them time.'
+export function plan(p: Past, sinceSpoke = 9999, quizzing = false, phone = false) {
+  const drifting = tooSoon(p, sinceSpoke, phone) ? '"nothing": you tried a moment ago, so give them time.'
     : quizzing ? '"ask": call them back, and point them to the question that is waiting on screen, without a hint.'
     : p.tries === 0 ? '"ask": call them back so that it is plain you mean them, then ask something easy and curious about the idea being taught now.'
     : p.tries === 1 ? (p.mayChange ? '"change": a question alone did not hold them. Call them back, and in the same lively sentence say that you will now show this same idea through something from daily life. how names it.' : '"ask": a tiny playful puzzle from daily life about the same idea, not another plain question.')
@@ -34,7 +36,7 @@ export function plan(p: Past, sinceSpoke = 9999, quizzing = false) {
 
 /** What the quick watcher noticed. It is often wrong about a face, so the teacher checks it with their own eyes. */
 const WHY: Partial<Record<Why, string>> = {
-  back: 'they seem to be back', gone: 'they seem to have left, or to be talking with someone', phone: 'they seem to have been on their phone for some seconds', elsewhere: 'they seem to have been looking at something else for a while',
+  back: 'they seem to be back', gone: 'they seem to have left, or to be talking with someone', phone: 'they seem to be on their phone. If you see a phone in their hand or in use, that is "drifting", even if it only just began', elsewhere: 'they seem to have been looking at something else for a while',
   hand: 'they seem to have a hand up, like a student who wants to ask something. If so, stop for them at once: "ask" with a few words that hand the turn to them', puzzled: 'they seem stuck', bored: 'this seems too slow or too easy for them', tired: 'they seem tired',
   clicked: 'they looked stuck a while ago and now seem to have got it. If so, "say": a few warm words for the work it took, tied to this idea, without telling them how they look',
   thumb: 'they seem to give you a thumbs up. If so, "say": a few warm words that take it as a yes, tied to what you were just teaching, and do not ask anything. This counts as something new, also when you spoke a moment ago', dark: 'nothing has been seen for a while; the camera may be covered. If so, "say": lightly, that you cannot see anything, and that this is fine if they want it so',
@@ -43,7 +45,7 @@ const WHY: Partial<Record<Why, string>> = {
 /** One look at the learner. The smallest model misread too many moments (evals/look.ts), so this uses the middle one, and the browser looks less often instead. There are no fixed cases: the teacher sees the picture and the moment, and decides like a person would. */
 export async function look(l: Lesson, a: LookAsk): Promise<Look> {
   const step = l.steps[a.step];
-  const past = a.past ?? FRESH, next = plan(past, a.sinceSpoke, a.stage === 'quiz' && past.tries < 2);
+  const past = a.past ?? FRESH, next = plan(past, a.sinceSpoke, a.stage === 'quiz' && past.tries < 2, a.why === 'phone');
   const since = (n: number) => (n >= 9999 ? 'not yet in this lesson' : `${n} seconds ago`);
   const out = JSON.parse(await claude('look', `You are a teacher giving one learner a live lesson over video. You see them in small pictures. Decide what a good teacher sitting with them would do at this moment.
 ${voiceRules(l.lang, l.teacher)}${wishRules(l.wishes)}
@@ -69,7 +71,7 @@ ${PRIVATE}`, [
   ], { model: SKETCH, keep: true, schema: obj({ sees: str, with_you: { type: 'string', enum: ['yes', 'drifting', 'no', 'unsure'] }, seems: { type: 'string', enum: ['fine', 'puzzled', 'bored', 'tired', 'pleased'] }, wants: str, do: { type: 'string', enum: ['nothing', 'say', 'ask', 'change', 'wait', 'go'] }, how: str, line: str }) })) as { sees: string; with_you: NonNullable<Look['with']>; seems: NonNullable<Look['seems']>; do: Look['do']; how: string; line: string };
   // "go" only makes sense while the lesson waits, and nothing else does then. Someone who is seen to be back is never kept waiting.
   if (a.holding) out.do = out.with_you === 'yes' ? 'go' : out.do === 'go' ? 'go' : 'nothing';
-  const early = out.with_you === 'drifting' && tooSoon(past, a.sinceSpoke), change = out.do === 'change' && !(past.mayChange && out.how.trim());
+  const early = out.with_you === 'drifting' && tooSoon(past, a.sinceSpoke, a.why === 'phone'), change = out.do === 'change' && !(past.mayChange && out.how.trim());
   const act = a.holding === (out.do === 'go') && !early && !change ? out.do : 'nothing', saw = { sees: out.sees, with: out.with_you, seems: out.seems }, say = forVoice(out.line.trim(), l.lang);
   if (act === 'nothing' || !say) return { ...saw, do: act === 'go' ? 'go' : 'nothing' };
   return { ...saw, do: act, ...(act === 'change' ? { how: out.how.trim().slice(0, 300) } : {}), line: { say, caption: forScreen(say, l.lang), focus: [] } };

@@ -189,6 +189,20 @@ describe('interrupting', () => {
     await upTo(() => x.voice.said.includes('ANSWER Aur paani mein kya hota hai?') && x.t.state.mode === 'wait', 'second answer');
     await x.say('Haan samajh gaya'); await tick(100); expect(x.voice.said.at(-1)).toBe(x.line2);
   });
+  it.each(['Theek hai Ma\u2019am, aage badhiye.', 'Aage badhaye', 'आगे बढ़िए', 'Chalo aage chalte hain'])('"%s" after an answer goes back to the same line, not on to the quiz', async (word) => {
+    const x = await speaking(); await x.say('Ismein kya kya hai?'); await upTo(() => x.voice.said.some((v) => v.startsWith('ANSWER')), 'the answer');
+    await x.say(word); await tick(100); expect(x.t.state.view.kind).toBe('slide'); expect(x.voice.said.at(-1)).toBe(x.line2); expect(x.voice.said.filter((v) => v.startsWith('ANSWER'))).toHaveLength(1);
+  });
+  it('the same words a moment after the lesson went on still mean that, and said again they move on', async () => {
+    const x = await speaking(); await x.say('Ismein kya kya hai?'); await upTo(() => x.voice.said.at(-1) === x.line2, 'back on the slide');
+    await x.say('Aage badhiye'); await tick(100); expect([x.t.state.view.kind, x.voice.said.at(-1)]).toEqual(['slide', x.line2]);
+    await x.say('Aage badhiye'); await tick(100); expect(x.t.state.view.kind).toBe('quiz');
+  });
+  it('it also drops a question whose answer has only just begun', async () => { const x = await speaking(); await x.say('Ismein kya kya hai?'); await x.say('Aage badho'); await tick(100); expect([x.t.state.view.kind, x.voice.said.at(-1)]).toEqual(['slide', x.line2]); });
+  it.each(['Next', 'Agla wala', 'Skip karo', 'Next slide pe aage badho'])('"%s" after an answer still moves on', async (word) => {
+    const x = await speaking(); await x.say('Ismein kya kya hai?'); await upTo(() => x.voice.said.some((v) => v.startsWith('ANSWER')), 'the answer'); await x.say(word); await tick(100); expect(x.t.state.view.kind).toBe('quiz');
+  });
+  it('without a question before it, "aage badhiye" moves on as always', async () => { const x = await speaking(); await x.say('Aage badhiye'); await tick(100); expect(x.t.state.view.kind).toBe('quiz'); });
   it('skips ahead, and shows the real page', async () => {
     const x = await speaking(); await x.say('Asli page dikhao'); expect(x.t.state.view.kind).toBe('page');
     await x.say('Wapas chalo'); await tick(2100); expect(x.t.state.view.kind).toBe('slide');

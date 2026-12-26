@@ -5,7 +5,7 @@ import { command, isFiller, spokenOption, withoutStop } from '../shared/commands
 describe('spoken commands', () => {
   it.each([
     ['Ruko!', 'stop'], ['Ruko, ruko.', 'stop'], ['रुको।', 'stop'], ['Wait', 'stop'], ['Ek minute ruko', 'stop'], ['Stop please', 'stop'],
-    ['Haan, aage badho', 'next'], ['Next slide', 'next'], ['आगे बढ़ो', 'next'], ['Skip karo', 'next'],
+    ['Haan, aage badho', 'next'], ['Aage badhaye', 'next'], ['Aage chaliye', 'next'], ['आगे बढ़िए', 'next'], ['आगे चलते हैं', 'next'], ['Next slide', 'next'], ['आगे बढ़ो', 'next'], ['Skip karo', 'next'],
     ['Haan', 'go'], ['Clear hai', 'go'], ['Samajh gaya', 'go'], ['ठीक है', 'go'], ['Shuru karo', 'go'], ['Yes, got it', null], ['Okay', 'go'],
     ['Wapas chalo', 'back'], ['Go back', 'back'], ['वापस चलो', 'back'],
     ['Phir se bolo', 'repeat'], ['Say that again', 'repeat'], ['Repeat', 'repeat'], ['फिर से बताओ', 'repeat'],
@@ -15,7 +15,7 @@ describe('spoken commands', () => {
     ['Asli page dikhao', 'page'], ['Show me the real page', 'page'], ['Clip chalao', 'clip'],
   ])('%s', (said, want) => { if (want) expect(command(said)).toBe(want); });
 
-  it.each(['Ruko, kitni slow ho jaati hai?', 'Aage kya hota hai?', 'Normal kya hai?', 'What happens next?', 'Light slow kyun hoti hai?', 'Ek example do na', 'Why does it slow down?', 'Paani mein bhi aisa hota hai kya?', 'Haan lekin diamond mein?'])('%s is not a command', (said) => expect(command(said)).toBeNull());
+  it.each(['Light aage badhti hai', 'लाइट आगे बढ़ती है', 'Ball aage badhta rehta hai', 'Ruko, kitni slow ho jaati hai?', 'Aage kya hota hai?', 'Normal kya hai?', 'What happens next?', 'Light slow kyun hoti hai?', 'Ek example do na', 'Why does it slow down?', 'Paani mein bhi aisa hota hai kya?', 'Haan lekin diamond mein?'])('%s is not a command', (said) => expect(command(said)).toBeNull());
 
   it('drops the interruption from a question', () => {
     expect(withoutStop('Ruko, kitni slow ho jaati hai?')).toBe('kitni slow ho jaati hai?');

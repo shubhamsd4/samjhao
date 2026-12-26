@@ -10,10 +10,12 @@ export type EyesState = 'off' | 'asking' | 'on' | 'blocked' | 'missing';
 
 const WIDE = 512, READ = 1024, SMALL = [32, 24] as const;
 /** `every` is how often a picture is taken, `rest` how long an unchanged one is not sent again, `late` when an answer no longer counts. */
-export const PACE = { every: 3000, rest: 9000, late: 20_000, page: 30_000, /** After something that may matter, the next picture is taken this soon, a few times in a row. */ soon: 1200, times: 3 };
+export const PACE = { every: 3000, rest: 5500, late: 20_000, page: 30_000, /** After something that may matter, the next picture is taken this soon, a few times in a row. */ soon: 1200, times: 3 };
 /** How different two pictures are, 0 to 255. A person sitting still, with camera noise, is about 1 to 3. */
 export const change = (a: ArrayLike<number>, b: ArrayLike<number>) => { let n = 0; for (let i = 0; i < a.length; i++) n += Math.abs(a[i] - b[i]); return n / Math.max(1, a.length); };
 const MOVED = 4;
+/** Something small has come into the picture, such as a phone, while all the rest stayed as it was: at least one part in fifty is clearly different. */
+export const appeared = (a: ArrayLike<number>, b: ArrayLike<number>) => { let n = 0; for (let i = 0; i < a.length; i++) if (Math.abs(a[i] - b[i]) > 28) n++; return n / Math.max(1, a.length) >= 0.02; };
 
 /** The camera, and the teacher's glances through it. A quick watcher sorts every picture, notice.ts decides whether that means anything, and only then does the teacher look closer. */
 export class Eyes {
@@ -83,7 +85,7 @@ export class Eyes {
     const key = `${at.step} ${at.stage}`, k = this.known, older = this.older.findLast((x) => now - x.at >= 2300)?.shot ?? this.older[0]?.shot;
     this.older = [...this.older, { shot, at: now }].slice(-5);
     // Someone who sits still and follows needn't be looked at again at once.
-    const same = !!k && k.key === key && now - k.at < PACE.rest && change(k.grey, shot.grey) < MOVED && ['lesson', 'away', 'dark'].includes(k.g.doing) && k.g.shows === 'nothing' && !k.g.hand;
+    const same = !!k && k.key === key && now - k.at < PACE.rest && change(k.grey, shot.grey) < MOVED && !appeared(k.grey, shot.grey) && ['lesson', 'away', 'dark'].includes(k.g.doing) && k.g.shows === 'nothing' && !k.g.hand;
     let g = k?.g;
     if (!same) {
       this.busy = true; this.glances++;

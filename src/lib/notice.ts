@@ -5,7 +5,7 @@
 import type { Glance, Why } from '../../shared/types.ts';
 
 /** `gap`: the least time between two closer looks. `retry`: when to try again after nothing came of it. `again`: how long the same thing is left alone after it was dealt with. */
-export const REST = { gap: 10_000, urgent: 3000, retry: 15_000, again: { back: 3000, gone: 30_000, phone: 90_000, elsewhere: 90_000, hand: 20_000, work: 10_000, object: 30_000, blur: 45_000, stuck: 60_000, puzzled: 60_000, bored: 150_000, tired: 240_000, clicked: 240_000, thumb: 45_000, dark: 3_600_000 } satisfies Record<Why, number> };
+export const REST = { gap: 10_000, urgent: 3000, retry: 15_000, /** A phone that is picked up again after they had come back is a new moment. */ anew: 12_000, /** The phone, when nothing came of the last look. */ soon: 6000, again: { back: 3000, gone: 30_000, phone: 25_000, elsewhere: 90_000, hand: 20_000, work: 10_000, object: 30_000, blur: 45_000, stuck: 60_000, puzzled: 60_000, bored: 150_000, tired: 240_000, clicked: 240_000, thumb: 45_000, dark: 3_600_000 } satisfies Record<Why, number> };
 /** What the lesson adds to a picture. `struggling`: something else says so too, such as a wrong answer or a long silence. */
 export interface Now { holding: boolean; struggling: boolean; quietFor: number; /** The learner asked for quiet, to work on something. */ paused?: boolean }
 
@@ -22,12 +22,15 @@ export class Notice {
   /** There is something on the page, or in their hand, that has not been looked at yet. */
   private newPage = true;
   private newThing = true;
+  /** They have been with the lesson again since they were last called back from their phone. */
+  private returned = false;
   /** They wrote on a page and have stopped. */
   private wrote = false;
 
   add(g: Glance, at: number) {
     this.seen = [...this.seen, { g, at }].filter((x) => at - x.at < 40_000).slice(-12);
     if (g.doing === 'writing') { this.newPage = true; this.wrote = true; }
+    if (this.all(2, HERE)) this.returned = true;
     if (this.all(2, (x) => x.shows !== 'page')) this.newPage = true;
     if (this.all(2, (x) => x.shows !== 'object')) this.newThing = true;
   }
@@ -54,8 +57,10 @@ export class Notice {
     // They asked to be left alone, so nothing else is worth a word.
     if (m.paused) return null;
     if (this.all(2, GONE) && may('gone')) return 'gone';
-    if (this.all(3, (g) => g.doing === 'phone') && may('phone')) return 'phone';
-    if (this.all(4, OFF) && this.span(this.lastRun(OFF)) >= 6000 && may('elsewhere') && may('phone')) return 'elsewhere';
+    // A phone takes all of somebody's attention, so it is dealt with at once, and again if it stays or comes back.
+    const phone = at - (this.did.get('phone') ?? -1e9);
+    if (this.all(2, (g) => g.doing === 'phone') && at - this.last >= REST.urgent && phone >= (this.returned ? REST.anew : REST.again.phone)) return 'phone';
+    if (this.all(4, OFF) && this.span(this.lastRun(OFF)) >= 6000 && may('elsewhere') && phone >= REST.again.elsewhere) return 'elsewhere';
     // A face alone is a weak sign. It counts sooner when the lesson points the same way.
     if (m.quietFor > 8 && (m.struggling ? this.most(3, 4, (g) => g.seems === 'puzzled') : this.most(5, 6, (g) => g.seems === 'puzzled')) && may('puzzled')) return 'puzzled';
     if (this.all(1, (g) => g.good) && may('thumb', REST.urgent)) return 'thumb';
@@ -68,13 +73,14 @@ export class Notice {
   /** That was looked at. */
   took(w: Why, at: number) {
     this.did.set(w, at); this.last = at;
+    if (w === 'phone') this.returned = false;
     if (w === 'work') this.newPage = false;
     if (w === 'object') this.newThing = false;
     if (w === 'stuck') this.wrote = false;
   }
   /** Nothing came of it, because it was too soon or came too late. If it is still so in a while, it is looked at again. */
   missed(w: Why, at: number) {
-    this.did.set(w, at - REST.again[w] + REST.retry);
+    this.did.set(w, at - REST.again[w] + (w === 'phone' ? REST.soon : REST.retry));
     if (w === 'work') this.newPage = true;
     if (w === 'object') this.newThing = true;
     if (w === 'stuck') this.wrote = true;

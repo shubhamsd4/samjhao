@@ -9,7 +9,7 @@ const RULES: [Command, RegExp][] = [
   ['slower', / (thoda )?(dheere|dhire|slow|slowly) (bolo|boliye|karo|please)|(speak |go )?slower|slow down|धीरे बोल/],
   ['faster', / (thoda )?(tez|jaldi|fast) (bolo|boliye|karo)|(speak |go )?faster|speed up|तेज़ बोल|तेज बोल/],
   ['repeat', / (phir|fir|dobara|wapas) (se )?(bolo|batao|boliye|suna|sunao)|^ ?(repeat|say (that|it) again|once more|again)( please)? ?$|(repeat|say) (that|it|this)( again)?|फिर से (बोल|बता|सुना)|दोबारा/],
-  ['next', / (aage|agla|agli) (badho|badhte|chalo|chalte|slide|wala|badhiye|badhao)| next( slide| one)? | skip( it| this| karo)? |move on|आगे (बढ़|चल)|अगला/],
+  ['next', / (agla|agli) (slide|wala|wali|chalo)| aage (slide|wala|badho|badhte|badhe|badhen|badhein|badhiye|badhiyega|badhaye|badhaiye|badhao|badh jao|badh jaiye|chalo|chalte|chale|chalen|chalein|chaliye|chaliyega)| next( slide| one)? | skip( it| this| karo)? |move on|आगे (बढ़|चल)(ो|िए|िये|िएगा|ते|ें|े|ाओ|ाइए|ाइये|ाएं|ाएँ|ाये|ाए|) |अगला/],
   ['back', / (wapas|vapas|vapis) (chalo|chalte|jao|chaliye)|peeche (chalo|jao)|go back|back to (the )?(lesson|slide)|वापस (चल|जा)|पीछे/],
   ['stop', /^ ?(ek (minute|second|sec) )?(ruko|rukiye|rukna|ruk|roko|stop|wait|pause|hold on|bas|ek minute|ek second|one (second|minute)|रुको|रुकिए|रुक|रोको|एक मिनट|एक सेकंड|बस)( (na|please|zara|yaar|ruko|जरा|ज़रा|ना))? ?$/],
   ['stop', /^ ?(দাঁড়াও|দাঁড়ান|থামো|থামুন|இருங்க|இரு|நிறுத்துங்க|நில்லுங்க|நிறுத்து|ఆగు|ఆగండి|थांब|थांबा|ઊભા રહો|ઉભા રહો|રોકો|થોભો|ತಡಿ|ತಡಿರಿ|ನಿಲ್ಲಿ|ನಿಲ್ಲಿಸಿ|നിൽക്ക്|നിൽക്കൂ|നിർത്തൂ|ਰੁਕੋ|ਰੁਕ|ରୁହ|ରୁହନ୍ତୁ|ରୁକ) ?$/],
@@ -51,6 +51,9 @@ export function command(heard: string): Command | null {
   for (const [c, r] of RULES) if (r.test(s)) return added(heard) ? null : c;
   return null;
 }
+
+/** "Aage badhiye" can mean "go on from where we were" or "go to the next thing". "Next", "skip" and "agla" can only mean the next thing. */
+export const isGoOn = (heard: string) => / (aage|आगे) | move on /.test(norm(heard)) && !/ (next|skip|agl[aie]|chhod\S*|chod\S*|(अगल|छोड़)\S*) /.test(norm(heard));
 
 /** "Haan", "achha", "hmm": the learner is following along. The tutor keeps talking, as a person would. */
 export const isNod = (heard: string) => /^ ((haan|han|haa|ha|ji|hmm+|hm|uh huh|mm+|achha|accha|acha|ok|okay|theek hai|thik hai|sahi|sahi hai|right|yes|yeah|yep|हाँ|हां|हा|जी|हम्म*|अच्छा|ठीक है|सही|सही है|ओके|ஆமா|ஆமாம்|சரி|అవును|సరే|হ্যাঁ|আচ্ছা|ঠিক আছে|हो|बरं|હા|બરાબર|ಹೌದು|ಸರಿ|അതെ|ശരി|ਹਾਂ|ਠੀਕ ਹੈ|ହଁ|ଠିକ ଅଛି) )+$/.test(norm(heard).replace(/ (?=\S)/g, ' ').replace(/ {2,}/g, ' '));

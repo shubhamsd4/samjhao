@@ -21,8 +21,10 @@ describe('when the teacher looks closer', () => {
     ['nothing special', times(40, {}), []],
     ['writing notes', times(40, { doing: 'writing' }), []],
     ['one glance at the phone', [{}, { doing: 'phone' }, {}, { doing: 'phone' }, {}], []],
-    ['on the phone', times(20, { doing: 'phone' }), [[3, 'phone']]],
-    ['on the phone for long', times(35, { doing: 'phone' }), [[3, 'phone'], [33, 'phone']]],
+    ['on the phone', times(9, { doing: 'phone' }), [[2, 'phone']]],
+    ['on it, back, and on it again', [...times(3, { doing: 'phone' }), ...times(3, {}), ...times(3, { doing: 'phone' })], [[2, 'phone'], [8, 'phone']]],
+    ['up and down every few seconds', [...times(2, { doing: 'phone' }), {}, ...times(2, { doing: 'phone' }), {}, ...times(2, { doing: 'phone' })], [[2, 'phone']]],
+    ['on the phone for long', times(22, { doing: 'phone' }), [[2, 'phone'], [11, 'phone'], [20, 'phone']]],
     ['looking elsewhere', times(10, { doing: 'elsewhere' }), [[4, 'elsewhere']]],
     ['gone', times(5, { doing: 'away' }), [[2, 'gone']]],
     ['someone came in', [{}, { doing: 'person' }, { doing: 'person' }], [[3, 'gone']]],
@@ -45,7 +47,7 @@ describe('when the teacher looks closer', () => {
     ['pleased all along', times(20, { seems: 'pleased' }), []],
   ])('%s', (_n, all, want) => { expect(run(all)).toEqual(want); });
   it('looks again after a while when nothing came of it', () => {
-    const n = new Notice(); expect(run(times(3, { doing: 'phone' }), {}, n)).toEqual([[3, 'phone']]); n.missed('phone', 1e6 + 2 * 3000); expect(run(times(8, { doing: 'phone' }), {}, n, 3)).toEqual([[5, 'phone']]);
+    const n = new Notice(); expect(run(times(3, { doing: 'phone' }), {}, n)).toEqual([[2, 'phone']]); n.missed('phone', 1e6 + 3000); expect(run(times(5, { doing: 'phone' }), {}, n, 3)).toEqual([[1, 'phone']]);
     const w = new Notice(); expect(run(times(2, page), {}, w)).toEqual([[2, 'work']]); w.missed('work', 1e6 + 3000); expect(run(times(10, page), {}, w, 2)).toEqual([[5, 'work']]);
   });
   it('takes a puzzled face more seriously after a wrong answer', () => { expect(run(times(4, { seems: 'puzzled' }), { struggling: true })).toEqual([[3, 'puzzled']]); });

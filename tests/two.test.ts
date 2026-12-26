@@ -230,6 +230,15 @@ describe('in the lesson', () => {
     await upTo(() => voice.said.includes('WHY?') && !voice.playing, 'question'); await say('haan'); await upTo(() => voice.said.includes('INTRO'), 'opening');
     expect(heard).toEqual(['haan|WHY?']); expect(voice.said.indexOf('NICE')).toBeLessThan(voice.said.indexOf('INTRO')); expect(voice.said).not.toContain('back');
   });
+  it('"aage badhiye" in a longer sentence after an answer goes back too, whatever the teacher makes of it', async () => {
+    const { t, voice, say } = start(lessonOf(2), { reply: async (_i, h, _a, each) => { const on = /badhiye/.test(h), l = line(on ? 'OK' : 'ANSWER'); each({ part: 'line', line: l }); each({ part: 'end', reply: { do: 'answer', heard: h, lines: [l], slides: [], from: 'made', ...(on ? { then: 'next' as const } : {}) } }); } });
+    await upTo(() => voice.said.includes('i1 line 2'), 'the second line'); await say('ismein kya kya hai'); await upTo(() => voice.said.includes('ANSWER'), 'the answer');
+    await say('achha theek hai ab mujhe samajh aa gaya ma’am toh ab aap aage badhiye'); await upTo(() => voice.said.includes('OK') && voice.said.at(-1) === 'i1 line 2', 'back on the slide'); expect(t.state.view.kind).toBe('slide');
+  });
+  it('after an answer during a quiz it asks the quiz again, and does not skip it', async () => {
+    const { t, voice, say, waits } = start(lessonOf(2)); await waits('quiz'); await say('refractive index kya hota hai'); await upTo(() => voice.said.some((x) => x.startsWith('ANSWER')), 'the answer');
+    await say('aage badhiye'); await tick(100); expect(t.state.view.kind).toBe('quiz'); expect(voice.said.at(-1)).toBe('i1 quiz');
+  });
   it('goes on when the question never comes', async () => { const { voice } = start(lessonOf(2), { wonder: () => new Promise(() => {}) }); await upTo(() => voice.said.includes('i1 line 1'), 'first line'); });
   it('"aage badho" to the question starts the lesson', async () => { const { voice, say } = start({ ...lessonOf(2), intro: [line('INTRO')] }, { wonder: async (_i, at) => (at === 'start' ? line('WHY?') : null) }); await upTo(() => voice.said.includes('WHY?'), 'question'); await say('aage badho'); await upTo(() => voice.said.includes('i1 line 1'), 'first line'); await tick(100); expect(voice.said).not.toContain('INTRO'); });
   it('tells how each idea went, and when the lesson is over', async () => {
