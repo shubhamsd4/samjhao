@@ -4,6 +4,11 @@
 /* Takes the width of the buttons and never widens them. */
 .camera-note { order: -1; width: 0; min-width: 100%; font-size: 13px; line-height: 18px; text-align: right; color: var(--quiet); }
 
+/* Trouble with the internet is easy to see, because it explains the wait. */
+.hint.net { font-weight: 700; opacity: 1; }
+.hint.net::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 50%; background: #f2643d; animation: waiting 1.2s ease-in-out infinite alternate; }
+@keyframes waiting { to { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .hint.net::before { animation: none; } }
 .camera-note.seen { font-weight: 700; color: inherit; }
 
 @media (max-width: 860px) {

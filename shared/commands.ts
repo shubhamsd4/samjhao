@@ -8,7 +8,7 @@ const RULES: [Command, RegExp][] = [
   ['clip', / clip (chalao|chala do|dikhao|play karo) | video (chalao|chala do|dikhao) |play (the )?(clip|video)|क्लिप चला|वीडियो चला/],
   ['slower', / (thoda )?(dheere|dhire|slow|slowly) (bolo|boliye|karo|please)|(speak |go )?slower|slow down|धीरे बोल/],
   ['faster', / (thoda )?(tez|jaldi|fast) (bolo|boliye|karo)|(speak |go )?faster|speed up|तेज़ बोल|तेज बोल/],
-  ['repeat', / (phir|fir|dobara|wapas) (se )?(bolo|batao|boliye|suna|sunao|samjhao|samjha do)|^ ?(repeat|say (that|it) again|once more|again)( please)? ?$|(repeat|say) (that|it|this)( again)?|फिर से (बोल|बता|समझा|सुना)|दोबारा/],
+  ['repeat', / (phir|fir|dobara|wapas) (se )?(bolo|batao|boliye|suna|sunao)|^ ?(repeat|say (that|it) again|once more|again)( please)? ?$|(repeat|say) (that|it|this)( again)?|फिर से (बोल|बता|सुना)|दोबारा/],
   ['next', / (aage|agla|agli) (badho|badhte|chalo|chalte|slide|wala|badhiye|badhao)| next( slide| one)? | skip( it| this| karo)? |move on|आगे (बढ़|चल)|अगला/],
   ['back', / (wapas|vapas|vapis) (chalo|chalte|jao|chaliye)|peeche (chalo|jao)|go back|back to (the )?(lesson|slide)|वापस (चल|जा)|पीछे/],
   ['stop', /^ ?(ek (minute|second|sec) )?(ruko|rukiye|rukna|ruk|roko|stop|wait|pause|hold on|bas|ek minute|ek second|one (second|minute)|रुको|रुकिए|रुक|रोको|एक मिनट|एक सेकंड|बस)( (na|please|zara|yaar|ruko|जरा|ज़रा|ना))? ?$/],
@@ -46,6 +46,8 @@ export function command(heard: string): Command | null {
   if (words > 9) return null;
   // "Aage kya hota hai?" is a question, not a command.
   if (/ (kya|kyun|kyu|kyon|kaise|kitna|kitni|kitne|kaun|kaunsa|matlab|what|why|how|when|which|who|क्या|क्यों|कैसे|कितना|कितनी|कौन|मतलब) /.test(s)) return null;
+  // Someone who did not understand needs it explained another way, not the same words again. The teacher deals with that.
+  if (/ (samajh|samjh|samjha|samjhi) (me |mein )?(nahi|nahin|ni)|(nahi|nahin) (samajh|samjh)|(didn ?t|did not|don ?t|do not|not) (understand|get|clear)|समझ (में )?नहीं|नहीं समझ/.test(s)) return null;
   for (const [c, r] of RULES) if (r.test(s)) return added(heard) ? null : c;
   return null;
 }

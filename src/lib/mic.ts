@@ -27,8 +27,8 @@ export class Mic {
   private stream?: MediaStream;
   private ctx?: AudioContext;
   private ws?: WebSocket;
-  /** Every connection that is still open. While one takes over from another there are two. */
-  private sockets = new Set<WebSocket>();
+  /** What was said before our own server was reached. */
+  private early: ArrayBuffer[] = [];
   private closed = false;
   private fails = 0;
   constructor(private lang: string, private ears: Ears) {}
@@ -48,34 +48,34 @@ export class Mic {
     node.port.onmessage = ({ data }) => {
       if (this.muted) return;
       this.ears.level(data.peak);
-      if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(data.pcm);
+      if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(data.pcm); else { this.early.push(data.pcm); if (this.early.length > 200) this.early.shift(); }
     };
-    this.connect([]);
+    this.connect();
     return true;
   }
 
-  /** Opened again once the lesson's own words are known, so names like "Snell" are heard correctly. */
-  terms(words: string[]) { if (this.stream && words.length) this.connect(words); }
+  /** The lesson's own words, so names like "Snell" are heard correctly. Our server changes over without missing anything. */
+  terms(words: string[]) { this.words = words; if (words.length && this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(words)); }
+  private words: string[] = [];
 
-  private connect(terms: string[]) {
+  private connect() {
     // The lesson can be left while the microphone is still starting.
     if (this.closed) return;
-    const old = this.ws;
-    const ws = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/api/listen?${new URLSearchParams({ lang: this.lang, terms: JSON.stringify(terms) })}`);
-    this.sockets.add(ws);
+    const ws = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/api/listen?${new URLSearchParams({ lang: this.lang, terms: JSON.stringify(this.words) })}`), had = this.words;
+    ws.onopen = () => { if (this.words !== had) this.terms(this.words); this.early.splice(0).forEach((b) => ws.send(b)); };
     ws.onmessage = (e) => {
       const m = JSON.parse(e.data);
-      if (m.event === 'session.begin') { this.fails = 0; if (old && old !== ws) { old.onclose = null; old.onmessage = null; old.close(); this.sockets.delete(old); } this.ears.back(); }
+      if (m.event === 'session.begin') { this.fails = 0; this.ears.back(); }
+      else if (m.event === 'link') { if (m.slow) this.ears.lost('offline'); else this.ears.back(); }
       else if (m.event === 'vad.speech_start') this.ears.start();
       else if (m.event === 'transcript.partial' && m.text?.trim()) this.ears.partial(m.text.trim());
       else if (m.event === 'transcript.final') this.ears.final((m.text ?? '').trim());
     };
     ws.onclose = () => {
-      this.sockets.delete(ws);
       if (this.closed || this.ws !== ws) return;
       this.fails++;
       if (this.fails > 1) this.ears.lost('offline');
-      setTimeout(() => { if (!this.closed && this.ws === ws) this.connect(terms); }, Math.min(8000, 400 * 2 ** this.fails));
+      setTimeout(() => { if (!this.closed && this.ws === ws) this.connect(); }, Math.min(8000, 400 * 2 ** this.fails));
     };
     this.ws = ws;
   }
@@ -85,5 +85,5 @@ export class Mic {
     if (on && this.ws?.readyState === WebSocket.OPEN) for (let i = 0; i < 10; i++) this.ws.send(new ArrayBuffer(3200));
     this.muted = on;
   }
-  close() { this.closed = true; this.sockets.forEach((w) => w.close()); this.stream?.getTracks().forEach((t) => t.stop()); this.ctx?.close().catch(() => {}); }
+  close() { this.closed = true; this.ws?.close(); this.stream?.getTracks().forEach((t) => t.stop()); this.ctx?.close().catch(() => {}); }
 }

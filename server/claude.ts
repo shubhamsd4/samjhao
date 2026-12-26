@@ -1,6 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { env } from './env.ts';
 import { guard, record } from './budget.ts';
+import { net, unreached } from './net.ts';
 import { cleanSvg, svgProblems } from './svg.ts';
 
 const MODEL = 'claude-opus-5-6';
@@ -23,6 +24,16 @@ type Content = string | Anthropic.Beta.BetaContentBlockParam[];
 export const claude = async (label: string, system: string, content: Content, opts: Opts = {}): Promise<string> => (await ask(label, system, content, opts)).text;
 
 export async function ask(label: string, system: string, content: Content, opts: Opts = {}): Promise<{ text: string; blocks: Anthropic.Beta.BetaContentBlock[] }> {
+  let begun = false;
+  const once = () => askOnce(label, system, content, opts.onText ? { ...opts, onText: (t) => { begun = true; opts.onText!(t); } } : opts);
+  try { return await once(); } catch (e) {
+    if (begun || !unreached(e)) throw e;
+    // There is no way out just now. It is asked again once there is.
+    await net.open(60_000);
+    return once();
+  }
+}
+async function askOnce(label: string, system: string, content: Content, opts: Opts): Promise<{ text: string; blocks: Anthropic.Beta.BetaContentBlock[] }> {
   const model = opts.model ?? (opts.eyes ? EYES : MODEL);
   guard((model === EYES ? 0.005 : 0.12) + (opts.web ?? 0) * 0.02);
   const run = client().beta.messages.stream({

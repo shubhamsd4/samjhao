@@ -8,7 +8,9 @@ describe('spoken commands', () => {
     ['Haan, aage badho', 'next'], ['Next slide', 'next'], ['आगे बढ़ो', 'next'], ['Skip karo', 'next'],
     ['Haan', 'go'], ['Clear hai', 'go'], ['Samajh gaya', 'go'], ['ठीक है', 'go'], ['Shuru karo', 'go'], ['Yes, got it', null], ['Okay', 'go'],
     ['Wapas chalo', 'back'], ['Go back', 'back'], ['वापस चलो', 'back'],
-    ['Phir se bolo', 'repeat'], ['Say that again', 'repeat'], ['Repeat', 'repeat'], ['फिर से समझाओ', 'repeat'],
+    ['Phir se bolo', 'repeat'], ['Say that again', 'repeat'], ['Repeat', 'repeat'], ['फिर से बताओ', 'repeat'],
+    // Not understood: it is explained another way, so the teacher decides.
+    ['फिर से समझाओ', null], ['Mujhe samajh nahi aaya, ek baar phir se samjhao.', null], ['Samajh nahi aaya, phir se bolo', null], ['I didn’t understand, say it again', null],
     ['Thoda dheere bolo', 'slower'], ['Slow down', 'slower'], ['Tez bolo', 'faster'],
     ['Asli page dikhao', 'page'], ['Show me the real page', 'page'], ['Clip chalao', 'clip'],
   ])('%s', (said, want) => { if (want) expect(command(said)).toBe(want); });

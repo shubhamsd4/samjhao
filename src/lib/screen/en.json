@@ -51,6 +51,8 @@
  "muted": "Your microphone is off",
  "noMic": "The microphone is blocked. Allow it in your browser, or type here.",
  "offline": "Listening again in a moment. You can type instead.",
+ "netDown": "No internet. The lesson carries on by itself when it’s back.",
+ "netSlow": "Slow internet. This may take a moment.",
  "typeHere": "Type a question or an answer",
  "typeLabel": "Type to the tutor",
  "need": "You need",

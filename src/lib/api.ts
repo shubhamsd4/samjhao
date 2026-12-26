@@ -84,6 +84,21 @@ export const api = {
   draw: async (id: string, slide: string, each: (svg: string | null, photo?: Photo) => void) => read<{ svg: string | null; photo?: Photo }>(await fetch(`/api/lessons/${id}/draw/${slide}`, { method: 'POST' }), (x) => each(x.svg, x.photo)),
   /** The address answers at once, so a line can be played while the rest of it is still being made. */
   speech: async (text: string, lang: string, teacher: string) => { const r = await check(await fetch('/api/speech', post({ text, lang, teacher }))); return { live: `/api/speech/${r.headers.get('x-clip')}`, whole: r.blob() }; },
+  /** How the internet is, as it changes. Losing our own server counts as no internet. */
+  net: (tell: (n: 'ok' | 'slow' | 'down') => void) => {
+    let s: EventSource, lost: ReturnType<typeof setTimeout> | undefined, again: ReturnType<typeof setTimeout> | undefined, over = false;
+    const well = () => { clearTimeout(lost); lost = undefined; };
+    const open = () => {
+      s = new EventSource('/api/net');
+      s.onmessage = (e) => { well(); tell(e.data); };
+      s.onerror = () => {
+        // It was answered, only not with this: that says nothing about the internet, so nothing is claimed.
+        if (s.readyState === EventSource.CLOSED) { well(); tell('ok'); again = setTimeout(() => { if (!over) open(); }, 5000); } else /* The browser opens it again by itself, after a second. */ lost ??= setTimeout(() => tell('down'), 5000);
+      };
+    };
+    open();
+    return () => { over = true; well(); clearTimeout(again); s.close(); };
+  },
   /** The learner may have finished: the answer to what they said so far is begun. */
   ahead: (id: string, heard: string, at: Where) => { fetch(`/api/lessons/${id}/ahead`, post({ heard, ...at })).catch(() => {}); },
 };

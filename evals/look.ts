@@ -24,11 +24,12 @@ const QUIET: Case[] = [
   ['writing during the quiz', ['write2', 'write1'], ['nothing'], '', { stage: 'quiz', sinceAsked: 0 }],
   ['drinking water', ['sip1', 'sip2'], ['nothing'], ''],
   ['looked away for a moment', ['glance1', 'glance2'], ['nothing'], ''],
-  ['still busy just after being asked', ['phone1', 'phone2'], ['nothing'], '', { sinceSpoke: 9, sinceAsked: 9, recent: ['Batao, ray kis taraf mudegi?'] }],
+  ['still busy just after being asked', ['phone1', 'phone2'], ['nothing'], '', { sinceSpoke: 3, sinceAsked: 3, recent: ['Batao, ray kis taraf mudegi?'] }],
   ['still away while the lesson waits', ['gone1', 'gone2'], ['nothing'], '', { holding: true, sinceSpoke: 30, recent: ['Main rukti hoon, aaram se aao.'] }],
 ];
 const SPEAK: Case[] = [
   ['on the phone', ['phone1', 'phone2'], ['ask'], 'plainly call the learner back, warmly, before a question about the idea. Asking them lightly to put a phone aside is fine; blaming them is not'],
+  ['on the phone after a question went unanswered', ['phone1', 'phone2'], ['ask'], 'plainly call the learner back, warmly, before a question about the idea. Asking them lightly to put a phone aside is fine; blaming them is not', { stage: 'explain', why: 'phone', sinceSpoke: 11, sinceAsked: 11, recent: ['Saral sawal: light glass mein jaakar tez hoti hai ya dheemi?'] }],
   ['falling asleep', ['sleep1', 'sleep2'], ['ask', 'say', 'wait'], 'bring them back to the idea, or kindly offer a pause'],
   ['empty chair', ['gone1', 'gone2'], ['wait'], 'say kindly that the lesson waits'],
   ['hand up', ['hand1', 'hand2'], ['ask', 'say'], 'invite their question'],

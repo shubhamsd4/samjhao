@@ -4,6 +4,7 @@ import path from 'node:path';
 import { PDFDocument } from 'pdf-lib';
 import { DATA, env } from './env.ts';
 import { guard, record } from './budget.ts';
+import { net, unreached } from './net.ts';
 import { voiceOf } from '../shared/teachers.ts';
 import { language, spokenIn } from '../shared/languages.ts';
 import type { Block, Box, Page } from '../shared/types.ts';
@@ -14,6 +15,7 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** `patience` is how long to wait for a reply to start. Live answers use a short one and try again. */
 async function call(url: string, init: RequestInit, tries = 4, patience = 90_000): Promise<Response> {
+  let waited = false;
   for (let n = 1; ; n++) {
     let res: Response | undefined, failure: unknown;
     try {
@@ -23,6 +25,8 @@ async function call(url: string, init: RequestInit, tries = 4, patience = 90_000
     const retry = !res || res.status === 429 || res.status >= 500;
     if (!retry || n >= tries) {
       if (res) throw new Error(`Sarvam ${url} answered ${res.status}: ${(await res.text()).slice(0, 300)}`);
+      // There is no way out just now. It is asked again once there is.
+      if (!waited && tries > 1 && unreached(failure)) { waited = true; n = 0; await net.open(60_000); continue; }
       throw failure;
     }
     await res?.body?.cancel();

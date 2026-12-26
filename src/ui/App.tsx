@@ -63,7 +63,8 @@ export function App() {
     tutor.subscribe(() => { if (mic.muted !== tutor.state.muted) mic.mute(tutor.state.muted); });
     tutor.onMenu = () => menu.current();
     const abort = new AbortController();
-    stop.current = () => { abort.abort(); mic.close(); tutor.close(); files.close(); stop.current = () => {}; };
+    const quiet = api.net((n) => tutor.setNet(n));
+    stop.current = () => { quiet(); abort.abort(); mic.close(); tutor.close(); files.close(); stop.current = () => {}; };
     live.current = id;
     setSession({ n: mine, who: teacher(who).id, tutor, files, loud, names: ask?.files.map((f) => f.name) ?? [], text: ask?.text ?? '', voice: !!ask?.voice, mouth: () => voice.mouth });
 

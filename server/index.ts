@@ -21,6 +21,7 @@ import { diagnose, mend, type Doubt } from './stuck.ts';
 import { ahead, judge, relevant, reply, whichOption, type Ahead, type Moment } from './tutor.ts';
 import { cues } from './cues.ts';
 import { rememberAddresses } from './lookup.ts';
+import { net } from './net.ts';
 import { CUES, type Cue } from '../shared/cues.ts';
 import { teacher } from '../shared/teachers.ts';
 import { PHOTO_FILE, photoAt } from './photos.ts';
@@ -110,6 +111,14 @@ app.get('/api/hello/:lang', async (c) => {
   const lang = language(c.req.param('lang')).id, who = teacher(c.req.query('teacher')).id, key = `${lang}-${who}`;
   if (!greeting.has(key)) greeting.set(key, greet(lang, who).finally(() => greeting.delete(key)));
   return c.json(await greeting.get(key)!);
+});
+/** Whether the internet is good enough for a lesson, told as it changes. */
+app.get('/api/net', (c) => {
+  let stop = () => {}, beat: ReturnType<typeof setInterval>;
+  const end = () => { stop(); clearInterval(beat); };
+  const body = new ReadableStream({ start(to) { const put = (x: string) => { try { to.enqueue(new TextEncoder().encode(x)); } catch { end(); } }; put('retry: 1000\n\n'); beat = setInterval(() => put(': here\n\n'), 15_000); stop = net.follow((n) => put(`data: ${n}\n\n`)); }, cancel: end });
+  c.req.raw.signal.addEventListener('abort', end);
+  return new Response(body, { headers: { 'content-type': 'text/event-stream', 'cache-control': 'no-store' } });
 });
 /** The first words of a lesson that is about to be asked for. New ones every time. */
 app.post('/api/begin', async (c) => {

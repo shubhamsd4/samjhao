@@ -306,7 +306,7 @@ describe('remembering what the camera showed', () => {
   it('tries something else each time', () => {
     const p: Past = { seen: [], tries: 0, sinceTry: 9999, followed: '', missed: [], mayChange: true }, first = (x: Partial<Past>, k: 'drifting' | 'puzzled' | 'tired') => plan({ ...p, ...x })[k].match(/^"(\w+)"/)![1];
     expect([0, 1, 2, 3, 7].map((tries) => first({ tries }, 'drifting'))).toEqual(['ask', 'change', 'ask', 'wait', 'wait']);
-    expect(first({ tries: 1, sinceTry: 60 }, 'drifting')).toBe('nothing'); expect(plan(p, 20).drifting).toMatch(/^"nothing"/); expect(first({ tries: 1, mayChange: false }, 'drifting')).toBe('ask');
+    expect(first({ tries: 1, sinceTry: 60 }, 'drifting')).toBe('nothing'); expect(plan(p, 3).drifting).toMatch(/^"nothing"/); expect(plan(p, 11).drifting).toMatch(/^"ask"/); expect(first({ tries: 1, mayChange: false }, 'drifting')).toBe('ask');
     const seen = [{ ago: 60, with: 'yes' as const, seems: 'puzzled' as const, here: true }];
     expect(first({}, 'puzzled')).toBe('ask'); expect(first({ seen }, 'puzzled')).toBe('change'); expect(first({ seen: [{ ...seen[0], here: false }] }, 'puzzled')).toBe('ask');
   });

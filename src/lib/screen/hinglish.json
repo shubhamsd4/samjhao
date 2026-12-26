@@ -51,6 +51,8 @@
  "muted": "Tumhara mic band hai",
  "noMic": "Mic blocked hai. Browser mein allow karo, ya yahan type karo.",
  "offline": "Thodi der mein phir sunega. Tab tak type kar sakte ho.",
+ "netDown": "Internet nahi hai. Aate hi lesson apne aap aage badhega.",
+ "netSlow": "Internet slow hai. Thoda time lag sakta hai.",
  "typeHere": "Sawaal ya jawab type karo",
  "typeLabel": "Teacher ko type karke bolo",
  "need": "Kya chahiye",

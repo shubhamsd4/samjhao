@@ -72,7 +72,7 @@ export function Live({ session, home, menu }: { session: Session; home: () => vo
               <input ref={field} className="typing" onInput={() => session.tutor.typing()} aria-label={t.typeLabel} placeholder={t.typeHere} onBlur={() => setTyping(false)} onKeyDown={(e) => { if (e.key === 'Escape') setTyping(false); }} />
             </form>
           ) : (s.captions || listening) && <div className="caption" aria-live="polite">{caption}</div>}
-          <div className="hint">{t.told(s.error || s.notice) || hint(s, t, noMic)}</div>
+          <div className={s.net === 'ok' || s.paused ? 'hint' : 'hint net'} role="status">{s.net !== 'ok' && !s.paused ? (s.net === 'down' ? t.netDown : t.netSlow) : t.told(s.error || s.notice) || hint(s, t, noMic)}</div>
         </div>
         <SelfView tutor={tutor} t={t} />
         <div className="controls">

@@ -30,6 +30,8 @@ export class Eyes {
   private run = 0;
   private quick?: ReturnType<typeof setTimeout>;
   private inRow = 0;
+  /** On a weak connection pictures come less often, so that they leave room for what is said. */
+  private after = 0;
   private busy = false;
   private older: { shot: Shot; at: number }[] = [];
   private took = -1e9;
@@ -38,7 +40,7 @@ export class Eyes {
   private read = '';
   private listeners = new Set<() => void>();
 
-  constructor(private tutor: Pick<Tutor, 'state' | 'place' | 'moment' | 'glimpse' | 'notice' | 'reading' | 'setCamera' | 'frame'>, private ask: Sight, private open: (gone: () => void) => Promise<{ lens: Lens; stream: MediaStream | null }> = openCamera) {}
+  constructor(private tutor: Pick<Tutor, 'state' | 'place' | 'moment' | 'glimpse' | 'notice' | 'reading' | 'setCamera' | 'frame'> & { talking?(): boolean }, private ask: Sight, private open: (gone: () => void) => Promise<{ lens: Lens; stream: MediaStream | null }> = openCamera) {}
 
   subscribe = (f: () => void) => { this.listeners.add(f); return () => { this.listeners.delete(f); }; };
   snapshot = () => `${this.state} ${this.closer ?? ''} ${this.sees ? JSON.stringify(this.sees) : ''}`;
@@ -68,7 +70,7 @@ export class Eyes {
     clearInterval(this.timer); clearTimeout(this.quick);
     this.lens?.close();
     if (this.lens) this.tutor.setCamera(false);
-    Object.assign(this, { lens: null, stream: null, busy: false, older: [], took: -1e9, known: null, notes: new Notice(), read: '', closer: null, sees: null, inRow: 0 });
+    Object.assign(this, { lens: null, stream: null, busy: false, older: [], took: -1e9, known: null, notes: new Notice(), read: '', closer: null, sees: null, inRow: 0, after: 0 });
     this.tutor.reading?.(false);
     this.set(why);
   }
@@ -76,7 +78,7 @@ export class Eyes {
   private soon() { clearTimeout(this.quick); this.quick = setTimeout(() => void this.tick(), PACE.soon); }
   private async tick() {
     const shot = this.lens?.shot(), at = this.tutor.place(), id = this.tutor.state.lesson?.id, mine = this.run, now = Date.now();
-    if (!shot || !at || !id || this.busy || now - this.took < 1000) return;
+    if (!shot || !at || !id || this.busy || now - this.took < 1000 || now < this.after || this.tutor.talking?.()) return;
     this.took = now;
     const key = `${at.step} ${at.stage}`, k = this.known, older = this.older.findLast((x) => now - x.at >= 2300)?.shot ?? this.older[0]?.shot;
     this.older = [...this.older, { shot, at: now }].slice(-5);
@@ -85,7 +87,8 @@ export class Eyes {
     let g = k?.g;
     if (!same) {
       this.busy = true; this.glances++;
-      try { g = await this.ask.glance(id, { frame: shot.jpeg, ...at }); } catch (e) { console.warn('camera:', (e as Error).message); return; } finally { if (mine === this.run) this.busy = false; }
+      const began = Date.now();
+      try { g = await this.ask.glance(id, { frame: shot.jpeg, ...at }); } catch (e) { console.warn('camera:', (e as Error).message); return; } finally { if (mine === this.run) { this.busy = false; this.after = Date.now() + Math.max(0, Date.now() - began - 1500); } }
       if (mine !== this.run || Date.now() - now > PACE.late) return;
       this.known = { grey: shot.grey, at: now, key, g };
     }

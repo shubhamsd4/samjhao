@@ -161,7 +161,14 @@ export async function teach(l: Lesson, m: Moment, heard: string, tell: (p: Reply
     const a = h.after, any = h.lines.length + h.slides.length > 0;
     if (!any && a.answer) reply = { do: 'guess' };
     else if (!any && a.then === 'pick') reply = { do: 'pick', option: 'ABC'.indexOf(a.to!) };
-    else if (!any && a.aside) reply = { do: 'aside' };
+    else if (!any && a.aside) {
+      reply = { do: 'aside' };
+      // "Someone is at the door" is easily taken for talk with that someone. After a pause it is the reason they stopped, so a closer look decides.
+      if (m.paused) {
+        const { whyPaused } = await import('./tutor.ts'), r = await whyPaused(l, m, heard).catch((e) => { console.error('paused:', e.message); return null; });
+        if (r?.what === 'stay' && r.say.trim()) { const say = forVoice(r.say.trim(), l.lang), line: Line = { say, caption: forScreen(say, l.lang), focus: [] }; tell({ part: 'line', line }); reply = { do: 'answer', heard, lines: [line], slides: [], from: 'made', stay: true }; }
+      }
+    }
     else if (!any && a.command) reply = { do: 'command', command: a.command };
     else if (!any && !a.then && !a.stay) reply = { do: 'unclear' };
     else reply = { do: 'answer', heard, lines: h.lines, slides: h.slides, from: cite ? 'source' : 'made', ...(cite ? { cite } : {}), ...(a.then ? { then: a.then } : {}), ...(a.to ? { to: a.to } : {}), ...(a.stay ? { stay: true } : {}),

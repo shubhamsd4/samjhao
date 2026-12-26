@@ -48,6 +48,7 @@ for (const [name, w, h, calm] of [['desktop', 1440, 900, false], ['phone', 390, 
   p.on('request', (r) => {
     const u = new URL(r.url()), json = (x: unknown) => r.respond({ status: 200, contentType: 'application/json', body: JSON.stringify(x) });
     if (!u.pathname.startsWith('/api/')) return r.continue();
+    if (u.pathname === '/api/net') return r.respond({ status: 200, contentType: 'text/event-stream', body: 'data: ok\n\n' });
     if (u.pathname.startsWith('/api/hello/')) return json(hello(teacher(u.searchParams.get('teacher') ?? undefined).name));
     if (u.pathname === '/api/speech') {
       const b = JSON.parse(r.postData()!);
