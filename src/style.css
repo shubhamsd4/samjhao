@@ -142,7 +142,19 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .problem { margin-top: 8px; padding-left: 16px; font-size: 14px; color: #a3160f; font-weight: 500; }
 .start .with { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; }
 .start .by { height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px 0 6px; border-radius: 20px; font-size: 14px; font-weight: 500; transition: background-color .15s; }
-.start .by:hover, .start select:hover { background: var(--soft); }
+.start :is(.by:hover, .by[aria-expanded=true]), .start select:hover { background: var(--soft); }
+.start .by > svg { width: 16px; height: 16px; }
+.choose { position: relative; }
+.choose .pick { position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; width: max-content; min-width: 280px; max-width: calc(100vw - 32px); padding: 6px; border-radius: 20px; background: #fff; box-shadow: 0 2px 6px #17132e14, 0 16px 48px #17132e2e; animation: show .15s; }
+.choose .pick button { width: 100%; min-height: 56px; padding: 6px 14px 6px 8px; display: flex; align-items: center; gap: 12px; border-radius: 14px; text-align: left; transition: background-color .15s; }
+.choose .pick button:hover { background: var(--soft); }
+.choose .pick i { flex: none; width: 42px; height: 42px; border-radius: 50%; overflow: hidden; }
+.choose .pick .portrait { width: 100%; height: 100%; }
+.choose .pick b, .choose .pick b + span { display: block; font-size: 15px; line-height: 1.35; }
+.choose .pick b { font-weight: 600; }
+.choose .pick b + span { font-size: 14px; color: var(--muted); }
+.choose .pick button > svg { flex: none; margin-left: auto; color: var(--you); }
+.choose .pick button > svg * { stroke: var(--you); }
 .start .by i { flex: none; width: 28px; height: 28px; border-radius: 50%; overflow: hidden; }
 .start .by .portrait { width: 100%; height: 100%; }
 .start .wave { height: 40px; }

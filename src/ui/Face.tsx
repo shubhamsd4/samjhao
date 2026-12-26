@@ -8,7 +8,7 @@ const bun = (color: string) => <><circle cx="8" cy="-128" r="44" fill={color} />
 const GLASSES = <g fill="none" stroke="#17132e" strokeWidth="6"><rect x="-66" y="-24" width="54" height="44" rx="14" /><rect x="12" y="-24" width="54" height="44" rx="14" /><path d="M-12 -6 H12" /></g>;
 
 /** What makes each face its own: skin and its shade, brows, clothes, and what is drawn behind the head, on it and over it. */
-const LOOKS: Record<TeacherId, { skin: string; shade: string; brow: string; top: string; back: ReactNode; hair?: ReactNode; over?: ReactNode; collar?: ReactNode; stern?: boolean }> = {
+export const LOOKS: Record<TeacherId, { skin: string; shade: string; brow: string; top: string; back: ReactNode; hair?: ReactNode; over?: ReactNode; collar?: ReactNode; stern?: boolean }> = {
   meera: { skin: '#b9774a', shade: '#a06238', brow: DARK, top: '#c9372c', back: bun(DARK), hair: <path d={PARTED} fill={DARK} />, over: <circle cx="0" cy="-42" r="6" fill="#c8202f" />, collar: <path d="M-64 172 L0 262 L64 172" fill="none" stroke="#ffc21a" strokeWidth="16" /> },
   kabir: { skin: '#8d5632', shade: '#774526', brow: DARK, top: '#1f7a6c',
     back: <path d="M-90 6 L-106 -44 L-88 -62 L-94 -104 L-56 -106 L-40 -142 L-6 -120 L30 -146 L48 -110 L90 -108 L86 -64 L106 -40 L90 6 Z" fill={DARK} />,

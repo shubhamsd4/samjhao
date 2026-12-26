@@ -57,11 +57,10 @@ for (const [name, w, h, calm] of [['desktop', 1440, 900, false], ['phone', 390, 
     return json(u.pathname === '/api/lessons/aaa' ? lesson : { ok: true, svg: null });
   });
   const shot = async (n: string) => { await rest(500); await p.screenshot({ path: `${out}/${name}-${n}.png` as `${string}.png` }); };
-  const open = async () => { await p.waitForSelector('.start .by'); await p.click('.start .by'); await p.waitForSelector('.teachers'); await rest(500); };
+  const open = async () => { await p.goto(`${url}/#/lesson/aaa`); await p.waitForSelector('.big'); await press(p, 'Teacher: Rao sir'); await p.waitForSelector('.teachers'); await rest(500); };
 
-  await p.goto(url);
   await open();
-  ok('Meera is already chosen, with her line and no sound', (await chosen(p)) === 'Meera' && (await line(p)).includes('Meera') && !(await p.$('.talk')), await line(p));
+  ok('the lesson’s teacher is already chosen, with a line and no sound', (await chosen(p)) === 'Rao sir' && (await line(p)).includes('Rao') && !(await p.$('.talk')), await line(p));
   await rest(1200); ok('all five are ready before a tap', new Set(said.map((x) => x.teacher)).size === 5, said);
   await shot('1-choose');
   ok('no sideways scrolling', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
@@ -87,11 +86,21 @@ for (const [name, w, h, calm] of [['desktop', 1440, 900, false], ['phone', 390, 
   await press(p, 'Kabir'); await press(p, 'Zoya'); await press(p, 'Rao sir');
   await p.waitForSelector('.talk');
   ok('after quick taps only the last one counts', (await chosen(p)) === 'Rao sir' && (await line(p)).includes('Rao') && (await p.$$('.talk')).length === 1, await line(p));
-  await press(p, 'Ho gaya'); await p.waitForSelector('.start .by'); await p.reload(); await p.waitForSelector('.start .by');
+  await p.keyboard.press('Escape'); await p.waitForSelector('.start .big'); ok('Escape goes back', !(await p.$('.teachers')));
+  // On the start page the teacher is chosen right under the chat box.
+  await p.goto(url); await p.waitForSelector('.start .by'); await p.reload(); await p.waitForSelector('.start .by');
+  const menu = async () => { await p.click('.start .by'); await p.waitForSelector('.pick'); await rest(200); };
+  ok('Meera is chosen for someone new', (await settings(p)).includes('Teacher: Meera'));
+  await menu(); await shot('3-menu');
+  ok('the menu is whole, in view, on the chosen one', await p.evaluate(() => { const r = document.querySelector('.pick')!.getBoundingClientRect(); return document.querySelectorAll('.pick button').length === 5 && r.left >= 0 && r.right <= innerWidth && r.bottom <= document.documentElement.scrollHeight && (document.activeElement as HTMLElement).innerText.startsWith('Meera'); }));
+  await p.keyboard.press('Escape'); await rest(150); ok('Escape closes it, and the keyboard is back on the button', !(await p.$('.pick')) && await p.evaluate(() => document.activeElement!.className === 'by'));
+  await menu(); await p.click('.start h1'); await rest(150); ok('so does a tap elsewhere', !(await p.$('.pick')));
+  await menu(); await press(p, 'Rao sir'); ok('a tap picks, closes it, and that teacher says hello', !(await p.$('.pick')) && (await settings(p)).includes('Rao') && await p.waitForSelector('.start .by .talk', { timeout: 8000 }).then(() => true, () => false));
+  await p.reload(); await p.waitForSelector('.start .by');
   ok('the choice survives a reload', (await settings(p)).includes('Teacher: Rao sir'));
   await shot('3-settings');
-  await open(); await press(p, 'Dadi'); await rest(200); await p.keyboard.press('Escape'); await p.waitForSelector('.start .by');
-  ok('it can be changed later, and Escape goes back', (await settings(p)).includes('Teacher: Dadi'));
+  await menu(); await press(p, 'Dadi'); await rest(200);
+  ok('it can be changed later', (await settings(p)).includes('Teacher: Dadi'));
 
   await p.goto(`${url}/#/lesson/aaa`); await p.waitForSelector('.big');
   await press(p, 'Teacher: Rao sir'); await p.waitForSelector('.teachers'); await press(p, 'Zoya'); await rest(200); await press(p, 'Ho gaya'); await p.waitForSelector('.note');

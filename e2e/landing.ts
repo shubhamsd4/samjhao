@@ -46,8 +46,22 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as [str
   ok('no side bar for someone new, but a menu and a way to log in', !(await p.$('.side-bar')) && !!(await p.$('.top .menu')) && !!(await p.$('.top .enter')));
   ok('looking costs nothing', !asked.some((x) => /speech|hello|lessons/.test(x)), asked);
   await p.click('.how'); await rest(1100);
-  ok('"See how it works" goes to the card with the whole idea', Math.abs(await top(p, '.concept .card') - 20) < 4, await top(p, '.concept .card'));
+  ok('"Dekho kaise chalta hai" goes to the card with the whole idea', Math.abs(await top(p, '.concept .card') - 20) < 4, await top(p, '.concept .card'));
+  await rest(3200);
+  ok('nothing is heard before it is asked for', await p.$eval('.scene audio', (a) => (a as HTMLAudioElement).paused && !(a as HTMLAudioElement).currentTime));
   await shot('12-idea'); ok('and all of it is in view at once', await p.$eval('.concept .card', (e) => e.getBoundingClientRect().bottom <= innerHeight), await p.$eval('.concept .card', (e) => e.getBoundingClientRect().bottom));
+  {
+    const sees = () => p.$eval('.scene', (e) => ({ of: e.className, words: e.querySelector('.hear p')!.textContent!, tall: (e as HTMLElement).offsetHeight }));
+    const before = await sees(), n = asked.length; await p.click('.hear button'); const all: Awaited<ReturnType<typeof sees>>[] = [];
+    for (const i of [0, 1, 2]) { await p.waitForSelector(`.scene.at-${i}`); await rest(120); all.push(await sees()); if (i === 1) await shot('12-heard'); }
+    ok('the button plays the talk: the teacher, then the learner cuts in, then the answer', /^Meera Train/.test(all[0].words) && /Ruko/.test(all[1].words) && /^Meera Ball/.test(all[2].words), all);
+    ok('in two voices', asked.slice(n).filter((x) => x === '/api/speech').length === 3);
+    ok('and nothing moves on the page meanwhile', all.every((x) => Math.abs(x.tall - before.tall) < 2), [before.tall, all.map((x) => x.tall)]);
+    await p.waitForSelector('.scene:not(.playing)'); ok('it can be heard again', /Phir se/.test(await p.$eval('.hear button', (e) => e.textContent!)));
+    await p.click('.hear button'); await p.waitForSelector('.scene.at-0');
+    await p.evaluate(() => scrollTo(0, document.body.scrollHeight)); await rest(500); ok('it stops when they scroll on', await p.$eval('.scene audio', (a) => (a as HTMLAudioElement).paused));
+    await p.evaluate(() => document.querySelector('#how')!.scrollIntoView()); await rest(400);
+  }
   const now = () => p.evaluate(() => [[...document.querySelectorAll('.stage .lines li')].findIndex((x) => x.className === 'now') + 1, document.querySelectorAll('.stage .pic.on [data-part].in').length]);
   const long = await p.$eval('.play', (e) => (e as HTMLElement).offsetHeight - innerHeight), seen: number[][] = [];
   for (const i of [0, 1, 2, 3, 4]) { await to(p, '.play', long * (i + 0.5) / 5); seen.push(await now()); if (!i) ok('the plan comes first, all of it in view', await p.$$eval('.plan.on li', (e) => e.length === 4 && e.every((x) => { const b = x.getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight; }))); if (i === 0 || i === 1 || i === 4) await shot(`2-lesson-${i + 1}`); }
@@ -59,10 +73,14 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as [str
   await to(p, '.check'); await shot('4-quiz');
   const pick = (i: number) => p.evaluate((n) => document.querySelectorAll<HTMLElement>('.check .options button')[n].click(), i);
   await pick(0); await rest(300); await shot('5-quiz-wrong');
-  ok('a wrong answer says why and shows the right one', /^Shaayad laga/.test(await p.$eval('.after', (e) => e.textContent!)) && (await p.$$eval('.check .options button', (b) => b.map((x) => x.className).join())) === 'mine,right,off');
+  ok('a wrong answer says why and shows the right one', /^Shaayad laga/.test(await p.$eval('.check .after', (e) => e.textContent!)) && (await p.$$eval('.check .options button', (b) => b.map((x) => x.className).join())) === 'mine,right,off');
+  const all = () => p.evaluate(() => ['.scene .tags', '.stage .lines', '.talk .said', '.next .said', '.start h1', '.concept h2', '.play h2', '.check h3', '.bring', '.stage .plan', '.stage svg'].map((s) => document.querySelector(s)!.textContent)); const meera = await all();
   await to(p, '.people'); await p.evaluate(() => [...document.querySelectorAll<HTMLElement>('.faces button')][3].click()); await rest(700); await shot('6-teachers');
   ok('a face says hello and is chosen', (await p.$eval('.people .line', (e) => e.textContent)) === 'Namaste from rao' && asked.includes('/api/speech') && /Rao/.test(await p.$eval('.start .by', (e) => e.textContent!)), await p.$eval('.people .line', (e) => e.textContent));
+  { const rao = await all(), faces = await p.$$eval('.talk .said .sr, .next .said .sr', (e) => e.map((x) => x.textContent).join()); ok('a teacher changes the face and the words all the way down', [1, 2, 3].every((i) => rao[i] !== meera[i]) && !/Meera/.test(faces) && !/Meera/.test(rao.join()), faces); }
   await p.evaluate(() => document.querySelector<HTMLElement>('.tongues [lang=ta]')!.click()); await rest(400);
+await p.waitForFunction(() => document.querySelector('.landing')!.getAttribute('lang') === 'ta');
+  const tamil = await all(); ok('a language changes every part of the page', tamil.every((x, i) => x !== meera[i] && /[\u0B80-\u0BFF]/.test(x!)), tamil.map((x) => x!.slice(0, 40)));
   ok('a language changes the page and the chat box', (await p.$eval('.start h1', (e) => e.textContent)) === 'என்ன புரியணும்?' && (await p.$eval('.start select', (e) => (e as HTMLSelectElement).value)) === 'ta');
   await to(p, '.tongues', -200); await shot('7-languages'); await p.evaluate(() => document.querySelector<HTMLElement>('.tongues [lang=hi-Latn]')!.click());
   await to(p, '.next'); await shot('11-next'); ok('step 6 shows three things the teacher remembered', (await p.$$('.told li mark')).length === 3 && !/bhool/i.test(await p.$eval('.next', (e) => e.textContent!))); await to(p, '.bring'); await shot('8-start-with');
@@ -72,15 +90,28 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as [str
   ok('"Your PDFs" opens the file window', files.isMultiple());
   ok('no sideways scrolling', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   const small = await p.$$eval('.landing button, .top button, .how', (b) => b.filter((x) => (x as HTMLElement).offsetHeight < 44).map((x) => (x as HTMLElement).innerText)); ok('everything to tap is at least 44 high', !small.length, small);
-  // Every language fits.
-  const wide: string[] = []; for (const l of await p.$$eval('.tongues button', (b) => b.map((x) => x.lang))) { await p.evaluate((q) => document.querySelector<HTMLElement>(`.tongues [lang="${q}"]`)!.click(), l); await rest(60); if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth || [...document.querySelectorAll('.faces .who')].some((x) => x.scrollWidth > x.clientWidth + 1))) wide.push(l); }
+  // Every language fits, in every part.
+  const wide: string[] = [];
+  for (const l of await p.$$eval('.tongues button', (b) => b.map((x) => x.lang))) {
+    await p.evaluate((q) => document.querySelector<HTMLElement>(`.tongues [lang="${q}"]`)!.click(), l); await p.waitForFunction((q) => document.querySelector('.landing')!.getAttribute('lang') === q, {}, l); await rest(80);
+    const off = await p.evaluate(() => {
+      const out: string[] = []; if (document.documentElement.scrollWidth > innerWidth) out.push('page');
+      for (const x of document.querySelectorAll('.faces .who, .options b, .plan li, .bring b, .hear button')) if (x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).display !== 'inline') out.push(x.className || x.textContent!);
+      const card = document.querySelector('.concept .card')!.getBoundingClientRect(); if (card.height > innerHeight) out.push(`card ${card.height}`);
+      const tags = [...document.querySelectorAll<SVGTextElement>('.scene .tags text')].map((x) => x.getBoundingClientRect()).filter((r) => r.width); tags.forEach((r, i) => { if (r.left < card.left + 4 || r.right > card.right - 4 || (i % 3 && tags[i - 1].right > r.left - 4)) out.push(`tag ${i}`); });
+      const svg = document.querySelector('.stage .art svg')! as SVGSVGElement, v = svg.viewBox.baseVal; svg.querySelectorAll('text').forEach((x) => { const b = x.getBBox(); if (b.x < v.x || b.x + b.width > v.width) out.push(`label ${x.textContent}`); });
+      return out;
+    });
+    if (off.length) wide.push(`${l}: ${off}`);
+    if (['ta', 'ml', 'en', 'or'].includes(l)) { await to(p, '.concept .card', -12); await shot(`lang-${l}`); }
+  }
   ok('all 12 languages fit', !wide.length, wide);
   await p.click('.top .menu'); await p.waitForSelector('.drawer .side-bar'); ok('the menu still opens the side bar', true); await p.keyboard.press('Escape');
   ok('no errors', !errors.length, errors);
 
   const k = await tab(w, h, null, true); await k.p.keyboard.press('Tab'); const way: string[] = [];
   for (let i = 0; i < 45; i++) { way.push(await focus(k.p)); await k.p.keyboard.press('Tab'); }
-  ok('the keyboard reaches the whole page in order', ['See how it works', 'A question', 'Meera', 'English', 'Flame poori', 'Start a lesson'].map((x) => way.findIndex((y) => y.startsWith(x))).every((x, i, a) => x >= 0 && (!i || x > a[i - 1])), way);
+  ok('the keyboard reaches the whole page in order', ['Dekho kaise', 'Inki awaaz', 'Koi sawaal', 'Meera', 'English', 'Flame poori', 'Lesson shuru karo'].map((x) => way.findIndex((y) => y.startsWith(x))).every((x, i, a) => x >= 0 && (!i || x > a[i - 1])), way);
   // The lesson is the tightest part, so it is measured on short screens too.
   for (const [a, b] of name === 'phone' ? [[390, 667], [360, 640]] : [[734, 736], [1024, 700]]) {
     await k.p.setViewport({ width: a, height: b }); await k.p.waitForFunction((x, y) => innerWidth === x && Math.abs(document.querySelector<HTMLElement>('.play')!.offsetHeight - y * 3.6) < 2, {}, a, b); await rest(300); const far = await k.p.$eval('.play', (e) => (e as HTMLElement).offsetHeight - innerHeight), off: string[] = [];

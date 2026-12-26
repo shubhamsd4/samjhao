@@ -46,7 +46,8 @@ await Promise.all([[1440, 900], [390, 844]].map(async ([width, height]) => {
     ok(`${at} chat box`, x.place === t.topic, x.place); if (x.needs > x.room) console.log(`cut  ${at} "${x.place}" needs ${x.needs}, has ${x.room}`);
     ok(`${at} the language is beside the teacher`, x.beside, x);
     await shot(`${l.id}-1-home`);
-    await p.click('.by'); await p.waitForSelector('.teachers'); await rest(350);
+    await p.click('.by'); await p.waitForSelector('.pick'); ok(`${at} the menu under the chat box`, await p.$eval('.pick', (e, names) => names.every((n) => (e as HTMLElement).innerText.includes(n)) && e.getBoundingClientRect().right <= innerWidth && e.scrollWidth <= e.clientWidth, [t.meera, t.kabir, t.zoya, t.rao, t.dadi, t.nameRao]));
+    await p.goto(`${url}/#/lesson/l${l.id}`); await p.reload(); await p.waitForSelector('.start .plain'); await p.click('.start .plain'); await p.waitForSelector('.teachers'); await rest(350);
     const w = await p.evaluate(() => ({ text: document.querySelector<HTMLElement>('.teachers')!.innerText, wide: document.documentElement.scrollWidth > innerWidth, over: [...document.querySelectorAll('.teachers .row button')].filter((b) => { const a = b.querySelector('.who')!, g = document.createRange(); g.selectNodeContents(a); const r = g.getBoundingClientRect(), box = b.getBoundingClientRect(); return r.right > box.right || r.bottom > box.bottom; }).map((b) => (b as HTMLElement).innerText) }));
     ok(`${at} teachers`, [t.who, t.tapFace, t.done, t.meera, t.kabir, t.zoya, t.rao, t.dadi, t.nameRao].every((s) => w.text.includes(s)) && !w.wide && !w.over.length, w);
     await shot(`${l.id}-3-teachers`);

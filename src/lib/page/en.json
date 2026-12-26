@@ -1,0 +1,228 @@
+{
+ "page": {
+  "card": "A teacher you can talk to",
+  "lead": "Just talk. It teaches you live, out loud.",
+  "hear": "Hear them talk",
+  "again": "Hear it again",
+  "stop": "Stop",
+  "can": [
+   "Stops when you speak",
+   "You can draw too",
+   "Remembers you",
+   "Sees your work",
+   "Draws as it talks",
+   "Speaks 12 languages"
+  ],
+  "wait": "Wait!",
+  "cut": "Wait! Why didn’t the ball fall behind me?",
+  "bring": "You bring something you want to understand",
+  "bringSub": "Tap one to start with it.",
+  "question": "Why does food cook faster in a pressure cooker?",
+  "rows": [
+   "A question",
+   "Your PDFs",
+   "A YouTube video",
+   "A voice note"
+  ],
+  "more": [
+   "Try “{question}”",
+   "Up to 5 at once. It teaches from the real pages and shows them.",
+   "Paste the link. It plays the part it is explaining.",
+   "A recorded class or a friend’s explanation becomes a lesson."
+  ],
+  "people": "You pick a teacher and a language",
+  "peopleSub": "Tap a face to hear them. The rest of this page changes to match your choice.",
+  "lesson": "It plans your lesson, then draws as it talks",
+  "lessonSub": "Your question becomes a few small ideas. Keep scrolling to follow the first one.",
+  "ideas": [
+   "Boiling water gets no hotter",
+   "Pressure changes the boiling point",
+   "What steam does in a closed cooker",
+   "Why 20 degrees more matters so much"
+  ],
+  "title": "Boiling water and a bigger flame",
+  "labels": [
+   "Thermometer",
+   "Flame",
+   "Steam"
+  ],
+  "talk": "You can stop it any time",
+  "talkSub": "Just speak, even in the middle of a sentence. The teacher stops, answers you, and goes back to the lesson.",
+  "heard": [
+   "One second, so more gas won’t make my tea faster?",
+   "I just need a 2-minute break.",
+   "Wait, wait. Where is Bijapur?"
+  ],
+  "quiz": "It checks if you got it",
+  "quizSub": "This question is from the same lesson. Try it.",
+  "ask": "You are boiling potatoes in an open pot and the water is boiling hard. You want to save gas, but the potatoes must cook just as fast. What do you do?",
+  "options": [
+   "Keep the flame on full, so the water stays hot",
+   "Turn the flame down, but keep the water boiling",
+   "Turn the flame down until the boiling stops"
+  ],
+  "right": "Even on a low flame, boiling water stays at about 100 degrees, so the potatoes cook just as fast.",
+  "wrong": "You may think a bigger flame makes boiling water hotter. But while water boils, a bigger flame only makes more steam.",
+  "next": "Next time, it remembers you",
+  "nextSub": "Tell your teacher something once, and later lessons can use it. You also continue from the idea where you stopped.",
+  "told": [
+   "I’m a spin bowler.",
+   "I play the guitar.",
+   "I have a physics exam on Monday."
+  ],
+  "when": [
+   "Later, in a lesson on why a ball curves",
+   "Later, in a lesson on why the sky is blue",
+   "Later, when you ask for more on inertia"
+  ],
+  "start": "Start a lesson",
+  "footer": "Samjhao is an AI teacher and can get things wrong, so check anything important. You can see and delete everything it remembers about you."
+ },
+ "by": {
+  "meera": {
+   "before": "You throw a ball straight up in a steady train, and it comes back into your hand, because…",
+   "answer": "Before your throw, the ball was already moving forward with the train at 20 metres a second. In the air, it keeps that speed.",
+   "lines": [
+    "Let’s start with an open pot of water, boiling at about 100 degrees.",
+    "Now, under that same boiling water, we turn the flame up.",
+    "The thermometer still stays at 100, because that extra heat goes into turning water into steam.",
+    "So, linking these steps: at a fixed pressure, extra heat gives more steam, not a higher temperature."
+   ],
+   "said": [
+    "Until it boils, more gas heats your tea faster. Once it boils, it stays at about 100 degrees, so the leaves don’t brew faster.",
+    "Of course, take your 2 minutes. The lesson will wait right here, and we’ll go on from the same step.",
+    "Bijapur is an old city in Karnataka, in south India, now called Vijayapura. Afzal Khan set out from there with his army."
+   ],
+   "back": [
+    {
+     "mark": "Think of your own spin bowling.",
+     "rest": "The spin drags the air to one side, so the ball curves the other way."
+    },
+    {
+     "mark": "Since you play the guitar,",
+     "rest": "picture this: an open string carries one long wave, and a string pressed halfway carries a shorter one."
+    },
+    {
+     "mark": "For your physics exam on Monday,",
+     "rest": "write this: inertia is the property by which a body resists any change in its state of rest or motion."
+    }
+   ]
+  },
+  "kabir": {
+   "before": "Yaar, you toss a ball straight up in a steady train, it lands in your hand, and…",
+   "answer": "The ball was already going forward at the train’s 20 metres a second before you threw it. It keeps that speed in the air.",
+   "lines": [
+    "Okay yaar, here’s an open pot of water, boiling away at about 100 degrees.",
+    "Now we crank up the flame under that same boiling water.",
+    "Thermometer still says 100, because the extra heat goes into turning water into steam.",
+    "At fixed pressure, extra heat is like honking in a jam: more steam, yaar, not a higher temperature."
+   ],
+   "said": [
+    "Till it boils, more gas heats your chai faster. After that it sits at about 100 degrees, so the leaves don’t brew faster, yaar.",
+    "Sure yaar, take your 2 minutes. The lesson will chill right here till you’re back.",
+    "Bijapur is an old city in Karnataka, down in south India, now called Vijayapura. Afzal Khan set out from there with his army."
+   ],
+   "back": [
+    {
+     "mark": "You’re a spin bowler, yaar, so",
+     "rest": "your spin drags the air to one side, and the ball curves the other way."
+    },
+    {
+     "mark": "Guitar time, yaar, since you play:",
+     "rest": "an open string carries one long wave, and a string pressed halfway carries a shorter one."
+    },
+    {
+     "mark": "Monday’s physics exam, yaar, so write this:",
+     "rest": "inertia is the property by which a body resists any change in its state of rest or motion."
+    }
+   ]
+  },
+  "zoya": {
+   "before": "Steady train. Throw a ball straight up. It returns to your hand, because…",
+   "answer": "The ball was already moving forward. Train’s speed, 20 metres a second. It keeps that speed in the air.",
+   "lines": [
+    "Open pot. Water boils at about 100 degrees.",
+    "Same boiling water. Now turn the flame up.",
+    "Thermometer stays at 100. Extra heat turns water into steam.",
+    "At fixed pressure, extra heat gives more steam. Not hotter water."
+   ],
+   "said": [
+    "Before boiling, more gas heats tea faster. Once boiling, it stays at about 100 degrees. Leaves don’t brew faster.",
+    "Sure. Take 2 minutes. The lesson waits here.",
+    "Old city in Karnataka, south India. Now called Vijayapura. Afzal Khan set out from there with his army."
+   ],
+   "back": [
+    {
+     "mark": "You bowl spin.",
+     "rest": "Spin drags air to one side. Ball curves the other way."
+    },
+    {
+     "mark": "You play the guitar.",
+     "rest": "Open string: one long wave. Pressed halfway: a shorter wave."
+    },
+    {
+     "mark": "For Monday’s exam, write:",
+     "rest": "A body resists any change in rest or motion. That property is inertia."
+    }
+   ]
+  },
+  "rao": {
+   "before": "Observe that a ball thrown straight up in a steady train returns to your hand, because…",
+   "answer": "The ball was already moving forward at the train’s speed, 20 metres a second, and therefore keeps that speed while in the air.",
+   "lines": [
+    "Consider an open pot of water, which boils at about 100 degrees.",
+    "Now we raise the flame under the same boiling water, so that it receives more heat.",
+    "Will the reading rise? It stays at 100, because the extra heat turns water into steam.",
+    "Therefore, at a fixed pressure, extra heat gives more steam and not a higher temperature."
+   ],
+   "said": [
+    "Until it boils, more gas heats the tea faster; thereafter it stays at about 100 degrees, so the leaves do not brew faster.",
+    "Certainly, take 2 minutes, since a fresh mind follows better. The lesson will wait here.",
+    "Bijapur is an old city in Karnataka, in south India, now called Vijayapura; it is from there that Afzal Khan set out with his army."
+   ],
+   "back": [
+    {
+     "mark": "As you are a spin bowler,",
+     "rest": "note that spin drags the air to one side, and therefore the ball curves the other way."
+    },
+    {
+     "mark": "Since you play the guitar, consider this:",
+     "rest": "an open string carries one long wave, while a string pressed halfway carries a shorter one, because less of it vibrates."
+    },
+    {
+     "mark": "As your physics exam is on Monday,",
+     "rest": "write this: inertia is the property by which a body resists any change in its state of rest or motion."
+    }
+   ]
+  },
+  "dadi": {
+   "before": "Beta, Ramu threw his ball straight up in a steady train; it came back to his hand, and…",
+   "answer": "Beta, Ramu’s ball was already going forward with the train at 20 metres a second, and it kept that speed in the air.",
+   "lines": [
+    "Beta, in a Pune kitchen, Asha’s open pot of water was boiling at about 100 degrees.",
+    "Asha was in a hurry, so she turned the flame up under that same boiling water.",
+    "Her thermometer stayed at 100, because the extra heat went into turning water into steam.",
+    "Asha’s pot shows that at a fixed pressure, extra heat gives more steam, not a higher temperature."
+   ],
+   "said": [
+    "Beta, Raju in Nagpur learnt this: more gas heats tea faster until it boils. Then it stays at about 100 degrees, so the leaves don’t brew faster.",
+    "Of course, beta, take your 2 minutes and drink some water. Our lesson will sit right here and wait for you.",
+    "Beta, Bijapur is an old city in Karnataka, in south India, now called Vijayapura. Afzal Khan set out from there with his army."
+   ],
+   "back": [
+    {
+     "mark": "Beta, you are a spin bowler, so",
+     "rest": "imagine Meenu bowling in a Chennai lane: her spin drags air to one side, so the ball curves the other way."
+    },
+    {
+     "mark": "You play the guitar, beta, so listen:",
+     "rest": "Gopu in Goa plucked an open string and got one long wave; pressed halfway, it gave a shorter one."
+    },
+    {
+     "mark": "Your physics exam is on Monday, beta.",
+     "rest": "Like Lata’s heavy trunk at Agra station, bodies resist any change in their state of rest or motion: that is inertia."
+    }
+   ]
+  }
+ }
+}

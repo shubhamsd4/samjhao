@@ -1,0 +1,228 @@
+{
+ "page": {
+  "card": "Ek teacher jisse baat kar sakte ho",
+  "lead": "Bas bolo. Yeh bolkar, live padhata hai.",
+  "hear": "Inki awaaz suno",
+  "again": "Phir se suno",
+  "stop": "Roko",
+  "can": [
+   "Bolte hi ruk jaata hai",
+   "Tum bhi draw karo",
+   "Tumhe yaad rakhta hai",
+   "Tumhara kaam dekhta hai",
+   "Bolkar draw karta hai",
+   "12 languages bolta hai"
+  ],
+  "wait": "Ruko!",
+  "cut": "रुको! Ball पीछे क्यों नहीं गिरी?",
+  "bring": "Jo samajhna hai, woh le aao",
+  "bringSub": "Kisi ek par tap karke wahin se shuru karo.",
+  "question": "Pressure cooker mein khana jaldi kyun pakta hai?",
+  "rows": [
+   "Koi sawaal",
+   "Tumhari PDFs",
+   "YouTube video",
+   "Voice note"
+  ],
+  "more": [
+   "“{question}” try karo",
+   "Ek saath 5 tak. Asli pages se padhata hai aur unhe dikhata bhi hai.",
+   "Link paste karo. Jo part samjha raha ho, wahi chalata hai.",
+   "Recorded class ya dost ki explanation bhi lesson ban jaati hai."
+  ],
+  "people": "Teacher aur language tum chuno",
+  "peopleSub": "Awaaz sunne ke liye chehre par tap karo. Baaki page tumhari choice ke hisaab se chalega.",
+  "lesson": "Pehle lesson plan, phir bolte hue drawing",
+  "lessonSub": "Tumhara sawaal kuch chhote ideas mein bat jaata hai. Pehla idea dekhne ke liye scroll karte raho.",
+  "ideas": [
+   "Ubalta paani aur garam nahi hota",
+   "Pressure se boiling point badalta hai",
+   "Band cooker mein steam ka kaam",
+   "20 degree se itna fark kyun"
+  ],
+  "title": "Ubalta paani aur tez flame",
+  "labels": [
+   "Thermometer",
+   "Flame",
+   "Steam"
+  ],
+  "talk": "Jab chaho, beech mein roko",
+  "talkSub": "Sentence ke beech mein bhi bas bol do. Teacher rukega, jawab dega, aur lesson par wapas aayega.",
+  "heard": [
+   "Ek second, toh zyada gas se meri chai jaldi nahi banegi?",
+   "Mujhe bas 2 minute ka break chahiye.",
+   "Ruko, ruko. Yeh Bijapur kahan hai?"
+  ],
+  "quiz": "Samajh aaya ya nahi, yeh check karta hai",
+  "quizSub": "Yeh usi lesson ka sawaal hai. Try karo.",
+  "ask": "Tum khule bartan mein aalu ubaal rahe ho aur paani zor se ubal raha hai. Gas bachani hai, par aalu utni hi jaldi pakane hain. Tum kya karoge?",
+  "options": [
+   "Flame poori tez rakho, paani zyada garam rahega",
+   "Flame ghatao, bas paani ubalta rahe",
+   "Flame itni ghatao ki ubalna ruk jaaye"
+  ],
+  "right": "Dheemi flame par bhi ubalta paani kareeb 100 degree par hi rehta hai, isliye aalu utni hi jaldi pakte hain.",
+  "wrong": "Shaayad laga ki flame se ubalte paani ka temperature badalta hai, par jab tak paani ubalta hai, sirf steam ki maatra badalti hai.",
+  "next": "Agli baar tum use yaad rehte ho",
+  "nextSub": "Teacher ko koi baat ek baar batao, aage ke lessons mein kaam aayegi. Aur jis idea par ruke the, wahin se aage badhte ho.",
+  "told": [
+   "Main spin bowler hoon.",
+   "Main guitar bajata hoon.",
+   "Monday ko mera physics ka exam hai."
+  ],
+  "when": [
+   "Baad mein, ball curve kyun hoti hai wale lesson mein",
+   "Baad mein, aasman neela kyun hai wale lesson mein",
+   "Baad mein, inertia par aur poochne par"
+  ],
+  "start": "Lesson shuru karo",
+  "footer": "Samjhao ek AI teacher hai aur galti kar sakta hai, isliye zaroori baatein check kar lo. Use tumhare baare mein jo bhi yaad hai, tum dekh aur delete kar sakte ho."
+ },
+ "by": {
+  "meera": {
+   "before": "Train एक ही speed से चल रही है, ball ऊपर फेंको तो वापस हाथ में…",
+   "answer": "Ball पहले से train के साथ 20 metre per second से आगे जा रही थी। हवा में भी वही speed रहती है।",
+   "lines": [
+    "Chai banate samay dekha hoga, khule bartan mein paani kareeb 100 degree Celsius par ubalta hai.",
+    "Ab hum usi ubalte paani ke neeche flame tez karte hain.",
+    "Thermometer wahin 100 par ruka hai, kyunki extra heat paani ko steam banane mein lagti hai.",
+    "Yaani fixed pressure par ubalte liquid mein extra heat se vapour badhti hai, temperature nahi."
+   ],
+   "said": [
+    "Ubalne tak zyada gas se chai jaldi garam hogi. Ubalne ke baad woh lagbhag 100 degree par rehti hai, toh patti jaldi nahi pakti.",
+    "Bilkul, aaram se 2 minute le lo. Lesson yahin tumhara wait karega.",
+    "Bijapur South India mein Karnataka ka ek purana shehar hai, jise ab Vijayapura kehte hain. Afzal Khan wahin se apni army lekar nikla tha."
+   ],
+   "back": [
+    {
+     "mark": "Jaise tumhari spin bowling mein,",
+     "rest": "spin hawa ko ek side kheenchti hai, isliye ball doosri taraf curve hoti hai."
+    },
+    {
+     "mark": "Apne guitar ki string yaad karo,",
+     "rest": "khuli string par lambi wave banti hai, aur beech mein dabao toh chhoti wave."
+    },
+    {
+     "mark": "Monday ke exam mein yeh likhna:",
+     "rest": "inertia woh property hai jisse body apni rest ya motion ki state mein badlav ka virodh karti hai."
+    }
+   ]
+  },
+  "kabir": {
+   "before": "यार, steady speed वाली train में ball सीधी ऊपर उछालो, वो मज़े से वापस हाथ में…",
+   "answer": "यार, ball पहले ही train की 20 metre per second वाली speed से आगे जा रही थी, हवा में भी वही speed रहती है।",
+   "lines": [
+    "Yaar, khule bartan mein paani lagbhag 100 degree par ubalta hai.",
+    "Ab usi ubalte paani ke neeche aanch full tez kar dete hain.",
+    "Thermometer phir bhi 100 par chill karta hai, kyunki extra heat paani ko steam banane mein lagti hai.",
+    "Matlab fixed pressure par extra heat se steam zyada milti hai, temperature zyada nahi."
+   ],
+   "said": [
+    "Yaar, ubalne tak zyada gas se chai jaldi garam hogi. Ubalne ke baad lagbhag 100 degree hi, toh patti jaldi nahi pakegi.",
+    "Haan yaar, 2 minute le lo. Lesson yahin baitha hai, kahin bhaagne wala nahi.",
+    "Bijapur South India mein Karnataka ka purana shehar hai, ab naam Vijayapura hai. Afzal Khan wahin se apni army lekar nikla tha."
+   ],
+   "back": [
+    {
+     "mark": "Yaar, tum toh spin bowler ho,",
+     "rest": "tumhari spin hawa ko ek side kheenchti hai, aur ball doosri taraf curve maarti hai."
+    },
+    {
+     "mark": "Guitar wale ho, toh socho:",
+     "rest": "khuli string par lambi wave chalti hai, beech mein dabaya toh wave chhoti."
+    },
+    {
+     "mark": "Monday ka exam hai na, likhna:",
+     "rest": "inertia woh property hai jisse body apni rest ya motion ki state mein change ka virodh karti hai."
+    }
+   ]
+  },
+  "zoya": {
+   "before": "Train की speed steady है। Ball ऊपर फेंको, वो वापस हाथ में…",
+   "answer": "Ball आगे ही जा रही थी। Speed 20 metre per second। हवा में भी वही रहती है।",
+   "lines": [
+    "Khule bartan mein paani lagbhag 100 degree par ubalta hai.",
+    "Ab usi ubalte paani ki aanch tez karo.",
+    "Thermometer 100 par hi. Extra heat steam banati hai.",
+    "Fixed pressure par extra heat: zyada steam, temperature wahi."
+   ],
+   "said": [
+    "Ubalne tak, zyada gas se jaldi garam. Ubalne ke baad lagbhag 100 degree. Patti jaldi nahi pakegi.",
+    "Bilkul. 2 minute le lo. Lesson yahin rukega.",
+    "Karnataka ka purana shehar, South India mein. Ab naam Vijayapura. Afzal Khan army lekar wahin se nikla."
+   ],
+   "back": [
+    {
+     "mark": "Tumhari spin bowling lo.",
+     "rest": "Spin hawa ko ek side kheenchti hai. Ball doosri taraf curve hoti hai."
+    },
+    {
+     "mark": "Apne guitar ki string socho.",
+     "rest": "Khuli string: lambi wave. Beech mein dabi: chhoti wave."
+    },
+    {
+     "mark": "Monday ke exam mein likho:",
+     "rest": "Inertia body ki property hai. Yeh rest ya motion mein badlav ka virodh karti hai."
+    }
+   ]
+  },
+  "rao": {
+   "before": "ध्यान दो, समान speed से चलती train में सीधी ऊपर फेंकी ball वापस हाथ में…",
+   "answer": "क्योंकि ball पहले से train की 20 metre per second की speed से आगे चल रही थी, और हवा में वही बनाए रखती है।",
+   "lines": [
+    "Khule bartan mein paani lagbhag 100 degree par ubalta hai, kyunki yahi uska boiling point hai.",
+    "Ab hum usi ubalte paani ke neeche aanch tez karte hain, taaki extra heat ka asar dikhe.",
+    "Thermometer 100 par hi kyun rehta hai? Extra heat paani ko steam banane mein lagti hai.",
+    "Yaani fixed pressure par extra heat se temperature nahi, steam badhti hai, kyunki heat usi mein lagti hai."
+   ],
+   "said": [
+    "Ubalne tak zyada gas se chai jaldi garam hogi. Uske baad woh lagbhag 100 degree par rehti hai, isliye patti jaldi nahi pakti.",
+    "Avashya, 2 minute le lo, kyunki taaza dimaag behtar samajhta hai. Lesson yahin rukega.",
+    "Bijapur South India mein Karnataka ka ek purana shehar hai, jo ab Vijayapura kehlata hai. Afzal Khan wahin se apni sena lekar nikla tha."
+   ],
+   "back": [
+    {
+     "mark": "Tumhari spin bowling ka hi udaharan lo:",
+     "rest": "spin hawa ko ek taraf kheenchti hai, isliye ball vipreet disha mein curve hoti hai."
+    },
+    {
+     "mark": "Tum guitar bajate ho, toh dhyan do:",
+     "rest": "khuli string par lambi wave banti hai; aadhe par dabane se chhoti, kyunki vibrate karne wali lambai ghatti hai."
+    },
+    {
+     "mark": "Monday ke exam mein yeh likhna:",
+     "rest": "inertia woh property hai jisse body apni rest ya motion ki state mein kisi bhi parivartan ka virodh karti hai."
+    }
+   ]
+  },
+  "dadi": {
+   "before": "बेटा, steady चलती train में मुन्नी ने ball सीधी ऊपर फेंकी, वो वापस हाथ में…",
+   "answer": "बेटा, ball पहले से train के साथ 20 metre per second से आगे जा रही थी, हवा में भी वही speed रही।",
+   "lines": [
+    "Beta, Jaipur ki rasoi mein Radha ke khule bartan ka paani lagbhag 100 degree par ubla.",
+    "Phir Radha ne usi ubalte paani ke neeche aanch tez kar di.",
+    "Thermometer 100 par hi raha, kyunki extra heat paani ko steam banane mein lag gayi.",
+    "Radha ki rasoi yeh sikhati hai: fixed pressure par extra heat se steam badhti hai, temperature nahi."
+   ],
+   "said": [
+    "Beta, Pune mein Ramu ki chai ubalne tak tez gas se jaldi garam hui. Phir lagbhag 100 degree par rahi, patti jaldi nahi paki.",
+    "Haan beta, 2 minute le lo. Jaise Agra mein Sita ki kahani rukti thi, yeh lesson bhi yahin rukega.",
+    "Beta, Bijapur South India mein Karnataka ka purana shehar hai, ab Vijayapura. Socho, wahin se Afzal Khan apni army lekar nikla."
+   ],
+   "back": [
+    {
+     "mark": "Beta, tum toh spin bowler ho,",
+     "rest": "Nagpur ke maidan mein tumhari spin hawa ko ek side kheenche, toh ball doosri taraf curve hogi."
+    },
+    {
+     "mark": "Tumhare guitar se ek kahani, beta:",
+     "rest": "Goa mein Maria ki khuli string ne lambi wave banayi, beech mein dabi string ne chhoti."
+    },
+    {
+     "mark": "Monday ka exam yaad hai, beta:",
+     "rest": "likhna, inertia woh property hai jisse body apni rest ya motion ki state mein badlav ka virodh karti hai."
+    }
+   ]
+  }
+ }
+}

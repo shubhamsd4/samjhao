@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Arrow, Cross, Down, MicIcon, Paper, Plus } from './icons.tsx';
 import { Wave } from './Wave.tsx';
-import { Portrait } from './Face.tsx';
-import { Teachers } from './Teachers.tsx';
+import { Choose } from './Choose.tsx';
+import { useHello } from './hello.ts';
 import { teacher, type TeacherId } from '../../shared/teachers.ts';
 import { Recorder } from './Recorder.tsx';
 import { isAudio, toWav, wavSeconds } from '../lib/note.ts';
@@ -17,7 +17,7 @@ const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export function Start({ begin, problem, first }: { begin: (a: Ask) => void; problem: string; first: Ask | null }) {
   const [text, setText] = useState(first?.text ?? ''), [files, setFiles] = useState<File[]>(first?.files ?? []), [over, setOver] = useState(false), [note, setNote] = useState('');
   const [lang, setLang] = useState(() => localStorage.getItem('samjhao:lang') ?? 'hinglish'), t = words(lang);
-  const [who, setWho] = useState<TeacherId>(() => teacher(localStorage.getItem('samjhao:teacher') ?? '').id), [picking, setPicking] = useState(false);
+  const [who, setWho] = useState<TeacherId>(() => teacher(localStorage.getItem('samjhao:teacher') ?? '').id), hello = useHello(lang);
   const [voice, setVoice] = useState<Blob | null>(first?.voice ?? null);
   const pick = useRef<HTMLInputElement>(null), field = useRef<HTMLInputElement>(null);
   useEffect(() => { if (voice) field.current?.focus(); }, [voice]);
@@ -42,6 +42,7 @@ export function Start({ begin, problem, first }: { begin: (a: Ask) => void; prob
 
   const go = () => {
     if (!ready) return;
+    hello.hush();
     if (voice && !text.trim()) { setNote(t.whose); field.current?.focus(); return; }
     begin({ text: text.trim(), files, lang, teacher: who, ...(voice ? { voice } : {}) });
   };
@@ -53,7 +54,6 @@ export function Start({ begin, problem, first }: { begin: (a: Ask) => void; prob
     field.current?.focus({ preventScroll: true });
     if (what.file) pick.current!.click();
   };
-  if (picking) return <Teachers value={who} lang={lang} pick={pickTeacher} close={() => setPicking(false)} />;
   return (
     <>
     <div className="start hero" onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={(e) => { if (!e.relatedTarget) setOver(false); }} onDrop={(e) => { e.preventDefault(); setOver(false); add(e.dataTransfer.files); }}>
@@ -81,14 +81,14 @@ export function Start({ begin, problem, first }: { begin: (a: Ask) => void; prob
           {(note || problem) && <p className="problem" role="alert">{note || problem}</p>}
         </form>
         <div className="with">
-          <button type="button" className="by" lang={langTag(lang)} onClick={() => setPicking(true)}><i style={{ background: teacher(who).bg }}><Portrait id={who} box="-150 -140 300 300" /></i>{fill(t.teacher, { name: t.named(who) })}</button>
+          <Choose who={who} lang={lang} hello={hello} pick={pickTeacher} />
           <Language value={lang} pick={pickLang} />
         </div>
       </main>
-      <a className="how" href="#how" onClick={(e) => { e.preventDefault(); const h = document.getElementById('how')!; h.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' }); h.focus({ preventScroll: true }); }}>See how it works<Down /></a>
+      <a className="how" href="#how" onClick={(e) => { e.preventDefault(); const h = document.getElementById('how')!; h.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' }); h.focus({ preventScroll: true }); }}><span lang={langTag(lang)}>{t.how}</span><Down /></a>
       <div className="wave" style={{ '--loud': 0.7 } as React.CSSProperties}><Wave color="#ffc21a" width={4} still /></div>
     </div>
-    <Landing who={who} lang={lang} pickTeacher={pickTeacher} pickLang={pickLang} ask={ask} />
+    <Landing who={who} lang={lang} hello={hello} pickTeacher={pickTeacher} pickLang={pickLang} ask={ask} />
     </>
   );
 }
