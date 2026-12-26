@@ -6,7 +6,8 @@
 .top .enter { margin-left: auto; height: 44px; padding: 0 14px; border-radius: 22px; font-size: 14px; font-weight: 600; color: var(--you); }
 .top .enter:hover { background: var(--soft); }
 
-.landing { --edge: clamp(16px, 5cqi, 72px); font-size: 18px; line-height: 1.5; }
+/* All of the page is in the chosen teacher's colours: their room, a light tint of it, and the colour of their clothes. The desk and the quiz are the shade between the two. */
+.landing { --soft-ink: color-mix(in srgb, var(--ink) 80%, var(--room)); --edge: clamp(16px, 5cqi, 72px); background: var(--tint); transition: background-color .35s; font-size: 18px; line-height: 1.5; }
 .landing section { padding: clamp(64px, 9cqi, 120px) var(--edge); }
 .landing section:focus { outline: 0; }
 .landing .in { max-width: 1120px; margin: 0 auto; }
@@ -17,15 +18,15 @@
 /* The whole idea */
 .landing .concept { padding: 12px clamp(12px, 3cqi, 40px) clamp(56px, 7cqi, 96px); scroll-margin-top: 8px; }
 /* `clip` and not `hidden`: the card must never scroll by itself. */
-.concept .card { max-width: 1360px; margin: 0 auto; border-radius: clamp(24px, 3cqi, 40px); background: var(--sand); overflow: clip; }
+.concept .card { max-width: 1360px; margin: 0 auto; border-radius: clamp(24px, 3cqi, 40px); background: var(--room); overflow: clip; transition: background-color .35s; }
 .concept h2 { padding: clamp(24px, 3cqi, 40px) 20px 0; text-align: center; }
 
 /* The lesson */
-.landing .play { height: 360vh; padding: 0; background: var(--sand); }
+.landing .play { height: 360vh; padding: 0; background: var(--room); transition: background-color .35s; }
 .stage { position: sticky; top: 0; height: 100vh; height: 100dvh; max-width: 1360px; margin: 0 auto; padding: 40px var(--edge); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(24px, 4cqi, 64px); align-items: center; }
-.stage .say > p { color: #55430f; }
+.stage .say > p { color: var(--soft-ink); }
 .stage .lines { margin-top: 32px; display: grid; gap: 14px; }
-.stage .lines li { padding-left: 18px; color: #6b5414; position: relative; transition: color .3s; }
+.stage .lines li { padding-left: 18px; color: color-mix(in srgb, var(--ink) 72%, var(--room)); position: relative; transition: color .3s; }
 .stage .lines li::before { content: ''; position: absolute; left: 0; top: 5px; bottom: 5px; width: 4px; border-radius: 2px; background: var(--you); transform: scaleY(0); transition: transform .3s ease-out; }
 .stage .lines li.now { color: var(--ink); font-weight: 600; }
 .stage .lines li.now::before { transform: none; }
@@ -38,8 +39,8 @@
 .stage .art, .stage .art > svg { display: block; width: 100%; height: 100%; }
 
 /* Speaking up */
-.landing .talk { background: var(--you); color: #fff; }
-.talk h2 + p { color: #dcd9ff; }
+.landing .talk { background: var(--shirt); color: #fff; transition: background-color .35s; }
+.talk h2 + p { color: color-mix(in srgb, #fff 95%, var(--shirt)); }
 :is(.talk ul, .told) { margin-top: clamp(40px, 6cqi, 72px); display: grid; gap: clamp(36px, 4.5cqi, 56px); }
 :is(.talk, .told) li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px clamp(24px, 5cqi, 72px); align-items: center; }
 .heard { font-size: clamp(24px, 2.9cqi, 36px); line-height: 1.2; font-weight: 600; letter-spacing: -.025em; text-wrap: balance; }
@@ -48,8 +49,8 @@
 .said .portrait { width: 100%; height: 100%; }
 
 /* The question */
-.landing .check { background: var(--gold); }
-.check h2 + p { color: #4d3b00; }
+.landing .check { background: var(--desk); transition: background-color .35s; }
+.check h2 + p { color: color-mix(in srgb, var(--ink) 88%, var(--desk)); }
 .check h3 { max-width: 30em; margin: clamp(32px, 5cqi, 56px) 0 24px; font-size: clamp(20px, 2.2cqi, 28px); line-height: 1.3; font-weight: 600; letter-spacing: -.02em; text-wrap: pretty; }
 .landing .options { gap: 16px; }
 .landing .options button { min-height: 168px; padding: 18px 22px; }
@@ -61,21 +62,21 @@
 /* Teachers and languages */
 .faces { margin-top: 32px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
 .faces button { position: relative; min-width: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; border-radius: 16px; text-align: left; }
-.faces button[aria-pressed=true] { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4px var(--you); }
+.faces button[aria-pressed=true] { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--you); }
 .faces button:focus-visible { outline-width: 2px; outline-offset: 6px; }
 .faces .portrait { flex: none; width: 100%; aspect-ratio: 1; }
 .faces button > i { position: absolute; top: 14px; right: 12px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--you); }
 .people .line { min-height: 54px; margin-top: 20px; font-weight: 500; }
 .tongues { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 4px 6px; }
 .tongues button { min-height: 48px; padding: 0 13px; border-radius: 24px; font-size: 21px; font-weight: 500; transition: background-color .15s; }
-.tongues button:hover { background: var(--soft); }
+.tongues button:hover { background: var(--room); }
 .tongues button[aria-pressed=true] { background: var(--you); color: #fff; }
 
 /* What to start with */
-.landing .bring { background: #f1f2fa; }
+.landing .bring { background: none; }
 .bring ul { margin-top: 32px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px clamp(16px, 3cqi, 40px); margin-inline: -16px; }
 .bring li button { width: 100%; height: 100%; min-height: 88px; padding: 16px; display: flex; align-items: center; gap: 16px; border-radius: 16px; text-align: left; transition: background-color .15s; }
-.bring li button:hover { background: #dfe1f5; }
+.bring li button:hover { background: var(--room); }
 .bring li i { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--you); color: #fff; }
 .bring li i svg { width: 22px; height: 22px; }
 .bring li b, .bring li b + span { display: block; }
@@ -85,7 +86,7 @@
 .told { margin-bottom: clamp(40px, 6cqi, 72px); padding: 0; list-style: none; }
 .told .said { align-items: flex-start; }
 .told small { display: block; margin-bottom: 4px; font-size: 14px; color: var(--muted); }
-.told mark { padding: 1px 5px; margin-left: -5px; border-radius: 6px; background: var(--sand); color: inherit; font-weight: 600; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.told mark { padding: 1px 5px; margin-left: -5px; border-radius: 6px; background: var(--room); color: inherit; font-weight: 600; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .landing .next { padding-bottom: 40px; }
 .next .big { height: 52px; padding: 0 26px; border-radius: 26px; font-size: 18px; }
 .next footer { max-width: 48em; margin-top: 64px; font-size: 14px; color: var(--muted); }

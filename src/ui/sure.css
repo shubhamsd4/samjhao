@@ -1,0 +1,12 @@
+/* The pop-up that asks before something is deleted. */
+dialog.sure { width: min(420px, calc(100vw - 32px)); padding: 0; border: 0; border-radius: 16px; background: var(--paper); color: var(--ink); font-size: 16px; line-height: 24px; }
+dialog.sure::backdrop { background: #17132e80; }
+dialog.sure > div { padding: 24px; }
+dialog.sure h2 { margin-bottom: 8px; padding: 0; font-size: 20px; line-height: 28px; font-weight: 600; color: var(--ink); }
+dialog.sure .quote { margin-bottom: 8px; font-weight: 600; overflow-wrap: anywhere; }
+dialog.sure .choose { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+dialog.sure .choose button { min-height: 44px; padding: 0 18px; border-radius: 22px; font-size: 16px; font-weight: 600; color: var(--you); }
+dialog.sure .choose button:hover { background: var(--soft); }
+dialog.sure .choose button:disabled { opacity: .5; cursor: default; }
+dialog.sure .choose .danger, .sure .choose .danger:hover { background: #a3160f; color: #fff; }
+dialog.sure .wrong { margin: 12px 0 0; color: #a3160f; }

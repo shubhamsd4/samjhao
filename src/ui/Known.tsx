@@ -1,31 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { removeAccount, useAccount } from '../lib/account.ts';
+import { useAccount } from '../lib/account.ts';
 import { api } from '../lib/api.ts';
 import type { Known as Fact } from '../lib/student.ts';
 import type { Note as Kept } from '../../shared/student.ts';
 import { MOST_WORDS, type FactType } from '../../shared/student.ts';
 import { Cross, Pencil, Plus } from './icons.tsx';
+import { Sure } from './Sure.tsx';
 import './known.css';
 
 const KINDS: [FactType, string][] = [['goal', 'Why you are learning'], ['interest', 'What you enjoy'], ['learning', 'How you like to learn'], ['plan', 'Coming up'], ['life', 'About you']];
 const day = (t: number) => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'long' });
-
-/** Asks before anything is deleted. It opens on the safe answer. */
-function Sure({ title, children, yes, act, close }: { title: string; children: ReactNode; yes: string; act: () => Promise<void>; close: () => void }) {
-  const box = useRef<HTMLDialogElement>(null), keep = useRef<HTMLButtonElement>(null), [problem, setProblem] = useState(''), [busy, setBusy] = useState(false);
-  useEffect(() => { if (!box.current!.open) box.current!.showModal(); keep.current?.focus(); }, []);
-  const go = () => { setBusy(true); setProblem(''); act().catch(() => { setBusy(false); setProblem('That could not be deleted. Please try again.'); }); };
-  return (
-    <dialog ref={box} className="sure" role="alertdialog" aria-labelledby="sure-title" aria-describedby="sure-text" onClose={close} onClick={(e) => { if (e.target === box.current) close(); }}>
-      <div>
-        <h2 id="sure-title">{title}</h2>
-        <div id="sure-text">{children}</div>
-        {problem && <p className="wrong" role="alert">{problem}</p>}
-        <div className="choose"><button ref={keep} onClick={close}>Keep it</button><button className="danger" disabled={busy} onClick={go}>{yes}</button></div>
-      </div>
-    </dialog>
-  );
-}
 
 /** Words about the learner, written by the learner. `send` keeps them, and says so by not failing. */
 function Write({ start = '', label, hint, yes, ready = true, send, close, children }: { start?: string; label: string; hint?: string; yes: string; ready?: boolean; send: (words: string) => Promise<void>; close: () => void; children?: ReactNode }) {
@@ -67,7 +51,7 @@ function Tell({ done, close }: { done: () => Promise<void>; close: () => void })
 type Note = Omit<Kept, 'used'>;
 /** Everything the teacher remembers about this learner, in plain sight. They can add to it, and put right or delete each thing. */
 export function Known() {
-  const [facts, setFacts] = useState<Fact[] | null>(null), [problem, setProblem] = useState(''), [notes, setNotes] = useState<Note[]>([]), [asking, setAsking] = useState<Fact | Note | 'all' | 'account' | null>(null), [open, setOpen] = useState<number | 'new' | null>(null), [said, setSaid] = useState('');
+  const [facts, setFacts] = useState<Fact[] | null>(null), [problem, setProblem] = useState(''), [notes, setNotes] = useState<Note[]>([]), [asking, setAsking] = useState<Fact | Note | null>(null), [open, setOpen] = useState<number | 'new' | null>(null), [said, setSaid] = useState('');
   const { user } = useAccount();
   const head = useRef<HTMLHeadingElement>(null), main = useRef<HTMLElement>(null);
   const load = () => { setProblem(''); api.known().then((k) => { setFacts(k.facts); setNotes(k.notes); }, () => setProblem('This can’t be shown right now. Check that the tutor is running.')); };
@@ -112,12 +96,8 @@ export function Known() {
             ))}</ul>
           </section>
         )}
-        {facts && <button className="all" onClick={() => { setSaid(''); setAsking('all'); }}>Delete everything</button>}
-        {user && <button className="all" onClick={() => { setSaid(''); setAsking('account'); }}>Delete my account</button>}
-        {asking === 'account' && <Sure title="Delete your account?" yes="Delete my account" close={() => setAsking(null)} act={removeAccount}><p>Your account, your list of lessons and all your teacher knows about you will be deleted. This can’t be undone.</p></Sure>}
-        {asking === 'all' && <Sure title="Delete everything?" yes="Delete everything" close={() => setAsking(null)} act={() => api.forgetAll().then(() => { setFacts([]); setNotes([]); setOpen(null); gone('Everything is deleted.'); })}><p>Your teacher will forget all they know about you, and how your lessons went. This can’t be undone. Your lessons stay in the list.</p></Sure>}
-        {asking && typeof asking === 'object' && 'lesson' in asking && <Sure title="Delete this note?" yes="Delete" close={() => setAsking(null)} act={() => api.forgetNote(asking.lesson).then(() => { setNotes((all) => all.filter((x) => x.lesson !== asking.lesson)); gone('Deleted.'); })}><p className="quote">{asking.title}</p><p>Your teacher will forget how this lesson went. The lesson itself stays in your list.</p></Sure>}
-        {asking && typeof asking === 'object' && 'fact' in asking && <Sure title="Delete this?" yes="Delete" close={() => setAsking(null)} act={() => api.forget(asking.id).then(() => { setFacts((all) => all!.filter((x) => x.id !== asking.id)); gone('Deleted.'); })}><p className="quote">{asking.fact}</p><p>Your teacher will forget it. This can’t be undone.</p></Sure>}
+        {asking && 'lesson' in asking && <Sure title="Delete this note?" yes="Delete" close={() => setAsking(null)} act={() => api.forgetNote(asking.lesson).then(() => { setNotes((all) => all.filter((x) => x.lesson !== asking.lesson)); gone('Deleted.'); })}><p className="quote">{asking.title}</p><p>Your teacher will forget how this lesson went. The lesson itself stays in your list.</p></Sure>}
+        {asking && 'fact' in asking && <Sure title="Delete this?" yes="Delete" close={() => setAsking(null)} act={() => api.forget(asking.id).then(() => { setFacts((all) => all!.filter((x) => x.id !== asking.id)); gone('Deleted.'); })}><p className="quote">{asking.fact}</p><p>Your teacher will forget it. This can’t be undone.</p></Sure>}
       </main>
     </div>
   );
