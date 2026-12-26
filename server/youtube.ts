@@ -36,6 +36,8 @@ export async function readVideo(id: string, sourceId: string): Promise<Source> {
   });
   if (!res.ok) throw new Error('YouTube did not answer. Try again in a minute.');
   const data = await res.json() as any;
+  // It asks servers, not learners, to prove they aren't a bot. That says nothing about the video.
+  if (/not a bot/i.test(data.playabilityStatus?.reason ?? '')) throw new Error('YouTube videos can’t be read here right now. Type the topic or add a PDF, and the lesson starts from that.');
   if (data.playabilityStatus?.status !== 'OK') throw new Error('This video is private or can’t be opened.');
   const tracks: any[] = data.captions?.playerCaptionsTracklistRenderer?.captionTracks ?? [];
   // Best first: written captions in the language that was spoken, then automatic ones, then anything.

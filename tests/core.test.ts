@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { cleanSvg, svgProblems } from '../server/svg.ts';
 import { isExactQuote, needsNativeScript } from '../server/words.ts';
-import { toMoments, videoId } from '../server/youtube.ts';
+import { readVideo, toMoments, videoId } from '../server/youtube.ts';
 import { toVisual, tidyBlocks, shortQuote } from '../server/lesson.ts';
 import { verdictFrom } from '../server/tutor.ts';
 import type { Source } from '../shared/types.ts';
@@ -74,4 +74,12 @@ describe('steering', async () => {
     expect(spokenIn('Light glass में slow हो जाती है', 'hinglish')).toBe('hinglish'); expect(spokenIn('Light slows down when it enters the glass.', 'hinglish')).toBe('en');
     expect(spokenIn('ஒளி கண்ணாடியில் மெதுவாகும்', 'hinglish')).toBe('ta'); expect(spokenIn('Refraction!', 'hinglish')).toBe('hinglish'); expect(spokenIn('Light slows down in glass.', 'en')).toBe('en'); expect(spokenIn('प्रकाश धीमा होता है', 'en')).toBe('hi');
   });
+});
+
+it('YouTube refusing the server is not blamed on the video', async () => {
+  const real = globalThis.fetch, says = (reason: string) => { globalThis.fetch = (async () => Response.json({ playabilityStatus: { status: 'LOGIN_REQUIRED', reason } })) as typeof fetch; };
+  try {
+    says('Sign in to confirm you’re not a bot'); await expect(readVideo('jNQXAC9IVRw', 's1')).rejects.toThrow(/^YouTube videos can’t be read here/);
+    says('This is a private video'); await expect(readVideo('jNQXAC9IVRw', 's1')).rejects.toThrow(/^This video is private/);
+  } finally { globalThis.fetch = real; }
 });
