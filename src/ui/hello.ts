@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { TeacherId } from '../../shared/teachers.ts';
 import { api } from '../lib/api.ts';
 import { Voice } from '../lib/voice.ts';
+import { SHUT } from '../lib/lips.ts';
 import { words } from '../lib/words.ts';
 
 /** A teacher's hello, said aloud in the chosen language. Only the latest one counts. */
@@ -21,6 +22,6 @@ export function useHello(lang: string) {
     } catch { if (mine === turn.current) setLine(words(lang).noSound); }
     if (mine === turn.current) setTalking(false);
   };
-  return { talking, line, meet, hush, mouth: () => voice.current?.mouth ?? 0 };
+  return { talking, line, meet, hush, mouth: () => voice.current?.mouth ?? SHUT };
 }
 export type Hello = ReturnType<typeof useHello>;

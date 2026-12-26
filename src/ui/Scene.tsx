@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import type { TeacherId } from '../../shared/teachers.ts';
 import { api } from '../lib/api.ts';
 import { Mouth } from '../lib/mouth.ts';
 import { shown, type Page } from '../lib/page.ts';
 import { langTag, words } from '../lib/words.ts';
+import { SHUT } from '../lib/lips.ts';
 import { LOOKS, Portrait } from './Face.tsx';
 import type { Hello } from './hello.ts';
 import { Pause } from './icons.tsx';
@@ -24,6 +25,7 @@ const Ball = ({ x, y, r }: { x: number; y: number; r: number }) => <><circle cx=
 export function Scene({ who, lang, page, hello }: { who: TeacherId; lang: string; page: Page; hello: Hello }) {
   const box = useRef<HTMLDivElement>(null), sound = useRef<HTMLAudioElement>(null), lips = useRef(new Mouth()), turn = useRef(0), open = useRef(0);
   const [on, setOn] = useState(false), [heard, setHeard] = useState(false), [at, setAt] = useState<'off' | 'wait' | 0 | 1 | 2>('off'), [failed, setFailed] = useState(false), [paused, setPaused] = useState(false);
+  const shape = useCallback(() => (sound.current?.paused === false ? lips.current.shape() : SHUT), []);
   const t = words(lang), mine = page.by[who], look = LOOKS[who], playing = typeof at === 'number', talk = [mine.before, page.cut, mine.answer];
   const stop = () => { turn.current++; sound.current?.pause(); setPaused(false); setAt('off'); };
   useEffect(() => {
@@ -123,7 +125,7 @@ export function Scene({ who, lang, page, hello }: { who: TeacherId; lang: string
         <circle cx="244" cy="464" r="23" fill="#c68552" /><path d="M246 454H268" stroke="#c68552" strokeWidth="17" strokeLinecap="round" />
 
         {/* The chosen teacher, leaning out of the screen */}
-        <svg x="800" y="186" width="340" height="374"><Portrait id={who} talking={at === 0 || at === 2} mouth={() => open.current} at="slide" box="-230 -176 460 506" /></svg>
+        <svg x="800" y="186" width="340" height="374"><Portrait id={who} talking={at === 0 || at === 2} mouth={shape} at="left" box="-230 -176 460 506" /></svg>
         <path d="M846 520C822 480 806 440 796 400" fill="none" stroke={look.top} strokeWidth="50" strokeLinecap="round" /><path d="M846 520C822 480 806 440 796 400" fill="none" stroke={INK} strokeOpacity=".2" strokeWidth="50" strokeLinecap="round" /><path d="M846 520C822 480 806 440 796 400" fill="none" stroke={look.top} strokeWidth="41" strokeLinecap="round" />
         <path d="M794 394L780 356" stroke={look.skin} strokeWidth="28" strokeLinecap="round" /><circle cx="774" cy="342" r="22" fill={look.skin} /><path d="M768 332L722 300" stroke={look.skin} strokeWidth="14" strokeLinecap="round" />
 

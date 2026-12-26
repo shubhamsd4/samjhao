@@ -18,10 +18,8 @@
   .controls { justify-content: center; }
   .camera-note { text-align: center; }
 }
-/* On a phone the words need the width, so the learner's picture takes the teacher's place. */
 @media (max-width: 480px) {
   .caption { max-height: 175px; }
-  .floor:has(.self) .face { display: none; }
   .floor:has(.self) .words { padding: 0 72px 0 0; }
   .self { width: 60px; height: 60px; }
 }

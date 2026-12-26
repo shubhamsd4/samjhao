@@ -49,6 +49,8 @@ export interface State {
   error: string;
   /** Something went wrong just now, shown on the screen for a moment. It is never spoken. */
   notice: string;
+  /** How the explanation that is being answered was, for the teacher's face. */
+  verdict?: 'yes' | 'partly' | 'no';
   pictures: Record<string, string>;
   photos: Record<string, Photo>;
   camera: boolean;
@@ -509,7 +511,7 @@ export class Tutor {
         if (r.verdict === 'aside') { this.log(so, 'not meant for the teacher'); so = before; n--; continue; }
         // They asked for something instead of explaining, so that is dealt with first and the question stays open.
         if (r.other) { this.instead(so); so = ''; n--; await this.clear(); await this.say(e.ask); continue; }
-        this.note({ explained: so, verdict: r.verdict }); } catch (e) { if (e instanceof Jump) throw e; this.trouble(); so = ''; continue; }
+        this.note({ explained: so, verdict: r.verdict }); this.set({ verdict: r.verdict }); } catch (e) { if (e instanceof Jump) throw e; this.trouble(); so = ''; continue; }
       if (r.verdict === 'yes') { await this.say(r.line); return true; }
       // A second miss: look for the reason once, then let them try again.
       if (r.verdict === 'no' && seenAgain()) { if (!(await this.stuck(i, r.line))) return false; retry = true; so = ''; n = 0; continue; }
@@ -625,7 +627,7 @@ export class Tutor {
 
   private show(view: View) {
     this.early = null;
-    this.set({ view, focus: [], reached: 0, cite: undefined, sites: undefined, own: false });
+    this.set({ view, focus: [], reached: 0, cite: undefined, sites: undefined, own: false, verdict: undefined });
   }
 
   // ---------- Speaking ----------

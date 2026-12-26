@@ -34,6 +34,8 @@ People can log in with Google to keep their lessons and what the teacher knows a
 
 Anyone can teach: record or add a voice note of up to 10 minutes, in any of the languages, and say whose voice it is. It becomes a lesson that teaches only what that person said and names them. Open its link to be taught in another language. Their voice is not copied.
 
+The teacher stands beside the lesson: they point at the picture, listen when you speak, think, are glad about a right answer and kind about a wrong one. Their lips follow the voice itself, in the browser, in any language and at no cost.
+
 With the camera on, the tutor also sees you. Every three seconds a quick, cheap look sorts what kind of moment it is; only when something lasts does the tutor look closer and maybe say something: a raised hand, a page with a wrong step, a doubt, your attention wandering. It stays quiet while you write. What helped you in at least three moments across two lessons is remembered, and you can delete it. It is off until you turn it on.
 
 At most once in a lesson it may offer something small and safe to try at home. Say "skip" to leave it, or ask for one: "ghar pe kya try kar sakte hain".
@@ -73,6 +75,8 @@ npx tsx evals/home.ts                 # things to try at home are safe and usefu
 npx tsx e2e/eyes.ts <url>             # the camera in Chrome, on a fake camera (one paid look)
 npx tsx e2e/page.ts <url> [phone]     # the learner solves on paper under the camera (about $0.03)
 npx tsx e2e/home.ts <url>             # trying something at home in Chrome, free
+npx tsx e2e/face.ts <out>              # the teacher at every moment, all five, at six sizes, free and without a server
+npx tsx evals/lips.ts                 # teaches the mouths from speech already saved, free
 npx tsx e2e/look.ts <url> <lesson> out # pictures of slide, drawing, quiz and answer, on a silent microphone
 npx tsx e2e/sidebar.ts <url> <out>    # the side bar, addresses, keyboard and phone layout, free
 npx tsx e2e/clip.ts <url> <video lesson> <out> # the video clip fills its space at four sizes, free

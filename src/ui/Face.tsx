@@ -1,4 +1,6 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import type { Lips } from '../lib/lips.ts';
+import { draw, poseOf, towards, type Mood, type Part, type Pose } from './rig.ts';
 import { teacher, type TeacherId } from '../../shared/teachers.ts';
 import './teachers.css';
 
@@ -13,57 +15,71 @@ export const LOOKS: Record<TeacherId, { skin: string; shade: string; brow: strin
   kabir: { skin: '#8d5632', shade: '#774526', brow: DARK, top: '#1f7a6c',
     back: <path d="M-90 6 L-106 -44 L-88 -62 L-94 -104 L-56 -106 L-40 -142 L-6 -120 L30 -146 L48 -110 L90 -108 L86 -64 L106 -40 L90 6 Z" fill={DARK} />,
     hair: <><path d="M-82 14 C-80 90 -44 118 0 118 C44 118 80 90 82 14 C72 44 52 40 34 38 C14 34 -14 34 -34 38 C-52 40 -72 44 -82 14 Z" fill={DARK} /><path d="M-90 0 C-92 -92 -46 -112 0 -112 C46 -112 92 -92 90 0 L58 -54 L40 -40 L18 -60 L-6 -38 L-28 -60 L-52 -36 L-70 -40 Z" fill={DARK} /></> },
-  zoya: { skin: '#d09a68', shade: '#b98150', brow: DARK, top: '#2f22c9', back: <path d="M-98 150 C-112 -40 -98 -130 0 -130 C98 -130 112 -40 98 150 Z" fill={DARK} />, hair: <path d="M-90 10 C-92 -92 -46 -112 0 -112 C46 -112 92 -92 90 10 C66 -52 30 -62 -20 -74 C-36 -52 -70 -40 -90 10 Z" fill={DARK} /> },
-  rao: { skin: '#8d5632', shade: '#774526', brow: GREY, top: '#2b2745', back: <path d="M-90 24 C-100 -20 -96 -50 -80 -66 L80 -66 C96 -50 100 -20 90 24 Z" fill={GREY} />, over: GLASSES, stern: true },
+  zoya: { skin: '#d09a68', shade: '#b98150', brow: DARK, top: '#5b4fe0', back: <path d="M-98 150 C-112 -40 -98 -130 0 -130 C98 -130 112 -40 98 150 Z" fill={DARK} />, hair: <path d="M-90 10 C-92 -92 -46 -112 0 -112 C46 -112 92 -92 90 10 C66 -52 30 -62 -20 -74 C-36 -52 -70 -40 -90 10 Z" fill={DARK} /> },
+  rao: { skin: '#8d5632', shade: '#774526', brow: GREY, top: '#4a4580', back: <path d="M-90 24 C-100 -20 -96 -50 -80 -66 L80 -66 C96 -50 100 -20 90 24 Z" fill={GREY} />, over: GLASSES, stern: true },
   dadi: { skin: '#b9774a', shade: '#a06238', brow: SILVER, top: '#8c1f4f', back: bun(SILVER), hair: <path d={PARTED} fill={SILVER} />, over: GLASSES },
 };
 
-/** The mouth while a line is being told. It follows the voice, and shuts in the gaps between words. */
-function Lips({ mouth, open, shut }: { mouth: () => number; open: ReactNode; shut: ReactNode }) {
-  const a = useRef<SVGGElement>(null), b = useRef<SVGGElement>(null);
-  useEffect(() => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    let id = 0;
-    const move = () => {
-      if (!a.current || !b.current) return;
-      const x = mouth(), on = x > 0.06;
-      a.current.style.visibility = on ? 'visible' : 'hidden'; b.current.style.visibility = on ? 'hidden' : 'visible';
-      if (on) a.current.style.transform = `scaleY(${(0.25 + x).toFixed(2)})`;
-      id = requestAnimationFrame(move);
-    };
-    move();
-    return () => cancelAnimationFrame(id);
-  }, [mouth]);
-  return <><g ref={b} style={{ visibility: 'hidden' }}>{shut}</g><g ref={a} className="talk">{open}</g></>;
-}
+const darker = (hex: string) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.78).toString(16).padStart(2, '0')).join('');
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const camel = (a: Record<string, string | number>) => Object.fromEntries(Object.entries(a).map(([k, v]) => [k === 'stroke-width' ? 'strokeWidth' : k, v]));
 
-/** One teacher, drawn from the shoulders up. The head tips and the eyes move towards `at`. */
-export function Portrait({ id, talking = false, mouth, at = 'learner', box }: { id: TeacherId; talking?: boolean; mouth?: () => number; at?: 'slide' | 'learner'; box: string }) {
-  const k = LOOKS[id], line = { fill: 'none', strokeWidth: 7, strokeLinecap: 'round' } as const;
-  // On Kabir's beard and dark lips alike, the open mouth needs its own edge to be seen.
+/** One teacher, drawn from the shoulders up. `live` keeps them moving between lines too, and `hands` gives them an arm to point and wave with. `said` is the line now: the hand moves again with each new one. */
+export function Portrait({ id, talking = false, mouth, at = 'learner', mood = 'calm', live = false, hands = false, said = '', box }: { id: TeacherId; talking?: boolean; mouth?: () => Lips; at?: 'slide' | 'learner' | 'left'; mood?: Mood; live?: boolean; hands?: boolean; said?: string; box: string }) {
+  const k = LOOKS[id], line = { fill: 'none', strokeLinecap: 'round' } as const, parts = useRef(new Map<Part, Element>()), now = useRef<Pose | null>(null);
+  const want = useRef({ mood, at, talking, mouth, since: performance.now(), said }), moving = live || talking;
+  if (want.current.said !== said || want.current.mood !== mood) want.current.since = performance.now();
+  Object.assign(want.current, { mood, at, talking, mouth, said });
+  // What React draws never changes, because everything that moves is set by hand below.
+  const [first] = useState(() => draw(poseOf(mood, at, k.stern)));
+  const set = (p: Pose, sway = 0, bob = 0) => { for (const [name, attrs] of Object.entries(draw(p, sway, bob))) { const e = parts.current.get(name as Part); if (e) for (const [a, v] of Object.entries(attrs)) if (e.getAttribute(a) !== String(v)) e.setAttribute(a, String(v)); } };
+  const part = (name: Part) => ({ ...camel(first[name]), ref: (e: Element | null) => { if (e) parts.current.set(name, e); else parts.current.delete(name); } });
+  useLayoutEffect(() => { if (!moving || calm()) set(now.current = poseOf(mood, at, k.stern)); });
+  useEffect(() => {
+    if (!moving || calm()) return;
+    let frame = 0, last = 0;
+    const step = (t: number) => {
+      frame = requestAnimationFrame(step);
+      if (t - last < 30) return;
+      last = t;
+      const w = want.current, age = t - w.since;
+      // Nobody points for a whole minute. After a moment the hand comes down and talks along.
+      const m = w.mood === 'explaining' && age > 3200 ? 'telling' : w.mood === 'delighted' && age > 2600 ? 'calm' : w.mood, to = poseOf(m, w.mood === 'explaining' ? 'slide' : w.at, k.stern, w.talking ? w.mouth?.() : undefined);
+      if (m === 'telling') { to.hy += Math.sin(t / 420) * 16; to.hx += Math.sin(t / 610) * 9; }
+      set(now.current = towards(now.current ?? to, to), Math.sin(t / 900) * 1.4 + (w.talking ? Math.sin(t / 310) * 1.2 : 0), Math.sin(t / 640) * 1.6);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [moving, k]);
+  // On Kabir's beard and dark lips alike, the mouth needs its own edge to be seen.
   const edge = id === 'kabir' ? '#f0b9a0' : '#5a1a22';
-  const shut = <path d={k.stern ? 'M-20 62 H20' : 'M-26 54 Q0 80 26 54'} stroke={edge} {...line} />;
   return (
-    <svg className={`portrait ${at}`} viewBox={box} preserveAspectRatio="xMidYMin meet" aria-hidden>
-      <g transform="translate(0 34)"><g className="head">{k.back}</g></g>
+    <svg className="portrait" data-mood={mood} data-at={at} viewBox={box} preserveAspectRatio="xMidYMin meet" aria-hidden>
+      <g transform="translate(0 34)"><g {...part('back')}>{k.back}</g></g>
       <path d="M-230 640 C-230 260 -196 190 -96 176 L96 176 C196 190 230 260 230 640 Z" fill={k.top} />{k.collar}
       <path d="M-40 70 H40 V176 C30 214 -30 214 -40 176 Z" fill={k.shade} />
-      <g transform="translate(0 34)"><g className="head">
+      <g transform="translate(0 34)"><g {...part('head')}>
         <circle cx="-84" cy="8" r="18" fill={k.shade} /><circle cx="84" cy="8" r="18" fill={k.shade} />
         <path d="M-84 -20 C-84 -84 -44 -104 0 -104 C44 -104 84 -84 84 -20 C84 64 48 116 0 116 C-48 116 -84 64 -84 -20 Z" fill={k.skin} />
         {k.hair}
-        <g className="eyes"><g className="blink"><ellipse cx="-38" cy="1" rx="9" ry="11" fill="#17132e" /><ellipse cx="38" cy="1" rx="9" ry="11" fill="#17132e" /></g></g>
-        <path d={k.stern ? 'M-56 -36 Q-38 -38 -22 -28 M22 -28 Q38 -38 56 -36' : 'M-56 -32 Q-38 -42 -22 -32 M22 -32 Q38 -42 56 -32'} stroke={k.brow} {...line} />
-        <path d="M0 12 q10 18 -4 22" stroke={k.shade} {...line} strokeWidth={6} />
-        {talking && mouth ? <Lips mouth={mouth} shut={shut} open={<path d="M-25 52 Q0 60 25 52 Q18 84 0 84 Q-18 84 -25 52 Z" fill="#5a1a22" stroke={edge} strokeWidth={id === 'kabir' ? 5 : 0} />} /> : shut}
+        <g {...part('eyes')}><g className="blink"><ellipse {...part('left')} rx="10" fill="#17132e" /><ellipse {...part('right')} rx="10" fill="#17132e" /><circle {...part('shineL')} fill="#fff" /><circle {...part('shineR')} fill="#fff" /></g></g>
+        <path {...part('joy')} d="M-54 6 Q-38 -14 -22 6 M22 6 Q38 -14 54 6" stroke="#17132e" strokeWidth="7" {...line} />
+        <path {...part('brows')} stroke={k.brow} strokeWidth="8" {...line} />
+        <path d="M0 12 q10 18 -4 22" stroke={k.shade} strokeWidth="6" {...line} />
+        <path {...line} {...part('lips')} className={talking ? 'talk' : undefined} stroke={edge} strokeLinejoin="round" />
+        <path {...part('tongue')} fill="#d9626a" /><path {...part('teeth')} fill="#fff" />
         {k.over}
       </g></g>
+      {hands && <g strokeLinejoin="round">
+        <path {...part('seam')} stroke={darker(k.top)} strokeWidth="86" {...line} /><path {...part('sleeve')} stroke={k.top} strokeWidth="76" {...line} />
+        <path {...part('armEdge')} stroke={k.shade} strokeWidth="46" fill="none" /><path {...part('arm')} stroke={k.skin} strokeWidth="38" {...line} />
+        <g {...part('hand')}><path {...part('fingersEdge')} stroke={k.shade} strokeWidth="24" {...line} /><circle r="31" fill={k.shade} /><path {...part('fingers')} stroke={k.skin} strokeWidth="17" {...line} /><circle r="27" fill={k.skin} /></g>
+      </g>}
     </svg>
   );
 }
 
-/** The teacher in a live lesson. `at` is where the eyes point: up at the slide, or out at the learner. */
-export function Face({ name, id, talking, mouth, at }: { name: string; id: TeacherId; talking?: boolean; mouth?: () => number; at?: 'slide' | 'learner' }) {
-  const t = teacher(id);
-  return <div className="face" role="img" aria-label={name} style={{ background: t.bg }}><Portrait id={t.id} talking={talking} mouth={mouth} at={at} box="-150 -140 300 300" /></div>;
+/** The teacher in a live lesson, standing behind the desk. */
+export function Face({ name, id, ...how }: { name: string; id: TeacherId; talking?: boolean; mouth?: () => Lips; at?: 'slide' | 'learner'; mood: Mood; said?: string }) {
+  return <div className="face" role="img" aria-label={name}><Portrait id={teacher(id).id} {...how} live hands box="-270 -180 640 600" /></div>;
 }

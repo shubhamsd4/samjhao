@@ -18,15 +18,10 @@ const line = (p: Page) => p.$eval('.foot .line', (e) => e.textContent ?? '');
 const settings = (p: Page) => p.$eval('.start .by', (e) => (e as HTMLElement).innerText);
 /** What the face lies on top of in a lesson. */
 const covered = (p: Page) => p.evaluate(() => {
-  const f = document.querySelector('.face')!.getBoundingClientRect();
-  return ['.live > main', '.caption', '.hint', '.controls', '.live > header'].filter((s) => {
-    const e = document.querySelector(s);
-    if (!e) return false;
-    const r = document.createRange();
-    r.selectNodeContents(e);
-    const b = s === '.caption' || s === '.hint' ? r.getBoundingClientRect() : e.getBoundingClientRect();
-    return b.width > 0 && b.left < f.right && b.right > f.left && b.top < f.bottom && b.bottom > f.top;
-  });
+  // Only what is drawn counts: the teacher stands in an empty corner.
+  const parts = [...document.querySelectorAll('.face svg > path, .face svg > g')].map((e) => e.getBoundingClientRect()), desk = document.querySelector('.desk .floor')!.getBoundingClientRect().top;
+  const over = (b: DOMRect) => b.width > 0 && parts.some((f) => b.left < f.right - 3 && b.right > f.left + 3 && b.top < Math.min(f.bottom, desk) - 3 && b.bottom > f.top + 3);
+  return ['.live > main h1', '.live > main li', '.live > main button', '.caption', '.hint', '.controls', '.live > header'].filter((s) => [...document.querySelectorAll(s)].some((e) => { const r = document.createRange(); r.selectNodeContents(e); return over(r.getBoundingClientRect()); }));
 });
 
 for (const [name, w, h, calm] of [['desktop', 1440, 900, false], ['phone', 390, 844, false], ['small-phone', 360, 640, true], ['tablet', 820, 1100, false]] as [string, number, number, boolean][]) {
@@ -78,7 +73,7 @@ for (const [name, w, h, calm] of [['desktop', 1440, 900, false], ['phone', 390, 
     if (t.id === 'dadi') await shot('2-talking');
     if (t.id === 'kabir' && !calm) {
       // The clip is a second of sound, a second of silence, a second of sound.
-      const seen = await p.evaluate(() => new Promise<boolean[]>((done) => { const got: boolean[] = [], id = setInterval(() => { const m = document.querySelector<SVGElement>('.talk'); if (!m) return; got.push(m.style.visibility === 'visible'); if (got.length === 50) { clearInterval(id); done(got); } }, 50); }));
+      const seen = await p.evaluate(() => new Promise<boolean[]>((done) => { const got: boolean[] = [], id = setInterval(() => { const m = document.querySelector<SVGElement>('.talk'); if (!m) return; got.push(m.dataset.open === '1'); if (got.length === 50) { clearInterval(id); done(got); } }, 50); }));
       const s = seen.map((x) => (x ? 'O' : '-')).join('');
       ok('  the mouth is open while there is sound and shut in the gap', /O{8,}-{14,}O{5,}/.test(s), s);
     }
@@ -109,7 +104,7 @@ for (const [name, w, h, calm] of [['desktop', 1440, 900, false], ['phone', 390, 
   await shot('4-old-lesson');
   await press(p, 'Teacher: Zoya'); await p.waitForSelector('.teachers'); await press(p, 'Rao sir'); await rest(200); await press(p, 'Ho gaya'); await p.waitForSelector('.start .big'); await p.click('.start .big');
   const talks = await p.waitForSelector('.live .face .talk', { timeout: 8000 }).then(() => true, () => false);
-  ok('the lesson has its own teacher, looking at the slide', talks && (await p.$eval('.face', (e) => e.ariaLabel)) === 'Rao sir' && !!(await p.$('.face .slide')));
+  ok('the lesson has its own teacher, looking at the slide', talks && (await p.$eval('.face', (e) => e.ariaLabel)) === 'Rao sir' && !!(await p.$('.face [data-at=slide]')));
   await shot('5-lesson');
   let hit = await covered(p);
   ok('the face covers nothing', !hit.length, hit);

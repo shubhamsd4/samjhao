@@ -29,6 +29,7 @@ async function tab(w: number, h: number, shelf: unknown[] | null) {
   p.on('request', (r) => {
     const u = new URL(r.url()), id = u.pathname.match(/^\/api\/lessons\/(\w+)/)?.[1], json = (x: unknown, status = 200) => r.respond({ status, contentType: 'application/json', body: JSON.stringify(x) });
     if (!u.pathname.startsWith('/api/')) return r.continue();
+    if (u.pathname === '/api/net') return r.respond({ status: 200, contentType: 'text/event-stream', body: 'data: ok\n\n' });
     if (u.pathname.endsWith('/cues')) return json({});
     if (u.pathname.endsWith('/wonder')) return json({ line: null });
     if (u.pathname === '/api/speech') return r.respond({ status: 200, contentType: 'audio/wav', body: wav });

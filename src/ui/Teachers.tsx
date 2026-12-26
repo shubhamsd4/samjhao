@@ -4,6 +4,7 @@ import { langTag, words } from '../lib/words.ts';
 import type { Line } from '../../shared/types.ts';
 import { api } from '../lib/api.ts';
 import { Voice } from '../lib/voice.ts';
+import { SHUT } from '../lib/lips.ts';
 import { Portrait } from './Face.tsx';
 import { Tick } from './icons.tsx';
 import './teachers.css';
@@ -39,7 +40,7 @@ export function Teachers({ value, lang, pick, close }: { value: TeacherId; lang:
     } catch { if (mine === turn.current) setSilent(aloud); }
     if (mine === turn.current) setTalking(false);
   }, [ready]);
-  const mouth = useCallback(() => voices.current.get(chosen.current)?.voice.mouth ?? 0, []);
+  const mouth = useCallback(() => voices.current.get(chosen.current)?.voice.mouth ?? SHUT, []);
 
   const chosen = useRef(value); chosen.current = value;
   // All five are made ready at once, so a tap is answered at once.

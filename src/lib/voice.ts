@@ -1,5 +1,6 @@
 import { api } from './api.ts';
 import { Mouth } from './mouth.ts';
+import { SHUT, type Lips } from './lips.ts';
 import { evened, lasts } from '../../shared/rate.ts';
 
 /** Where a line can be played from while it is being made, and once it is finished. */
@@ -54,8 +55,8 @@ export class Voice {
   /** How much of the current line has been spoken, from 0 to 1. */
   get progress() { const d = this.audio.duration, all = Number.isFinite(d) ? d : this.now.length / 13; return all ? Math.min(1, this.audio.currentTime / all) : 0; }
 
-  /** How far open the speaker's mouth is, from 0 to 1. Shut until there is something to hear. */
-  get mouth() { return this.stopNow && this.sounding && !this.audio.paused ? this.lips.open() : 0; }
+  /** The shape of the speaker's lips. Shut until there is something to hear. */
+  get mouth(): Lips { return this.stopNow && this.sounding && !this.audio.paused ? this.lips.shape() : SHUT; }
 
   /** `onStart` is called when the line is first heard, not when it is asked for. */
   async play(text: string, speed: number, onStart: () => void): Promise<'ended' | 'stopped'> {

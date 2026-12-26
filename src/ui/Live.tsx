@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { language } from '../../shared/languages.ts';
 import { roman } from '../../shared/roman.ts';
 import { clockOf, fill, langTag, words } from '../lib/words.ts';
@@ -10,7 +10,8 @@ import { Captions, EndCall, Menu, MicIcon, Open, Paper, Pause, Tick, Google } fr
 import { enter, useAccount } from '../lib/account.ts';
 import { MadeSlide, Picture } from './MadeSlide.tsx';
 import { PageSlide, Sheets, WholePage } from './PageSlide.tsx';
-import { Wave } from './Wave.tsx';
+import { Edge } from './Wave.tsx';
+import { moodOf } from './mood.ts';
 import { CameraButton, SelfView } from './Eyes.tsx';
 /** VITE_CAMERA=off takes the button away. */
 const CAMERA = import.meta.env.VITE_CAMERA !== 'off';
@@ -42,6 +43,18 @@ export function Live({ session, home, menu }: { session: Session; home: () => vo
     return () => removeEventListener('keydown', key);
   }, [tutor, s.view]);
   const noMic = s.mic === 'blocked';
+  // On a narrow screen a long question can need all the room. Then the teacher steps aside, so nothing is ever covered.
+  const page = useRef<HTMLDivElement>(null), main = useRef<HTMLElement>(null);
+  const makeRoom = useCallback(() => {
+    const m = main.current, l = page.current;
+    if (!m || !l) return;
+    l.classList.remove('crowded');
+    if (innerWidth > 860) return;
+    const room = m.getBoundingClientRect().bottom - parseFloat(getComputedStyle(m).paddingBottom) + 2 - m.scrollTop;
+    if ([...m.querySelectorAll('h1, p, li, button, blockquote, .art, .crop, .screen')].some((e) => e.getBoundingClientRect().bottom > room)) l.classList.add('crowded');
+  }, []);
+  useLayoutEffect(makeRoom);
+  useEffect(() => { const o = new ResizeObserver(makeRoom); o.observe(main.current!, { box: 'border-box' }); return () => o.disconnect(); }, [makeRoom]);
   useEffect(() => { if (typing) field.current?.focus(); }, [typing]);
 
   // Live words arrive in Devanagari, but Hinglish is read in Latin letters.
@@ -51,20 +64,23 @@ export function Live({ session, home, menu }: { session: Session; home: () => vo
   const headline = v.kind === 'quiz' ? s.lesson!.steps[v.step].quiz.ask : v.kind === 'explain' ? s.lesson!.steps[v.step].explain.ask.caption : v.kind === 'check' ? v.ask.caption : guessOn(s)?.open ? s.guess!.ask.caption : v.kind === 'prep' && !s.paused ? s.caption : '';
   const caption = listening ? heard : s.paused && s.care ? s.care.text : s.caption === headline ? '' : s.caption;
   const look = v.kind === 'quiz' ? 'quiz' : v.kind === 'explain' || v.kind === 'check' || v.kind === 'done' ? 'you' : v.kind === 'clip' || (v.kind === 'slide' && v.slide.kind === 'video') ? 'film' : v.kind === 'page' ? 'page' : (v.kind === 'slide' && v.slide.kind === 'made') || v.kind === 'home' ? 'made' : '';
-  const floor = listening && look !== 'you' ? ' you' : '';
-  const stroke = floor || look === 'you' ? (s.mode === 'think' ? '#ffc21a' : '#ffffff') : look === 'quiz' ? '#17132e' : look === 'made' ? '#2f22c9' : '#ffc21a';
+  // The desk is the learner's colour while they speak, and light only under a light slide.
+  const desk = look === 'you' || (look === 'quiz' && !listening) ? 'ink' : listening || look === 'film' || v.kind === 'prep' || v.kind === 'soon' ? 'blue' : 'gold';
+  const opening = v.kind === 'prep' || v.kind === 'soon' ? ' opening-up' : '';
   const step = 'step' in v ? v.step : -1, total = s.lesson?.steps.filter((x) => x && x.state !== 'dropped').length ?? 0;
   const place = step >= 0 && !s.own ? t.nth(s.lesson!.steps.slice(0, step + 1).filter((x) => x.state !== 'dropped').length, total) : '';
 
   return (
-    <div className={`live ${look}`} lang={langTag(lang)}>
+    <div ref={page} className={`live ${look}${opening}`} lang={langTag(lang)}>
       <header>
         <div><button className="menu" aria-label={t.menu} title={t.menu} onClick={menu}><Menu /></button><span>{s.lesson?.title || 'Samjhao'}</span><span className="place">{place}</span></div>
         <Origin s={s} t={t} />
       </header>
-      <main><Stage s={s} session={session} home={home} /></main>
-      <div className={`floor${floor}`}>
-        <Face mouth={session.mouth} name={t.named(s.lesson?.teacher ?? session.who)} id={s.lesson?.teacher ?? session.who} talking={s.paused ? !!s.care?.aloud : s.mode === 'speak' && !watching} at={watching || (s.mode === 'speak' && v.kind === 'slide' && !s.own) ? 'slide' : 'learner'} />
+      <main ref={main}><Stage s={s} session={session} home={home} /></main>
+      <div className={`desk ${desk}`}>
+      <Face mouth={session.mouth} name={t.named(s.lesson?.teacher ?? session.who)} id={s.lesson?.teacher ?? session.who} mood={moodOf(s)} said={s.caption} talking={s.paused ? !!s.care?.aloud : s.mode === 'speak' && !watching} at={watching || (s.mode === 'speak' && v.kind === 'slide' && !s.own) ? 'slide' : 'learner'} />
+      <button ref={wave} className="wave" aria-label={s.paused ? t.carryOn : t.pauseSpeak} tabIndex={-1} onClick={() => tutor.tap()}><Edge still={s.paused} /></button>
+      <div className="floor">
         <div className="words">
           {typing || noMic ? (
             <form onSubmit={(e) => { e.preventDefault(); const f = field.current!; if (f.value.trim()) tutor.type(f.value); f.value = ''; setTyping(false); }}>
@@ -84,7 +100,7 @@ export function Live({ session, home, menu }: { session: Session; home: () => vo
           <button className="end" aria-label={t.end} title={t.end} onClick={home}><EndCall /></button>
         </div>
       </div>
-      <button ref={wave} className={`wave${floor}`} aria-label={s.paused ? t.carryOn : t.pauseSpeak} tabIndex={-1} onClick={() => tutor.tap()}><Wave color={stroke} width={look === 'quiz' && !floor ? 4 : 5} still={s.paused} /></button>
+      </div>
     </div>
   );
 }
