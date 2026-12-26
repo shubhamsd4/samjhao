@@ -33,8 +33,8 @@ await Promise.all(([['desktop', 1440, 900], ['phone', 390, 844]] as [string, num
   ok('Enter saves it', facts().includes('Plays football now, not cricket.') && !facts().includes('Plays cricket a lot.'), facts()); ok('it says who wrote it', (await page()).includes('You wrote this on'));
   await p.reload(); await p.waitForSelector('.known li'); ok('it is still there after a reload', (await page()).includes('Plays football now, not cricket.') && (await page()).includes('You wrote this on'));
   await p.click('[aria-label="Delete: Learns best by trying things out themselves."]'); await p.waitForSelector('.sure[open]'); await rest(200); await shot('4-delete');
-  ok('a pop-up asks first, and nothing is deleted yet', facts().length === 3 && (await p.$eval('.sure', (e) => e.textContent!)).includes('Learns best')); ok('it opens on the safe answer', (await focus()) === 'Keep it');
-  await p.keyboard.press('Enter'); await rest(200); ok('Keep it keeps it', !(await p.$('.sure')) && facts().length === 3);
+  ok('a pop-up asks first, and nothing is deleted yet', facts().length === 3 && (await p.$eval('.sure', (e) => e.textContent!)).includes('Learns best')); ok('it opens on the safe answer', (await focus()) === 'Cancel');
+  await p.keyboard.press('Enter'); await rest(200); ok('Cancel keeps it', !(await p.$('.sure')) && facts().length === 3);
   await p.click('[aria-label^="Delete: Learns"]'); await p.waitForSelector('.sure[open]'); await p.keyboard.press('Escape'); await rest(200); ok('Escape keeps it too', !(await p.$('.sure')) && facts().length === 3);
   await p.click('[aria-label^="Delete: Learns"]'); await p.waitForSelector('.sure[open]'); await p.mouse.click(5, 5); await rest(200); ok('so does a click outside', !(await p.$('.sure')) && facts().length === 3);
   await p.setRequestInterception(true); const cut = (r: any) => (r.method() === 'DELETE' ? r.abort() : r.continue()); p.on('request', cut);
@@ -57,7 +57,6 @@ await Promise.all(([['desktop', 1440, 900], ['phone', 390, 844]] as [string, num
   await p.$eval('.known .lesson', (e) => e.scrollIntoView({ block: 'center' })); await shot('8-lessons');
   await p.click('[aria-label="Delete the note about: Friction"]'); await p.waitForSelector('.sure[open]'); ok('deleting a note asks first', m.notes(me).length === 2); await rest(200); await shot('9-note'); await p.click('.sure .danger'); await p.waitForFunction(() => !document.querySelector('.sure'));
   ok('and deletes only that one', m.notes(me).map((n) => n.lesson).join() === 'l2' && !(await lesson('Friction')) && facts().length === 4);
-  await p.click('.known .all'); await p.waitForSelector('.sure[open]'); await rest(200); await shot('5-everything'); ok('Delete everything asks first', facts().length === 4);
-  await p.click('.sure .danger'); await p.waitForSelector('.known .empty'); ok('and then deletes it all', facts().length === 0 && !m.notes(me).length); await add('What you enjoy', 'Chess'); await p.click('.tell .save'); await p.waitForSelector('.known li'); ok('the very first thing can be added by hand', facts().join() === 'Chess'); ok('no errors in the page', !errors.length, errors); m.forgetAll(me);
+  ok('there is no button that deletes all of it', !(await p.$('.known .all')) && !/Delete everything|Delete my account/.test(await page())); m.forgetAll(me); await p.reload(); await p.waitForSelector('.known .empty'); await add('What you enjoy', 'Chess'); await p.click('.tell .save'); await p.waitForSelector('.known li'); ok('the very first thing can be added by hand', facts().join() === 'Chess'); ok('no errors in the page', !errors.length, errors); m.forgetAll(me);
 }));
 m.close(); await browser.close(); console.log(bad ? `\n${bad} FAILED` : '\nAll passed'); process.exit(bad ? 1 : 0);

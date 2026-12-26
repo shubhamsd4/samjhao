@@ -66,7 +66,6 @@ export const api = {
   rewrite: async (fact: number, words: string) => ((await (await check(await fetch(`/api/student/facts/${fact}`, { ...post({ fact: words }), method: 'PATCH' }))).json()) as { fact: string }).fact,
   forget: async (fact: number) => { await check(await fetch(`/api/student/facts/${fact}`, { method: 'DELETE', headers: me() })); },
   forgetNote: async (lesson: string) => { await check(await fetch(`/api/student/notes/${lesson}`, { method: 'DELETE', headers: me() })); },
-  forgetAll: async () => { await check(await fetch('/api/student', { method: 'DELETE', headers: me() })); },
   /** Asks for the next idea to be written for this learner. */
   next: async (id: string, after: number, learner: Learner, each: (p: Progress) => void, chosen = false) => read<Progress>(await fetch(`/api/lessons/${id}/next`, post({ after, learner, chosen })), each),
   /** Something to try at home in this lesson, or null. */

@@ -59,7 +59,7 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as [str
   ok('no sideways scrolling', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await openBar(); if (phone) await shot(p, '2-drawer');
   // A finger needs 44, a mouse 36.
-  const least = w < 1000 ? 44 : 36, small = await p.$$eval('.side-bar button', (b, least) => b.filter((x) => x.offsetHeight < least || x.offsetWidth < least).map((x) => x.innerText || x.ariaLabel), least);
+  const least = w < 1000 ? 44 : 36, small = await p.$$eval('.side-bar button', (b, least) => b.filter((x) => x.offsetHeight > 0 && (x.offsetHeight < least || x.offsetWidth < least)).map((x) => x.innerText || x.ariaLabel), least);
   ok(`every button is at least ${least} px`, !small.length, small);
   await click(p, 'Light and refraction'); await p.waitForSelector('.live .made-slide');
   ok('opens an old lesson at the right idea', (await place(p)) === `${S.length} mein se 3`, await place(p)); ok('its address', (await hash(p)) === '#/lesson/aaa');
@@ -84,10 +84,22 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as [str
   await p.select('select', 'en'); await rest(100); ok('another language says it makes a new lesson', (await text(p, '.note')).includes('new lesson')); await shot(p, '6-language');
   await p.goto(`${url}/#/settings`); await p.waitForSelector('.box'); ok('the old settings address opens the start screen', !(await p.$('.settings')));
   await openBar(); await click(p, 'New lesson'); await p.waitForSelector('.box'); await rest(200);
-  await openBar(); await click(p, 'Rename or remove Why'); await p.waitForSelector('.edit input'); await p.type('.edit input', 'Blue sky'); await shot(p, '8-rename'); await p.keyboard.press('Enter'); await rest(100);
-  ok('renames', (await text(p, '.shelf')).includes('Blue sky'));
-  await click(p, 'Rename or remove Blue'); await rest(100); await click(p, 'Remove'); await rest(100); ok('asks before removing', (await text(p, '.edit')).includes('isn’t deleted')); await shot(p, '9-remove'); await click(p, 'Remove'); await rest(100);
-  ok('removes', !(await text(p, '.shelf')).includes('Blue sky') && (await text(p, '.shelf')).includes('Light'));
+  const dots = async (name: string) => { const e = await p.waitForSelector(`.side-bar .dot[aria-label="Options for ${name}"]`), box = await e!.boundingBox(); await p.mouse.move(box!.x - 60, box!.y + 8); await rest(60); await p.mouse.click(box!.x + box!.width / 2, box!.y + box!.height / 2); await rest(180); return box!; };
+  const at = () => p.evaluate(() => (document.activeElement as HTMLElement)?.ariaLabel || (document.activeElement as HTMLElement)?.innerText || ''), menu = () => p.$eval('.options-menu:popover-open', (e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, says: (e as HTMLElement).innerText.replace(/\s+/g, ' ').trim() }; }).catch(() => null);
+  await openBar(); const why = (await p.$$eval('.side-bar .dot[aria-label^="Options for"]', (e) => e.map((x) => x.ariaLabel!.slice(12)))).find((x) => x.startsWith('Why'))!, first = (await p.$$eval('.side-bar .dot[aria-label^="Options for"]', (e) => e.map((x) => x.ariaLabel!.slice(12))))[0];
+  const b1 = await dots(why), m1 = await menu(); await shot(p, '7-options');
+  ok('the dots open a small menu right under them, all of it in view', !!m1 && m1.says === 'Rename Delete' && Math.abs(m1.t - (b1.y + b1.height)) < 12 && m1.l >= 0 && m1.r <= w && m1.b <= h, [b1, m1]); ok('ready for the keyboard', (await at()) === 'Rename', await at()); ok('its buttons are big enough', await p.$$eval('.options-menu:popover-open button', (e, m) => e.length === 2 && e.every((x) => (x as HTMLElement).offsetHeight >= m), w < 1000 ? 44 : 36));
+  await p.keyboard.press('ArrowDown'); ok('arrows move in it', (await at()) === 'Delete'); await p.keyboard.press('Escape'); await rest(120); ok('Escape closes it, and only it', !(await menu()) && !!(await p.$('.side-bar')) && (await at()) === `Options for ${why}`, await at());
+  await dots(why); await dots(why); ok('a second tap on the dots closes it', !(await menu())); await dots(why); await p.mouse.click(b1.x - 40, 14); await rest(150); ok('so does a tap elsewhere', !(await menu()) && !!(await p.$('.side-bar')));
+  if (first !== why) { await dots(first); ok('the lesson on top has the same menu', (await menu())?.says === 'Rename Delete'); await shot(p, '7-options-top'); await p.keyboard.press('Escape'); await rest(100); }
+  await dots(why); await p.keyboard.press('Enter'); await p.waitForSelector('.rename'); await rest(80); ok('Rename turns the name into a box, in its place, with all of it chosen', await p.$eval('.rename', (e) => { const i = e as HTMLInputElement; return document.activeElement === i && i.selectionStart === 0 && i.selectionEnd === i.value.length; })); await shot(p, '8-rename');
+  await p.keyboard.type('Something else'); await p.keyboard.press('Escape'); await rest(120); ok('Escape leaves the name as it was', !(await p.$('.rename')) && (await text(p, '.shelf')).includes(why) && !!(await p.$('.side-bar')) && (await at()) === `Options for ${why}`, await at());
+  await dots(why); await p.keyboard.press('Enter'); await p.waitForSelector('.rename'); await p.keyboard.type('Blue sky'); await p.keyboard.press('Enter'); await rest(120); ok('Enter renames', (await text(p, '.shelf')).includes('Blue sky') && !(await p.$('.rename')));
+  await dots('Blue sky'); await p.keyboard.press('Enter'); await p.waitForSelector('.rename'); await p.keyboard.type('Neela aasman'); await p.mouse.click(b1.x - 40, 14); await rest(150); ok('and so does a tap elsewhere', (await text(p, '.shelf')).includes('Neela aasman'));
+  await dots('Neela aasman'); await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter'); await p.waitForSelector('.sure[open]'); await rest(150); ok('Delete asks first, on the safe answer', (await at()) === 'Cancel' && /Neela aasman/.test(await text(p, '.sure'))); await shot(p, '9-delete');
+  await p.keyboard.press('Escape'); await rest(150); ok('Cancel keeps it', !(await p.$('.sure')) && (await text(p, '.shelf')).includes('Neela aasman') && !!(await p.$('.side-bar')));
+  await dots('Neela aasman'); await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter'); await p.waitForSelector('.sure[open]'); await p.click('.sure .danger'); await rest(200);
+  ok('deletes only that one', !(await text(p, '.shelf')).includes('Neela aasman') && (await text(p, '.shelf')).includes('Light'));
   await p.goto(`${url}/#/lesson/zzz`); await rest(500); ok('a missing lesson says so', (await text(p, 'h1')).includes('ab nahi'));
   ok('no errors in the page', !errors.length, errors); await p.close();
 

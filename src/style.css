@@ -50,7 +50,6 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .last em svg { width: 16px; height: 16px; transition: transform .15s; }
 .last > .go:hover em svg { transform: translateX(2px); }
 .last > .dot { position: absolute; top: 8px; right: 8px; }
-.last .edit { border-radius: 14px; }
 .ideas-bar { display: flex; gap: 3px; margin-top: 12px; }
 .ideas-bar i { flex: 1; height: 6px; border-radius: 3px; background: var(--press); }
 .ideas-bar .past { background: var(--you); }
@@ -93,16 +92,23 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .dot { flex: none; display: grid; place-items: center; width: var(--row); height: var(--row); border-radius: 8px; color: var(--muted); }
 .dot svg { width: 18px; height: 18px; }
 .dot:hover { color: var(--ink); }
+/* The menu behind the three dots lies over everything, right under them. */
+.options-menu { position: fixed; inset: auto; margin: 0; min-width: 168px; padding: 6px; border: 0; border-radius: 14px; background: #fff; color: var(--ink); box-shadow: 0 0 0 1px #17132e14, 0 10px 32px #17132e2e; font-size: 15px; line-height: 20px; }
+.options-menu:popover-open { animation: show .12s ease-out; }
+.options-menu button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 38px; padding: 0 12px 0 10px; border-radius: 9px; text-align: left; font-weight: 500; }
+.options-menu svg { flex: none; width: 18px; height: 18px; color: var(--muted); }
+.options-menu button:is(:hover, :focus-visible) { background: var(--tint); outline: 0; }
+.options-menu .danger, .options-menu .danger svg { color: #a3160f; }
+.options-menu .danger:is(:hover, :focus-visible) { background: #fdecea; }
+.dot:has(+ :popover-open) { opacity: 1 !important; background: var(--press); color: var(--ink); }
+.last > .dot:hover, .entry .dot:hover { background: var(--room); }
+.rename { display: block; width: 100%; height: 32px; margin: -5px 0 -5px -8px; padding: 0 8px; border: 0; border-radius: 8px; background: #fff; box-shadow: 0 0 0 2px var(--you); font-size: 15px; font-weight: 500; outline: 0; }
+.last .rename { width: calc(100% + 16px); font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
+.entry .go > .rename { flex: 1; min-width: 0; width: auto; margin: 0 6px 0 -6px; }
 .fold { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; padding: 0 14px; border-top: 1px solid var(--press); font-weight: 600; }
 .fold svg { width: 18px; height: 18px; color: var(--muted); }
 .fold svg { transition: transform .2s ease-out; }
 .fold[aria-expanded=false] svg { transform: rotate(-90deg); }
-.edit { padding: 8px; border-radius: 10px; background: #fff; }
-.edit p { padding: 4px 4px 8px; }
-.edit input { width: 100%; height: 36px; padding: 0 10px; border: 1px solid #8a87a3; border-radius: 8px; background: #fff; }
-.edit div { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
-.edit button { min-height: var(--row); padding: 0 8px; border-radius: 8px; font-weight: 600; color: var(--you); }
-.edit .danger { color: #a3160f; }
 .path { padding: 0 6px 8px; }
 .path button { display: flex; gap: 8px; width: 100%; min-height: var(--row); padding: 8px; border-radius: 8px; text-align: left; }
 .path button:not(:disabled):not(.now):hover { background: var(--tint); }
@@ -118,7 +124,7 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .drawer .side-bar { width: 100%; }
 @keyframes slide { from { transform: translateX(-100%); } }
 /* Fingers need more room than a mouse. */
-@media (pointer: coarse), (max-width: 999px) { .side-bar { --row: 44px; } .side-bar .new, .edit input { height: 44px; } .edit input { font-size: 16px; } }
+@media (pointer: coarse), (max-width: 999px) { .side-bar { --row: 44px; } .side-bar .new { height: 44px; } .options-menu button { min-height: 44px; } .rename { height: 40px; font-size: 16px; } }
 
 .start { min-height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
 .start main { flex: 1 0 auto; width: 100%; max-width: 768px; margin: 0 auto; padding: 72px 24px 48px; display: flex; flex-direction: column; justify-content: center; }
