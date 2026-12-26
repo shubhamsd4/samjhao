@@ -51,6 +51,15 @@ const LESSONS = path.join(DATA, 'lessons'), FILES = path.join(DATA, 'files');
 fs.mkdirSync(LESSONS, { recursive: true });
 fs.mkdirSync(FILES, { recursive: true });
 const MAX_FILES = 5, MAX_BYTES = 25 * 1024 * 1024, MAX_PAGES = 40;
+/** All the files of one lesson together. A small server has too little memory for more. */
+const MAX_ALL = env('SAMJHAO_UPLOAD_MB') ? Number(env('SAMJHAO_UPLOAD_MB')) * 1024 * 1024 : MAX_FILES * MAX_BYTES;
+/** Files are held in memory while they come in, so large ones are taken one after the other. */
+let taking = false;
+const inLine: (() => void)[] = [];
+async function inTurn<T>(f: () => Promise<T>): Promise<T> {
+  if (taking) await new Promise<void>((r) => inLine.push(r)); else taking = true;
+  try { return await f(); } finally { const next = inLine.shift(); if (next) next(); else taking = false; }
+}
 
 const MAX_SPEECH = 10 * 60;
 /** The browser turns every recording into the same simple format before sending it. */
@@ -94,7 +103,7 @@ const app = new Hono();
 app.onError((e, c) => {
   if (e instanceof Oops) return c.json({ error: e.message }, e.status);
   console.error(e);
-  return c.json({ error: e.name === 'BudgetError' ? e.message : 'Something went wrong. Please try again.' }, 500);
+  return e.name === 'BudgetError' ? c.json({ error: e.message }, 429) : c.json({ error: 'Something went wrong. Please try again.' }, 500);
 });
 
 login(app);
@@ -156,8 +165,8 @@ app.get('/api/photos/:file', (c) => {
   return c.body(fs.readFileSync(photoAt(f)), 200, { 'content-type': `image/${f.endsWith('jpg') ? 'jpeg' : f.split('.')[1]}`, 'x-content-type-options': 'nosniff', 'cache-control': 'private, max-age=604800, immutable' });
 });
 
-app.post('/api/lessons', bodyLimit({ maxSize: MAX_FILES * MAX_BYTES }), async (c) => {
-  const form = await c.req.formData(), student = studentOf(c);
+app.post('/api/lessons', bodyLimit({ maxSize: MAX_ALL + 100_000, onError: (c) => c.json({ error: `Those files are too large. Add up to ${Math.round(MAX_ALL / 1024 / 1024)} MB at a time.` }, 413) }), async (c) => {
+  const form = await (Number(c.req.header('content-length') ?? Infinity) > 1_000_000 ? inTurn(() => c.req.formData()) : c.req.formData()), student = studentOf(c);
   const text = String(form.get('text') ?? '').trim().slice(0, 500);
   const lang = language(String(form.get('lang') ?? '')).id as Lang;
   const files = form.getAll('files').filter((f): f is File => f instanceof File);

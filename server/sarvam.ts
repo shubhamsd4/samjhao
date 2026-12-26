@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { PDFDocument } from 'pdf-lib';
+import { Worker } from 'node:worker_threads';
 import { DATA, env } from './env.ts';
 import { guard, record } from './budget.ts';
 import { step } from './smith.ts';
@@ -202,18 +202,26 @@ async function parseChunk(bytes: Uint8Array, lang: string): Promise<any[]> {
 const plain = (s: string) => s.replace(/<\/t[dh]>\s*<t[dh][^>]*>/g, ' | ').replace(/<\/tr>/g, ' ; ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 const HIDDEN = new Set(['page-number', 'header', 'footer', 'folio', 'advertisement']);
 
+interface Cut { total: number; /** Null means the whole file. */ parts: { from: number; bytes: Uint8Array | null }[] }
+let splitting: Promise<unknown> = Promise.resolve();
+/** One file at a time, because each needs a lot of memory. A file that takes longer than `ms` is damaged. */
+export function split(bytes: Uint8Array, most: number, ms = 30_000): Promise<Cut> {
+  const mine = splitting.then(() => new Promise<Cut>((done, fail) => {
+    const w = new Worker(new URL('./split.mjs', import.meta.url), { workerData: { bytes, most, each: MAX_PER_JOB }, execArgv: [], env: {}, resourceLimits: { maxOldGenerationSizeMb: 256 } });
+    let first = true;
+    // Only what happens first counts: ending the thread is itself an exit.
+    const over = (f: () => void) => { if (!first) return; first = false; clearTimeout(t); void w.terminate().then(f, f); };
+    const t = setTimeout(() => over(() => fail(new Error('The PDF could not be cut into parts in time.'))), ms);
+    w.once('message', (c: Cut) => over(() => done(c))); w.once('error', (e) => over(() => fail(e))); w.once('exit', () => over(() => fail(new Error('The PDF could not be opened.'))));
+  }));
+  splitting = mine.catch(() => {});
+  return mine;
+}
+
 export async function readPdf(bytes: Uint8Array, sourceId: string, maxPages: number): Promise<{ pages: Page[]; total: number }> {
-  const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
-  const total = doc.getPageCount(), take = Math.min(total, maxPages);
-  const starts = Array.from({ length: Math.ceil(take / MAX_PER_JOB) }, (_, i) => i * MAX_PER_JOB);
-  const parts = await Promise.all(starts.map(async (from) => {
-    const to = Math.min(from + MAX_PER_JOB, take);
-    let chunk = bytes;
-    if (from > 0 || to < total) {
-      const part = await PDFDocument.create();
-      for (const p of await part.copyPages(doc, Array.from({ length: to - from }, (_, i) => from + i))) part.addPage(p);
-      chunk = await part.save();
-    }
+  const { total, parts: cuts } = await split(bytes, maxPages);
+  const parts = await Promise.all(cuts.map(async ({ from, bytes: part }) => {
+    const chunk = part ?? bytes;
     return (await parseChunk(chunk, '')).map((p) => ({ ...p, page_num: p.page_num + from }));
   }));
   const all = parts.flat().sort((a, b) => a.page_num - b.page_num).map((p): Page => {

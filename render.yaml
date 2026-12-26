@@ -31,3 +31,8 @@ services:
         value: '10'
       - key: SAMJHAO_VISITOR_USD
         value: '3'
+      # What fits in 512 MB of memory when several people add files at once.
+      - key: SAMJHAO_UPLOAD_MB
+        value: '25'
+      - key: NODE_OPTIONS
+        value: --max-old-space-size=320
