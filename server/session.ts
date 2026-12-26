@@ -20,6 +20,8 @@ export interface Session {
   note: string;
   /** Facts that were given to the teacher in the last few replies. */
   touched: number[];
+  /** The newest camera picture and what was read in it, only while a reply is being made. */
+  frame?: string; sees?: string;
   /** Background work that is running, so it is never done twice at once. */
   busy: Set<string>;
 }

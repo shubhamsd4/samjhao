@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { hasClaude } from './claude.ts';
 import { LIMIT, spent } from './budget.ts';
 import { activity } from './home.ts';
+import { describe } from './look.ts';
 import { prism } from './sarvam.ts';
 import { searchWeb } from './web.ts';
 import { memory, wordsOf } from './memory.ts';
@@ -94,6 +95,11 @@ export const TOOLS: Tool[] = [
   { name: 'show_clip', speed: 'quick', takes: '', limit: 1, input: none, can: ({ l }) => l.kind === 'video', about: 'play the part of the video this idea is from', run: (h) => { h.tell({ part: 'do', act: 'clip' }); return ok(); } },
   // ---- Quick: memory. What comes back is read before anything is said.
   { name: 'read_memory', speed: 'quick', takes: '', limit: 2, input: z.object({}).loose(), first: true, can: always, about: 'look up everything you know about them, when they ask what you know or remember about them, or refer to something you do not have here', run: (h) => { const f = memory().facts(h.s.student); return ok(f.length ? `Everything you know about them:\n${f.map((x) => `- ${factText(x)}`).join('\n')}\nThey can see and delete all of it under "What I know about you" on the home screen.` : 'You know nothing about them yet.'); } },
+  { name: 'look_closer', speed: 'quick', takes: '', limit: 6, paid: true, input: z.object({}).loose(), first: true, can: ({ m }) => !!m.camera && hasClaude(), about: 'look through their camera at what they are showing or have written, before you answer', run: async (h) => {
+    if (!h.s.frame) return no('There is no picture right now. Ask them to hold it up to the camera.');
+    const t = await describe(h.l, h.s.frame, h.heard);
+    return ok(t ? `You see: ${t}` : 'Nothing is being shown. Ask them to hold it up, closer to the camera.');
+  } },
   { name: 'forget', speed: 'quick', takes: 'text', limit: 7, paid: true, input: words, first: true, can: always, about: 'delete something you know about them, when they ask you to forget it. What they want forgotten, or "everything"', run: forget },
   // ---- Slow: the deep teacher's.
   { name: 'draw', speed: 'slow', takes: 'text', limit: 60, paid: true, input: words, can: always, about: 'make a new picture, diagram, chart or slide and explain it. What it should show, in full, and in which language if they said so', run: (h, i) => draw(h, i.text) },

@@ -12,7 +12,7 @@ l.steps[0].slide.lines = Array.from({ length: 40 }, (_, i) => ({ ...l.steps[0].s
 fs.writeFileSync(saved, JSON.stringify(l));
 const wav = (() => { const n = 8000 * 2, b = Buffer.alloc(44 + n * 2); b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(8000, 24); b.writeUInt32LE(16000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40); return b; })();
 const browser = await puppeteer.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
-let bad = 0;
+let bad = 0, glances = 0;
 const ok = (what: string, yes: boolean, more: unknown = '') => { if (!yes) bad++; console.log(yes ? 'ok  ' : 'FAIL', what, yes ? '' : JSON.stringify(more)); };
 const rest = (ms: number) => new Promise((r) => setTimeout(r, ms));
 try {
@@ -34,16 +34,16 @@ try {
   p.on('request', (r) => {
     const u = new URL(r.url());
     if (u.pathname === '/api/speech') return r.respond({ status: 200, contentType: 'audio/wav', body: wav });
-    if (/^\/api\/.*\/(draw|log|home|next)\b/.test(u.pathname)) return r.respond({ status: 200, contentType: 'application/json', body: 'null' });
+    if (/^\/api\/.*\/(draw|log|home|next|wonder)\b/.test(u.pathname)) return r.respond({ status: 200, contentType: 'application/json', body: 'null' });
     return r.continue();
   });
-  p.on('response', async (r) => { if (r.url().endsWith('/look')) { const x = await r.json().catch(() => null); looks.push(x); console.log(`     look: ${x?.with} ${x?.seems} -> ${x?.do} ${x?.line?.caption ?? ''}`); } if (r.url().endsWith('/reply')) said.push(...(await r.text().catch(() => '')).split('\n').filter((t) => t.includes('"line"')).map((t) => JSON.parse(t).line?.caption).filter(Boolean)); });
+  p.on('response', async (r) => { if (r.url().endsWith('/glance')) glances++; if (r.url().endsWith('/look')) { const x = await r.json().catch(() => null); looks.push(x); console.log(`     look: ${x?.with} ${x?.seems} -> ${x?.do} ${x?.line?.caption ?? ''}`); } if (r.url().endsWith('/reply')) said.push(...(await r.text().catch(() => '')).split('\n').filter((t) => t.includes('"line"')).map((t) => JSON.parse(t).line?.caption).filter(Boolean)); });
   const who = (w: string) => p.evaluate((w) => { (window as any).__who = w; }, w), on = (ms: number) => p.evaluate((ms) => { (window as any).__on += ms; }, ms);
   const next = async (what: string, want: string[], ms = 26_000) => { const from = looks.length, t = Date.now(); let x: any; while (!(x = looks.slice(from).find((y) => y && y.do !== 'nothing')) && Date.now() - t < ms) await rest(200); ok(`${what} (after ${((Date.now() - t) / 1000).toFixed(1)} s)`, !!x && want.includes(x.do), x ?? 'nothing happened'); return x; };
   const heard = async (t: string) => { const at = Date.now(); while (Date.now() - at < 12_000) { if ((await p.evaluate(() => document.body.innerText)).includes(t)) return true; await rest(150); } return false; };
   await p.goto(`${url}/#/lesson/${ID}`); await p.waitForSelector('.big', { timeout: 15000 }); await p.click('.big'); await rest(800);
   await p.click('[aria-label=Camera]'); await rest(9000);
-  ok('quiet while they follow', looks.length > 0 && looks.every((x) => x.do === 'nothing'), looks);
+  ok('quiet while they follow', glances > 0 && looks.every((x) => x.do === 'nothing'), looks);
   await who('phone');
   const a = await next('drifting: a light question', ['ask']); if (a) ok('  it is heard and shown', await heard(a.line.caption)); await p.screenshot({ path: `${out}/1.png` });
   await rest(9000); await on(95_000);

@@ -34,7 +34,7 @@ try {
     p.on('request', (r) => {
       const u = new URL(r.url());
       if (u.pathname === '/api/speech') { said.push(JSON.parse(r.postData() ?? '{}').text); return r.respond({ status: 200, contentType: 'audio/wav', body: wav }); }
-      if (u.pathname.endsWith('/look')) { looks.push(r.postData()?.length ?? 0); if (name !== 'desktop') return r.respond({ status: 200, contentType: 'application/json', body: '{"sees":"","do":"nothing"}' }); return r.continue(); }
+      if (u.pathname.endsWith('/glance')) { looks.push(r.postData()?.length ?? 0); if (name !== 'desktop') return r.respond({ status: 200, contentType: 'application/json', body: '{"doing":"lesson","seems":"fine","shows":"nothing","readable":false,"hand":false,"good":false,"unsure":false}' }); return r.continue(); }
       if (/^\/api\/.*\/(draw|log|home)\b/.test(u.pathname)) return r.respond({ status: 200, contentType: 'application/json', body: 'null' });
       return r.continue();
     });
@@ -56,7 +56,7 @@ try {
       for (let i = 0; i < 40 && !line; i++) await rest(500);
       let on = false; for (let i = 0; i < 60 && line && !on; i++) { on = (await p.$eval('.caption', (e) => (e as HTMLElement).innerText).catch(() => '')) === line; await rest(200); }
       ok('a real look makes the teacher speak', on, { line, said }); await shot('3-speaks'); console.log('     picture sizes', looks);
-    } else { await rest(5000); ok('it looks', looks.length > 0); }
+    } else { await rest(7000); ok('it looks', looks.length > 0); }
     await p.click('[aria-label=Camera]'); await rest(300); const n = looks.length;
     ok('off: the camera itself stops', (await live()) === 0 && !(await p.$('.self'))); await rest(7000); ok('no more pictures are sent', looks.length === n);
     await p.evaluate(() => { (window as any).__deny = 'NotAllowedError'; }); await p.click('[aria-label=Camera]'); await rest(300);

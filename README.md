@@ -34,7 +34,7 @@ People can log in with Google to keep their lessons and what the teacher knows a
 
 Anyone can teach: record or add a voice note of up to 10 minutes, in any of the languages, and say whose voice it is. It becomes a lesson that teaches only what that person said and names them. Open its link to be taught in another language. Their voice is not copied.
 
-With the camera on, the tutor also sees you. It looks every few seconds and speaks up only when there is a reason, such as a doubt, a page held up or your attention wandering. It is off until you turn it on.
+With the camera on, the tutor also sees you. Every three seconds a quick, cheap look sorts what kind of moment it is; only when something lasts does the tutor look closer and maybe say something: a raised hand, a page with a wrong step, a doubt, your attention wandering. It stays quiet while you write. What helped you in at least three moments across two lessons is remembered, and you can delete it. It is off until you turn it on.
 
 At most once in a lesson it may offer something small and safe to try at home. Say "skip" to leave it, or ask for one: "ghar pe kya try kar sakte hain".
 
@@ -50,7 +50,8 @@ You can say: "ruko", "aage badho", "phir se bolo", "dheere bolo", "asli page dik
 | Speaking | Sarvam Bulbul v4 flash |
 | Understanding what you want | Sarvam Prism |
 | Live answers and marking explanations | Sarvam 105B (with Prism) |
-| Looking through the camera, choosing and checking things to try at home | Claude Sonnet 5.6 |
+| A glance through the camera every three seconds | Sarvam Clef |
+| Looking closer, reading your page, choosing and checking things to try at home | Claude Sonnet 5.6 |
 | Writing the lesson, drawing diagrams | Claude Opus 5.6, falling back to Sarvam 105B for the writing |
 
 `SAMJHAO_WRITER=sarvam` writes lessons with Sarvam only. Claude Opus 5.6 needs 30-day data retention on your Anthropic account, and requests it declines are retried on another Claude model.
@@ -65,8 +66,12 @@ npx tsx evals/reply.ts                # answers, intent, quiz (paid)
 npx tsx evals/react.ts                # reacts to what learners really say back (paid, about $0.02)
 npx tsx evals/teach.ts <lesson> 2     # re-teaches one idea with drawings and times it (paid, about $0.10)
 npx tsx evals/look.ts                 # when the camera makes the tutor speak or stay quiet, on drawn pictures (paid, about $0.20)
+npx tsx evals/watch.ts                # what the quick glance makes of each drawn picture (paid, about $0.02)
+npx tsx evals/read.ts                 # reads a page, finds the first wrong step, asks without giving it away (paid, about $0.25)
+npx tsx evals/closer.ts               # the teacher looks through the camera when a question needs it (paid, about $0.05)
 npx tsx evals/home.ts                 # things to try at home are safe and useful (paid, about $0.20)
 npx tsx e2e/eyes.ts <url>             # the camera in Chrome, on a fake camera (one paid look)
+npx tsx e2e/page.ts <url> [phone]     # the learner solves on paper under the camera (about $0.03)
 npx tsx e2e/home.ts <url>             # trying something at home in Chrome, free
 npx tsx e2e/look.ts <url> <lesson> out # pictures of slide, drawing, quiz and answer, on a silent microphone
 npx tsx e2e/sidebar.ts <url> <out>    # the side bar, addresses, keyboard and phone layout, free

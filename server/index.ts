@@ -12,7 +12,9 @@ import { LIMIT, spent } from './budget.ts';
 import { hearRecording, readPdf, readSpeech, startSpeech, sarvamKey } from './sarvam.ts';
 import { readVideo, videoId } from './youtube.ts';
 import { activity } from './home.ts';
-import { describe, isFrame, look } from './look.ts';
+import { describe, isFrame, look, readWork } from './look.ts';
+import { watch } from './watch.ts';
+import { learnWays } from './ways.ts';
 import { advance, buildLesson, diagramSlides, draw, newLesson } from './lesson.ts';
 import { compare, guessOf, isGuess } from './guess.ts';
 import { diagnose, mend, type Doubt } from './stuck.ts';
@@ -35,8 +37,8 @@ import { forLesson } from './context.ts';
 import { forgetSessions, session } from './session.ts';
 import { known } from './lesson.ts';
 import { guestOf, login, userOf } from './login.ts';
-import { ASK_AT, FACT_TYPES, MOST_WORDS, OUTCOMES } from '../shared/student.ts';
-import type { CheckPart, Learner, Lesson, Line, LookAsk, MadeSlide, Progress, ReplyPart, Source } from '../shared/types.ts';
+import { ASK_AT, FACT_TYPES, MOST_WORDS, OUTCOMES, WAYS, type Tried } from '../shared/student.ts';
+import type { CheckPart, Learner, Lesson, Line, LookAsk, MadeSlide, Progress, ReplyPart, Source, Why } from '../shared/types.ts';
 
 const PORT = Number(process.env.PORT || 3210);
 const LESSONS = path.join(DATA, 'lessons'), FILES = path.join(DATA, 'files');
@@ -249,7 +251,7 @@ const stepIn = (l: Lesson, b: any) => { const n = Number(b.step); if (!Number.is
 const momentIn = (b: any, step: number): Moment => ({
   step, stage: b.stage, line: String(b.line ?? '').slice(0, 500),
   history: (Array.isArray(b.history) ? b.history : []).slice(-4).map((h: any) => ({ heard: String(h.heard).slice(0, 400), said: String(h.said).slice(0, 600) })),
-  ...([0, 1, 2].includes(b.picked) && b.stage !== 'quiz' ? { picked: b.picked } : {}), ...(b.doing ? { doing: text(b.doing, 600) } : {}), ...(b.paused === true ? { paused: true } : {}), ...(b.redo ? { redo: text(b.redo, 300) } : {}), ...(SEEMS.some((x) => x === b.seems) ? { seems: String(b.seems) } : {}), camera: isFrame(b.frame),
+  ...([0, 1, 2].includes(b.picked) && b.stage !== 'quiz' ? { picked: b.picked } : {}), ...(b.doing ? { doing: text(b.doing, 600) } : {}), ...(b.paused === true ? { paused: true } : {}), ...(b.redo ? { redo: text(b.redo, 300) } : {}), ...(SEEMS.some((x) => x === b.seems) ? { seems: String(b.seems) } : {}), camera: isFrame(b.frame) || b.camera === true, ...(['page', 'object'].includes(b.shows) ? { shows: String(b.shows) } : {}), ...(b.page ? { page: text(b.page, 700) } : {}),
 });
 /** The learner has gone quiet but may go on. An answer to what they said so far is begun, and kept only if that was all. */
 const begun = new Map<string, { heard: string; where: string; at: number; made?: Ahead; thinking?: Thinking }>();
@@ -262,14 +264,15 @@ app.post('/api/lessons/:id/reply', async (c) => {
   const l = load(c.req.param('id')), b = await c.req.json<any>(), heard = heardIn(b), step = TWO && !l.steps.length ? 0 : stepIn(l, b);
   const m = momentIn(b, step), early = begun.get(l.id);
   begun.delete(l.id);
-  const use = early && !m.camera && Date.now() - early.at < 10_000 && early.where === JSON.stringify([m, l.lang, l.wishes]) && sameWords(early.heard, heard) && relevant(l, l.steps[step], early.heard) === relevant(l, l.steps[step], heard) ? early : undefined;
+  const use = early && !(TWO ? m.shows : m.camera) && Date.now() - early.at < 10_000 && early.where === JSON.stringify([m, l.lang, l.wishes]) && sameWords(early.heard, heard) && relevant(l, l.steps[step], early.heard) === relevant(l, l.steps[step], heard) ? early : undefined;
   if (process.env.SHOW_INTENT) console.log('ahead:', use ? 'used' : early ? 'not used' : 'none', early?.heard ?? '', '|', heard);
   c.header('content-type', 'application/x-ndjson; charset=utf-8');
   return stream(c, async (out) => {
     let last: Promise<unknown> = Promise.resolve();
     const tell = (p: ReplyPart | { part: 'error' }) => { last = last.then(() => out.write(JSON.stringify(p) + '\n')).catch(() => {}); };
     try {
-      const sees = isFrame(b.frame) ? describe(l, b.frame, heard) : undefined;
+      // The two teachers look when they need to. Only something held up right now is read before they answer.
+      const sees = isFrame(b.frame) && (!TWO || m.shows) ? describe(l, b.frame, heard) : undefined;
       sees?.catch((e) => console.error('camera:', e.message));
       // "A, and where is this used?" is an answer and a question, so it isn't taken for only one of them.
       const more = m.stage === 'quiz' && added(heard, l.steps[step].quiz.options) === 'more';
@@ -282,7 +285,11 @@ app.post('/api/lessons/:id/reply', async (c) => {
         tell(p);
       };
       // If the answer begun early went wrong, it is made again from the start.
-      const full = () => TWO ? teach(l, m, heard, say, session(l.id, studentOf(c))) : reply(l, m, heard, say, sees, more ? { both: Promise.resolve({ want: 'ask', web: false, fresh: false, brief: false, odd: true }) } : undefined);
+      const mine = session(l.id, studentOf(c));
+      mine.frame = isFrame(b.frame) ? b.frame : undefined;
+      mine.sees = TWO ? await sees?.catch(() => '') : undefined;
+      // Telling the idea again was already decided when the teacher looked, so nobody has to decide it once more.
+      const full = () => TWO && m.redo ? reply(l, m, heard, say) : TWO ? teach(l, m, heard, say, mine) : reply(l, m, heard, say, sees, more ? { both: Promise.resolve({ want: 'ask', web: false, fresh: false, brief: false, odd: true }) } : undefined);
       tell({ part: 'end', reply: pick ?? await (use?.thinking ? teach(l, m, heard, say, session(l.id, studentOf(c)), use.thinking) : use?.made ? reply(l, m, heard, say, sees, use.made).catch((e) => { if (told || e.name === 'BudgetError') throw e; return full(); }) : full()) });
       if (was !== JSON.stringify([l.wishes, l.lang, l.steps.map((s) => [s.id, s.state])])) save(l);
     } catch (e) { console.error(e); tell({ part: 'error' }); }
@@ -369,7 +376,7 @@ app.post('/api/lessons/:id/next', async (c) => {
 // ---------- The learner ----------
 
 /** What the teacher knows about whoever is asking. */
-app.get('/api/student', (c) => { const id = studentOf(c); return c.json({ facts: memory().facts(id).map(({ id, type, fact, quote, at, about }) => ({ id, type, fact, at, about, edited: quote === fact })), notes: memory().notes(id).map(({ used, ...n }) => n), ideas: memory().record(id).length }); });
+app.get('/api/student', (c) => { const id = studentOf(c); return c.json({ facts: memory().facts(id).map(({ id, type, fact, quote, at, about, source }) => ({ id, type, fact, at, about, edited: quote === fact, ...(source ? { noticed: true } : {}) })), notes: memory().notes(id).map(({ used, ...n }) => n), ideas: memory().record(id).length }); });
 /** Something the learner writes about themselves. */
 function factIn(b: any): string {
   const fact = String(b?.fact ?? '').replace(/\s+/g, ' ').trim();
@@ -401,10 +408,11 @@ app.post('/api/lessons/:id/wonder', async (c) => {
   if (!TWO || !at) return c.json({ line: null });
   return c.json({ line: await question(l, session(l.id, studentOf(c)), at, { step: Number.isInteger(b.step) ? b.step : -1, line: text(b.line, 400), recent: (Array.isArray(b.recent) ? b.recent : []).slice(-6).map((x: unknown) => text(x, 160)) }) });
 });
+const triedIn = (x: unknown): Tried[] => (Array.isArray(x) ? x : []).slice(0, 12).flatMap((t: any) => { const way = WAYS.find((w) => w === t?.way); return way ? [{ way, ...(typeof t.ok === 'boolean' ? { ok: t.ok } : {}), ...(Number.isFinite(t.n) ? { n: Math.min(600, Math.max(0, Math.round(t.n))) } : {}), ...(typeof t.detail === 'string' ? { detail: text(t.detail, 90) } : {}) }] : []; });
 /** How an idea went, for the lessons that come after this one. */
 app.post('/api/lessons/:id/went', async (c) => {
-  const l = load(c.req.param('id')), b = await c.req.json<any>(), st = l.steps.find((x) => x.id === b.step), how = OUTCOMES.find((x) => x === b.outcome), who = studentOf(c);
-  if (st && how) { const s = session(l.id, who), a = b.answer ? learnerIn({ learner: { answers: [b.answer] } }).answers[0] : null; s.went.set(st.id, how); if (a) s.answers.set(st.id, a); s.news = true; if (!who.startsWith('nobody-')) memory().went(who, { lesson: l.id, step: st.id, title: l.title, idea: st.idea, outcome: how }); }
+  const l = load(c.req.param('id')), b = await c.req.json<any>(), st = l.steps.find((x) => x.id === b.step), tried = triedIn(b.tried), how = OUTCOMES.find((x) => x === b.outcome), who = studentOf(c);
+  if (st && how) { const s = session(l.id, who), a = b.answer ? learnerIn({ learner: { answers: [b.answer] } }).answers[0] : null; s.went.set(st.id, how); if (a) s.answers.set(st.id, a); s.news = true; if (!who.startsWith('nobody-')) memory().went(who, { lesson: l.id, step: st.id, title: l.title, idea: st.idea, outcome: how }); if (!who.startsWith('nobody-')) learnWays(who, l.id, st.id, how, tried); }
   return c.json({ ok: true });
 });
 /** The lesson is over or was left: the deep teacher looks back at it, with nobody waiting. */
@@ -419,18 +427,25 @@ app.post('/api/lessons/:id/log', async (c) => {
   return c.json({ ok: true });
 });
 
+const WHYS: Why[] = ['back', 'gone', 'phone', 'elsewhere', 'hand', 'work', 'object', 'blur', 'stuck', 'puzzled', 'bored', 'tired', 'clicked', 'dark'];
 const WITH = ['yes', 'drifting', 'no', 'unsure'] as const, SEEMS = ['fine', 'puzzled', 'bored', 'tired', 'pleased'] as const;
+/** One glance: what kind of moment is this? It costs next to nothing, and its picture is used once and never saved. */
+app.post('/api/lessons/:id/glance', bodyLimit({ maxSize: 500_000 }), async (c) => {
+  const l = load(c.req.param('id')), b = await c.req.json<any>();
+  if (!isFrame(b.frame)) throw new Oops('There was no picture.');
+  return c.json(await watch(l, { frame: b.frame, step: stepIn(l, b), stage: text(b.stage, 12) }));
+});
 /** One look through the learner's camera. The pictures are used once and never saved. */
-app.post('/api/lessons/:id/look', bodyLimit({ maxSize: 700_000 }), async (c) => {
+app.post('/api/lessons/:id/look', bodyLimit({ maxSize: 1_000_000 }), async (c) => {
   const l = load(c.req.param('id')), b = await c.req.json<any>(), n = (x: unknown) => Math.min(9999, Math.max(0, Math.round(Number(x) || 0)));
   const frames = (Array.isArray(b.frames) ? b.frames : []).filter(isFrame).slice(-2);
   if (!frames.length) throw new Oops('There was no picture.');
-  const a: LookAsk = { frames, step: stepIn(l, b), stage: text(b.stage, 12), line: text(b.line, 400), quietFor: n(b.quietFor), sinceSpoke: n(b.sinceSpoke), sinceAsked: n(b.sinceAsked), holding: !!b.holding, recent: (Array.isArray(b.recent) ? b.recent : []).slice(-6).map((x: unknown) => text(x, 200)), ...(b.doing ? { doing: text(b.doing, 600) } : {}) };
+  const a: LookAsk = { frames, step: stepIn(l, b), stage: text(b.stage, 12), line: text(b.line, 400), quietFor: n(b.quietFor), sinceSpoke: n(b.sinceSpoke), sinceAsked: n(b.sinceAsked), holding: !!b.holding, recent: (Array.isArray(b.recent) ? b.recent : []).slice(-6).map((x: unknown) => text(x, 200)), ...(b.doing ? { doing: text(b.doing, 600) } : {}), ...(b.before ? { before: text(b.before, 700) } : {}), ...(WHYS.some((w) => w === b.why) ? { why: b.why as Why } : {}) };
   const p = b.past, words = (x: unknown) => text(x, 200);
   if (p) a.past = { seen: (Array.isArray(p.seen) ? p.seen : []).slice(-8).map((x: any) => ({ ago: n(x.ago), with: WITH.find((w) => w === x.with) ?? 'unsure', seems: SEEMS.find((w) => w === x.seems) ?? 'fine', here: !!x.here })), tries: n(p.tries), sinceTry: n(p.sinceTry), followed: words(p.followed), missed: (Array.isArray(p.missed) ? p.missed : []).slice(-4).map(words), mayChange: !!p.mayChange && a.stage === 'teach' };
-  const seen = await look(l, a);
+  const seen = ['work', 'object', 'blur', 'stuck'].includes(a.why ?? '') ? await readWork(l, a, memory().slips(studentOf(c))) : await look(l, a);
   // What was decided, never what was seen, so it can be found out why the teacher spoke or stayed quiet.
-  fs.appendFileSync(path.join(DATA, 'turns.jsonl'), JSON.stringify({ at: new Date().toISOString(), lesson: l.id, heard: '(look)', did: `${a.stage}: ${seen.with} ${seen.seems}, ${seen.do}${seen.line ? `: ${seen.line.caption}` : ''}` }) + '\n');
+  fs.appendFileSync(path.join(DATA, 'turns.jsonl'), JSON.stringify({ at: new Date().toISOString(), lesson: l.id, heard: '(look)', did: `${a.stage}, ${a.why ?? ''}: ${seen.with} ${seen.seems}, ${seen.do}${seen.line ? `: ${seen.line.caption}` : ''}` }) + '\n');
   return c.json(seen);
 });
 

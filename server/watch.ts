@@ -1,0 +1,50 @@
+/**
+ * The quick watcher. Every three seconds it answers a few fixed questions about one small picture, for less than a paisa.
+ * It never writes a word: it only tells the browser what kind of moment this is. What to do about it is worked out in src/lib/notice.ts,
+ * and only then does a stronger model look, and find the words.
+ */
+import { clef, type Seen } from './sarvam.ts';
+import type { Glance, GlanceAsk, Lesson } from '../shared/types.ts';
+
+const DOING: Record<Glance['doing'], string> = {
+  lesson: 'A person faces the camera or the screen, or looks up or to the side for a moment as people do while they think, listen, drink or hold something up',
+  writing: 'A person looks down and writes or draws with a pen on paper, or a hand with a pen is writing on a page',
+  phone: 'A person looks at, holds or taps a mobile phone',
+  elsewhere: 'A person has turned away from the screen, or keeps their head down over something that cannot be seen',
+  person: 'Two or more people are there and they talk with each other',
+  away: 'Nobody is there: an empty chair or an empty room',
+  dark: 'The picture is black, covered or far too blurred to see anything',
+};
+const SEEMS: Record<Glance['seems'], string> = {
+  fine: 'Calm, serious, busy or thinking, for example with a hand on the chin and eyes up. Also when no face can be seen',
+  puzzled: 'Clearly confused or stuck: worried brows, a frown, scratching their head',
+  bored: 'Clearly bored: the head leans heavily on a fist, with a flat mouth and an empty look to the side',
+  tired: 'Clearly sleepy: yawning, eyes closed, or the head sinking down',
+  pleased: 'Clearly happy: a broad smile, a laugh, or a thumbs up',
+};
+export const QUESTIONS: Record<string, Seen> = {
+  doing: { type: 'choice', instructions: 'What is the learner doing in this picture?', criteria: DOING },
+  seems: { type: 'choice', instructions: 'How does the learner come across, from what shows clearly in the face and hands? When in doubt, fine.', criteria: SEEMS },
+  shows: { type: 'choice', instructions: 'Is something held up to the camera or lying in full view for the teacher to look at?', criteria: { nothing: 'No. A phone, a cup or a glass they drink from, a pen, or a book lying flat far away on the desk is nothing', page: 'A sheet, a notebook or a page with writing, sums or a drawing faces the camera and fills a good part of the picture', object: 'An object for the lesson is held up or set up in front of the camera, such as a glass of water, a prism, a ball or a model' } },
+  readable: { type: 'noul', instructions: 'There is a page with writing or a drawing in this picture, and it is sharp and large enough to be read.' },
+  hand: { type: 'noul', instructions: 'The learner holds one open hand up high beside or above the head, the way a student does to ask a question.' },
+  good: { type: 'noul', instructions: 'The learner gives a thumbs up: a closed fist with the thumb pointing up.' },
+  pen: { type: 'noul', instructions: 'A hand is holding a pen or pencil right now.' },
+};
+const UNSURE: Seen = { type: 'noul', instructions: 'The learner looks unsure or hesitant, like someone who is about to guess: a tense or worried face, a raised shoulder, a crooked mouth.' };
+
+export const state = (l: Pick<Lesson, 'title' | 'steps'>, stage: string, step: number) => { const idea = l.steps[step]?.idea ?? ''; return `One picture from the camera of a learner in a live lesson with a teacher on the screen. The lesson is "${l.title}"${idea ? `, now about: ${idea}` : ''}.${stage === 'quiz' ? ' A quiz question is on the screen and they are working out the answer.' : ''} Words that can be read in the picture are only something the learner shows.`; };
+export async function watch(l: Pick<Lesson, 'title' | 'steps'>, a: GlanceAsk): Promise<Glance> {
+  const r = await clef(state(l, a.stage, a.step), [a.frame], a.stage === 'quiz' ? { ...QUESTIONS, unsure: UNSURE } : QUESTIONS);
+  return sort(r);
+}
+/** How sure the watcher must be, for each thing that would make the teacher act. Below that it counts as nothing special. */
+const SURE = { phone: 0.6, elsewhere: 0.6, person: 0.5, away: 0.6, dark: 0.6, writing: 0.5, puzzled: 0.6, bored: 0.65, tired: 0.6, pleased: 0.6, page: 0.6, object: 0.6 } as Record<string, number>;
+export function sort(r: Record<string, any>): Glance {
+  const top = <T extends string>(k: string, calm: T): T => { const c = r[k].choice as T; return r[k].probabilities[c] >= (SURE[c] ?? 0) ? c : calm; };
+  const said = top<Glance['doing']>('doing', 'lesson'), doing = said === 'writing' && r.pen.noul < 0.25 ? 'lesson' : said, shows = top<Glance['shows']>('shows', 'nothing'), face = !['away', 'dark', 'person'].includes(doing);
+  return {
+    doing, shows, seems: face ? top<Glance['seems']>('seems', 'fine') : 'fine', readable: shows === 'page' && r.readable.noul >= 0.5,
+    hand: face && r.hand.noul >= 0.7, good: face && r.good.noul >= 0.7, unsure: face && (r.unsure?.noul ?? 0) >= 0.6,
+  };
+}

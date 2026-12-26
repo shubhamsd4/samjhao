@@ -11,4 +11,4 @@ export function student(): string {
 }
 /** The next learner in this browser is someone else. */
 export function fresh() { mine = ''; try { localStorage.removeItem(KEY); } catch { /* as above */ } }
-export interface Known { id: number; type: FactType; fact: string; at: number; about: number | null; /** The learner wrote it themselves. */ edited?: boolean }
+export interface Known { id: number; type: FactType; fact: string; at: number; about: number | null; /** The learner wrote it themselves. */ edited?: boolean; /** Nobody said it: the lessons showed it. */ noticed?: boolean }

@@ -12,8 +12,8 @@ import { MadeSlide, Picture } from './MadeSlide.tsx';
 import { PageSlide, Sheets, WholePage } from './PageSlide.tsx';
 import { Wave } from './Wave.tsx';
 import { CameraButton, SelfView } from './Eyes.tsx';
-/** The two teachers don't see the learner for now. VITE_CAMERA=on brings the button back. */
-const CAMERA = import.meta.env.VITE_CAMERA === 'on';
+/** VITE_CAMERA=off takes the button away. */
+const CAMERA = import.meta.env.VITE_CAMERA !== 'off';
 import { HomeTry } from './Home.tsx';
 import { Face } from './Face.tsx';
 import { Board, GuessNote } from './Guess.tsx';

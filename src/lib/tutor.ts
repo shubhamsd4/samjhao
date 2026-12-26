@@ -1,8 +1,8 @@
 import { fits } from '../../shared/types.ts';
 import { added, isNod, isUnderstood, isUnsure, isUnfinished, command, isFiller, spokenOption, withoutStop } from '../../shared/commands.ts';
 import type { Cue, CueAsk } from '../../shared/cues.ts';
-import type { Activity, CheckPart, Cite, Command, Learner, Look, LookAsk, Past, Seems, With, Lesson, Line, MadeSlide, Photo, Progress, Reply, ReplyPart, Site, Slide, Step } from '../../shared/types.ts';
-import type { AskAt, Outcome } from '../../shared/student.ts';
+import type { Activity, CheckPart, Cite, Command, Glance, Learner, Look, LookAsk, Past, Seems, With, Lesson, Line, MadeSlide, Photo, Progress, Reply, ReplyPart, Site, Slide, Step } from '../../shared/types.ts';
+import type { AskAt, Outcome, Tried } from '../../shared/student.ts';
 import type { Where } from './api.ts';
 import type { Guessed } from './sketch.ts';
 
@@ -68,7 +68,8 @@ export interface ApiLike {
   home?(id: string): Promise<Activity | null>;
   /** A question about the learner themselves, or null when this is no time for one. */
   wonder?(id: string, at: AskAt, w: { step: number; line: string; recent: string[] }): Promise<Line | null>;
-  went?(id: string, step: string, outcome: Outcome, answer?: Learner['answers'][0]): void;
+  /** `tried` is what seemed to help or not, so the teacher learns how this learner learns. */
+  went?(id: string, step: string, outcome: Outcome, answer?: Learner['answers'][0], tried?: Tried[]): void;
   over?(id: string): void;
   quiet?(id: string, at: Where): void;
   guess?(id: string, step: number, g: Guessed): Promise<Line | null>;
@@ -81,8 +82,8 @@ export interface ApiLike {
   draw(id: string, slide: string, each: (svg: string | null, photo?: Photo) => void): Promise<void>;
 }
 type Said = Partial<Record<Cue, Line>>;
-export interface Timing { checkIn: number; checkAgain: number; cue: number; still: number; nudges: number[]; falseAlarm: number; finalWait: number; afterAnswer: number; afterMark: number; afterNudge: number; longestHold: number; freshLook: number; trying: number; unfinished: number; picture: number; page: number; blank: number; chat: number }
-const TIMING: Timing = { checkIn: 700, checkAgain: 150_000, cue: 2500, still: 8000, nudges: [9000, 12_000, 18_000], falseAlarm: 1600, finalWait: 5000, afterAnswer: 2600, afterMark: 500, afterNudge: 9000, longestHold: 120_000, freshLook: 15_000, trying: 240_000, unfinished: 2200, picture: 12_000, page: 12_000, blank: 900, chat: 4500 };
+export interface Timing { checkIn: number; checkAgain: number; cue: number; still: number; nudges: number[]; falseAlarm: number; finalWait: number; afterAnswer: number; afterMark: number; afterNudge: number; longestHold: number; pen: number; freshLook: number; trying: number; unfinished: number; picture: number; page: number; blank: number; chat: number }
+const TIMING: Timing = { checkIn: 700, checkAgain: 150_000, cue: 2500, still: 8000, nudges: [9000, 12_000, 18_000], falseAlarm: 1600, finalWait: 5000, afterAnswer: 2600, afterMark: 500, afterNudge: 9000, longestHold: 120_000, pen: 20_000, freshLook: 15_000, trying: 240_000, unfinished: 2200, picture: 12_000, page: 12_000, blank: 900, chat: 4500 };
 
 /** Leaves the current part of the lesson. */
 class Jump extends Error { constructor(readonly to: 'next' | 'close' | 'go') { super(to); } }
@@ -151,6 +152,7 @@ export class Tutor {
   private set(p: Partial<State>) {
     // However a pause ends, what was being said about it ends too.
     if (p.paused === false && this.state.care) { p = { ...p, care: null }; if (this.state.care.aloud) this.voice.stop(); }
+    if (p.paused !== undefined) this.lent = false;
     this.state = { ...this.state, ...p };
     this.listeners.forEach((f) => f());
     const c = this.changed; this.changed = later(); c.resolve();
@@ -332,8 +334,8 @@ export class Tutor {
     // They said nothing at all, so it was told. That is no mistake of theirs.
     if (silent && !skipped) { this.askNext(i); this.mark(i, 'skipped'); return this.empty(); }
     if (skipped) { this.note({ skipped: true }); this.askNext(i); return this.mark(i, 'skipped'); }
-    // Someone who is doing well isn't made to prove it twice.
-    if (known && step().quick) return this.mark(i, 'first');
+    // Someone who is doing well isn't made to prove it twice. Someone who was right but looked unsure is asked why, so that it stays.
+    if (known && step().quick && !this.doubtful) return this.mark(i, 'first');
     let passed = false;
     const left = await this.part(async () => { const got = await this.explain(i, () => seenAgain, again); passed = !!got; silent = got === null; });
     if (silent && !left) { this.mark(i, 'skipped'); return this.empty(); }
@@ -406,7 +408,11 @@ export class Tutor {
   /** Done drawing, or would rather just see. */
   guessDone() { if (this.state.guess?.open && (!this.busy || this.prompting)) { this.hush(); if (this.state.paused) this.set({ paused: false }); this.give('guess', ''); } }
 
-  private mark(i: number, o: Outcome) { const s = this.stepAt(i); if (s) this.api.went?.(this.state.lesson!.id, s.id, o, this.learner.answers.find((a) => a.idea === s.idea)); this.set({ outcomes: { ...this.state.outcomes, [i]: o } }); }
+  private mark(i: number, o: Outcome) {
+    // A long lesson in which their attention never went.
+    if (!this.faded && this.state.camera && this.seen.length && Date.now() - this.began > 12 * 60_000) { this.faded = true; this.helped.push({ way: 'fade', ok: false }); }
+    const s = this.stepAt(i); if (s) this.api.went?.(this.state.lesson!.id, s.id, o, this.learner.answers.find((a) => a.idea === s.idea), this.helped); this.helped = []; this.set({ outcomes: { ...this.state.outcomes, [i]: o } });
+  }
 
   /** Runs one part of a step. True when the learner asked to move on. */
   private async part(run: () => Promise<void>): Promise<boolean> {
@@ -425,7 +431,9 @@ export class Tutor {
     const react = this.write(['opt0', 'opt1', 'opt2']);
     this.show({ kind: 'quiz', step: i });
     await this.say({ say: q.say, caption: q.ask, focus: [] });
-    const pick = await this.hear('quiz') as number | null;
+    this.watched = { at: Date.now(), glances: 0, unsure: 0, wrote: 0, prompts: 0 };
+    const pick = await this.hear('quiz') as number | null, w = this.watched, took = (Date.now() - w.at) / 1000;
+    this.watched = null;
     if (pick === null) {
       const told = this.takeOver;
       this.show({ kind: 'quiz', step: i, pick: q.answer });
@@ -436,6 +444,10 @@ export class Tutor {
     }
     this.show({ kind: 'quiz', step: i, pick });
     const right = pick === q.answer;
+    this.doubtful = right && w.glances >= 2 && w.unsure / w.glances >= 0.5;
+    if (right && w.glances >= 2) this.helped.push({ way: 'unsure', ok: this.doubtful });
+    if (w.wrote >= 2) this.helped.push({ way: 'paper' });
+    if (took >= 8 && !w.prompts) this.helped.push({ way: 'time', ok: right, n: Math.round(took) });
     // Drawn only when it is needed, while the tutor says what went wrong.
     if (!right) { this.drawSoon(this.stepAt(i)!.again); missed(); }
     this.note({ quiz: right ? 'right' : 'wrong', picked: q.options[pick] });
@@ -580,12 +592,23 @@ export class Tutor {
     for (let k = 0; ;) {
       await this.awaited(() => k < lines().length || !more(), true);
       if (k >= lines().length) return;
+      if (k) await this.letWrite();
       const after = await before?.(k);
       await this.say(lines()[k]);
       await after?.();
       if (this.rewind) { this.rewind = false; continue; }
       k++;
     }
+  }
+
+  /** Between two sentences the teacher lets them finish writing, and finishes reading what they show. */
+  private async letWrite() {
+    const began = Date.now(), wait = () => this.state.camera && !this.jump && !this.closed && !this.state.paused && !this.busy && !this.nudge && ((this.isWriting() && Date.now() - began < this.time.pen) || (this.isReading && Date.now() - began < 5000));
+    if (!wait()) return;
+    this.lull = true;
+    this.set({ mode: 'wait' });
+    while (wait()) await Promise.race([this.rest(250), this.changed.promise]);
+    this.lull = false;
   }
 
   /** Says a line, a few sentences at a time when it is long, so its caption always fits on the screen. */
@@ -667,6 +690,8 @@ export class Tutor {
       if (lately?.with === 'no' && now - Math.max(began, this.heardAt) < 120_000) { since = now; return; }
       // They talked in the meantime, so the hints begin again and fit what was said.
       if (this.heardAt > heard) fresh();
+      // Nobody who is working it out on paper is hurried.
+      if (this.isWriting() && now - Math.max(began, this.heardAt) < 180_000) { since = now; return; }
       since = Math.max(since, this.heardAt, this.typedAt, this.drewAt, this.spokeAt, noise);
       // Someone who looks lost gets help sooner.
       if (now - since < this.time.nudges[level] * (lately?.seems === 'puzzled' ? 0.6 : 1)) return;
@@ -687,6 +712,7 @@ export class Tutor {
     this.resumeView.caption = line.caption;
     this.spokeAt = Date.now();
     this.prompting = true;
+    if (this.watched) this.watched.prompts++;
     this.keepLately(line);
     this.log('(silence)', line.caption);
     this.history.push({ heard: '(said nothing)', said: line.caption });
@@ -786,7 +812,7 @@ export class Tutor {
   /** Once the learner goes quiet, the answer is begun while it is still open whether they have finished. If they go on, it is thrown away. */
   private getAhead() {
     const said = this.lastPartial, now = Date.now(), v = this.resumeView?.view ?? this.state.view, l = this.state.lesson;
-    if (!said || !this.quietAt || !this.api.ahead || !l?.steps.length || this.state.mode !== 'listen' || this.state.paused || this.state.camera || this.trying || this.unanswered || this.waiting) return;
+    if (!said || !this.quietAt || !this.api.ahead || !l?.steps.length || this.state.mode !== 'listen' || this.state.paused || (this.state.camera && this.showing()) || this.trying || this.unanswered || this.waiting) return;
     // The words arrive a moment after they are spoken. If the last ones are still on their way, it is begun again with them.
     if (this.partialAt <= this.quietAt && now - this.quietAt < 100) return;
     if (this.begun.includes(said) || this.begun.length >= 4 || !/\s/.test(said) || command(said) || isNod(said) || isFiller(said) || isUnfinished(said) || this.where(v).stage !== 'teach') return;
@@ -795,7 +821,7 @@ export class Tutor {
   }
   /** Where the learner is in the lesson, and what they may be replying to. */
   private where(v: View): Where {
-    return { step: this.stepNow, stage: v.kind === 'quiz' && v.pick === undefined ? 'quiz' : v.kind === 'explain' ? 'explain' : this.guessing(v) ? 'guess' : v.kind === 'check' && !v.answered ? 'check' : 'teach', line: v.kind === 'check' ? v.ask.caption : this.resumeView?.caption ?? this.state.caption, history: this.history.slice(-4), ...this.pickedNow() };
+    return { step: this.stepNow, stage: v.kind === 'quiz' && v.pick === undefined ? 'quiz' : v.kind === 'explain' ? 'explain' : this.guessing(v) ? 'guess' : v.kind === 'check' && !v.answered ? 'check' : 'teach', line: v.kind === 'check' ? v.ask.caption : this.resumeView?.caption ?? this.state.caption, history: this.history.slice(-4), ...this.pickedNow(), ...this.sight() };
   }
   /** What they chose in the quiz about this idea, so that "why?" is understood. */
   private pickedNow() { const s = this.stepAt(this.stepNow), a = this.learner.answers.find((x) => x.idea === s?.idea && x.picked !== undefined), n = a ? s!.quiz?.options.indexOf(a.picked!) ?? -1 : -1; return n >= 0 ? { picked: n } : {}; }
@@ -1018,8 +1044,7 @@ export class Tutor {
     const abort = this.abort = new AbortController();
     const parts: ReplyPart[] = [];
     let over = false, failed = false, end: Reply | null = null;
-    const lately = this.state.camera ? this.seen.at(-1) : undefined;
-    const at: Where = { ...this.where(v), ...(lately && lately.seems !== 'fine' && Date.now() - lately.at < 60_000 ? { seems: lately.seems } : {}), ...(this.trying ? { stage: 'home', doing: doing(this.trying) } : {}), ...(paused ? { paused } : {}) };
+    const at: Where = { ...this.where(v), ...(this.trying ? { stage: 'home', doing: doing(this.trying) } : {}), ...(paused ? { paused } : {}) };
     this.api.reply(lesson.id, heard, at, (p) => { if (p.part === 'error') failed = true; else if (p.part === 'end') end = p.reply; else if (p.part === 'steer') { if (mine === this.turn) this.steered(p); } else if (p.part === 'web') { if (mine === this.turn) this.set({ sites: p.sites }); } else parts.push(p); if (p.part === 'line') this.voice.prepare([p.line.say]); if (p.part === 'slide') { this.drawSoon(p.slide); this.voice.prepare(p.slide.lines.map((x) => x.say)); } this.set({}); }, abort.signal, this.frame())
       .catch(() => { failed = true; }).finally(() => { over = true; this.set({}); });
 
@@ -1080,7 +1105,7 @@ export class Tutor {
       return;
     }
     this.history.push({ heard, said: said.join(' ') });
-    if (r?.do === 'answer' && r.stay) { const text = said.join(' '); this.release(); this.stopped = Date.now(); this.set({ paused: true, mode: 'wait', care: { text, aloud: false } }); this.clipPause(true); return; }
+    if (r?.do === 'answer' && r.stay) { const text = said.join(' '); this.release(); this.stopped = Date.now(); this.set({ paused: true, mode: 'wait', care: { text, aloud: false } }); this.lent = this.state.camera; this.clipPause(true); return; }
     this.learner.said.push(heard);
     if (this.trying) { if (r?.do === 'answer' && r.then === 'next') this.endTry(); else this.release(); return; }
     if (r?.do === 'answer' && r.then === 'next') { this.jump = new Jump('next'); this.clipDone?.(); this.release(false); return; }
@@ -1122,7 +1147,7 @@ export class Tutor {
 
   /** Gives the newest camera picture, when the camera is on. */
   frame: () => string | undefined = () => undefined;
-  setCamera(on: boolean) { if (!on) Object.assign(this, { seen: [], tries: [], missed: [], followed: '' }); this.set({ camera: on, ...(on ? {} : { holding: false }) }); if (!on) { this.nudge = null; this.frame = () => undefined; this.endHold?.(); } }
+  setCamera(on: boolean) { if (!on) Object.assign(this, { seen: [], tries: [], missed: [], followed: '', glance: null, page: null, called: 0, lastLook: '', isReading: false, watched: this.watched && { ...this.watched, glances: 0, unsure: 0, wrote: 0 } }); this.set({ camera: on, ...(on ? {} : { holding: false }) }); if (!on) { this.nudge = null; this.frame = () => undefined; this.endHold?.(); } }
   private nudge: { look: Look; step: number; stage: string; at: number } | null = null;
   private endHold: ((l?: Line) => void) | null = null;
   private spokeAt = -1e9;
@@ -1147,32 +1172,93 @@ export class Tutor {
   /** Remembers how they came across, for the next look, for answers and for the ideas still to be written. */
   private noteLook(l: Look) {
     if (!l.with) return;
-    const line = this.state.holding ? '' : this.state.caption, seems = l.seems ?? 'fine', was = this.seen.at(-1);
+    const seems = l.seems ?? 'fine';
+    this.follow(l.with, this.seen.at(-1)?.with);
     this.seen.push({ at: Date.now(), with: l.with, seems, step: this.stepNow });
-    if (l.with === 'yes') { this.missed = []; if (line) this.followed = line; }
-    // One look away means nothing, so what was said is only missed from the second one on.
-    else if (l.with !== 'unsure' && was && was.with !== 'yes' && was.with !== 'unsure' && line && !this.missed.includes(line)) this.missed.push(line);
     const how = l.with === 'drifting' ? 'drifting' : seems, idea = this.stepAt(this.stepNow)?.idea;
     if (!idea || !['drifting', 'puzzled', 'bored', 'tired'].includes(how)) return;
     const all = (this.learner.seemed ??= []), same = all.find((x) => x.idea === idea && x.how === how);
     if (same) same.times++; else all.push({ idea, how, times: 1 });
   }
+  private follow(now: With, was?: With) {
+    const line = this.state.holding || this.state.paused ? '' : this.state.caption;
+    if (now === 'yes') { this.missed = []; if (line) this.followed = line; }
+    // One look away means nothing, so what was said is only missed from the second one on.
+    else if (now !== 'unsure' && was && was !== 'yes' && was !== 'unsure' && line && !this.missed.includes(line)) this.missed.push(line);
+  }
+
+  /** The newest glance of the quick watcher. */
+  private glance: { g: Glance; at: number } | null = null;
+  private lastLook = '';
+  private isReading = false;
+  /** What was last read on their page, so that "is this right?" is understood. */
+  private page: { text: string; at: number } | null = null;
+  /** What was seen while they worked on the quiz. */
+  private watched: { at: number; glances: number; unsure: number; wrote: number; prompts: number } | null = null;
+  private doubtful = false;
+  private helped: Tried[] = [];
+  /** When they were called back and have not been seen to return yet. */
+  private called = 0;
+  private faded = false;
+  private readonly began = Date.now();
+  /** They asked for quiet while the camera is on, so the teacher may still look at what they show. */
+  private lent = false;
+  private glanced(ms: number) { return this.state.camera && this.glance && Date.now() - this.glance.at < ms ? this.glance.g : null; }
+  private isWriting() { return this.glanced(7000)?.doing === 'writing'; }
+  private showing() { return (this.glanced(8000)?.shows ?? 'nothing') !== 'nothing'; }
+  /** What the camera adds to what they say. */
+  private sight(): Partial<Where> {
+    if (!this.state.camera) return {};
+    const l = this.seen.at(-1), p = this.page;
+    return { camera: true, ...(this.showing() ? { shows: this.glance!.g.shows } : {}), ...(p && Date.now() - p.at < 300_000 ? { page: p.text } : {}), ...(l && l.seems !== 'fine' && Date.now() - l.at < 60_000 ? { seems: l.seems } : {}) };
+  }
+  /** Where the lesson is, for a glance. Null when nobody should be looked at: before the lesson, or once the learner has paused it themselves. */
+  place(): { step: number; stage: string } | null {
+    const v = this.state.view;
+    return this.closed || !this.state.lesson?.steps.length || (this.state.paused && !this.lent) ? null : { step: this.stepNow, stage: this.guessing(v) ? 'guess' : v.kind === 'slide' ? 'teach' : v.kind };
+  }
+  /** The teacher is reading what they show, so the next sentence waits a moment. */
+  reading(on: boolean) { if (this.isReading !== on) { this.isReading = on; this.set({}); } }
+  /** One glance. It changes when the teacher speaks and what is known about them, never what is said. */
+  glimpse(g: Glance) {
+    if (!this.state.camera) return;
+    const now = Date.now(), w: With = g.doing === 'phone' ? 'drifting' : g.doing === 'away' || g.doing === 'person' ? 'no' : g.doing === 'elsewhere' || g.doing === 'dark' ? 'unsure' : 'yes';
+    const key = `${w} ${g.seems}`, twice = this.lastLook === key, last = this.seen.at(-1);
+    this.glance = { g, at: now };
+    // One glance alone may be misread, so it only counts from the second on.
+    if (twice && !(last && last.with === w && last.seems === g.seems && last.step === this.stepNow)) this.noteLook({ sees: '', do: 'nothing', with: w, seems: g.seems });
+    else { this.follow(w, this.lastLook ? this.lastLook.split(' ')[0] as With : undefined); if (twice && last) last.at = now; }
+    this.lastLook = key;
+    if (this.watched) { this.watched.glances++; if (g.unsure || g.seems === 'puzzled') this.watched.unsure++; if (g.doing === 'writing') this.watched.wrote++; }
+    if (this.called && w === 'yes') { this.helped.push({ way: 'call', ok: true }); this.called = 0; }
+    else if (this.called && now - this.called > 20_000) { this.helped.push({ way: 'call', ok: false }); this.called = 0; }
+    const minutes = Math.round((now - this.began) / 60_000);
+    if (!this.faded && twice && minutes >= 3 && (w === 'drifting' || g.seems === 'bored' || g.seems === 'tired')) { this.faded = true; this.helped.push({ way: 'fade', ok: true, n: minutes }); }
+    this.set({});
+  }
+  /** They got this idea's question wrong, or have been silent for long after one. */
+  private struggling() {
+    const a = this.learner.answers.find((x) => x.idea === this.stepAt(this.stepNow)?.idea);
+    return a?.quiz === 'wrong' || a?.verdict === 'no' || (!!this.waiting && this.state.mode === 'wait' && Date.now() - Math.max(this.heardAt, this.watched?.at ?? 0) > 12_000);
+  }
   /** What the teacher needs to know to make sense of a picture, or null when this is no time to speak up. */
   moment(): Omit<LookAsk, 'frames'> | null {
     const s = this.state, v = s.view;
-    if (this.closed || !s.lesson?.steps.length || s.paused || this.nudge || s.mode === 'listen' || s.mode === 'think' || (this.trying ? s.mode !== 'wait' : this.busy && !s.holding && !this.answering) || Date.now() - this.soundAt < this.time.falseAlarm || !['slide', 'quiz', 'explain', 'home'].includes(v.kind)) return null;
+    if (this.closed || !s.lesson?.steps.length || (s.paused && !this.lent) || this.nudge || s.mode === 'listen' || s.mode === 'think' || (this.trying ? s.mode !== 'wait' : this.busy && !s.holding && !this.answering) || Date.now() - this.soundAt < this.time.falseAlarm || !['slide', 'quiz', 'explain', 'home'].includes(v.kind)) return null;
     const ago = (t: number) => Math.min(9999, (Date.now() - t) / 1000);
-    return { step: this.stepNow, stage: this.guessing(v) ? 'guess' : v.kind === 'slide' ? 'teach' : v.kind, line: s.caption, quietFor: ago(this.heardAt), sinceSpoke: ago(this.spokeAt), sinceAsked: ago(Math.max(this.askedAt, v.kind === 'quiz' || v.kind === 'explain' || this.guessing(v) ? Date.now() : -1e9)), holding: s.holding, recent: this.spokenUp.slice(-6), ...(this.trying ? { doing: doing(this.trying) } : {}), past: this.past(this.guessing(v) ? 'guess' : v.kind === 'slide' ? 'teach' : v.kind) };
+    return { step: this.stepNow, stage: this.guessing(v) ? 'guess' : v.kind === 'slide' ? 'teach' : v.kind, line: s.caption, quietFor: ago(this.heardAt), sinceSpoke: ago(this.spokeAt), sinceAsked: ago(Math.max(this.askedAt, v.kind === 'quiz' || v.kind === 'explain' || this.guessing(v) ? Date.now() : -1e9)), holding: s.holding, ...(s.paused ? { paused: true } : {}), ...(this.struggling() ? { struggling: true } : {}), recent: this.spokenUp.slice(-6), ...(this.trying ? { doing: doing(this.trying) } : {}), past: this.past(this.guessing(v) ? 'guess' : v.kind === 'slide' ? 'teach' : v.kind) };
   }
   /** Something the teacher noticed. It is said after the current sentence, and never over the learner. */
   notice(l: Look) {
     const m = this.state.camera ? this.moment() : null;
     if (!m) return;
     this.noteLook(l);
+    if (l.work?.text) this.page = { text: l.work.text, at: Date.now() };
+    if (l.work?.slip) this.helped.push({ way: 'slip', ok: true, detail: l.work.slip });
     if (l.do === 'go') { this.endHold?.(l.line); return; }
     if (l.do === 'nothing' || !l.line || this.state.holding || this.spokenUp.some((x) => alike(x, l.line!.caption))) return;
     this.nudge = { look: l, step: m.step, stage: m.stage, at: Date.now() };
-    if (this.trying || (this.waiting && this.state.mode === 'wait' && !this.busy)) this.speakUp();
+    if (this.trying || this.state.paused || (this.waiting && this.state.mode === 'wait' && !this.busy)) this.speakUp(); else this.set({});
   }
   /** Says it, and for a question leaves room for the answer. Whatever the learner says is handled like any other interruption. */
   private speakUp() {
@@ -1180,13 +1266,15 @@ export class Tutor {
     this.nudge = null;
     // The learner spoke, or the lesson went on, while this waited for the sentence to end.
     if (!this.moment() || (n.look.with !== 'drifting' && (this.moment()!.step !== n.step || this.moment()!.stage !== n.stage)) || this.heardAt > n.at || Date.now() - n.at > this.time.freshLook) return;
-    const l = n.look, line = l.line!, mine = ++this.turn;
+    const l = n.look, line = l.line!, mine = ++this.turn, rest = this.state.paused;
     this.busy ??= holder();
+    if (rest) this.set({ paused: false });
     this.resumeView ??= { view: this.state.view, focus: this.state.focus, caption: this.state.caption, reached: this.state.reached };
     this.spokeAt = Date.now();
     if (l.do === 'ask') this.askedAt = this.spokeAt;
     // Waiting for them is the last thing to try, so after it the count starts again.
-    if (l.do === 'wait') this.tries = []; else if (l.with === 'drifting') this.tries.push(this.spokeAt);
+    if (l.do === 'wait') this.tries = []; else if (l.with === 'drifting') { this.tries.push(this.spokeAt); this.called = this.spokeAt; }
+    if (l.do === 'change') this.helped.push({ way: 'again' });
     this.spokenUp.push(line.caption);
     this.log('(camera)', `${l.with ?? ''} ${l.seems ?? ''}, ${l.do}: ${line.caption}`);
     // The learner's next words are most likely about this, so it counts as the line they are replying to.
@@ -1199,6 +1287,8 @@ export class Tutor {
       if (l.do === 'ask') await this.pauseFor(this.time.afterNudge, mine);
       if (l.do === 'wait' && this.state.camera && !this.trying && !(await this.hold(mine))) { this.release(); this.set({ paused: true, mode: 'wait' }); return; }
       this.release();
+      // They had asked for quiet, so it is quiet again.
+      if (rest) { this.set({ paused: true, mode: 'wait' }); this.lent = this.state.camera; }
     })().catch((e) => { if (!(e instanceof Stale)) { console.error(e); if (mine === this.turn) this.release(); } });
   }
   /** Tells the idea on screen another way, without being asked. It is being written while the teacher says that it's coming. */

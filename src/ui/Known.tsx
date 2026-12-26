@@ -80,7 +80,7 @@ export function Known() {
     <div className="start known">
       <main ref={main}>
         <h1 ref={head} tabIndex={-1}>What I know about you</h1>
-        <p className="lead">Your teacher remembers what you tell them, to teach you in the way that suits you. You can also say “forget that” in a lesson.</p>
+        <p className="lead">Your teacher remembers what you tell them, and what has helped you in lessons, to teach you in the way that suits you. You can also say “forget that” in a lesson.</p>
         {problem && <p className="wrong" role="alert">{problem} {!facts && <button className="plain" onClick={load}>Try again</button>}</p>}
         <p className="sr" aria-live="polite">{said}</p>
         {facts && (open === 'new'
@@ -94,8 +94,8 @@ export function Known() {
               <h2 id={`k-${type}`}>{name}</h2>
               <ul>{mine.map((f) => (
                 <li key={f.id}>{open === f.id
-                  ? <Write start={f.fact} label="What your teacher remembers" yes="Save" close={() => shut(f.id)} send={(w) => api.rewrite(f.id, w).then((words) => { setFacts((all) => all!.map((x) => (x.id === f.id ? { ...x, fact: words, at: Date.now(), edited: true } : x))); setSaid('Saved.'); shut(f.id); })} />
-                  : <><div><p>{f.fact}</p><small>{f.about ? `Around ${day(f.about)}` : f.edited ? `You wrote this on ${day(f.at)}` : `You said this on ${day(f.at)}`}</small></div>
+                  ? <Write start={f.fact} label="What your teacher remembers" yes="Save" close={() => shut(f.id)} send={(w) => api.rewrite(f.id, w).then((words) => { setFacts((all) => all!.map((x) => (x.id === f.id ? { ...x, fact: words, at: Date.now(), edited: true, noticed: false } : x))); setSaid('Saved.'); shut(f.id); })} />
+                  : <><div><p>{f.fact}</p><small>{f.about ? `Around ${day(f.about)}` : f.noticed ? `Seen in your lessons, last on ${day(f.at)}` : f.edited ? `You wrote this on ${day(f.at)}` : `You said this on ${day(f.at)}`}</small></div>
                     <button className="dot" data-edit={f.id} aria-label={`Edit: ${f.fact}`} title="Edit" onClick={() => { setSaid(''); setOpen(f.id); }}><Pencil /></button>
                     <button className="dot bin" aria-label={`Delete: ${f.fact}`} title="Delete" onClick={() => { setSaid(''); setAsking(f); }}><Cross /></button></>}</li>
               ))}</ul>
