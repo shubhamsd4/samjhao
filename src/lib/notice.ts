@@ -30,7 +30,7 @@ export class Notice {
   private wrote = false;
 
   add(g: Glance, at: number) {
-    this.seen = [...this.seen, { g, at }].filter((x) => at - x.at < 40_000).slice(-12);
+    this.seen = [...this.seen, { g, at }].filter((x) => at - x.at < 40_000).slice(-45);
     if (g.hand) this.raised = at;
     if (g.doing === 'writing') { this.newPage = true; this.wrote = true; }
     if (this.all(2, HERE)) this.returned = true;
@@ -40,10 +40,20 @@ export class Notice {
   private tail(n: number) { return this.seen.slice(-n).map((x) => x.g); }
   private all(n: number, f: (g: Glance) => boolean) { const t = this.tail(n); return t.length === n && t.every(f); }
   private lastRun(f: (g: Glance) => boolean) { let n = 0; while (n < this.seen.length && f(this.seen[this.seen.length - 1 - n].g)) n++; return n; }
-  private most(k: number, n: number, f: (g: Glance) => boolean) { return this.tail(n).filter(f).length >= k; }
-
   /** How long the last n pictures cover. They can come quickly after one another, and a short look away is nothing. */
   private span(n: number) { const t = this.seen.slice(-n); return t.length === n ? t[n - 1].at - t[0].at : 0; }
+  /** Seen in at least k pictures and in most of those of the last while, over a certain time. A face is judged by time, not by the number of pictures, because they come faster when somebody moves. */
+  private lasted(f: (g: Glance) => boolean, k: number, share: number, over: number) {
+    const now = this.seen.at(-1)?.at ?? 0, near = this.seen.filter((x) => now - x.at <= over + 6500), hits = near.filter((x) => f(x.g));
+    return hits.length >= k && hits.length / near.length >= share && hits.at(-1)!.at - hits[0].at >= over;
+  }
+  /** What the teacher would look at if the next picture showed the same. So that look can begin now, while the next picture makes sure. */
+  likely(m: Now, at: number): Why | null {
+    const g = this.seen.at(-1)?.g; if (!g) return null;
+    const next = Object.assign(new Notice(), this, { did: new Map(this.did) }) as Notice;
+    next.add(g, at + 1500);
+    return next.why(m, at + 1500);
+  }
 
   /** Why to look closer now, or null. Asking changes nothing: `took` does. */
   why(m: Now, at: number): Why | null {
@@ -54,10 +64,10 @@ export class Notice {
     if (at - this.raised <= REST.hand && m.quietFor * 1000 >= at - this.raised && may('hand', REST.urgent)) return 'hand';
     const page = (g: Glance) => g.shows === 'page' && g.doing !== 'writing';
     if (this.newPage && this.all(2, (g) => page(g) && g.readable) && may('work')) return 'work';
-    if (this.all(3, (g) => page(g) && !g.readable) && may('blur')) return 'blur';
+    if (this.all(3, (g) => page(g) && !g.readable) && this.span(3) >= 2500 && may('blur')) return 'blur';
     if (this.newThing && this.all(2, (g) => g.shows === 'object' && g.doing !== 'phone') && may('object')) return 'object';
     // They stopped on a page that was read already, and nothing new has come for a while.
-    if (this.wrote && !this.newPage && this.all(4, (g) => page(g) && g.readable) && m.quietFor > 10 && may('stuck')) return 'stuck';
+    if (this.wrote && !this.newPage && this.all(4, (g) => page(g) && g.readable) && this.span(this.lastRun((g) => page(g) && g.readable)) >= 9000 && m.quietFor > 10 && may('stuck')) return 'stuck';
     // They asked to be left alone, so nothing else is worth a word.
     if (m.paused) return null;
     if (this.all(2, GONE) && may('gone')) return 'gone';
@@ -66,12 +76,12 @@ export class Notice {
     if (this.all(2, (g) => g.doing === 'phone') && at - this.last >= REST.urgent && phone >= (this.returned ? REST.anew : REST.again.phone)) return 'phone';
     if (this.all(4, OFF) && this.span(this.lastRun(OFF)) >= 6000 && may('elsewhere') && phone >= REST.again.elsewhere) return 'elsewhere';
     // A face alone is a weak sign. It counts sooner when the lesson points the same way.
-    if (m.quietFor > 8 && (m.struggling ? this.most(3, 4, (g) => g.seems === 'puzzled') : this.most(5, 6, (g) => g.seems === 'puzzled')) && may('puzzled')) return 'puzzled';
+    if (m.quietFor > 8 && (m.struggling ? this.lasted((g) => g.seems === 'puzzled', 3, 0.7, 6000) : this.lasted((g) => g.seems === 'puzzled', 5, 0.8, 12_000)) && may('puzzled')) return 'puzzled';
     if (this.all(1, (g) => g.good) && may('thumb', REST.urgent)) return 'thumb';
-    if (this.most(3, 5, (g) => g.seems === 'tired') && may('tired')) return 'tired';
-    if (this.most(5, 6, (g) => g.seems === 'bored') && may('bored')) return 'bored';
+    if (this.lasted((g) => g.seems === 'tired', 3, 0.6, 6000) && may('tired')) return 'tired';
+    if (this.lasted((g) => g.seems === 'bored', 5, 0.8, 12_000) && may('bored')) return 'bored';
     if (this.all(2, (g) => g.seems === 'pleased' || g.good) && this.did.has('puzzled') && at - this.did.get('puzzled')! < 240_000 && may('clicked')) return 'clicked';
-    if (this.all(6, (g) => g.doing === 'dark') && may('dark')) return 'dark';
+    if (this.all(6, (g) => g.doing === 'dark') && this.span(this.lastRun((g) => g.doing === 'dark')) >= 15_000 && may('dark')) return 'dark';
     return null;
   }
   /** That was looked at. */

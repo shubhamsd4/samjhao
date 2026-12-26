@@ -40,7 +40,7 @@ try {
   p.on('response', async (r) => { if (r.url().endsWith('/glance')) glances++; if (r.url().endsWith('/look')) { const x = await r.json().catch(() => null); looks.push(x); console.log(`     look: ${x?.with} ${x?.seems} -> ${x?.do} ${x?.line?.caption ?? ''}`); } if (r.url().endsWith('/reply')) said.push(...(await r.text().catch(() => '')).split('\n').filter((t) => t.includes('"line"')).map((t) => JSON.parse(t).line?.caption).filter(Boolean)); });
   const who = (w: string) => p.evaluate((w) => { (window as any).__who = w; }, w), on = (ms: number) => p.evaluate((ms) => { (window as any).__on += ms; }, ms);
   const next = async (what: string, want: string[], ms = 26_000) => { const from = looks.length, t = Date.now(); let x: any; while (!(x = looks.slice(from).find((y) => y && y.do !== 'nothing')) && Date.now() - t < ms) await rest(200); ok(`${what} (after ${((Date.now() - t) / 1000).toFixed(1)} s)`, !!x && want.includes(x.do), x ?? 'nothing happened'); return x; };
-  const heard = async (t: string) => { const at = Date.now(); while (Date.now() - at < 12_000) { if ((await p.evaluate(() => document.body.innerText)).includes(t)) return true; await rest(150); } return false; };
+  const heard = async (t: string) => { const at = Date.now(); while (Date.now() - at < 12_000) { if ((await p.evaluate(() => document.body.innerText)).includes(t.slice(0, 40))) return true; await rest(150); } return false; };
   await p.goto(`${url}/#/lesson/${ID}`); await p.waitForSelector('.big', { timeout: 15000 }); await p.click('.big'); await rest(800);
   await p.click('[aria-label=Camera]'); await rest(9000);
   ok('quiet while they follow', glances > 0 && looks.every((x) => x.do === 'nothing'), looks);

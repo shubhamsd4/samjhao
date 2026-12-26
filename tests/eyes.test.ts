@@ -180,8 +180,8 @@ describe('the camera', () => {
     await tick(3000); expect(x.glances).toHaveLength(2); x.move(180); await tick(3000); expect(x.glances).toHaveLength(3); expect(x.asks).toHaveLength(0);
   });
   it('looks closer only once it has lasted, with two pictures and the reason', async () => {
-    const x = camera(); x.sees({ doing: 'phone' }); await x.eyes.on(); await tick(1300); expect(x.asks).toHaveLength(0); await tick(1300);
-    expect(x.asks).toMatchObject([{ why: 'phone', frames: ['p1', expect.any(String)] }]);
+    const x = camera(); x.sees({ doing: 'elsewhere' }); await x.eyes.on(); await tick(5000); expect(x.asks).toHaveLength(0); await tick(5000);
+    expect(x.asks).toMatchObject([{ why: 'elsewhere', frames: [expect.any(String), expect.any(String)] }]);
   });
   it('reads a page from one large picture, says so to the lesson, and sends what it read before', async () => {
     const x = camera(async () => ({ ...look('nothing'), work: { text: '3x = 15', state: 'right' } })); x.sees({ shows: 'page', readable: true }); await x.eyes.on(); await tick(6000);
@@ -190,7 +190,7 @@ describe('the camera', () => {
     x.sees({ doing: 'writing', shows: 'page', readable: true }); await tick(6000); x.sees({ shows: 'page', readable: true }); await tick(6000); expect(x.asks).toHaveLength(2); expect(x.asks[1].before).toBe('3x = 15');
   });
   it('has one look at a time, and drops an answer that came too late', async () => {
-    const x = camera(() => new Promise((r) => setTimeout(() => r(look('say', 'LATE')), 22_000))); x.sees({ doing: 'phone' }); await x.eyes.on(); await tick(24_000);
+    const x = camera(() => new Promise((r) => setTimeout(() => r(look('say', 'LATE')), 22_000))); x.sees({ doing: 'phone' }); await x.eyes.on(); await tick(23_000);
     expect(x.asks).toHaveLength(1); x.sees({}); await tick(8000); expect(x.noticed).toHaveLength(0);
   });
   it('reads a page again in full when the first reading was dropped, and gives a page more time than a face', async () => {
@@ -199,13 +199,33 @@ describe('the camera', () => {
     expect(x.asks).toHaveLength(2); expect(x.asks[1].before).toBeUndefined(); expect(x.noticed).toHaveLength(1);
   });
   it.each([['the learner spoke', { quietFor: 0 }], ['the lesson went on', { stage: 'quiz' }], ['this is no time to speak', null]])('drops an answer when %s', async (_n, then) => {
-    const x = camera(() => new Promise((r) => setTimeout(() => r(look('say', 'OLD')), 1000))); x.sees({ doing: 'phone' }); await x.eyes.on(); await tick(2700); x.now(then); await tick(1100);
+    const x = camera(() => new Promise((r) => setTimeout(() => r(look('say', 'OLD')), 3000))); x.sees({ doing: 'phone' }); await x.eyes.on(); await tick(2700); x.now(then); await tick(1500);
     expect(x.asks).toHaveLength(1); expect(x.noticed).toHaveLength(0);
+  });
+  it('begins the closer look on the first sign, and says something only once a second picture confirms it', async () => {
+    const x = camera(async () => look('ask', 'IDHAR')); x.sees({ doing: 'phone' }); await x.eyes.on(); await tick(1000); expect(x.asks).toHaveLength(1); expect(x.noticed).toHaveLength(0);
+    await tick(1000); expect(x.asks).toHaveLength(1); expect(x.noticed).toHaveLength(1);
+  });
+  it('says nothing about a glance at the phone, and does not look early again for a while', async () => {
+    const x = camera(async () => look('ask', 'IDHAR')); x.sees({ doing: 'phone' }); await x.eyes.on(); await tick(1000); x.sees({}); await tick(9000); expect(x.noticed).toHaveLength(0); expect(x.asks).toHaveLength(1);
+    x.sees({ doing: 'phone' }); await tick(3000); x.sees({}); await tick(9000); expect(x.asks.length).toBeLessThanOrEqual(2);
+  });
+  it('drops an early look when the learner has spoken since', async () => {
+    const x = camera(async () => look('ask', 'IDHAR')); x.sees({ doing: 'phone' }); await x.eyes.on(); await tick(1000); x.now({ quietFor: 1 }); await tick(1000); expect(x.asks).toHaveLength(2); expect(x.asks[1].quietFor).toBe(1);
+  });
+  it('sees a raised hand also while it is reading a page', async () => {
+    const x = camera(() => new Promise((r) => setTimeout(() => r(look('nothing')), 9000))); x.sees({ shows: 'page', readable: true }); await x.eyes.on(); await tick(3000); expect(x.eyes.closer).toBe('work'); expect(x.noticed).toHaveLength(0);
+    x.sees({ hand: true, surely: true }); await tick(3200); expect(x.noticed).toHaveLength(1); expect(x.eyes.closer).toBe('work');
+  });
+  it('sends a picture as soon as something has moved and come to rest, but not without end', async () => {
+    const x = camera(); let grey = 100, n = 0; const at: number[] = [], e = new Eyes(x.tutor, { glance: async () => { at.push(Date.now()); return see(); }, look: async () => look('nothing') }, async () => ({ stream: null, lens: { shot: () => ({ jpeg: `p${++n}`, grey: [grey] }), peek: () => [grey], close: () => {} } }));
+    await e.on(); await tick(2000); const t = Date.now(), before = at.length; grey = 180; await tick(600); expect(at.length).toBe(before + 1); expect(at.at(-1)! - t).toBeLessThanOrEqual(500);
+    const from = at.length; for (let i = 0; i < 120; i++) { grey = i % 2 ? 60 : 200; await tick(250); } expect(at.length - from).toBeLessThanOrEqual(30); e.off();
   });
   it('sends nothing when nobody should be looked at', async () => { const x = camera(); x.leave(); await x.eyes.on(); await tick(60_000); expect(x.glances).toHaveLength(0); });
   it('goes on after a glance that failed', async () => { const x = camera(); let n = 0; x.tutor.glimpse = () => { n++; }; const e = new Eyes(x.tutor, { glance: async () => { throw new Error('down'); }, look: async () => look('nothing') }, async () => ({ stream: null, lens: { shot: () => ({ jpeg: 'p', grey: [1] }), close: () => {} } })); await e.on(); await tick(9500); expect(e.glances).toBe(4); expect(n).toBe(0); expect(e.state).toBe('on'); });
   it('turning it off stops the camera, the looks and any answer on its way', async () => {
-    const x = camera(() => new Promise((r) => setTimeout(() => r(look('say', 'OFF')), 1000))); x.sees({ doing: 'phone' }); await x.eyes.on(); await tick(2700);
+    const x = camera(() => new Promise((r) => setTimeout(() => r(look('say', 'OFF')), 3000))); x.sees({ doing: 'phone' }); await x.eyes.on(); await tick(2700);
     x.eyes.toggle(); const n = x.glances.length; await tick(60_000);
     expect(x.closed()).toBe(1); expect(x.eyes.state).toBe('off'); expect(x.eyes.closer).toBeNull(); expect(x.asks).toHaveLength(1); expect(x.glances).toHaveLength(n); expect(x.noticed).toHaveLength(0); expect(x.tutor.setCamera).toHaveBeenLastCalledWith(false);
   });
@@ -298,6 +318,14 @@ describe('remembering what the camera showed', () => {
   it('does not wait for the sentence to end when they are on their phone, and tells that sentence again', async () => {
     const x = await start(); expect(x.voice.playing).toBe(true); x.t.notice(saw('ask', 'IDHAR DEKHO', 'drifting')); await tick(50);
     expect(x.voice.said).toEqual([x.lines[0], 'IDHAR DEKHO']); await x.upTo(() => x.voice.said.length > 2, 'the lesson'); expect(x.voice.said[2]).toBe(x.lines[0]);
+  });
+  it('goes on speaking until the new words can be heard, so there is no silence in between', async () => {
+    const x = await start(); let there!: () => void; (x.voice as VoiceLike).ready = () => new Promise((r) => { there = r; }); x.t.notice(saw('ask', 'IDHAR DEKHO', 'drifting')); await tick(700); expect(x.voice.playing).toBe(true); expect(x.voice.said).toEqual([x.lines[0]]);
+    there(); await tick(200); expect(x.voice.said).toEqual([x.lines[0], 'IDHAR DEKHO']); await x.upTo(() => x.voice.said.length > 2, 'the lesson'); expect(x.voice.said[2]).toBe(x.lines[0]);
+  });
+  it('goes on sooner once they are back and say nothing', async () => {
+    const wait = async (g: Partial<Glance>) => { const x = await start(); x.t.notice(saw('ask', 'IDHAR DEKHO', 'drifting')); await tick(2100); const t = Date.now(); for (let i = 0; i < 40 && x.voice.said.length < 3; i++) { x.t.glimpse(see(g)); await tick(500); } x.t.close(); return Date.now() - t; };
+    expect(await wait({})).toBeLessThan(7000); expect(await wait({ doing: 'phone' })).toBeGreaterThan(8500);
   });
   it('lets the sentence end for anything else', async () => { const x = await start(); x.t.notice(saw('ask', 'KYA UNCLEAR HAI', 'yes', 'puzzled')); await tick(50); expect(x.voice.said).toEqual([x.lines[0]]); });
   it('the learner can interrupt it', async () => {
