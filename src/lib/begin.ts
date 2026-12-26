@@ -12,7 +12,7 @@ export const met = (who: TeacherId) => localStorage.setItem(metKey(who), '1');
 export function getReady(lang: string, who: TeacherId) {
   const key = `${lang} ${who}`;
   if (kept?.key === key) return;
-  const words = api.begin(lang, who, isNew(who)).then((line) => { if (!line) return null; const s = api.speech(line.say, lang, who), live = s.then((x) => x.live), sound = s.then((x) => x.whole); live.catch(() => {}); sound.catch(() => {}); return { line, live, sound }; }).catch(() => null);
+  const words = api.begin(lang, who, isNew(who), true).then((line) => { if (!line) return null; const s = api.speech(line.say, lang, who), live = s.then((x) => x.live), sound = s.then((x) => x.whole); live.catch(() => {}); sound.catch(() => {}); return { line, live, sound }; }).catch(() => null);
   kept = { key, words };
   void words.then((x) => { if (!x && kept?.words === words) kept = null; });
 }

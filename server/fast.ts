@@ -176,7 +176,7 @@ export async function teach(l: Lesson, m: Moment, heard: string, tell: (p: Reply
   }
   // What they said may hold something worth remembering. It is looked at after the lesson, and then thrown away.
   if (!forgot && reply.do === 'answer' && heard.split(/\s+/).length > 2) memory().heard(s.student, l.id, heard, asked?.text ?? m.line);
-  if (asked && !asked.about && reply.do === 'answer' && !forgot) void learnNow(s, asked.text, heard);
+  if (asked && !asked.about && reply.do === 'answer' && !forgot) void learnNow(s, asked.text, heard, l.teacher);
   return reply;
 }
 
