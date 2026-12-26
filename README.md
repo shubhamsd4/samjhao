@@ -36,6 +36,10 @@ The teacher stands beside the lesson: they point at the picture, listen when you
 
 With the camera on, the tutor also sees you. Every three seconds a quick, cheap look sorts what kind of moment it is; only when something lasts does the tutor look closer and maybe say something: a raised hand, a page with a wrong step, a doubt, your attention wandering. It stays quiet while you write. What helped you in at least three moments across two lessons is remembered, and you can delete it. It is off until you turn it on.
 
+Every lesson is pitched at the person: how much they know of the subject, their age and what they want it for. The question itself often tells; when it doesn't, the teacher asks one or two short questions while the lesson is being written, and writes it anew if the answers call for it. During the lesson, "this is too basic" changes what comes next. Someone nobody knows anything about is taken for a capable adult, never for a child.
+
+What someone knows is kept subject by subject: their level, what is clear to them and what isn't yet. It holds only what they said or showed, and they can see it, put it right and delete it under "What I know about you". The teacher's own guess about level and age stays on the server and is never shown or sent out. Someone who is logged in is called by their first name; their email is never given to a model.
+
 At most once in a lesson it may offer something small and safe to try at home. Say "skip" to leave it, or ask for one: "ghar pe kya try kar sakte hain".
 
 You can say: "ruko", "aage badho", "phir se bolo", "dheere bolo", "asli page dikhao", "iska diagram banao". Typing works too.

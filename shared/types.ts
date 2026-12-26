@@ -1,5 +1,6 @@
 import type { Lang } from './languages.ts';
 import type { TeacherId } from './teachers.ts';
+import type { Pitch } from './level.ts';
 
 export type Box = [number, number, number, number]; // x1,y1,x2,y2 as a share of the page, 0..1
 
@@ -92,6 +93,8 @@ export interface Lesson {
   kind: 'pdf' | 'video' | 'topic' | 'voice';
   /** What the learner asked for. */
   topic?: string;
+  /** Who it is written for. It never leaves the server. */
+  pitch?: Pitch;
   /** How the learner asked to be taught from now on, in plain English, newest last. */
   wishes?: string[];
   sources: Source[];
@@ -123,6 +126,8 @@ export type Progress =
   | { type: 'title'; title: string; keyterms: string[] }
   | { type: 'step'; index: number; step: Step }
   | { type: 'plan'; steps: Step[] }
+  /** What they said about themselves calls for another lesson: everything so far is let go, and the new one follows. */
+  | { type: 'refit' }
   | { type: 'ready'; lesson: Lesson }
   | { type: 'error'; message: string };
 

@@ -93,14 +93,15 @@ export function App() {
         heard.then((ok) => ok && mic.terms([...lesson.keyterms, lesson.title]));
       } catch { if (!gone()) leave(); return; } // The page for this lesson says why.
     } else {
-      api.create(ask!, (p) => {
-        tutor.progress(p);
+      const arrived = (p: Parameters<Tutor['progress']>[0]) => {
         if (p.type === 'read') files.lesson = p.lesson.id;
         if (p.type === 'title') heard.then((ok) => ok && mic.terms([...p.keyterms, p.title]));
         // The address changes only once the lesson is saved, so a reload never lands on something unfinished.
-        if (p.type === 'ready') { void load(); add(p.lesson); live.current = p.lesson.id; history.pushState(null, '', `#/lesson/${p.lesson.id}`); setRoute(here()); }
+        if (p.type === 'ready') { void load(); add(p.lesson); if (live.current !== p.lesson.id) { live.current = p.lesson.id; history.pushState(null, '', `#/lesson/${p.lesson.id}`); setRoute(here()); } }
         if (p.type === 'error' && !tutor.state.lesson?.steps.some((s) => s?.state === 'slide' || s?.state === 'full')) { leave(); setProblem(p.message); }
-      }, abort.signal).catch((e: Error) => { if (e.name === 'AbortError' || gone()) return; leave(); if (e instanceof LogInFirst) { setAsking(ask); void load(); } else setProblem(e.message); });
+      };
+      tutor.onAnew = arrived;
+      api.create(ask!, (p) => { tutor.progress(p); arrived(p); }, abort.signal).catch((e: Error) => { if (e.name === 'AbortError' || gone()) return; leave(); if (e instanceof LogInFirst) { setAsking(ask); void load(); } else setProblem(e.message); });
     }
     let step = -1;
     tutor.subscribe(() => { const s = tutor.state; if (s.lesson && !s.building && !gone() && (step >= 0 || s.view.kind === 'done')) keep(s.lesson, step, s.outcomes, s.view.kind === 'done'); });

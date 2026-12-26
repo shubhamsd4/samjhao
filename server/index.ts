@@ -18,7 +18,10 @@ import { activity } from './home.ts';
 import { describe, isFrame, look, readWork } from './look.ts';
 import { watch } from './watch.ts';
 import { learnWays } from './ways.ts';
-import { advance, buildLesson, diagramSlides, draw, newLesson } from './lesson.ts';
+import { advance, buildLesson, diagramSlides, draw, newLesson, rebuild, whoIs } from './lesson.ts';
+import { allSkills, refit, skillsLine, skillsOn, type Asked } from './pitch.ts';
+import { LEVELS } from '../shared/level.ts';
+import { accounts } from './accounts.ts';
 import { compare, guessOf, isGuess } from './guess.ts';
 import { diagnose, mend, type Doubt } from './stuck.ts';
 import { ahead, judge, relevant, reply, whichOption, type Ahead, type Moment } from './tutor.ts';
@@ -39,8 +42,8 @@ import { lookBack, NEVER, question } from './student.ts';
 import { offer } from './offer.ts';
 import { memory } from './memory.ts';
 import { noteLesson } from './notes.ts';
-import { forLesson } from './context.ts';
-import { dropPicture, forgetSessions, session } from './session.ts';
+import { forLesson, forPitch } from './context.ts';
+import { dropPicture, forgetSessions, newTurn, session, trace } from './session.ts';
 import { known, likes } from './lesson.ts';
 import { guestOf, login, userOf } from './login.ts';
 import { ASK_AT, FACT_TYPES, MOST_WORDS, OUTCOMES, WAYS, type Tried } from '../shared/student.ts';
@@ -100,7 +103,11 @@ function knowing(l: Lesson, student: string, isNew = false) {
   const told = isNew ? memory().handed(student, l.teacher) : null;
   if (told) { memory().told(student, told.id, l.teacher); likes.set(l.id, told.fact); }
   known.set(l.id, () => forLesson(student, l.title || l.topic || '', told && !n ? `They were just told that you know this: "${told.fact}" Teach the first idea through it, with that as its main example, unless the idea does not truly happen in it.` : '', memory(), n++ % 3 === (told ? 0 : 1)));
-  if (known.size > 300) known.delete(known.keys().next().value!);
+  const facts = known.get(l.id)!;
+  // Before the subject is worked out all their subjects are given, so that the same one keeps its name. After that, only this one.
+  known.set(l.id, () => (l.pitch ? skillsLine(skillsOn(student, l.pitch.subject)) : allSkills(student)) + facts());
+  whoIs.set(l.id, () => forPitch(student));
+  for (const m of [known, whoIs]) if (m.size > 300) m.delete(m.keys().next().value!);
 }
 
 const app = new Hono();
@@ -143,18 +150,22 @@ app.get('/api/net', (c) => {
   c.req.raw.signal.addEventListener('abort', end);
   return new Response(body, { headers: { 'content-type': 'text/event-stream', 'cache-control': 'no-store' } });
 });
+/** What a teacher may call whoever is logged in. */
+const called = (c: Context) => { const name = accounts().callName(studentOf(c)); return name ? { name } : {}; };
 /** The first words of a lesson that is about to be asked for. New ones every time. */
 app.post('/api/begin', async (c) => {
   const b = await c.req.json<any>(), who = teacher(String(b.teacher)).id, told = TWO && b.fresh === true ? memory().handed(studentOf(c), who) : null;
-  return c.json({ line: (await cues(null, ['begin'], { step: -1, first: b.first === true, ...(told ? { told: { from: teacher(told.from).name, fact: told.fact } } : {}) }, { lang: language(String(b.lang)).id, teacher: who })).begin ?? null });
+  return c.json({ line: (await cues(null, ['begin'], { step: -1, first: b.first === true, ...called(c), ...(told ? { told: { from: teacher(told.from).name, fact: told.fact } } : {}) }, { lang: language(String(b.lang)).id, teacher: who })).begin ?? null });
 });
 /** Short words for a moment in the lesson. Ones that couldn't be made are missing. */
 app.post('/api/lessons/:id/cues', async (c) => {
   const l = load(c.req.param('id')), b = await c.req.json<any>(), keys = [...new Set<Cue>((Array.isArray(b.keys) ? b.keys : []).filter((k: Cue) => CUES.includes(k)))].slice(0, 6);
   if (!keys.length) return c.json({});
-  return c.json(await cues(l, keys, { guest: inviting(c), step: Number.isInteger(b.step) ? b.step : -1, line: text(b.line, 400), heard: text(b.heard, 500), recent: (Array.isArray(b.recent) ? b.recent : []).slice(-10).map((x: unknown) => text(x, 160)), ...(Number.isInteger(b.next) ? { next: b.next } : {}), ...(b.why === 'soon' || b.why === 'thinking' ? { why: b.why } : {}) }));
+  return c.json(await cues(l, keys, { guest: inviting(c), ...called(c), step: Number.isInteger(b.step) ? b.step : -1, line: text(b.line, 400), heard: text(b.heard, 500), recent: (Array.isArray(b.recent) ? b.recent : []).slice(-10).map((x: unknown) => text(x, 160)), ...(Number.isInteger(b.next) ? { next: b.next } : {}), ...(b.why === 'soon' || b.why === 'thinking' ? { why: b.why } : {}) }));
 });
-app.get('/api/lessons/:id', (c) => c.json(load(c.req.param('id'))));
+/** Who a lesson was written for is only a reading of them, so it isn't sent out. */
+const shown = ({ pitch, ...l }: Lesson): Lesson => l;
+app.get('/api/lessons/:id', (c) => c.json(shown(load(c.req.param('id')))));
 
 app.get('/api/lessons/:id/files/:source', (c) => {
   const l = load(c.req.param('id')), s = l.sources.find((x) => x.id === c.req.param('source') && x.kind === 'pdf');
@@ -201,7 +212,7 @@ app.post('/api/lessons', bodyLimit({ maxSize: MAX_ALL + 100_000, onError: (c) =>
   return stream(c, async (out) => {
     // Writes are queued so that two steps finishing together can't mix their lines.
     let last: Promise<unknown> = Promise.resolve();
-    const tell = (p: Progress) => { last = last.then(() => out.write(JSON.stringify(p) + '\n')).catch(() => {}); };
+    const tell = (p: Progress) => { last = last.then(() => out.write(JSON.stringify('lesson' in p ? { ...p, lesson: shown(p.lesson) } : p) + '\n')).catch(() => {}); };
     try {
       let sources: Source[] = [];
       if (old) sources = structuredClone(old.sources);
@@ -228,11 +239,14 @@ app.post('/api/lessons', bodyLimit({ maxSize: MAX_ALL + 100_000, onError: (c) =>
       // The lesson is open from here on: questions work while later slides are still being written.
       open.set(lesson.id, lesson); inLesson(lesson.id);
       knowing(lesson, student, true);
+      const plan = lesson.steps;
       await buildLesson(lesson, focus, (p) => {
         tell(p);
         // The first picture is started at once, because it is the only one the learner could be left waiting for.
         if (p.type === 'step' && p.index === 0 && !p.step.more && p.step.slide.kind === 'made') drawing(lesson, p.step.slide);
       });
+      // It was made anew for what they said about themselves. That one is sent to them where they said it.
+      if (lesson.steps !== plan) return;
       save(lesson);
       tell({ type: 'ready', lesson });
     } catch (e) {
@@ -294,7 +308,7 @@ const stepIn = (l: Lesson, b: any) => { const n = Number(b.step); if (!Number.is
 const momentIn = (b: any, step: number): Moment => ({
   step, stage: b.stage, line: String(b.line ?? '').slice(0, 500),
   history: (Array.isArray(b.history) ? b.history : []).slice(-4).map((h: any) => ({ heard: String(h.heard).slice(0, 400), said: String(h.said).slice(0, 600) })),
-  ...([0, 1, 2].includes(b.picked) && b.stage !== 'quiz' ? { picked: b.picked } : {}), ...(b.doing ? { doing: text(b.doing, 600) } : {}), ...(b.paused === true ? { paused: true } : {}), ...(b.redo ? { redo: text(b.redo, 300) } : {}), ...(SEEMS.some((x) => x === b.seems) ? { seems: String(b.seems) } : {}), camera: isFrame(b.frame) || b.camera === true, ...(['page', 'object'].includes(b.shows) ? { shows: String(b.shows) } : {}), ...(b.page ? { page: text(b.page, 700) } : {}),
+  ...([0, 1, 2].includes(b.picked) && b.stage !== 'quiz' ? { picked: b.picked } : {}), ...(b.doing ? { doing: text(b.doing, 600) } : {}), ...(b.paused === true ? { paused: true } : {}), ...(b.meeting ? { meeting: text(b.meeting, 300) } : {}), ...(b.redo ? { redo: text(b.redo, 300) } : {}), ...(SEEMS.some((x) => x === b.seems) ? { seems: String(b.seems) } : {}), camera: isFrame(b.frame) || b.camera === true, ...(['page', 'object'].includes(b.shows) ? { shows: String(b.shows) } : {}), ...(b.page ? { page: text(b.page, 700) } : {}),
 });
 /** The learner has gone quiet but may go on. An answer to what they said so far is begun, and kept only if that was all. */
 const begun = new Map<string, { heard: string; where: string; at: number; made?: Ahead; thinking?: Thinking; trace: Going }>();
@@ -413,7 +427,10 @@ app.post('/api/lessons/:id/next', async (c) => {
       await writing.get(l.id);
       const mine = advance(l, after, w, tell, b.chosen === true, TWO ? (x, a, y) => decide(x, a, y, s) : undefined).finally(() => writing.delete(l.id));
       writing.set(l.id, mine.catch(() => {}));
+      const was = l.pitch?.level;
       await mine;
+      // What they said or asked in the lesson showed it.
+      if (l.pitch && was && l.pitch.level !== was && !s.student.startsWith('nobody-')) memory().learn(s.student, l.pitch.subject, { level: l.pitch.level });
       save(l);
     } catch (e) { console.error(e); tell({ type: 'error', message: (e as Error).name === 'BudgetError' ? (e as Error).message : 'The next part could not be written.' }); }
     await last;
@@ -423,7 +440,7 @@ app.post('/api/lessons/:id/next', async (c) => {
 // ---------- The learner ----------
 
 /** What the teacher knows about whoever is asking. */
-app.get('/api/student', (c) => { const id = studentOf(c); return c.json({ facts: memory().facts(id).map(({ id, type, fact, quote, at, about, source }) => ({ id, type, fact, at, about, edited: quote === fact, ...(source ? { noticed: true } : {}) })), notes: memory().notes(id).map(({ used, ...n }) => n), ideas: memory().record(id).length }); });
+app.get('/api/student', (c) => { const id = studentOf(c); return c.json({ facts: memory().facts(id).map(({ id, type, fact, quote, at, about, source }) => ({ id, type, fact, at, about, edited: quote === fact, ...(source ? { noticed: true } : {}) })), notes: memory().notes(id).map(({ used, ...n }) => n), skills: memory().skills(id), ideas: memory().record(id).length }); });
 /** Something the learner writes about themselves. */
 function factIn(b: any): string {
   const fact = String(b?.fact ?? '').replace(/\s+/g, ' ').trim();
@@ -448,6 +465,8 @@ app.patch('/api/student/facts/:fact', async (c) => {
 });
 app.delete('/api/student/facts/:fact', (c) => { if (!memory().forget(studentOf(c), [Number(c.req.param('fact'))])) throw new Oops('That was not found.', 404); return c.json({ ok: true }); });
 app.delete('/api/student/notes/:lesson', (c) => { if (!memory().unnote(studentOf(c), c.req.param('lesson'))) throw new Oops('That was not found.', 404); return c.json({ ok: true }); });
+app.patch('/api/student/skills/:skill', async (c) => { const b = await c.req.json<any>(), level = LEVELS.find((x) => x === b?.level); if (!level || !memory().setLevel(studentOf(c), Number(c.req.param('skill')), level)) throw new Oops('That was not found.', 404); return c.json({ ok: true }); });
+app.delete('/api/student/skills/:skill', (c) => { if (!memory().unlearn(studentOf(c), Number(c.req.param('skill')))) throw new Oops('That was not found.', 404); return c.json({ ok: true }); });
 app.delete('/api/student', (c) => { memory().forgetAll(studentOf(c)); forgetSessions(studentOf(c)); return c.json({ ok: true }); });
 /** Questions for the start page that fit this learner. Empty when nothing is known about them. */
 app.get('/api/asks/:lang', async (c) => c.json({ asks: TWO ? await offer(studentOf(c), language(c.req.param('lang')).id) : [] }));
@@ -455,13 +474,40 @@ app.get('/api/asks/:lang', async (c) => c.json({ asks: TWO ? await offer(student
 app.post('/api/lessons/:id/wonder', async (c) => {
   const l = load(c.req.param('id')), b = await c.req.json<any>(), at = ASK_AT.find((x) => x === b.at);
   if (!TWO || !at) return c.json({ line: null });
-  return c.json({ line: await question(l, session(l.id, studentOf(c)), at, { step: Number.isInteger(b.step) ? b.step : -1, line: text(b.line, 400), recent: (Array.isArray(b.recent) ? b.recent : []).slice(-6).map((x: unknown) => text(x, 160)) }) });
+  return c.json({ line: await question(l, session(l.id, studentOf(c)), at, { step: Number.isInteger(b.step) ? b.step : -1, line: text(b.line, 400), recent: (Array.isArray(b.recent) ? b.recent : []).slice(-6).map((x: unknown) => text(x, 160)), ...(b.heard ? { heard: text(b.heard, 500) } : {}) }) });
+});
+/** What they said about themselves before the lesson. When it calls for another lesson, that one is sent, piece by piece like the first. */
+app.post('/api/lessons/:id/fit', async (c) => {
+  const l = load(c.req.param('id')), b = await c.req.json<any>(), student = studentOf(c), said = (Array.isArray(b.said) ? b.said : []).slice(0, 2).map((x: any) => ({ asked: text(x?.asked, 300), heard: text(x?.heard, 500) })).filter((x: Asked) => x.heard);
+  c.header('content-type', 'application/x-ndjson; charset=utf-8');
+  return stream(c, async (out) => {
+    let last: Promise<unknown> = Promise.resolve();
+    const tell = (p: Progress) => {
+      last = last.then(() => out.write(JSON.stringify('lesson' in p ? { ...p, lesson: shown(p.lesson) } : p) + '\n')).catch(() => {});
+      if (p.type === 'step' && p.index === 0 && !p.step.more && p.step.slide.kind === 'made') drawing(l, p.step.slide);
+    };
+    try {
+      if (!TWO || !l.pitch || !said.length) return;
+      const r = await Promise.race([refit(l.topic || l.title || l.sources[0]?.name || '', l.steps.map((s) => s.idea), l.pitch, said), new Promise<null>((ok) => setTimeout(() => ok(null), 6000))]);
+      if (!r) return;
+      const keep = (x: string[]) => x.filter((t) => !NEVER.test(t));
+      if (!student.startsWith('nobody-') && (r.said || r.knows.length || r.gaps.length)) memory().learn(student, r.pitch.subject, { ...(r.said ? { level: r.pitch.level, said: true } : {}), knows: keep(r.knows), gaps: keep(r.gaps) });
+      trace({ turn: newTurn(), lesson: l.id, who: 'fast', what: 'refit', ok: true, ms: 0, more: `${l.pitch.level} ${l.pitch.age} to ${r.pitch.level} ${r.pitch.age}, ${r.changed ? 'made anew' : 'kept'}` });
+      // They have left, or the first idea is already being taught.
+      if (c.req.raw.signal.aborted) return;
+      if (!r.changed) { l.pitch = r.pitch; return; }
+      await rebuild(l, r.pitch, tell);
+      save(l);
+      tell({ type: 'ready', lesson: l });
+    } catch (e) { console.error('refit:', e); tell({ type: 'error', message: (e as Error).name === 'BudgetError' ? (e as Error).message : 'The lesson could not be made. Please try again.' }); }
+    finally { await last; }
+  });
 });
 const triedIn = (x: unknown): Tried[] => (Array.isArray(x) ? x : []).slice(0, 12).flatMap((t: any) => { const way = WAYS.find((w) => w === t?.way); return way ? [{ way, ...(typeof t.ok === 'boolean' ? { ok: t.ok } : {}), ...(Number.isFinite(t.n) ? { n: Math.min(600, Math.max(0, Math.round(t.n))) } : {}), ...(typeof t.detail === 'string' ? { detail: text(t.detail, 90) } : {}) }] : []; });
 /** How an idea went, for the lessons that come after this one. */
 app.post('/api/lessons/:id/went', async (c) => {
   const l = load(c.req.param('id')), b = await c.req.json<any>(), st = l.steps.find((x) => x.id === b.step), tried = triedIn(b.tried), how = OUTCOMES.find((x) => x === b.outcome), who = studentOf(c);
-  if (st && how) { const s = session(l.id, who), a = b.answer ? learnerIn({ learner: { answers: [b.answer] } }).answers[0] : null; s.went.set(st.id, how); if (a) s.answers.set(st.id, a); s.news = true; if (!who.startsWith('nobody-')) memory().went(who, { lesson: l.id, step: st.id, title: l.title, idea: st.idea, outcome: how }); if (!who.startsWith('nobody-')) learnWays(who, l.id, st.id, how, tried); }
+  if (st && how) { const s = session(l.id, who), a = b.answer ? learnerIn({ learner: { answers: [b.answer] } }).answers[0] : null; s.went.set(st.id, how); if (a) s.answers.set(st.id, a); s.news = true; if (!who.startsWith('nobody-')) memory().went(who, { lesson: l.id, step: st.id, title: l.title, idea: st.idea, outcome: how }); if (!who.startsWith('nobody-') && l.pitch) memory().practised(who, l.pitch.subject, st.idea, how, l.pitch.level); if (!who.startsWith('nobody-')) learnWays(who, l.id, st.id, how, tried); }
   return c.json({ ok: true });
 });
 /** The lesson is over or was left: the deep teacher looks back at it, with nobody waiting. */

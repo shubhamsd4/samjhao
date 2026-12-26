@@ -8,7 +8,7 @@ import { env } from './env.ts';
 import { cues } from './cues.ts';
 import { deepTeach } from './deep.ts';
 import { learnNow } from './student.ts';
-import { forFast } from './context.ts';
+import { askedNow, slipped, forFast } from './context.ts';
 import { memory } from './memory.ts';
 import { bareId } from './lesson.ts';
 import { forScreen, forVoice } from './words.ts';
@@ -85,7 +85,7 @@ const ALONE: Record<string, Extract<Reply, { do: 'command' }>['command']> = { ne
 
 export async function teach(l: Lesson, m: Moment, heard: string, tell: (p: ReplyPart) => void, s: Session, early?: Thinking, by: FastModel = whoAnswers(heard)): Promise<Reply> {
   if (isFiller(heard)) return { do: 'unclear' };
-  const turn = newTurn(), t0 = Date.now(), quiz = m.stage === 'quiz' ? l.steps[m.step]?.quiz ?? null : null, asked = s.asked.at(-1)?.open ? s.asked.at(-1)! : null;
+  const turn = newTurn(), t0 = Date.now(), quiz = m.stage === 'quiz' ? l.steps[m.step]?.quiz ?? null : null, asked = askedNow(s, m);
   const h: Hand = { turn, l, m, heard, s, tell, lines: [], slides: [], after: {} };
   let cite: Cite | undefined, extra = '', wishes: Wish[] = [], looked = false, forgot = false, model = by, spokeAt = 0;
   for (let n = 0; n < 4; n++) {
@@ -104,6 +104,9 @@ export async function teach(l: Lesson, m: Moment, heard: string, tell: (p: Reply
         const slow = wishes.some((w) => w.name === 'deep' || toolOf(w.name)?.speed === 'slow'), most = quiz || wishes.some((w) => w.name === 'just_talk') ? 2 : slow ? 1 : 3;
         if (mute || !/[\p{L}\p{M}\p{N}]{2}/u.test(r.value) || held.length >= most) return;
         const say = forVoice(r.value.replace(/\p{Extended_Pictographic}|\u200d|\ufe0f/gu, '').trim(), l.lang), line: Line = { say, caption: forScreen(say, l.lang), focus: cite?.blocks ?? [] };
+        if (!held.length && n < 2 && !m.history.some((x) => slipped(x.heard, l)) && slipped(line.say, l, heard)) { dodged = true; extra = '\n\nThis lesson is in English. Your last reply was not. Write it in English.'; return; }
+        // One reaction is enough before the lesson: they are waiting for it.
+        if (m.meeting && held.length && !/\?/.test(heard) && wishes.every((w) => w.name === 'just_talk' || w.name === 'next')) return;
         if (!held.length && n < 2 && !asked && !slow && dodges(`${line.caption} ${r.value}`)) { dodged = true; return; }
         held.push(line);
         if (!quiz) { h.lines.push(line); tell({ part: 'line', line }); if (!spokeAt) spokeAt = Date.now() - t0; }

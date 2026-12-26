@@ -1,5 +1,5 @@
 import { claude, SKETCH } from './claude.ts';
-import { bareText, voiceRules, wishRules } from './lesson.ts';
+import { bareText, voiceRules, manner } from './lesson.ts';
 import { forScreen, forVoice } from './words.ts';
 import { givesAway } from './tutor.ts';
 import type { Lesson, Look, LookAsk, Past, Why } from '../shared/types.ts';
@@ -48,7 +48,7 @@ export async function look(l: Lesson, a: LookAsk): Promise<Look> {
   const past = a.past ?? FRESH, next = plan(past, a.sinceSpoke, a.stage === 'quiz' && past.tries < 2, a.why === 'phone');
   const since = (n: number) => (n >= 9999 ? 'not yet in this lesson' : `${n} seconds ago`);
   const out = JSON.parse(await claude('look', `You are a teacher giving one learner a live lesson over video. You see them in small pictures. Decide what a good teacher sitting with them would do at this moment.
-${voiceRules(l.lang, l.teacher)}${wishRules(l.wishes)}
+${voiceRules(l.lang, l.teacher)}${manner(l)}
 
 sees: first, in English, one neutral sentence on what the learner is doing or showing now, in the last picture. Use the earlier picture only to understand it. If they are showing writing or a drawing, copy what matters in it and note anything that is wrong in it.
 with_you: can they follow the lesson right now? "yes" also when they are thinking, working on it, or doing something small and ordinary. "drifting" when their attention has wandered off by itself: they are looking at or tapping a phone or another screen, or looking away from you in both pictures with nothing that explains it. Being on a phone is always "drifting", also with a serious face, and also during a quiz. A phone held low shows only as eyes and head kept down with the hands out of sight: that is "unsure" the first time, and "drifting" when YOU SAW EARLIER ends with "unsure" or "drifting" too. Someone you can see writing is "yes". Someone talking with another person beside them, in either picture, is "no" and never "drifting". "no" when they are not there, or are taken up by someone or something other than you. "unsure" when you can't tell.
@@ -82,7 +82,7 @@ const same = (a: string, b: string) => { const x = a.toLowerCase().replace(/[^\p
 export async function readWork(l: Lesson, a: LookAsk, slips: string[] = []): Promise<Look> {
   const step = l.steps[a.step], quiz = a.stage === 'quiz' && step ? step.quiz : null;
   const out = JSON.parse(await claude('read', `You are a teacher giving one learner a live lesson over video. They have something in front of the camera, and you lean in to look at it.
-${voiceRules(l.lang, l.teacher)}${wishRules(l.wishes)}
+${voiceRules(l.lang, l.teacher)}${manner(l)}
 
 shows: "work" for something they worked out, such as sums or an answer; "notes" for things they wrote down or copied; "drawing"; "object" for a thing; "nothing" when there is nothing to look at.
 clear: whether you can read it. "no" when it is blurred, too far, too dark or cut off. Never guess what a blurred word or number is: then rows is empty.

@@ -72,7 +72,9 @@ export interface ApiLike {
   next?(id: string, after: number, learner: Learner, each: (p: Progress) => void, chosen?: boolean): Promise<void>;
   home?(id: string): Promise<Activity | null>;
   /** A question about the learner themselves, or null when this is no time for one. */
-  wonder?(id: string, at: AskAt, w: { step: number; line: string; recent: string[] }): Promise<Line | null>;
+  wonder?(id: string, at: AskAt, w: { step: number; line: string; recent: string[]; heard?: string }): Promise<Line | null>;
+  /** Hands over what they said about themselves before the lesson. When that calls for another lesson, it arrives like the first. */
+  fit?(id: string, said: { asked: string; heard: string }[], each: (p: Progress) => void, signal: AbortSignal): Promise<void>;
   /** `tried` is what seemed to help or not, so the teacher learns how this learner learns. */
   went?(id: string, step: string, outcome: Outcome, answer?: Learner['answers'][0], tried?: Tried[]): void;
   over?(id: string): void;
@@ -179,6 +181,7 @@ export class Tutor {
     const l = this.state.lesson;
     if (!l) return;
     if (p.type === 'plan') return this.reorder(p.steps);
+    if (p.type === 'refit') { this.opened = false; this.fitting = false; this.meanwhile.delete('opening'); this.told.delete('opening'); this.failed.clear(); return this.set({ lesson: { ...l, steps: [], intro: [] }, building: true, error: '' }); }
     if (p.type === 'intro') { this.opened = true; this.voice.prepare(p.lines.map((x) => x.say)); return this.set({ lesson: { ...l, intro: p.lines } }); }
     if (p.type === 'title') return this.set({ lesson: { ...l, title: p.title, keyterms: p.keyterms } });
     // The ideas may have been put in another order since this was sent.
@@ -250,7 +253,7 @@ export class Tutor {
           // Asked for before the greeting, so that it is there when the greeting ends.
           this.wonderSoon('start');
           if (hello) await this.cue('hello');
-          await this.wonder('start');
+          await this.meet();
           await this.sayAll(() => this.state.lesson!.intro, () => !this.opened && this.state.building, async () => { void this.writeWait(scene(), -1); });
           // The first idea may still be being written. The teacher goes on talking about the subject.
           await this.fillIn(scene(), () => this.firstReady() || !this.state.building);
@@ -593,6 +596,50 @@ export class Tutor {
 
   /** The question about themselves that the learner is looking at. */
   private wondering = false;
+  /** What they said about themselves before the lesson, question by question. */
+  private aboutThem: { asked: string; heard: string }[] = [];
+  private asked = '';
+  /** It is being worked out whether that calls for another lesson. */
+  private fitting = false;
+  /** It was handed over. Once is enough: the server may have begun already. */
+  private handed = false;
+  private fitStop: AbortController | null = null;
+  /** The parts of a lesson that was made anew, for whoever else follows them. */
+  onAnew: (p: Progress) => void = () => {};
+  /** One or two short questions, so that the lesson fits who is listening. It is being made all the while, and is only made anew when the answers call for it. */
+  private async meet() {
+    this.aboutThem = []; this.handed = false;
+    try {
+      await this.wonder('start');
+      if (this.aboutThem.length) { await this.wonder('start', true); this.fit(); }
+      if (this.fitting) { this.set({ mode: 'think', caption: '' }); await this.awaited(() => !this.fitting); }
+    } catch (e) {
+      // "Start now" starts the right lesson: whether there will be another one is known in a moment.
+      if (e instanceof Jump && !this.closed && this.fitting) await this.awaited(() => !this.fitting);
+      throw e;
+    }
+  }
+  /** Begun while the teacher is still reacting to the answer, so that a new lesson is well on its way when that is over. */
+  private fit() {
+    const l = this.state.lesson;
+    if (!l || !this.api.fit || this.handed) return;
+    this.handed = this.fitting = true;
+    const stop = this.fitStop = new AbortController();
+    this.api.fit(l.id, structuredClone(this.aboutThem), (p) => { if (this.closed || stop.signal.aborted) return; this.progress(p); this.onAnew(p); }, stop.signal)
+      .catch((e) => { if (!this.closed && !stop.signal.aborted) { console.error(e); if (!this.fitting && this.state.building) this.set({ error: 'The lesson could not be made. Please try again.', building: false }); } })
+      .finally(() => { this.fitting = false; this.set({}); });
+  }
+  /** They answered one of these questions. The next step begins at once. */
+  private toldUs(heard: string) {
+    const last = this.aboutThem.at(-1);
+    // The rest of a sentence that was cut in two.
+    if (last?.asked === this.asked) { last.heard = heard.startsWith(last.heard) ? heard : `${last.heard} ${heard}`; return; }
+    this.aboutThem.push({ asked: this.asked, heard });
+    const l = this.state.lesson!;
+    if (this.aboutThem.length > 1 || !this.api.wonder) return this.fit();
+    const mine = this.asking = { at: 'start' as AskAt, line: this.api.wonder(l.id, 'start', { step: -1, line: this.asked, recent: this.lately, heard }).then((x) => { if (x) this.voice.prepare([x.say]); else this.fit(); return x; }, (e) => { console.error(e); this.fit(); return null; }) };
+    void mine;
+  }
   private asking: { at: AskAt; line: Promise<Line | null> } | null = null;
   /** Has the question written before its moment comes, so that nobody waits for it. */
   private wonderSoon(at: AskAt) {
@@ -601,12 +648,13 @@ export class Tutor {
     this.asking = { at, line: this.api.wonder(l.id, at, { step: this.current, line: this.state.caption, recent: this.lately }).then((x) => { if (x) this.voice.prepare([x.say]); return x; }, (e) => { console.error(e); return null; }) };
   }
   /** Asks the learner something about themselves, if the server finds that this is the moment. Whatever they say is answered like anything else, and silence is fine too. */
-  private async wonder(at: AskAt) {
+  private async wonder(at: AskAt, second = false) {
     const l = this.state.lesson;
-    if (!l || !this.api.wonder || Date.now() - this.askedAt < 20_000) return;
+    if (!l || !this.api.wonder || (!second && Date.now() - this.askedAt < 20_000)) return;
     let line: Line | null | undefined;
-    this.wonderSoon(at);
-    const asked = this.asking!;
+    if (!second) this.wonderSoon(at);
+    const asked = this.asking;
+    if (!asked) return;
     void asked.line.then((x) => { line = x; this.set({}); });
     await this.soon(() => line !== undefined, this.time.ask);
     this.asking = null;
@@ -619,7 +667,7 @@ export class Tutor {
     this.resumeView = { view: this.state.view, focus: this.state.focus, caption: ask.caption, reached: this.state.reached };
     this.keepLately(ask);
     this.history.push({ heard: '(said nothing)', said: ask.caption });
-    this.wondering = true;
+    this.wondering = true; this.asked = ask.caption;
     this.log('(asks about them)', ask.caption);
     (async () => {
       this.voice.prepare([ask.say]);
@@ -1107,6 +1155,9 @@ export class Tutor {
     const lesson = this.state.lesson;
     if (!lesson || (!lesson.steps.length && !this.wondering)) { this.learner.said.push(heard); await this.sayNowFrom(this.write(['noted'], { heard }), 'noted', mine); this.release(); return; }
     this.log(heard, 'answering');
+    // Before the lesson, what they say about themselves gets one short reaction, and then the lesson or the next question.
+    const meeting = this.wondering && this.current < 0;
+    if (meeting) this.toldUs(heard);
     const onward = this.onward;
     this.onward = false;
     this.aside = true;
@@ -1117,7 +1168,7 @@ export class Tutor {
     const abort = this.abort = new AbortController();
     const parts: ReplyPart[] = [];
     let over = false, failed = false, end: Reply | null = null;
-    const at: Where = { ...this.where(v), ...(this.trying ? { stage: 'home', doing: doing(this.trying) } : {}), ...(paused ? { paused } : {}) };
+    const at: Where = { ...this.where(v), ...(this.trying ? { stage: 'home', doing: doing(this.trying) } : {}), ...(paused ? { paused } : {}), ...(meeting ? { meeting: this.asked } : {}) };
     this.api.reply(lesson.id, heard, at, (p) => { if (p.part === 'error') failed = true; else if (p.part === 'end') end = p.reply; else if (p.part === 'steer') { if (mine === this.turn) this.steered(p); } else if (p.part === 'web') { if (mine === this.turn) this.set({ sites: p.sites }); } else parts.push(p); if (p.part === 'line') this.voice.prepare([p.line.say]); if (p.part === 'slide') { this.drawSoon(p.slide); this.voice.prepare(p.slide.lines.map((x) => x.say)); } this.set({}); }, abort.signal, this.frame())
       .catch(() => { failed = true; }).finally(() => { over = true; this.set({}); });
 
@@ -1132,7 +1183,7 @@ export class Tutor {
       filler = this.sayNowLine(l, mine).then(() => { if (idle) this.set({ mode: 'think' }); }).catch(() => {}).then(() => { if (idle) filler = null; });
     };
     void words.then((x) => { ready = x; speak(); });
-    const slow = [1500, this.time.still].map((ms) => setTimeout(() => { due++; speak(); }, ms));
+    const slow = [meeting ? 3500 : 1500, this.time.still].map((ms) => setTimeout(() => { due++; speak(); }, ms));
     const said: string[] = [];
     let slides = 0, shown = false;
     this.answering = true;
@@ -1181,6 +1232,8 @@ export class Tutor {
     this.history.push({ heard, said: said.join(' ') });
     if (r?.do === 'answer' && r.stay) { const text = said.join(' '); this.release(); this.stopped = Date.now(); this.set({ paused: true, mode: 'wait', care: { text, aloud: false } }); this.lent = this.state.camera; this.clipPause(true); return; }
     this.learner.said.push(heard);
+    // "Then let us begin" is no wish to skip the opening.
+    if (meeting && r?.do === 'answer' && !r.asks && (!r.then || r.then === 'next')) { this.release(); return; }
     if (this.trying) { if (r?.do === 'answer' && r.then === 'next') this.endTry(); else this.release(); return; }
     if (onward && r?.do === 'answer' && r.then === 'next') { await this.carryOn(this.waiting?.kind ?? null, mine); return; }
     if (r?.do === 'answer' && r.then === 'next') { this.jump = new Jump('next'); this.clipDone?.(); this.release(false); return; }

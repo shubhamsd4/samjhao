@@ -4,6 +4,7 @@ import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { DATA } from './env.ts';
 import type { Fact, FactType, Note, Outcome, Tried } from '../shared/student.ts';
+import { LEVELS, type Level, type Skill } from '../shared/level.ts';
 
 // Loaded this way because the test runner doesn't know this module yet.
 const { DatabaseSync: Database } = createRequire(import.meta.url)('node:sqlite') as { DatabaseSync: new (file: string) => DatabaseSync };
@@ -12,7 +13,7 @@ export interface NewFact { type: FactType; fact: string; quote: string; /** How 
 export type { Note };
 export interface Turn { id: number; lesson: string; heard: string; said: string; at: number }
 export interface Went { lesson: string; title: string; idea: string; outcome: Outcome; at: number }
-export const DAY = 86_400_000, MOST_FACTS = 60, MOST_NOTES = 40;
+export const DAY = 86_400_000, MOST_FACTS = 60, MOST_NOTES = 40, MOST_SKILLS = 30;
 
 const plain = (s: string) => s.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu)?.join(' ') ?? '';
 const LITTLE = new Set('a an the is are has have in on at of to with and or for they their them likes enjoys wants learner student'.split(' '));
@@ -37,6 +38,7 @@ export class Memory {
       CREATE TABLE IF NOT EXISTS offers (student TEXT NOT NULL, lang TEXT NOT NULL, key TEXT NOT NULL, asks TEXT NOT NULL, PRIMARY KEY (student, lang));
       CREATE TABLE IF NOT EXISTS off (student TEXT NOT NULL, source TEXT NOT NULL, PRIMARY KEY (student, source));
       CREATE INDEX IF NOT EXISTS tries_of ON tries (student, way); CREATE INDEX IF NOT EXISTS facts_of ON facts (student); CREATE INDEX IF NOT EXISTS turns_of ON turns (student);`);
+    this.db.exec("CREATE TABLE IF NOT EXISTS skills (id INTEGER PRIMARY KEY AUTOINCREMENT, student TEXT NOT NULL, subject TEXT NOT NULL COLLATE NOCASE, level TEXT NOT NULL DEFAULT '', said INTEGER NOT NULL DEFAULT 0, knows TEXT NOT NULL DEFAULT '[]', gaps TEXT NOT NULL DEFAULT '[]', at INTEGER NOT NULL, UNIQUE (student, subject))");
     // Where a fact comes from that nobody told: the way of helping it is about.
     if (!(this.db.prepare('PRAGMA table_info(facts)').all() as { name: string }[]).some((c) => c.name === 'source')) this.db.exec("ALTER TABLE facts ADD COLUMN source TEXT NOT NULL DEFAULT ''");
     // Which teacher heard it, and which others have since said that they were told.
@@ -78,7 +80,7 @@ export class Memory {
     if (n) { this.retell(student); this.db.prepare('DELETE FROM turns WHERE student = ?').run(student); }
     return n;
   }
-  forgetAll(student: string) { for (const t of ['facts', 'notes', 'ideas', 'turns', 'asked', 'tries', 'off', 'offers', 'told']) this.db.prepare(`DELETE FROM ${t} WHERE student = ?`).run(student); this.db.prepare('DELETE FROM students WHERE id = ?').run(student); }
+  forgetAll(student: string) { for (const t of ['facts', 'notes', 'ideas', 'turns', 'asked', 'tries', 'off', 'offers', 'told', 'skills']) this.db.prepare(`DELETE FROM ${t} WHERE student = ?`).run(student); this.db.prepare('DELETE FROM students WHERE id = ?').run(student); }
   /** Someone who was not logged in now is. What was learned about them comes along; where both know something, the newer counts. */
   move(from: string, to: string) {
     if (from === to || !this.db.prepare('SELECT 1 FROM students WHERE id = ?').get(from)) return;
@@ -99,8 +101,32 @@ export class Memory {
     this.db.prepare('UPDATE tries SET student = ? WHERE student = ?').run(to, from);
     this.db.prepare('UPDATE OR IGNORE off SET student = ? WHERE student = ?').run(to, from);
     this.db.prepare('UPDATE OR IGNORE told SET student = ? WHERE student = ?').run(to, from);
+    for (const s of this.skills(from).reverse()) { const mine = this.skills(to).find((x) => x.subject.toLowerCase() === s.subject.toLowerCase()); this.learn(to, s.subject, { knows: s.knows, gaps: s.gaps, ...(s.level && (!mine?.level || (s.said && !mine.said) || (s.said === mine.said && s.at > mine.at)) ? { level: s.level, said: s.said } : {}) }); }
     this.forgetAll(from); this.retell(to);
   }
+  /** What they know, subject by subject, the newest first. */
+  skills(student: string): Skill[] { return (this.db.prepare('SELECT id, subject, level, said, knows, gaps, at FROM skills WHERE student = ? ORDER BY at DESC, id DESC').all(student) as unknown as (Omit<Skill, 'knows' | 'gaps' | 'said'> & { knows: string; gaps: string; said: number })[]).map((s) => ({ ...s, said: !!s.said, knows: JSON.parse(s.knows), gaps: JSON.parse(s.gaps) })); }
+  /** Adds to what is known about one subject. Only what they said or showed belongs here, never a guess. What they said about their level counts for more than what lessons showed. */
+  learn(student: string, subject: string, x: { level?: Level; said?: boolean; knows?: string[]; gaps?: string[] }) {
+    this.meet(student);
+    const old = this.skills(student).find((s) => s.subject.toLowerCase() === subject.toLowerCase()), knows = x.knows ?? [], gaps = x.gaps ?? [];
+    // The newest comes first, and something is either clear or not.
+    const mix = (add: string[], had: string[], not: string[], most: number) => [...add, ...had.filter((h) => ![...add, ...not].some((a) => a === h || sameFact(a, h)))].slice(0, most);
+    const level = x.level && (x.said || !old?.said) ? x.level : old?.level ?? '', said = (x.level && x.said) || old?.said ? 1 : 0;
+    this.db.prepare('INSERT INTO skills (student, subject, level, said, knows, gaps, at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (student, subject) DO UPDATE SET level = excluded.level, said = excluded.said, knows = excluded.knows, gaps = excluded.gaps, at = excluded.at').run(student, subject, level, said, JSON.stringify(mix(knows, old?.knows ?? [], gaps, 20)), JSON.stringify(mix(gaps, old?.gaps ?? [], knows, 8)), Date.now());
+    this.skills(student).slice(MOST_SKILLS).forEach((s) => this.unlearn(student, s.id));
+  }
+  /** How an idea went, for what they know of its subject. Enough ideas understood show a level too. */
+  practised(student: string, subject: string, idea: string, outcome: Outcome, taughtAt: Level) {
+    if (outcome === 'skipped') return;
+    this.learn(student, subject, outcome === 'missed' ? { gaps: [idea] } : { knows: [idea] });
+    const s = this.skills(student).find((x) => x.subject.toLowerCase() === subject.toLowerCase())!, reached: Level = taughtAt === 'strong' ? 'strong' : 'some';
+    // Someone who said they are new is no longer new after a few lessons.
+    if (s.knows.length >= 5 && s.gaps.length * 3 <= s.knows.length && LEVELS.indexOf(reached) > LEVELS.indexOf(s.level || 'new')) this.db.prepare('UPDATE skills SET level = ?, said = 0 WHERE id = ?').run(reached, s.id);
+  }
+  setLevel(student: string, id: number, level: Level): boolean { return Number(this.db.prepare('UPDATE skills SET level = ?, said = 1, at = ? WHERE id = ? AND student = ?').run(level, Date.now(), id, student).changes) > 0; }
+  unlearn(student: string, id: number): boolean { return Number(this.db.prepare('DELETE FROM skills WHERE id = ? AND student = ?').run(id, student).changes) > 0; }
+
   /** Something they enjoy that another teacher heard, and that this one has not mentioned yet. */
   handed(student: string, teacher: string): { id: number; fact: string; from: string } | null {
     return (this.db.prepare("SELECT id, fact, teacher AS \"from\" FROM facts WHERE student = ? AND type = 'interest' AND teacher NOT IN ('', ?) AND NOT EXISTS (SELECT 1 FROM told WHERE told.fact = facts.id AND told.teacher = ?) ORDER BY at DESC, id DESC LIMIT 1").get(student, teacher, teacher) as { id: number; fact: string; from: string } | undefined) ?? null;

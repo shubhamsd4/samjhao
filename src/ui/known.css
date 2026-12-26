@@ -19,6 +19,10 @@
 .known .lesson p { font-weight: 600; }
 .known .lesson .dot { margin-top: -4px; }
 .known dl { margin-top: 6px; }
+.known select { height: 44px; margin-top: 6px; padding: 0 12px; border: 1px solid #8b87a3; border-radius: 10px; background: #fff; color: inherit; font: inherit; font-size: 16px; max-width: 100%; }
+.known select:focus-visible { outline: 3px solid var(--you); outline-offset: 2px; }
+.known summary { min-height: 24px; color: var(--you); cursor: pointer; }
+.known .called { max-width: 60ch; margin: -12px 0 24px; color: var(--muted); }
 .known dl div { display: grid; grid-template-columns: 104px 1fr; gap: 12px; padding: 2px 0; font-size: 14px; line-height: 20px; }
 .known dt { color: var(--muted); }
 .known dd { margin: 0; }

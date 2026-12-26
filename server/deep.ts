@@ -6,6 +6,7 @@ import { checked, evidence, plan, planRules, type Plan } from './lesson.ts';
 import { possible, runTool, speak, type Hand, type Tool } from './tools.ts';
 import { newTurn, trace, type Session } from './session.ts';
 import type { Moment } from './tutor.ts';
+import { LEVELS } from '../shared/level.ts';
 import type { Learner, Lesson } from '../shared/types.ts';
 
 export const schemas = (tools: Pick<Tool, 'name' | 'about' | 'input'>[]): LoopTool[] => tools.map((t) => { const { $schema: _, ...s } = z.toJSONSchema(t.input) as Record<string, unknown>; return { name: t.name, description: t.about, input_schema: s }; });
@@ -31,7 +32,7 @@ export async function deepTeach(h: Hand, job: string): Promise<boolean> {
 const NEXT = z.object({
   known: z.array(z.object({ idea: z.number().int(), their_words: z.string() })).max(4),
   needs_basic: z.boolean(), basic_title: z.string(), basic_about: z.string(),
-  pace: z.enum(['quick', 'normal', 'slow']), note: z.string(),
+  pace: z.enum(['quick', 'normal', 'slow']), note: z.string(), level: z.enum(['same', ...LEVELS]).default('same'),
 });
 /** Woken when a quiz is done: what the next idea should be like for this learner. When it takes too long the quick planner decides, because the next idea has to be written. */
 export async function decide(l: Lesson, after: number, w: Learner, s: Session): Promise<Plan> {

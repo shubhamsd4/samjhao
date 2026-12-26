@@ -43,6 +43,13 @@ export class Accounts {
     if (!token) return null;
     return (this.db.prepare('SELECT u.id, u.name, u.email, u.student FROM logins l JOIN users u ON u.id = l.user WHERE l.key = ? AND l.until > ?').get(keyOf(token), now) as unknown as User | undefined) ?? null;
   }
+  /** What a teacher may call this learner: the first name from their Google account. Empty for guests, and when it doesn't look like a name. */
+  callName(student: string): string {
+    if (!student.startsWith(ACCOUNT)) return '';
+    const name = (this.db.prepare('SELECT name FROM users WHERE student = ?').get(student) as unknown as { name: string } | undefined)?.name ?? '', all = name.trim().split(/\s+/);
+    // "S. Rao" and "S Rao" are called by the part that is a name.
+    return all.find((w) => /^[\p{L}\p{M}'’-]{2,24}$/u.test(w) && !/^(mr|mrs|ms|dr|prof|shri|smt|you)$/i.test(w) && [...w.replace(/\p{M}/gu, '')].length >= 2) ?? '';
+  }
   logout(token: string | undefined) { if (token) this.db.prepare('DELETE FROM logins WHERE key = ?').run(keyOf(token)); }
   /** The account, every login and the list of lessons. */
   remove(user: string) { this.db.prepare('DELETE FROM logins WHERE user = ?').run(user); this.db.prepare('DELETE FROM shelf WHERE user = ?').run(user); this.db.prepare('DELETE FROM users WHERE id = ?').run(user); }
