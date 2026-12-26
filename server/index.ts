@@ -8,6 +8,7 @@ import { Hono, type Context } from 'hono';
 import { stream } from 'hono/streaming';
 import { bodyLimit } from 'hono/body-limit';
 import { DATA, ROOT, env } from './env.ts';
+import { carryOn, going, heard as noted, inLesson, request, told as noteTold, tracing, type Going } from './smith.ts';
 import { LIMIT, spent } from './budget.ts';
 import { hearRecording, readPdf, readSpeech, startSpeech, sarvamKey } from './sarvam.ts';
 import { readVideo, videoId } from './youtube.ts';
@@ -96,8 +97,13 @@ app.onError((e, c) => {
 });
 
 login(app);
+/** Every request is one trace. The camera's quick looks are left out, because there is one every few seconds. */
+app.use('/api/*', (c, next) => {
+  const [, , first, id, last] = c.req.path.split('/'), name = first === 'lessons' ? last ?? 'new lesson' : first === 'speech' ? 'voice' : first;
+  return name === 'glance' || name === 'health' || name === 'net' ? next() : request(name, studentOf(c), first === 'lessons' && last ? id : undefined, next);
+});
 
-app.get('/api/health', (c) => c.json({ ok: true, sarvam: !!sarvamKey(), claude: !!env('ANTHROPIC_API_KEY'), spent: +spent().toFixed(3), limit: LIMIT, teacher: TWO ? `two, fast: ${FAST()}` : 'one' }));
+app.get('/api/health', (c) => c.json({ ok: true, sarvam: !!sarvamKey(), claude: !!env('ANTHROPIC_API_KEY'), spent: +spent().toFixed(3), limit: LIMIT, langsmith: tracing(), teacher: TWO ? `two, fast: ${FAST()}` : 'one' }));
 /** How a teacher greets someone who is choosing one. Written once for each teacher and language and then kept, so a tap is answered at once. */
 const greeting = new Map<string, Promise<Line>>();
 async function greet(lang: Lang, who: ReturnType<typeof teacher>['id']): Promise<Line> {
@@ -201,7 +207,7 @@ app.post('/api/lessons', bodyLimit({ maxSize: MAX_FILES * MAX_BYTES }), async (c
       if (cut.length) lesson.note = cut.map((s) => `${s.name}: this lesson covers the first ${s.pages.length} of ${s.totalPages} pages.`).join(' ');
       pdfs.forEach((f, i) => fs.writeFileSync(path.join(FILES, `${lesson.id}-s${i + 1}.pdf`), f.bytes));
       // The lesson is open from here on: questions work while later slides are still being written.
-      open.set(lesson.id, lesson);
+      open.set(lesson.id, lesson); inLesson(lesson.id);
       knowing(lesson, student);
       await buildLesson(lesson, focus, (p) => {
         tell(p);
@@ -271,10 +277,10 @@ const momentIn = (b: any, step: number): Moment => ({
   ...([0, 1, 2].includes(b.picked) && b.stage !== 'quiz' ? { picked: b.picked } : {}), ...(b.doing ? { doing: text(b.doing, 600) } : {}), ...(b.paused === true ? { paused: true } : {}), ...(b.redo ? { redo: text(b.redo, 300) } : {}), ...(SEEMS.some((x) => x === b.seems) ? { seems: String(b.seems) } : {}), camera: isFrame(b.frame) || b.camera === true, ...(['page', 'object'].includes(b.shows) ? { shows: String(b.shows) } : {}), ...(b.page ? { page: text(b.page, 700) } : {}),
 });
 /** The learner has gone quiet but may go on. An answer to what they said so far is begun, and kept only if that was all. */
-const begun = new Map<string, { heard: string; where: string; at: number; made?: Ahead; thinking?: Thinking }>();
+const begun = new Map<string, { heard: string; where: string; at: number; made?: Ahead; thinking?: Thinking; trace: Going }>();
 app.post('/api/lessons/:id/ahead', async (c) => {
   const l = load(c.req.param('id')), b = await c.req.json<any>(), heard = heardIn(b), m = momentIn(b, stepIn(l, b));
-  if (m.stage === 'teach' && !m.paused && !m.doing) begun.set(l.id, { heard, where: JSON.stringify([m, l.lang, l.wishes]), at: Date.now(), ...(TWO ? { thinking: thinkAhead(l, m, heard, session(l.id, studentOf(c))) } : { made: ahead(l, m, heard) }) });
+  if (m.stage === 'teach' && !m.paused && !m.doing) begun.set(l.id, { heard, where: JSON.stringify([m, l.lang, l.wishes]), at: Date.now(), trace: going(), ...(TWO ? { thinking: thinkAhead(l, m, heard, session(l.id, studentOf(c))) } : { made: ahead(l, m, heard) }) });
   return c.json({});
 });
 app.post('/api/lessons/:id/reply', async (c) => {
@@ -282,11 +288,13 @@ app.post('/api/lessons/:id/reply', async (c) => {
   const m = momentIn(b, step), early = begun.get(l.id);
   begun.delete(l.id);
   const use = early && !(TWO ? m.shows : m.camera) && Date.now() - early.at < 10_000 && early.where === JSON.stringify([m, l.lang, l.wishes]) && sameWords(early.heard, heard) && relevant(l, l.steps[step], early.heard) === relevant(l, l.steps[step], heard) ? early : undefined;
+  if (use) carryOn(use.trace);
+  noted({ heard, moment: m.stage, idea: step + 1 });
   if (process.env.SHOW_INTENT) console.log('ahead:', use ? 'used' : early ? 'not used' : 'none', early?.heard ?? '', '|', heard);
   c.header('content-type', 'application/x-ndjson; charset=utf-8');
   return stream(c, async (out) => {
     let last: Promise<unknown> = Promise.resolve();
-    const tell = (p: ReplyPart | { part: 'error' }) => { last = last.then(() => out.write(JSON.stringify(p) + '\n')).catch(() => {}); };
+    const tell = (p: ReplyPart | { part: 'error' }) => { if (p.part === 'line') noteTold('said', p.line.caption); else noteTold('gave', p.part === 'end' ? p.reply.do : p.part); last = last.then(() => out.write(JSON.stringify(p) + '\n')).catch(() => {}); };
     try {
       // The two teachers look when they need to. Only something held up right now is read before they answer.
       const sees = isFrame(b.frame) && (!TWO || m.shows) ? describe(l, b.frame, heard) : undefined;

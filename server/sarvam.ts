@@ -4,6 +4,7 @@ import path from 'node:path';
 import { PDFDocument } from 'pdf-lib';
 import { DATA, env } from './env.ts';
 import { guard, record } from './budget.ts';
+import { step } from './smith.ts';
 import { net, unreached } from './net.ts';
 import { voiceOf } from '../shared/teachers.ts';
 import { language, spokenIn } from '../shared/languages.ts';
@@ -43,9 +44,10 @@ export interface Ask { system: string; user: string; schema: object; maxTokens?:
  * Asks Sarvam 105B for JSON that follows a schema.
  * Thinking stays off: with a schema it returns placeholders ("...") or runs on until max_tokens.
  */
-export async function chat<T>(a: Ask): Promise<T> {
+export const chat = <T>(a: Ask): Promise<T> => step(a.label ?? 'chat', { kind: 'llm', by: 'sarvam', model: a.model ?? 'sarvam-105b', in: asked(a) }, async (end) => {
   const model = a.model ?? 'sarvam-105b';
   let last = '';
+  end.inr = 0; end.tokens = { in: 0, out: 0, read: 0 };
   for (let n = 0; n < 3; n++) {
     guard();
     const res = await call('/v2/chat/completions', json({
@@ -56,22 +58,29 @@ export async function chat<T>(a: Ask): Promise<T> {
     }));
     const out = await res.json() as any;
     const u = out.usage ?? {}, cached = u.prompt_tokens_details?.cached_tokens ?? 0;
-    record(`sarvam:${a.label ?? 'chat'}`, { inr: ((u.prompt_tokens - cached) * 10 + cached * 0.25 + u.completion_tokens * 25) / 1e6 });
+    const inr = ((u.prompt_tokens - cached) * 10 + cached * 0.25 + u.completion_tokens * 25) / 1e6;
+    record(`sarvam:${a.label ?? 'chat'}`, { inr });
     last = out.choices?.[0]?.message?.content ?? '';
+    // Every try costs, so they are added up.
+    end.inr! += inr; end.tokens!.in += u.prompt_tokens ?? 0; end.tokens!.out += u.completion_tokens ?? 0; end.tokens!.read! += cached;
+    end.out = answered(last);
     try { return JSON.parse(last) as T; } catch { /* cut off or malformed: ask again */ }
   }
   throw new Error(`Sarvam did not return usable JSON (${a.label}): ${last.slice(0, 120)}`);
-}
+});
+
+const asked = (a: Omit<Ask, 'schema'>) => ({ messages: [{ role: 'system', content: a.system }, { role: 'user', content: a.user }] });
+const answered = (text: string) => ({ messages: [{ role: 'assistant', content: text }] });
 
 /** Streams a plain-text reply, one finished line at a time. Quicker and steadier than a schema for live answers. */
-export async function lines(a: Omit<Ask, 'schema'>, onLine: (line: string) => void): Promise<void> {
+export const lines = (a: Omit<Ask, 'schema'>, onLine: (line: string) => void): Promise<void> => step(a.label ?? 'lines', { kind: 'llm', by: 'sarvam', model: 'sarvam-105b', in: asked(a) }, async (end) => {
   guard();
   const res = await call('/v2/chat/completions', json({
     model: 'sarvam-105b', max_tokens: a.maxTokens ?? 600, temperature: a.temperature ?? 0.2, reasoning_effort: 'none', stream: true, stream_options: { include_usage: true },
     messages: [{ role: 'system', content: a.system }, { role: 'user', content: a.user }],
   }), 3, 20_000);
   const text = new TextDecoder();
-  let wire = '', row = '', got = 0, usage: any;
+  let wire = '', row = '', got = 0, whole = '', usage: any;
   for await (const chunk of res.body as unknown as AsyncIterable<Uint8Array>) {
     wire += text.decode(chunk, { stream: true });
     const events = wire.split('\n');
@@ -81,7 +90,8 @@ export async function lines(a: Omit<Ask, 'schema'>, onLine: (line: string) => vo
       const d = JSON.parse(e.slice(5));
       usage = d.usage ?? usage;
       const piece = d.choices?.[0]?.delta?.content ?? '';
-      got += piece.length;
+      if (piece) end.first?.();
+      got += piece.length; whole += piece;
       row += piece;
       const rows = row.split('\n');
       row = rows.pop()!;
@@ -90,8 +100,9 @@ export async function lines(a: Omit<Ask, 'schema'>, onLine: (line: string) => vo
   }
   if (row.trim()) onLine(row.trim());
   const inTokens = usage?.prompt_tokens ?? (a.system.length + a.user.length) / 3, outTokens = usage?.completion_tokens ?? got / 2;
-  record(`sarvam:${a.label ?? 'lines'}`, { inr: (inTokens * 10 + outTokens * 25) / 1e6 });
-}
+  end.inr = (inTokens * 10 + outTokens * 25) / 1e6; end.tokens = { in: Math.round(inTokens), out: Math.round(outTokens) }; end.out = answered(whole);
+  record(`sarvam:${a.label ?? 'lines'}`, { inr: end.inr });
+});
 
 /** A line that is being spoken into being: whoever needs it can read along from the start. */
 interface Live { chunks: Buffer[]; done: boolean; error?: Error; wake: Set<() => void> }
@@ -108,18 +119,19 @@ export function startSpeech(text: string, lang: string, who?: string): string {
   const at: Live = { chunks: [], done: false, wake: new Set() };
   live.set(key, at);
   const tell = () => { const w = [...at.wake]; at.wake.clear(); w.forEach((f) => f()); };
-  (async () => {
+  step('voice', { kind: 'llm', by: 'sarvam', model: 'bulbul:v4-flash', in: { text } }, async (end) => {
     const res = await call('/text-to-speech/stream', json({
       model: 'bulbul:v4-flash', text: text.slice(0, 2400), language_code: l.tts, speaker: v.speaker, pace: v.pace, ...(v.pitch ? { pitch: v.pitch } : {}),
       speech_sample_rate: 24000, output_audio_codec: 'mp3', output_audio_bitrate: '64k', enable_preprocessing: true,
     }));
-    for await (const b of res.body as unknown as AsyncIterable<Uint8Array>) { at.chunks.push(Buffer.from(b)); tell(); }
-    record('sarvam:speech', { inr: (text.length / 1000) * 2 });
+    for await (const b of res.body as unknown as AsyncIterable<Uint8Array>) { end.first?.(); at.chunks.push(Buffer.from(b)); tell(); }
+    end.inr = (text.length / 1000) * 2;
+    record('sarvam:speech', { inr: end.inr });
     if (!at.chunks.length) throw new Error('No speech came back.');
     await fs.promises.mkdir(path.dirname(file), { recursive: true });
     await fs.promises.writeFile(file + '.part' + process.pid, Buffer.concat(at.chunks));
     await fs.promises.rename(file + '.part' + process.pid, file);
-  })().catch((e) => { at.error = e; console.error('speech:', e.message); }).finally(() => { at.done = true; live.delete(key); tell(); });
+  }).catch((e) => { at.error = e; console.error('speech:', e.message); }).finally(() => { at.done = true; live.delete(key); tell(); });
   return key;
 }
 /** The speech for a key, piece by piece as it is made. Null when there is no such line. */
@@ -144,23 +156,25 @@ export async function speech(text: string, lang: string, who?: string): Promise<
 
 export type Question = { type: 'noul'; instructions: string } | { type: 'choice'; instructions: string; criteria: Record<string, string> };
 /** Quick decisions about a text, with a probability for each: yes/no questions, or one choice out of several. */
-export async function prism(state: string, questions: Record<string, Question>): Promise<Record<string, any>> {
+export const prism = (state: string, questions: Record<string, Question>): Promise<Record<string, any>> => step('prism', { kind: 'llm', by: 'sarvam', model: 'sarvam-prism', in: { state, questions } }, async (end) => {
   guard();
   const res = await call('/v2/systemone', json({ model: 'sarvam-prism', state, questions }), 3, 6000);
   const out = await res.json() as any;
-  record('sarvam:prism', { inr: (out.usage.input_tokens * 4) / 1e6 });
+  end.inr = (out.usage.input_tokens * 4) / 1e6; end.tokens = { in: out.usage.input_tokens, out: 0 }; end.out = { answers: out.answers };
+  record('sarvam:prism', { inr: end.inr });
   return out.answers;
-}
+});
 
 export type Seen = Question | { type: 'score'; instructions: string; criteria: string[] };
 /** The same quick decisions about a text and pictures together. A late answer is of no use here, so it is tried only once. */
-export async function clef(state: string, images: string[], questions: Record<string, Seen>): Promise<Record<string, any>> {
+export const clef = (state: string, images: string[], questions: Record<string, Seen>): Promise<Record<string, any>> => step('clef', { kind: 'llm', by: 'sarvam', model: 'clef', in: { state, questions, images: images.length } }, async (end) => {
   guard();
   const res = await call('/v2/systemone', json({ model: 'clef', state, images: images.map((x) => `data:image/jpeg;base64,${x}`), questions }), 1, 8000);
   const out = await res.json() as any;
-  record('sarvam:clef', { inr: (out.usage.input_tokens * 20) / 1e6 });
+  end.inr = (out.usage.input_tokens * 20) / 1e6; end.tokens = { in: out.usage.input_tokens, out: 0 }; end.out = { answers: out.answers };
+  record('sarvam:clef', { inr: end.inr });
   return out.answers;
-}
+});
 
 const DONE = new Set(['completed', 'partially_completed', 'failed', 'rejected']);
 const MAX_PER_JOB = 20;

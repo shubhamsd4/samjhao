@@ -92,4 +92,6 @@ npx tsx e2e/edges.ts <lesson id>      # awkward cases in Chrome
 
 Estimated spending is logged in `.data/spend.jsonl`.
 
+With `LANGSMITH_API_KEY` in `.env.local`, every request is also a trace in LangSmith, and one lesson is one thread. Without `LANGSMITH_WORDS=yes` only names, times, tokens and costs are sent. With it, spoken words, prompts and answers go too, except what is remembered about the learner. Camera pictures and sound are never sent. "Delete everything" in the app doesn't delete traces that are already in LangSmith.
+
 If a reply seems lost, look in `.data/turns.jsonl`. It lists what was heard and what the tutor did about it. It stays on this computer.

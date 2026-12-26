@@ -18,6 +18,7 @@ import { forScreen, forVoice } from './words.ts';
 import { voiceRules, wishRules } from './lesson.ts';
 import { noteText } from './notes.ts';
 import { forgetSessions, trace, type Session } from './session.ts';
+import { step } from './smith.ts';
 import { FACT_TYPES } from '../shared/student.ts';
 import type { Lesson, Line, MadeSlide, Reply, ReplyPart } from '../shared/types.ts';
 
@@ -121,7 +122,13 @@ export const possible = (h: Pick<Hand, 'l' | 'm'>) => TOOLS.filter((t) => t.can(
 export const MOVES = ['next', 'go_to', 'quiz', 'repeat', 'pick', 'their_answer', 'pause', 'carry_on', 'ignore'];
 
 /** Carries out one tool. It never throws, except when the money is used up: a teacher is told what went wrong and can try something else. */
-export async function runTool(name: string, input: unknown, h: Hand): Promise<Result> {
+export const runTool = (name: string, input: unknown, h: Hand): Promise<Result> => step(name, { kind: 'tool', in: { input } }, async (end) => {
+  const r = await carryOut(name, input, h);
+  end.out = { text: r.text, ok: r.ok };
+  if (!r.ok && !toolOf(name)?.quiet) end.bad = r.text || 'It did not work.';
+  return r;
+});
+async function carryOut(name: string, input: unknown, h: Hand): Promise<Result> {
   const at = Date.now(), t = toolOf(name);
   const over = (r: Result, why = r.text) => { trace({ turn: h.turn, lesson: h.l.id, who: 'tool', what: name, ok: r.ok, ms: Date.now() - at, ...(r.ok || t?.quiet ? {} : { more: why.slice(0, 200) }) }); return r; };
   if (!t) return over(no(`There is no tool called ${name}.`));
