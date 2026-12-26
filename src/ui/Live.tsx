@@ -204,7 +204,7 @@ function Stage({ s, session: { files, tutor, names, text, voice }, home, open: r
   return (
     <div className="end">
       <ul style={{ display: 'contents' }}>{l.steps.map((x, i) => x.state !== 'full' && x.state !== 'known' ? null : <li key={x.id} style={{ '--i': i, animationDelay: `${i * 0.12}s` } as CSSProperties}>{['first', 'second', 'known'].includes(s.outcomes[i]) ? <Tick size={46} /> : <Open />}{x.idea}<small>{s.outcomes[i] === 'first' ? '' : s.outcomes[i] === 'second' ? t.second : s.outcomes[i] === 'known' ? t.known : s.outcomes[i] === 'missed' ? t.missed : t.skipped}</small></li>)}</ul>
-      {google && !user && left !== null ? <div className="join"><p>{t.remember}</p><div className="after"><button className="big" onClick={() => enter('#/')}><Google />{t.google}</button><button className="plain" onClick={home}>{t.new}</button></div></div>
+      {google && !user && left !== null ? <div className="join"><p>{t.remember}</p><div className="after"><button className="big" onClick={() => enter('#/')}><Google />{t.google}</button>{left > 0 && <button className="plain" onClick={home}>{t.new}</button>}</div></div>
       : <div className="after"><button className="plain" onClick={home}>{t.new}</button>{google && !user && <button className="plain" onClick={() => enter('#/')}><Google />{t.logIn}</button>}</div>}
     </div>
   );
