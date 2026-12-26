@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Arrow, Cross, Down, MicIcon, Paper, Plus } from './icons.tsx';
-import { Wave } from './Wave.tsx';
+import { paint, Room } from './Room.tsx';
 import { Choose } from './Choose.tsx';
 import { useHello } from './hello.ts';
 import { getReady } from '../lib/begin.ts';
+import { dropAsks, useAsks } from '../lib/asks.ts';
 import { teacher, type TeacherId } from '../../shared/teachers.ts';
 import { Recorder } from './Recorder.tsx';
 import { isAudio, toWav, wavSeconds } from '../lib/note.ts';
@@ -18,9 +19,10 @@ const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export function Start({ begin, problem, first }: { begin: (a: Ask) => void; problem: string; first: Ask | null }) {
   const [text, setText] = useState(first?.text ?? ''), [files, setFiles] = useState<File[]>(first?.files ?? []), [over, setOver] = useState(false), [note, setNote] = useState('');
   const [lang, setLang] = useState(() => localStorage.getItem('samjhao:lang') ?? 'hinglish'), t = words(lang);
-  const [who, setWho] = useState<TeacherId>(() => teacher(localStorage.getItem('samjhao:teacher') ?? '').id), hello = useHello(lang);
+  const [who, setWho] = useState<TeacherId>(() => teacher(localStorage.getItem('samjhao:teacher') ?? '').id), hello = useHello(lang), asks = useAsks(lang);
   const [voice, setVoice] = useState<Blob | null>(first?.voice ?? null);
   const pick = useRef<HTMLInputElement>(null), field = useRef<HTMLInputElement>(null);
+  useLayoutEffect(() => paint(who), [who]);
   useEffect(() => { if (voice) field.current?.focus(); }, [voice]);
   const ready = !!voice || files.length > 0 || text.trim().length > 1, soon = ready || text.length > 0;
   useEffect(() => { if (soon) getReady(lang, who); }, [soon, lang, who]);
@@ -46,6 +48,7 @@ export function Start({ begin, problem, first }: { begin: (a: Ask) => void; prob
     if (!ready) return;
     hello.hush();
     if (voice && !text.trim()) { setNote(t.whose); field.current?.focus(); return; }
+    dropAsks();
     begin({ text: text.trim(), files, lang, teacher: who, ...(voice ? { voice } : {}) });
   };
   const pickTeacher = (t: TeacherId) => { setWho(t); localStorage.setItem('samjhao:teacher', t); }, pickLang = (l: string) => { setLang(l); localStorage.setItem('samjhao:lang', l); };
@@ -56,9 +59,11 @@ export function Start({ begin, problem, first }: { begin: (a: Ask) => void; prob
     field.current?.focus({ preventScroll: true });
     if (what.file) pick.current!.click();
   };
+  const how = <a className="how" href="#how" onClick={(e) => { e.preventDefault(); const h = document.getElementById('how')!; h.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' }); h.focus({ preventScroll: true }); }}><span lang={langTag(lang)}>{t.how}</span><Down /></a>;
   return (
     <>
     <div className="start hero" onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={(e) => { if (!e.relatedTarget) setOver(false); }} onDrop={(e) => { e.preventDefault(); setOver(false); add(e.dataTransfer.files); }}>
+      <Room who={who} hello={hello} how={how}>
       <main>
         <h1 lang={langTag(lang)}>{t.ask}</h1>
         <p className="what" lang={langTag(lang)}>{t.what}</p>
@@ -86,9 +91,12 @@ export function Start({ begin, problem, first }: { begin: (a: Ask) => void; prob
           <Choose who={who} lang={lang} hello={hello} pick={pickTeacher} />
           <Language value={lang} pick={pickLang} />
         </div>
+        {!files.length && !voice && <div className="room-asks" lang={langTag(lang)}>
+          <h2>{asks?.length ? t.yours : t.or}</h2>
+          {!asks ? <ul className="coming" aria-hidden>{[1, 2, 3].map((n) => <li key={n} />)}</ul> : <ul>{[...new Set([...asks, t.sky, t.ball, t.thunder])].slice(0, 3).map((q) => <li key={q}><button type="button" onClick={() => ask({ text: q })}>{q}</button></li>)}</ul>}
+        </div>}
       </main>
-      <a className="how" href="#how" onClick={(e) => { e.preventDefault(); const h = document.getElementById('how')!; h.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' }); h.focus({ preventScroll: true }); }}><span lang={langTag(lang)}>{t.how}</span><Down /></a>
-      <div className="wave" style={{ '--loud': 0.7 } as React.CSSProperties}><Wave color="#ffc21a" width={4} still /></div>
+      </Room>
     </div>
     <Landing who={who} lang={lang} hello={hello} pickTeacher={pickTeacher} pickLang={pickLang} ask={ask} />
     </>

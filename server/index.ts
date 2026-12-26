@@ -33,6 +33,7 @@ import { asksTutor, notAnExplanation } from './agent.ts';
 import { teach, thinkAhead, FAST, type Thinking } from './fast.ts';
 import { decide, quiet } from './deep.ts';
 import { lookBack, NEVER, question } from './student.ts';
+import { offer } from './offer.ts';
 import { memory } from './memory.ts';
 import { noteLesson } from './notes.ts';
 import { forLesson } from './context.ts';
@@ -418,6 +419,8 @@ app.patch('/api/student/facts/:fact', async (c) => {
 app.delete('/api/student/facts/:fact', (c) => { if (!memory().forget(studentOf(c), [Number(c.req.param('fact'))])) throw new Oops('That was not found.', 404); return c.json({ ok: true }); });
 app.delete('/api/student/notes/:lesson', (c) => { if (!memory().unnote(studentOf(c), c.req.param('lesson'))) throw new Oops('That was not found.', 404); return c.json({ ok: true }); });
 app.delete('/api/student', (c) => { memory().forgetAll(studentOf(c)); forgetSessions(studentOf(c)); return c.json({ ok: true }); });
+/** Questions for the start page that fit this learner. Empty when nothing is known about them. */
+app.get('/api/asks/:lang', async (c) => c.json({ asks: TWO ? await offer(studentOf(c), language(c.req.param('lang')).id) : [] }));
 /** One question about the learner, when this is a good moment for it. Mostly null. */
 app.post('/api/lessons/:id/wonder', async (c) => {
   const l = load(c.req.param('id')), b = await c.req.json<any>(), at = ASK_AT.find((x) => x === b.at);

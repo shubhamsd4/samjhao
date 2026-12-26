@@ -15,6 +15,7 @@ import { teacher, type TeacherId } from '../../shared/teachers.ts';
 import { Teachers } from './Teachers.tsx';
 import { Known } from './Known.tsx';
 import { Start, type Ask } from './Start.tsx';
+import { paint } from './Room.tsx';
 import { Language } from './Language.tsx';
 import { fill, langTag, words } from '../lib/words.ts';
 import { Drawer, Side, useWide, type SideProps } from './Side.tsx';
@@ -45,6 +46,7 @@ export function App() {
   const go = useCallback((to: string) => { if (location.hash !== to) history.pushState(null, '', to); arrive(); }, [arrive]);
   useEffect(() => { addEventListener('hashchange', arrive); return () => removeEventListener('hashchange', arrive); }, [arrive]);
   useEffect(() => { if (location.search) history.replaceState(null, '', location.pathname + location.hash); start(); }, []);
+  useEffect(() => paint(session?.who ?? localStorage.getItem('samjhao:teacher')), [session?.who]);
   // Lessons begun before there was a list are added to it once.
   useEffect(() => { unlisted().forEach((id) => api.lesson(id).then((l) => add(l, 0), () => {})); }, []);
 

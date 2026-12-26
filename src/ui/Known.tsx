@@ -73,7 +73,7 @@ export function Known() {
   const load = () => { setProblem(''); api.known().then((k) => { setFacts(k.facts); setNotes(k.notes); }, () => setProblem('This can’t be shown right now. Check that the tutor is running.')); };
   useEffect(load, [user?.id]);
   // The side bar shows how much there is.
-  useEffect(() => { if (facts) dispatchEvent(new Event('samjhao:facts')); }, [facts]);
+  useEffect(() => { if (facts) dispatchEvent(new Event('samjhao:facts')); }, [facts, notes]);
   const gone = (what: string) => { setAsking(null); setSaid(what); requestAnimationFrame(() => head.current?.focus()); };
   const shut = (id: number | 'new') => { setOpen(null); requestAnimationFrame(() => main.current?.querySelector<HTMLElement>(`[data-edit="${id}"]`)?.focus()); };
   return (

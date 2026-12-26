@@ -1,9 +1,7 @@
 /* The start page fills the first screen, and a strip of what comes next shows there is more. */
 .start.hero { min-height: calc(100dvh - 48px); }
-.hero h1 { margin-bottom: 4px; }
-.hero .what { margin-bottom: 24px; color: var(--muted); }
+.hero .what { margin-bottom: 24px; }
 .hero .how { align-self: center; display: flex; align-items: center; gap: 6px; min-height: 44px; margin-bottom: 12px; padding: 0 14px; border-radius: 22px; color: var(--ink); font-size: 14px; font-weight: 600; text-decoration: none; transition: background-color .15s; }
-.hero .how:hover { background: var(--soft); }
 .hero .how svg { width: 18px; height: 18px; }
 .top .enter { margin-left: auto; height: 44px; padding: 0 14px; border-radius: 22px; font-size: 14px; font-weight: 600; color: var(--you); }
 .top .enter:hover { background: var(--soft); }
@@ -17,7 +15,7 @@
 .landing h2 + p { max-width: 36em; margin-top: 14px; text-wrap: pretty; }
 
 /* The whole idea */
-.landing .concept { padding: 0 clamp(12px, 3cqi, 40px) clamp(56px, 7cqi, 96px); scroll-margin-top: 20px; }
+.landing .concept { padding: 12px clamp(12px, 3cqi, 40px) clamp(56px, 7cqi, 96px); scroll-margin-top: 8px; }
 /* `clip` and not `hidden`: the card must never scroll by itself. */
 .concept .card { max-width: 1360px; margin: 0 auto; border-radius: clamp(24px, 3cqi, 40px); background: var(--sand); overflow: clip; }
 .concept h2 { padding: clamp(24px, 3cqi, 40px) 20px 0; text-align: center; }

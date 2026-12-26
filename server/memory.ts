@@ -34,6 +34,7 @@ export class Memory {
       CREATE TABLE IF NOT EXISTS notes (student TEXT NOT NULL, lesson TEXT NOT NULL, title TEXT NOT NULL, covered TEXT NOT NULL, mixed TEXT NOT NULL, helped TEXT NOT NULL, at INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (student, lesson));
       CREATE TABLE IF NOT EXISTS asked (student TEXT NOT NULL, topic TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (student, topic));
       CREATE TABLE IF NOT EXISTS tries (id INTEGER PRIMARY KEY AUTOINCREMENT, student TEXT NOT NULL, lesson TEXT NOT NULL, step TEXT NOT NULL, way TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '', ok INTEGER NOT NULL, n INTEGER, at INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS offers (student TEXT NOT NULL, lang TEXT NOT NULL, key TEXT NOT NULL, asks TEXT NOT NULL, PRIMARY KEY (student, lang));
       CREATE TABLE IF NOT EXISTS off (student TEXT NOT NULL, source TEXT NOT NULL, PRIMARY KEY (student, source));
       CREATE INDEX IF NOT EXISTS tries_of ON tries (student, way); CREATE INDEX IF NOT EXISTS facts_of ON facts (student); CREATE INDEX IF NOT EXISTS turns_of ON turns (student);`);
     // Where a fact comes from that nobody told: the way of helping it is about.
@@ -74,7 +75,7 @@ export class Memory {
     if (n) { this.retell(student); this.db.prepare('DELETE FROM turns WHERE student = ?').run(student); }
     return n;
   }
-  forgetAll(student: string) { for (const t of ['facts', 'notes', 'ideas', 'turns', 'asked', 'tries', 'off']) this.db.prepare(`DELETE FROM ${t} WHERE student = ?`).run(student); this.db.prepare('DELETE FROM students WHERE id = ?').run(student); }
+  forgetAll(student: string) { for (const t of ['facts', 'notes', 'ideas', 'turns', 'asked', 'tries', 'off', 'offers']) this.db.prepare(`DELETE FROM ${t} WHERE student = ?`).run(student); this.db.prepare('DELETE FROM students WHERE id = ?').run(student); }
   /** Someone who was not logged in now is. What was learned about them comes along; where both know something, the newer counts. */
   move(from: string, to: string) {
     if (from === to || !this.db.prepare('SELECT 1 FROM students WHERE id = ?').get(from)) return;
@@ -100,7 +101,12 @@ export class Memory {
 
   profile(student: string): string { return (this.db.prepare('SELECT profile FROM students WHERE id = ?').get(student) as { profile: string } | undefined)?.profile ?? ''; }
   setProfile(student: string, text: string) { this.meet(student); this.db.prepare('UPDATE students SET profile = ? WHERE id = ?').run(text, student); }
-  private retell(student: string) { this.db.prepare("UPDATE students SET profile = '' WHERE id = ?").run(student); }
+  /** What was made from facts goes when they change: the summary, and the questions on the start page. */
+  private retell(student: string) { this.db.prepare("UPDATE students SET profile = '' WHERE id = ?").run(student); this.unoffer(student); }
+  private unoffer(student: string) { this.db.prepare('DELETE FROM offers WHERE student = ?').run(student); }
+  /** The questions last offered in this language. `key` stands for what they were made from. */
+  offered(student: string, lang: string): { key: string; asks: string[] } | null { const r = this.db.prepare('SELECT key, asks FROM offers WHERE student = ? AND lang = ?').get(student, lang) as { key: string; asks: string } | undefined; return r ? { key: r.key, asks: JSON.parse(r.asks) } : null; }
+  offer(student: string, lang: string, key: string, asks: string[]) { this.db.prepare('INSERT OR REPLACE INTO offers (student, lang, key, asks) VALUES (?, ?, ?, ?)').run(student, lang, key, JSON.stringify(asks)); }
 
   /** How an idea went. Later tries at the same idea count instead of earlier ones. */
   went(student: string, w: Omit<Went, 'at'> & { step: string }) {
@@ -145,7 +151,7 @@ export class Memory {
     this.trim(student);
   }
   private trim(student: string) { this.notes(student).slice(MOST_NOTES).forEach((n) => this.unnote(student, n.lesson)); }
-  unnote(student: string, lesson: string): boolean { return Number(this.db.prepare('DELETE FROM notes WHERE student = ? AND lesson = ?').run(student, lesson).changes) > 0; }
+  unnote(student: string, lesson: string): boolean { this.unoffer(student); return Number(this.db.prepare('DELETE FROM notes WHERE student = ? AND lesson = ?').run(student, lesson).changes) > 0; }
   usedNote(student: string, lesson: string) { this.db.prepare('UPDATE notes SET used = ? WHERE student = ? AND lesson = ?').run(Date.now(), student, lesson); }
 
   /** Kept only until someone has looked for facts in it. */
