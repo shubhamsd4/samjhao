@@ -1,6 +1,7 @@
 import type { Glance, GlanceAsk, Look, LookAsk, Why } from '../../shared/types.ts';
 import { Notice, READS, telling } from './notice.ts';
 import type { Tutor } from './tutor.ts';
+import { ready } from '../../shared/ready.ts';
 
 /** One picture: the JPEG that is sent, and a tiny grey copy for telling whether anything changed. */
 export interface Shot { jpeg: string; grey: ArrayLike<number> }
@@ -99,8 +100,14 @@ export class Eyes {
     this.sees = g!; this.tell();
     if (!telling(g!)) this.inRow = 0; else if (this.inRow++ < PACE.times) this.soon();
     const m = this.tutor.moment(), why = m && this.notes.why({ holding: m.holding, struggling: !!m.struggling, quietFor: m.quietFor, paused: m.paused }, now);
-    if (m && why) await this.look(id, why, m, [older ?? shot, shot]);
+    // At the end there is nothing to be called back to, but a question is still welcome. A clip is stopped only for what can't wait.
+    if (!m || !why || (m.stage === 'done' && why !== 'hand') || (m.stage === 'clip' && !['hand', 'phone', 'gone', 'back'].includes(why))) return;
+    // A hand that is plainly up needs no second opinion: a good teacher stops right away.
+    if (why === 'hand' && (g!.surely || !g!.hand)) { this.notes.took(why, now); if (!this.say(why)) this.notes.missed(why, now); return; }
+    await this.look(id, why, m, [older ?? shot, shot]);
   }
+  /** Says the words that are always there. False when it can't be said now. */
+  private say(why: 'hand' | 'phone') { return this.tutor.notice({ sees: '', do: 'ask', with: why === 'hand' ? 'yes' : 'drifting', seems: 'fine', line: ready(why, this.tutor.state.lesson?.lang ?? '') }, why) !== false; }
   /** The teacher looks closer, once, and says something only when there is a reason to. */
   private async look(id: string, why: Why, m: NonNullable<ReturnType<Tutor['moment']>>, [older, shot]: Shot[]) {
     const mine = this.run, now = Date.now(), reads = READS.includes(why), big = reads ? this.lens?.shot(true) : null;
@@ -118,8 +125,8 @@ export class Eyes {
       if (l.with === 'drifting' && l.do === 'nothing') this.notes.missed(why, now);
       // Only what the teacher took in counts as read, so a page that was dropped is read afresh.
       if (l.work?.text) this.read = l.work.text;
-      this.tutor.notice(l);
-    } catch (e) { console.warn('camera:', (e as Error).message); if (mine === this.run) this.notes.missed(why, now); }
+      if (this.tutor.notice(l, why) === false) this.notes.missed(why, now);
+    } catch (e) { console.warn('camera:', (e as Error).message); if (mine === this.run && !((why === 'hand' || why === 'phone') && this.tutor.moment() && this.say(why))) this.notes.missed(why, now); }
     finally { if (mine === this.run) { this.busy = false; this.closer = null; this.tutor.reading(false); this.tell(); } }
   }
 }

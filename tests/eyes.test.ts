@@ -169,7 +169,7 @@ describe('the camera', () => {
     vi.useFakeTimers();
     let grey = 100, n = 0, closed = 0, m: typeof NOW | null = { ...NOW }, g = see(), away = false;
     const noticed: Look[] = [], asks: LookAsk[] = [], glances: GlanceAsk[] = [], felt: Glance[] = [], reads: boolean[] = [];
-    const tutor = { state: { lesson: { id: 'abc' } } as never, place: () => (away ? null : { step: 0, stage: m?.stage ?? 'teach' }), moment: () => m, glimpse: (x: Glance) => { felt.push(x); }, reading: (on: boolean) => { reads.push(on); }, notice: (l: Look) => { noticed.push(l); }, setCamera: vi.fn(), frame: (): string | undefined => undefined };
+    const tutor = { state: { lesson: { id: 'abc' } } as never, place: () => (away ? null : { step: 0, stage: m?.stage ?? 'teach' }), moment: () => m, glimpse: (x: Glance) => { felt.push(x); }, reading: (on: boolean) => { reads.push(on); }, notice: (l: Look) => { noticed.push(l); return true; }, setCamera: vi.fn(), frame: (): string | undefined => undefined };
     const eyes = new Eyes(tutor, { glance: async (_id, a) => { glances.push(a); return g; }, look: (_id, a) => { asks.push(a); return answer(a); } }, async () => ({ stream: null, lens: { shot: (wide?: boolean): Shot => ({ jpeg: `${wide ? 'big' : 'p'}${++n}`, grey: [grey, grey] }), close: () => { closed++; } } }));
     return { eyes, tutor, asks, noticed, glances, felt, reads, sees: (x: Partial<Glance>) => { g = see(x); }, move: (v: number) => { grey = v; }, now: (x: Partial<typeof NOW> | null) => { m = x && { ...NOW, ...x }; }, leave: () => { away = true; }, closed: () => closed };
   }
@@ -330,4 +330,52 @@ describe('someone who has drifted off', () => {
     expect(x.t.moment()).not.toBeNull(); x.t.notice(away('ARRE IDHAR')); expect(x.voice.said).not.toContain('ARRE IDHAR');
     await x.upTo(() => x.voice.said.includes('ARRE IDHAR'), 'the call'); expect(x.voice.said.indexOf('A2')).toBeLessThan(x.voice.said.indexOf('ARRE IDHAR'));
   });
+});
+
+describe('never sees something and stays silent', () => {
+  const call = (t: string): Look => ({ ...look('ask', t), with: 'drifting', seems: 'fine' }), hand = (t = 'HAAN BOLO'): Look => ({ ...look('ask', t), with: 'yes', seems: 'fine' });
+  const hints: Partial<ApiLike> = { cues: async (_i, keys) => Object.fromEntries(keys.map((k) => [k, line(`HINT ${k}`)])) };
+  const hinted = async () => { const x = await start(hints); await x.quiz(); await x.upTo(() => x.voice.said.at(-1) === 'HINT quiz1', 'a hint'); return x; };
+  it('calls them back from the phone though a hint has just begun', async () => {
+    const x = await hinted(); expect(x.t.notice(call('IDHAR DEKHO'), 'phone')).toBe(true); await tick(50);
+    expect(x.voice.said.at(-1)).toBe('IDHAR DEKHO'); await tick(15_000);
+    expect(x.t.state.view.kind).toBe('quiz'); x.t.pick(x.lesson.steps[0].quiz.answer); await tick(6000); expect(x.voice.said).toContain(x.lesson.steps[0].quiz.right.say);
+  });
+  it('stops in the middle of a sentence for a raised hand, and tells that sentence again afterwards', async () => {
+    const x = await start(); await tick(500); x.t.notice(hand(), 'hand'); await tick(50);
+    expect(x.voice.said).toEqual([x.lines[0], 'HAAN BOLO']); await tick(12_000); expect(x.voice.said[2]).toBe(x.lines[0]);
+  });
+  it('answers a second hand in the same words', async () => {
+    const x = await start(); x.t.notice(hand(), 'hand'); await tick(14_000); x.t.notice(hand(), 'hand'); await tick(50);
+    expect(x.voice.said.filter((s) => s === 'HAAN BOLO')).toHaveLength(2);
+  });
+  it('stops an answer for a raised hand, and hears the new question', async () => {
+    const x = await start(); await x.say('Light kya hai?'); await x.upTo(() => x.voice.said.at(-1) === 'ANSWER', 'answer'); await tick(1500); expect(x.voice.playing).toBe(true); expect(x.t.notice(hand(), 'hand')).toBe(true); await tick(50);
+    expect(x.voice.said.at(-1)).toBe('HAAN BOLO'); await tick(2100); await x.say('Aur glass mein?'); await x.upTo(() => x.asked.length === 2, 'the second question'); await x.quiz();
+  });
+  it('keeps a call back until an answer is over, also while a quiz waits', async () => {
+    const x = await start(); await x.quiz(); await x.say('Light kya hai?'); await x.upTo(() => x.voice.said.at(-1) === 'ANSWER', 'answer'); await tick(1500); expect(x.t.notice(call('IDHAR DEKHO'), 'phone')).toBe(true); await tick(100);
+    expect(x.voice.said.at(-1)).toBe('ANSWER'); await x.upTo(() => x.voice.said.includes('IDHAR DEKHO'), 'the call'); expect(x.t.state.view.kind).toBe('quiz'); await tick(15_000); expect(x.t.moment()).not.toBeNull();
+  });
+  it('says so when it could not speak, so that it is tried again', async () => { const x = await start(); x.t.onStart(); expect(x.t.notice(call('X'), 'phone')).toBe(false); });
+  it('is not blocked for ever by something that was never said', async () => {
+    const x = await start(); await x.say('Light kya hai?'); await x.upTo(() => x.voice.said.at(-1) === 'ANSWER', 'answer'); await tick(1500); x.t.notice(call('X'), 'phone'); expect(x.t.moment()).toBeNull(); await x.quiz(); await tick(16_000); expect(x.t.moment()).not.toBeNull();
+  });
+});
+describe('from the picture to the words', () => {
+  const run = async (g: () => Partial<Glance>, api: (a: LookAsk) => Promise<Look>, over: Partial<ApiLike> = {}) => {
+    const x = await start(over); let n = 0, looks = 0;
+    const eyes = new Eyes(x.t, { glance: async () => see(g()), look: async (_i, a) => { looks++; return api(a); } }, async () => ({ stream: null, lens: { shot: () => ({ jpeg: `p${++n}`, grey: [n * 20] }), close() {} } }));
+    await eyes.on(); return { ...x, eyes, looks: () => looks };
+  };
+  const broken = async (): Promise<Look> => { throw new Error('busy'); }, count = (x: { voice: FakeVoice }, w: RegExp) => x.voice.said.filter((s) => w.test(s)).length;
+  it('a plain hand is answered within two seconds, without asking the bigger model', async () => {
+    let up = false; const x = await run(() => (up ? { hand: true, surely: true } : {}), broken); await tick(3000); up = true; await tick(3100); expect(count(x, /पूछना/)).toBe(1); expect(x.looks()).toBe(0); x.eyes.off(); x.t.close();
+  });
+  it('a hand that went up while the learner was being heard is not forgotten, but one they have spoken about is', async () => {
+    let up = false; const x = await run(() => (up ? { hand: true, surely: true } : {}), broken); await tick(1500); up = true; await tick(1000); await x.say('Light kya hai?'); up = false; await x.quiz(); expect(count(x, /पूछना/)).toBeLessThanOrEqual(1); x.eyes.off(); x.t.close();
+  });
+  it('a phone is called out even when the bigger model fails', async () => { const x = await run(() => ({ doing: 'phone' }), broken); await tick(9000); expect(count(x, /फ़ोन/)).toBe(1); x.eyes.off(); x.t.close(); });
+  it('stays quiet when a closer look finds that it was no phone', async () => { const x = await run(() => ({ doing: 'phone' }), async () => ({ ...look('nothing'), with: 'yes', seems: 'fine' })); await tick(9000); expect(count(x, /फ़ोन/)).toBe(0); x.eyes.off(); x.t.close(); });
+  it('has its words in every language', async () => { const { ready } = await import('../shared/ready.ts'), { LANGUAGES } = await import('../shared/languages.ts'); for (const w of ['hand', 'phone'] as const) expect(new Set(LANGUAGES.map((l) => ready(w, l.id).caption)).size).toBe(LANGUAGES.length); });
 });

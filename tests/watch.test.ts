@@ -70,6 +70,7 @@ describe('sorting what the watcher answers', () => {
     const n = new Notice(), why = [0, 1.2, 2.4, 3.6, 6.6].map((s) => { n.add(g({ doing: 'elsewhere' }), 1e6 + s * 1000); return n.why(NOW, 1e6 + s * 1000); }); expect(why).toEqual([null, null, null, null, 'elsewhere']);
   });
   it('calls it writing only when there is a pen', () => { expect(sort(raw(['writing', 0.8], { pen: 0.04 })).doing).toBe('lesson'); expect(sort(raw(['writing', 0.8], { pen: 0.5 })).doing).toBe('writing'); });
+  it('takes a hand that is fairly plain for a hand', () => { expect(sort(raw(['lesson', 0.9], { hand: 0.7 }))).toMatchObject({ hand: true, surely: true }); expect(sort(raw(['lesson', 0.9], { hand: 0.55 }))).toMatchObject({ hand: true }); expect(sort(raw(['lesson', 0.9], { hand: 0.55 }))).not.toHaveProperty('surely'); expect(sort(raw(['lesson', 0.9], { hand: 0.2 })).hand).toBe(false); });
   it('reads no mood into an empty chair', () => { expect(sort(raw(['away', 0.9], { hand: 0.9, good: 0.9 }, ['tired', 0.9]))).toMatchObject({ seems: 'fine', hand: false, good: false }); });
 });
 

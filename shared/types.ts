@@ -153,7 +153,7 @@ export type CheckPart = { part: 'line'; line: Line } | { part: 'slide'; slide: M
 /** What the teacher decides after looking at the learner. */
 export interface Look { sees: string; do: 'nothing' | 'say' | 'ask' | 'change' | 'wait' | 'go'; line?: Line; /** For "change": how the idea is told again. */ how?: string; with?: With; seems?: Seems; work?: Work }
 /** What the quick watcher makes of one picture. */
-export interface Glance { doing: 'lesson' | 'writing' | 'phone' | 'elsewhere' | 'person' | 'away' | 'dark'; seems: Seems; shows: 'nothing' | 'page' | 'object'; readable: boolean; /** A hand is up. */ hand: boolean; /** Thumbs up. */ good: boolean; /** Looks as if they are about to guess. Only asked during a quiz. */ unsure: boolean }
+export interface Glance { doing: 'lesson' | 'writing' | 'phone' | 'elsewhere' | 'person' | 'away' | 'dark'; seems: Seems; shows: 'nothing' | 'page' | 'object'; readable: boolean; /** A hand is up. */ hand: boolean; /** So plainly that nobody needs to look again. */ surely?: boolean; /** Thumbs up. */ good: boolean; /** Looks as if they are about to guess. Only asked during a quiz. */ unsure: boolean }
 /** Why the teacher looks closer. */
 export type Why = 'back' | 'gone' | 'phone' | 'elsewhere' | 'hand' | 'work' | 'object' | 'blur' | 'stuck' | 'puzzled' | 'bored' | 'tired' | 'clicked' | 'thumb' | 'dark';
 /** What was read on the learner's page. `slip` names the kind of mistake, so that the same one is known again. */

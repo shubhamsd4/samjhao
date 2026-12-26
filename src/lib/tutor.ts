@@ -1,7 +1,8 @@
 import { fits } from '../../shared/types.ts';
 import { isGoOn, added, isNod, isUnderstood, isUnsure, isUnfinished, command, isFiller, spokenOption, withoutStop } from '../../shared/commands.ts';
 import type { Cue, CueAsk } from '../../shared/cues.ts';
-import type { Activity, CheckPart, Cite, Command, Glance, Learner, Look, LookAsk, Past, Seems, With, Lesson, Line, MadeSlide, Photo, Progress, Reply, ReplyPart, Site, Slide, Step } from '../../shared/types.ts';
+import { ready } from '../../shared/ready.ts';
+import type { Activity, CheckPart, Cite, Command, Glance, Learner, Look, LookAsk, Past, Seems, With, Lesson, Line, MadeSlide, Photo, Progress, Why, Reply, ReplyPart, Site, Slide, Step } from '../../shared/types.ts';
 import type { AskAt, Outcome, Tried } from '../../shared/student.ts';
 import type { Where } from './api.ts';
 import type { Guessed } from './sketch.ts';
@@ -938,6 +939,7 @@ export class Tutor {
 
   /** Ends the interruption: the lesson goes back to where it was. */
   private release(back = true) {
+    this.prompting = false;
     if (this.aside) { this.aside = false; this.asideTill = Date.now() + this.time.finalWait; }
     if (back && this.trying) { this.leaveToIt(); return; }
     const r = this.resumeView;
@@ -949,6 +951,8 @@ export class Tutor {
     b?.resolve();
     if (!this.state.paused) this.clipPause(false);
     this.set({});
+    // Nobody else picks this up while the lesson waits for an answer, or plays a clip.
+    if (this.nudge && !this.busy && !this.jump && !this.closed && !this.state.paused && (this.waiting || this.state.view.kind === 'clip')) this.speakUp();
   }
 
   private async heard(raw: string) {
@@ -1218,7 +1222,7 @@ export class Tutor {
 
   /** Gives the newest camera picture, when the camera is on. */
   frame: () => string | undefined = () => undefined;
-  setCamera(on: boolean) { if (!on) Object.assign(this, { seen: [], tries: [], missed: [], followed: '', glance: null, page: null, called: 0, lastLook: '', isReading: false, watched: this.watched && { ...this.watched, glances: 0, unsure: 0, wrote: 0 } }); this.set({ camera: on, ...(on ? {} : { holding: false }) }); if (!on) { this.nudge = null; this.frame = () => undefined; this.endHold?.(); } }
+  setCamera(on: boolean) { if (on && this.state.lesson) this.voice.prepare([ready('hand', this.state.lesson.lang).say]); if (!on) Object.assign(this, { seen: [], tries: [], missed: [], followed: '', glance: null, page: null, called: 0, lastLook: '', isReading: false, watched: this.watched && { ...this.watched, glances: 0, unsure: 0, wrote: 0 } }); this.set({ camera: on, ...(on ? {} : { holding: false }) }); if (!on) { this.nudge = null; this.frame = () => undefined; this.endHold?.(); } }
   private nudge: { look: Look; step: number; stage: string; at: number } | null = null;
   private endHold: ((l?: Line) => void) | null = null;
   private spokeAt = -1e9;
@@ -1317,26 +1321,31 @@ export class Tutor {
   /** What the teacher needs to know to make sense of a picture, or null when this is no time to speak up. */
   moment(): Omit<LookAsk, 'frames'> | null {
     const s = this.state, v = s.view;
-    if (this.closed || !s.lesson?.steps.length || (s.paused && !this.lent) || this.nudge || s.mode === 'listen' || s.mode === 'think' || (this.trying ? s.mode !== 'wait' : this.busy && !s.holding && !this.answering) || Date.now() - this.soundAt < this.time.falseAlarm || !['slide', 'quiz', 'explain', 'home'].includes(v.kind)) return null;
+    if (this.closed || !s.lesson?.steps.length || (s.paused && !this.lent) || (this.nudge && Date.now() - this.nudge.at < this.time.freshLook) || s.mode === 'listen' || s.mode === 'think' || (this.trying ? s.mode !== 'wait' : this.busy && !s.holding && !this.answering && !this.prompting) || Date.now() - this.soundAt < this.time.falseAlarm || !['slide', 'quiz', 'explain', 'check', 'page', 'clip', 'home', 'done'].includes(v.kind)) return null;
     const ago = (t: number) => Math.min(9999, (Date.now() - t) / 1000);
     return { step: this.stepNow, stage: this.guessing(v) ? 'guess' : v.kind === 'slide' ? 'teach' : v.kind, line: s.caption, quietFor: ago(this.heardAt), sinceSpoke: ago(this.spokeAt), sinceAsked: ago(Math.max(this.askedAt, v.kind === 'quiz' || v.kind === 'explain' || this.guessing(v) ? Date.now() : -1e9)), holding: s.holding, ...(s.paused ? { paused: true } : {}), ...(this.struggling() ? { struggling: true } : {}), recent: this.spokenUp.slice(-6), ...(this.trying ? { doing: doing(this.trying) } : {}), past: this.past(this.guessing(v) ? 'guess' : v.kind === 'slide' ? 'teach' : v.kind) };
   }
-  /** Something the teacher noticed. It is said after the current sentence, and never over the learner. */
-  notice(l: Look) {
+  /** Something the teacher noticed. It is said after the current sentence, and never over the learner. A raised hand stops the teacher at once. False when this is no time to say it, so that it is tried again. */
+  notice(l: Look, why?: Why): boolean {
     const m = this.state.camera ? this.moment() : null;
-    if (!m) return;
+    if (!m) return false;
     this.noteLook(l);
     if (l.work?.text) this.page = { text: l.work.text, at: Date.now() };
     if (l.work?.slip) this.helped.push({ way: 'slip', ok: true, detail: l.work.slip });
-    if (l.do === 'go') { this.endHold?.(l.line); return; }
-    if (l.do === 'nothing' || !l.line || this.state.holding || this.spokenUp.some((x) => alike(x, l.line!.caption))) return;
+    if (l.do === 'go') { this.endHold?.(l.line); return true; }
+    // A hand is answered every time, and a phone is called out every time, also in the same words.
+    const again = why === 'hand' || why === 'phone';
+    if (l.do === 'nothing' || !l.line || this.state.holding || (!again && this.spokenUp.some((x) => alike(x, l.line!.caption)))) return true;
     this.nudge = { look: l, step: m.step, stage: m.stage, at: Date.now() };
-    if (this.trying || this.state.paused || (this.waiting && this.state.mode === 'wait' && !this.busy)) this.speakUp();
+    // While a hint is being said, or an answer to a hand that is up again, the new thing comes first.
+    const cut = this.busy && (why === 'hand' || (this.prompting && l.with === 'drifting'));
+    if (cut || this.trying || this.state.paused || (!this.busy && (this.state.view.kind === 'clip' || (this.waiting && this.state.mode === 'wait')))) this.speakUp();
     else {
       this.set({});
       // Nobody hears the rest of this sentence, so they are called back now and it is told again afterwards.
-      if (l.with === 'drifting' && this.voice.playing && !this.busy && this.voice.progress < 0.8) { this.enough = false; this.voice.stop(); }
+      if ((l.with === 'drifting' || why === 'hand') && this.voice.playing && !this.busy && this.voice.progress < 0.8) { this.enough = false; this.voice.stop(); }
     }
+    return true;
   }
   /** Says it, and for a question leaves room for the answer. Whatever the learner says is handled like any other interruption. */
   private speakUp() {
@@ -1345,7 +1354,9 @@ export class Tutor {
     // The learner spoke, or the lesson went on, while this waited for the sentence to end.
     if (!this.moment() || (n.look.with !== 'drifting' && (this.moment()!.step !== n.step || this.moment()!.stage !== n.stage)) || this.heardAt > n.at || Date.now() - n.at > this.time.freshLook) return;
     const l = n.look, line = l.line!, mine = ++this.turn, rest = this.state.paused;
+    if (this.answering || this.prompting) { this.answering = this.prompting = false; this.abort?.abort(); this.voice.stop(); }
     this.busy ??= holder();
+    this.clipPause(true);
     this.aside = true;
     if (rest) this.set({ paused: false });
     this.resumeView ??= { view: this.state.view, focus: this.state.focus, caption: this.state.caption, reached: this.state.reached };

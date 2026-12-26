@@ -47,6 +47,7 @@ export function sort(r: Record<string, any>): Glance {
   const said = pair<Glance['doing']>('doing', 'phone', 'elsewhere', 0.6) ?? top<Glance['doing']>('doing', 'lesson'), doing = said === 'writing' && r.pen.noul < 0.25 ? 'lesson' : said, shows = top<Glance['shows']>('shows', 'nothing'), face = !['away', 'dark', 'person'].includes(doing);
   return {
     doing, shows, seems: face ? pair<Glance['seems']>('seems', 'tired', 'bored', 0.75) ?? top<Glance['seems']>('seems', 'fine') : 'fine', readable: shows === 'page' && r.readable.noul >= 0.5,
-    hand: face && r.hand.noul >= 0.7, good: face && r.good.noul >= 0.7, unsure: face && (r.unsure?.noul ?? 0) >= 0.6,
+    // Raised hands score from 0.7, and everything else at most 0.2 (evals/fixtures/looks), so there is room on both sides.
+    hand: face && r.hand.noul >= 0.5, ...(face && r.hand.noul >= 0.65 ? { surely: true } : {}), good: face && r.good.noul >= 0.7, unsure: face && (r.unsure?.noul ?? 0) >= 0.6,
   };
 }
