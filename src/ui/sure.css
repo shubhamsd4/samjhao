@@ -10,3 +10,6 @@ dialog.sure .choose button:hover { background: var(--soft); }
 dialog.sure .choose button:disabled { opacity: .5; cursor: default; }
 dialog.sure .choose .danger, .sure .choose .danger:hover { background: #a3160f; color: #fff; }
 dialog.sure .wrong { margin: 12px 0 0; color: #a3160f; }
+dialog.log .choose .go, dialog.log .choose .go:hover { display: inline-flex; align-items: center; gap: 10px; background: var(--you); color: #fff; }
+dialog.log .choose .go svg { width: 24px; height: 24px; padding: 3px; border-radius: 50%; background: #fff; }
+@media (max-width: 480px) { dialog.log .choose { flex-direction: column-reverse; } dialog.log .choose .go, dialog.log .choose .go:hover { justify-content: center; min-height: 52px; padding: 0 12px; line-height: 22px; } }

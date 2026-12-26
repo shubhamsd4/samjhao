@@ -147,7 +147,7 @@ function Origin({ s, t }: { s: State; t: ReturnType<typeof words> }) {
 }
 
 function Stage({ s, session: { files, tutor, names, text, voice }, home }: { s: State; session: Session; home: () => void }) {
-  const { user, google } = useAccount(), v = s.view, l = s.lesson, t = words(l?.lang ?? localStorage.getItem('samjhao:lang') ?? 'hinglish');
+  const { user, google, left } = useAccount(), v = s.view, l = s.lesson, t = words(l?.lang ?? localStorage.getItem('samjhao:lang') ?? 'hinglish');
   // The idea they chose is being written.
   if (v.kind === 'soon' && l) return <div className="prep"><h1 aria-live="polite">{l.steps[v.step].idea}</h1></div>;
   if (v.kind === 'prep' || !l) {
@@ -188,7 +188,8 @@ function Stage({ s, session: { files, tutor, names, text, voice }, home }: { s: 
   return (
     <div className="end">
       <ul style={{ display: 'contents' }}>{l.steps.map((x, i) => x.state !== 'full' && x.state !== 'known' ? null : <li key={x.id} style={{ '--i': i, animationDelay: `${i * 0.12}s` } as CSSProperties}>{['first', 'second', 'known'].includes(s.outcomes[i]) ? <Tick size={46} /> : <Open />}{x.idea}<small>{s.outcomes[i] === 'first' ? '' : s.outcomes[i] === 'second' ? t.second : s.outcomes[i] === 'known' ? t.known : s.outcomes[i] === 'missed' ? t.missed : t.skipped}</small></li>)}</ul>
-      <div className="after"><button className="plain" onClick={home}>{t.new}</button>{google && !user && <button className="plain" onClick={() => enter('#/')}><Google />{t.logIn}</button>}</div>
+      {google && !user && left !== null ? <div className="join"><p>{t.remember}</p><div className="after"><button className="big" onClick={() => enter('#/')}><Google />{t.google}</button><button className="plain" onClick={home}>{t.new}</button></div></div>
+      : <div className="after"><button className="plain" onClick={home}>{t.new}</button>{google && !user && <button className="plain" onClick={() => enter('#/')}><Google />{t.logIn}</button>}</div>}
     </div>
   );
 }

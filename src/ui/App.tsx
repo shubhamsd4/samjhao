@@ -1,13 +1,15 @@
 import type { Lips } from '../lib/lips.ts';
 import { isNew, met, takeWords } from '../lib/begin.ts';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { api } from '../lib/api.ts';
+import { api, LogInFirst } from '../lib/api.ts';
+import { takeAsk } from '../lib/kept.ts';
+import { LogIn } from './LogIn.tsx';
 import { Mic } from '../lib/mic.ts';
 import { Tutor } from '../lib/tutor.ts';
 import { Voice } from '../lib/voice.ts';
 import { Files } from '../lib/pdf.ts';
 import { add, keep, lessons, placeOf, unlisted, touch, watch } from '../lib/shelf.ts';
-import { enter, start, useAccount } from '../lib/account.ts';
+import { enter, load, mustEnter, start, useAccount } from '../lib/account.ts';
 import { noteName } from '../lib/note.ts';
 import type { Lesson } from '../../shared/types.ts';
 import { Live } from './Live.tsx';
@@ -34,6 +36,7 @@ export function App() {
   const [open, setOpen] = useState(false), [visit, setVisit] = useState(0), wide = useWide();
   // Someone new sees the page on its own. The side bar comes once there is a lesson to keep in it.
   const { user, google } = useAccount(), some = useSyncExternalStore(watch, lessons).length > 0, bar = wide && (some || !!user || route.at !== 'start');
+  const [asking, setAsking] = useState<Ask | null>(null), [kept, setKept] = useState(false);
   const stop = useRef<() => void>(() => {}), run = useRef(0), live = useRef<string | null>(null);
 
   /** Ends the open lesson: its voice, its microphone and anything it was still waiting for. */
@@ -46,13 +49,16 @@ export function App() {
   const go = useCallback((to: string) => { if (location.hash !== to) history.pushState(null, '', to); arrive(); }, [arrive]);
   useEffect(() => { addEventListener('hashchange', arrive); return () => removeEventListener('hashchange', arrive); }, [arrive]);
   useEffect(() => { if (location.search) history.replaceState(null, '', location.pathname + location.hash); start(); }, []);
+  // Back from logging in, or from changing their mind: what they had asked for is still there.
+  useEffect(() => { void takeAsk().then((a) => { if (!a || live.current || run.current) return; setLast(a); setKept(true); setVisit((n) => n + 1); }); }, []);
   useEffect(() => paint(session?.who ?? localStorage.getItem('samjhao:teacher')), [session?.who]);
   // Lessons begun before there was a list are added to it once.
   useEffect(() => { unlisted().forEach((id) => api.lesson(id).then((l) => add(l, 0), () => {})); }, []);
 
   /** Everything that needs a tap (sound and the microphone) starts here, inside the tap. */
   const begin = useCallback(async (lang: string, who: TeacherId, ask: Ask | null, id: string | null) => {
-    leave();
+    if (ask && mustEnter()) { setAsking(ask); return; }
+    leave(); setKept(false);
     const mine = run.current, gone = () => mine !== run.current;
     setProblem('');
     const voice = new Voice(lang, who), files = new Files(ask?.files ?? []);
@@ -89,9 +95,9 @@ export function App() {
         if (p.type === 'read') files.lesson = p.lesson.id;
         if (p.type === 'title') heard.then((ok) => ok && mic.terms([...p.keyterms, p.title]));
         // The address changes only once the lesson is saved, so a reload never lands on something unfinished.
-        if (p.type === 'ready') { add(p.lesson); live.current = p.lesson.id; history.pushState(null, '', `#/lesson/${p.lesson.id}`); setRoute(here()); }
+        if (p.type === 'ready') { void load(); add(p.lesson); live.current = p.lesson.id; history.pushState(null, '', `#/lesson/${p.lesson.id}`); setRoute(here()); }
         if (p.type === 'error' && !tutor.state.lesson?.steps.some((s) => s?.state === 'slide' || s?.state === 'full')) { leave(); setProblem(p.message); }
-      }, abort.signal).catch((e: Error) => { if (e.name === 'AbortError' || gone()) return; leave(); setProblem(e.message); });
+      }, abort.signal).catch((e: Error) => { if (e.name === 'AbortError' || gone()) return; leave(); if (e instanceof LogInFirst) { setAsking(ask); void load(); } else setProblem(e.message); });
     }
     let step = -1;
     tutor.subscribe(() => { const s = tutor.state; if (s.lesson && !s.building && !gone() && (step >= 0 || s.view.kind === 'done')) keep(s.lesson, step, s.outcomes, s.view.kind === 'done'); });
@@ -107,7 +113,7 @@ export function App() {
   useEffect(() => { if (open && tutor) return tutor.subscribe(() => { if (!tutor.state.paused) { held.current = null; setOpen(false); } }); }, [open, tutor]);
   useEffect(() => { setOpen(false); }, [route.at, route.id]);
 
-  const home = () => { shut(); setLast(null); setVisit((n) => n + 1); go('#/'); };
+  const home = () => { shut(); setLast(null); setKept(false); setVisit((n) => n + 1); go('#/'); };
   const side: SideProps = {
     at: route.at, id: session ? live.current : route.id, tutor, fresh: home, about: () => { held.current = null; setOpen(false); go('#/you'); },
     idea: (i) => { held.current = null; setOpen(false); tutor?.goTo(i); },
@@ -124,8 +130,9 @@ export function App() {
       {bar ? <Side {...side} /> : <>{drawer}<header className="top"><button className="menu" aria-label="Your lessons" title="Your lessons" onClick={() => menu.current()}><Menu /></button><b>Samjhao</b>{google && !user && <button className="enter" onClick={() => enter()}>Log in</button>}</header></>}
       <div className="pane">
         {route.at === 'lesson' ? <Resume key={route.id} id={route.id} begin={(l, lang, who) => { if (lang === l.lang && who === teacher(l.teacher).id) begin(lang, who, null, l.id); else begin(lang, who, { text: '', files: [], lang, teacher: who, from: l.id }, null); }} problem={problem} />
-          : route.at === 'known' ? <Known /> : <Start key={visit} problem={problem} first={last} begin={(a) => { setLast(a); begin(a.lang, a.teacher, a, null); }} />}
+          : route.at === 'known' ? <Known /> : <Start key={visit} problem={problem} first={last} back={kept && !!user} begin={(a) => { setLast(a); begin(a.lang, a.teacher, a, null); }} />}
       </div>
+      {asking && <LogIn ask={asking} close={() => setAsking(null)} />}
     </div>
   );
 }

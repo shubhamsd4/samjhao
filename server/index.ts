@@ -11,6 +11,7 @@ import { DATA, ROOT, env } from './env.ts';
 import { carryOn, going, heard as noted, inLesson, request, told as noteTold, tracing, type Going } from './smith.ts';
 import { LIMIT, payFor, spent } from './budget.ts';
 import { addressOf } from './address.ts';
+import { free, inviting, left, LOG_IN, take } from './free.ts';
 import { hearRecording, readPdf, readSpeech, startSpeech, sarvamKey } from './sarvam.ts';
 import { readVideo, videoId } from './youtube.ts';
 import { activity } from './home.ts';
@@ -106,7 +107,7 @@ app.onError((e, c) => {
   return e.name === 'BudgetError' ? c.json({ error: e.message }, 429) : c.json({ error: 'Something went wrong. Please try again.' }, 500);
 });
 
-login(app);
+login(app); free(app);
 /** Whoever sends a request pays for what it starts, up to their share of the day. */
 app.use('/api/*', (c, next) => payFor({ visitor: userOf(c)?.student ?? guestOf(c) ?? undefined, address: addressOf((c.env as { incoming?: IncomingMessage }).incoming) }, next));
 /** Every request is one trace. The camera's quick looks are left out, because there is one every few seconds. */
@@ -148,7 +149,7 @@ app.post('/api/begin', async (c) => {
 app.post('/api/lessons/:id/cues', async (c) => {
   const l = load(c.req.param('id')), b = await c.req.json<any>(), keys = [...new Set<Cue>((Array.isArray(b.keys) ? b.keys : []).filter((k: Cue) => CUES.includes(k)))].slice(0, 6);
   if (!keys.length) return c.json({});
-  return c.json(await cues(l, keys, { step: Number.isInteger(b.step) ? b.step : -1, line: text(b.line, 400), heard: text(b.heard, 500), recent: (Array.isArray(b.recent) ? b.recent : []).slice(-10).map((x: unknown) => text(x, 160)), ...(Number.isInteger(b.next) ? { next: b.next } : {}), ...(b.why === 'soon' || b.why === 'thinking' ? { why: b.why } : {}) }));
+  return c.json(await cues(l, keys, { guest: inviting(c), step: Number.isInteger(b.step) ? b.step : -1, line: text(b.line, 400), heard: text(b.heard, 500), recent: (Array.isArray(b.recent) ? b.recent : []).slice(-10).map((x: unknown) => text(x, 160)), ...(Number.isInteger(b.next) ? { next: b.next } : {}), ...(b.why === 'soon' || b.why === 'thinking' ? { why: b.why } : {}) }));
 });
 app.get('/api/lessons/:id', (c) => c.json(load(c.req.param('id'))));
 
@@ -166,6 +167,7 @@ app.get('/api/photos/:file', (c) => {
 });
 
 app.post('/api/lessons', bodyLimit({ maxSize: MAX_ALL + 100_000, onError: (c) => c.json({ error: `Those files are too large. Add up to ${Math.round(MAX_ALL / 1024 / 1024)} MB at a time.` }, 413) }), async (c) => {
+  if (left(c) === 0) return c.json({ error: LOG_IN, login: true }, 401);
   const form = await (Number(c.req.header('content-length') ?? Infinity) > 1_000_000 ? inTurn(() => c.req.formData()) : c.req.formData()), student = studentOf(c);
   const text = String(form.get('text') ?? '').trim().slice(0, 500);
   const lang = language(String(form.get('lang') ?? '')).id as Lang;
@@ -189,6 +191,8 @@ app.post('/api/lessons', bodyLimit({ maxSize: MAX_ALL + 100_000, onError: (c) =>
   if (pcm && (pdfs.length || video)) throw new Oops('Use a recording, a video or PDFs, one kind at a time.');
   if (video && pdfs.length) throw new Oops('Use a video or PDFs, one kind at a time.');
 
+  const giveBack = take(c);
+  if (!giveBack) return c.json({ error: LOG_IN, login: true }, 401);
   c.header('content-type', 'application/x-ndjson; charset=utf-8');
   c.header('cache-control', 'no-store');
   return stream(c, async (out) => {
@@ -230,6 +234,7 @@ app.post('/api/lessons', bodyLimit({ maxSize: MAX_ALL + 100_000, onError: (c) =>
       tell({ type: 'ready', lesson });
     } catch (e) {
       const err = e as Error;
+      giveBack(); // A lesson that could not be made doesn't count.
       if (!(err instanceof Oops)) console.error(err);
       const own = err instanceof Oops || err.name === 'BudgetError' || /^(This video|Nothing in|The lesson|YouTube|Reading this)/.test(err.message);
       tell({ type: 'error', message: own ? err.message : 'The lesson could not be made. Please try again.' });

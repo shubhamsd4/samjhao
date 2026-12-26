@@ -16,7 +16,7 @@ export interface Ask { text: string; files: File[]; lang: string; teacher: Teach
 const MAX = 5;
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function Start({ begin, problem, first }: { begin: (a: Ask) => void; problem: string; first: Ask | null }) {
+export function Start({ begin, problem, first, back }: { begin: (a: Ask) => void; problem: string; first: Ask | null; /** They have just logged in, and what they asked for is here again. */ back?: boolean }) {
   const [text, setText] = useState(first?.text ?? ''), [files, setFiles] = useState<File[]>(first?.files ?? []), [over, setOver] = useState(false), [note, setNote] = useState('');
   const [lang, setLang] = useState(() => localStorage.getItem('samjhao:lang') ?? 'hinglish'), t = words(lang);
   const [who, setWho] = useState<TeacherId>(() => teacher(localStorage.getItem('samjhao:teacher') ?? '').id), hello = useHello(lang), asks = useAsks(lang);
@@ -86,6 +86,7 @@ export function Start({ begin, problem, first }: { begin: (a: Ask) => void; prob
             </div>
           </div>
           {(note || problem) && <p className="problem" role="alert">{note || problem}</p>}
+          {back && ready && !note && !problem && <p className="back" role="status">{t.loggedIn}</p>}
         </form>
         <div className="with">
           <Choose who={who} lang={lang} hello={hello} pick={pickTeacher} />

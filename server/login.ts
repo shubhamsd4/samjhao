@@ -7,6 +7,7 @@ import { ACCOUNT, STAY, accounts, type User } from './accounts.ts';
 import { env } from './env.ts';
 import { forgetSessions } from './session.ts';
 import { memory } from './memory.ts';
+import { left } from './free.ts';
 import { STUDENT_ID } from '../shared/student.ts';
 import { MOST_ROWS, type Me, type Row } from '../shared/account.ts';
 
@@ -21,7 +22,7 @@ const tokenAt = () => (fake() ? `${fake()}/token` : 'https://oauth2.googleapis.c
 
 /** Our own address, as Google knows it. Anywhere but this computer it has to be set, so that nobody can choose it by what they send. */
 const base = (c: Context) => { const set = (env('SAMJHAO_URL') || process.env.RENDER_EXTERNAL_URL || '').replace(/\/+$/, ''), host = c.req.header('host') ?? ''; return set || (LOCAL.test(host) ? `http://${host}` : ''); };
-const ready = (c: Context) => !!(key('GOOGLE_CLIENT_ID') && key('GOOGLE_CLIENT_SECRET') && base(c));
+export const ready = (c: Context) => !!(key('GOOGLE_CLIENT_ID') && key('GOOGLE_CLIENT_SECRET') && base(c));
 const secret = () => randomBytes(32).toString('base64url');
 const same = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
 /** Only our own places, so a link can't send anyone elsewhere after logging in. */
@@ -37,7 +38,7 @@ export function login(app: Hono) {
   app.get('/api/me', (c) => {
     const u = userOf(c);
     c.header('cache-control', 'no-store');
-    return c.json({ user: u && { id: u.id, name: u.name, email: u.email }, google: ready(c) } satisfies Me);
+    return c.json({ user: u && { id: u.id, name: u.name, email: u.email }, google: ready(c), left: left(c) } satisfies Me);
   });
 
   app.get('/api/auth/google', (c) => {

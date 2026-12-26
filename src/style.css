@@ -150,6 +150,7 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .files button { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; color: var(--muted); }
 .files button svg { width: 16px; height: 16px; }
 .problem { margin-top: 8px; padding-left: 16px; font-size: 14px; color: #a3160f; font-weight: 500; }
+.start .back { margin: 12px 4px 0; font-size: 16px; line-height: 24px; font-weight: 500; }
 .start .with { margin-top: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; }
 .start .by { height: 40px; display: flex; align-items: center; gap: 8px; padding: 0 12px 0 6px; border-radius: 20px; font-size: 14px; font-weight: 500; transition: background-color .15s; }
 .start :is(.by:hover, .by[aria-expanded=true]), .start select:hover { background: var(--soft); }
@@ -348,6 +349,11 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .end .after { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 .end .after .plain { display: inline-flex; align-items: center; gap: 8px; }
 .end .after svg { width: 18px; height: 18px; }
+.end .join { display: grid; gap: 12px; font-size: 20px; line-height: 28px; }
+.end .join .after { align-items: center; }
+.end .join { margin-top: 12px; }
+.end .join .big { display: inline-flex; align-items: center; gap: 10px; height: 48px; padding: 0 22px 0 14px; border-radius: 24px; background: #fff; color: #17132e; }
+.end .join .big svg { width: 24px; height: 24px; padding: 3px; border-radius: 50%; background: #fff; }
 .end li { display: flex; gap: 16px; align-items: center; font-size: clamp(22px, 2.3vw, 32px); line-height: 1.15; font-weight: 600; letter-spacing: -.03em; animation: rise .4s ease-out both; }
 .end li small { margin-left: auto; font-size: 14px; font-weight: 500; letter-spacing: 0; color: var(--quiet); text-align: right; }
 .end svg { flex: none; width: 32px; height: 32px; }

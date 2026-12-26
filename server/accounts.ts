@@ -12,7 +12,7 @@ export interface User { id: string; name: string; email: string; /** Never sent 
 export const STAY = 90 * 86_400_000;
 /** Browsers may not name an id that starts like this. */
 export const ACCOUNT = 'account-';
-const keyOf = (token: string) => createHash('sha256').update(token).digest('hex');
+export const keyOf = (token: string) => createHash('sha256').update(token).digest('hex');
 
 export class Accounts {
   private db: DatabaseSync;
@@ -21,7 +21,9 @@ export class Accounts {
     this.db.exec(`PRAGMA journal_mode = WAL; PRAGMA busy_timeout = 3000; PRAGMA secure_delete = ON;
       CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, google TEXT NOT NULL UNIQUE, name TEXT NOT NULL, email TEXT NOT NULL, student TEXT NOT NULL UNIQUE, at INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS logins (key TEXT PRIMARY KEY, user TEXT NOT NULL, until INTEGER NOT NULL);
-      CREATE TABLE IF NOT EXISTS shelf (user TEXT NOT NULL, lesson TEXT NOT NULL, row TEXT, changed INTEGER NOT NULL, PRIMARY KEY (user, lesson));`);
+      CREATE TABLE IF NOT EXISTS shelf (user TEXT NOT NULL, lesson TEXT NOT NULL, row TEXT, changed INTEGER NOT NULL, PRIMARY KEY (user, lesson));
+      CREATE TABLE IF NOT EXISTS free (id INTEGER PRIMARY KEY, guest TEXT NOT NULL, address TEXT NOT NULL, at INTEGER NOT NULL);
+      CREATE INDEX IF NOT EXISTS free_guest ON free (guest); CREATE INDEX IF NOT EXISTS free_address ON free (address, at);`);
   }
   close() { this.db.close(); }
 
@@ -44,6 +46,14 @@ export class Accounts {
   logout(token: string | undefined) { if (token) this.db.prepare('DELETE FROM logins WHERE key = ?').run(keyOf(token)); }
   /** The account, every login and the list of lessons. */
   remove(user: string) { this.db.prepare('DELETE FROM logins WHERE user = ?').run(user); this.db.prepare('DELETE FROM shelf WHERE user = ?').run(user); this.db.prepare('DELETE FROM users WHERE id = ?').run(user); }
+
+  /** Lessons made without an account: by this browser ever, and from this address since then. */
+  used(guest: string, address: string, since: number) {
+    const n = (sql: string, ...x: (string | number)[]) => (this.db.prepare(`SELECT COUNT(*) n FROM free WHERE ${sql}`).get(...x) as unknown as { n: number }).n;
+    return { guest: n('guest = ?', guest), address: n('address = ? AND at > ?', address, since) };
+  }
+  use(guest: string, address: string, at: number): number { return Number(this.db.prepare('INSERT INTO free (guest, address, at) VALUES (?, ?, ?)').run(guest, address, at).lastInsertRowid); }
+  unuse(id: number) { this.db.prepare('DELETE FROM free WHERE id = ?').run(id); }
 
   /** Takes what one browser has and gives back everything. The newest change to a lesson counts, and taking one off the list is a change too. */
   sync(user: string, rows: Row[]): Row[] {

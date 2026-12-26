@@ -5,9 +5,11 @@ import { fresh, student } from './student.ts';
 
 /** Whose lessons this browser holds. They are never mixed with someone else's. */
 const WHOSE = 'samjhao:account';
-let me: Me = { user: null, google: false }, waiting: ReturnType<typeof setTimeout> | undefined, busy: Promise<void> | null = null, again = false;
+let me: Me = { user: null, google: false, left: null }, waiting: ReturnType<typeof setTimeout> | undefined, busy: Promise<void> | null = null, again = false;
 const listeners = new Set<() => void>();
 const set = (next: Me) => { me = next; listeners.forEach((f) => f()); };
+/** They have had their free lessons, and have not logged in. */
+export const mustEnter = () => !me.user && me.google && me.left === 0;
 export const useAccount = () => useSyncExternalStore((f) => { listeners.add(f); return () => listeners.delete(f); }, () => me);
 
 const whose = () => { try { return localStorage.getItem(WHOSE) ?? ''; } catch { return ''; } };
@@ -32,12 +34,12 @@ function sync(): Promise<void> {
 
 /** Finds out who is logged in. Without an answer everything stays as it is. */
 export async function load() {
-  const res = await fetch('/api/me').catch(() => null), got = res?.ok ? await res.json().catch(() => null) as Me | null : null;
+  const res = await fetch('/api/me', { headers: { 'x-student': student() } }).catch(() => null), got = res?.ok ? await res.json().catch(() => null) as Me | null : null;
   if (!got) return;
   const user = got.user ?? null, was = whose();
   if (was && was !== user?.id) empty();
   if (user) try { localStorage.setItem(WHOSE, user.id); } catch { /* Blocked: nothing is kept here anyway. */ }
-  set({ user, google: !!got.google });
+  set({ user, google: !!got.google, left: got.left ?? null });
   if (user) await sync().then(() => { if (!was) dispatchEvent(new Event('samjhao:facts')); }, (e) => console.warn(e));
 }
 export function start() {

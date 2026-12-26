@@ -1,0 +1,52 @@
+/** One free lesson, then logging in, in real Chrome with a pretend Google. No models, so it costs nothing.
+ * Start a server with its own data: `SAMJHAO_DATA=<new folder> SAMJHAO_BUDGET_USD=0 SAMJHAO_FREE_LESSONS=1 SAMJHAO_GOOGLE=http://localhost:3299 GOOGLE_CLIENT_ID=us GOOGLE_CLIENT_SECRET=shh PORT=3298 npx tsx server/index.ts`
+ * then `npx tsx e2e/free.ts http://localhost:3298 <data folder> <out folder>` */
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import { createServer } from 'node:http';
+import { DatabaseSync } from 'node:sqlite';
+import puppeteer, { type Page } from 'puppeteer-core';
+const [url, data, out] = process.argv.slice(2);
+if (!url || !data || !out) throw new Error('Give a url, the data folder and an out folder.');
+fs.mkdirSync(out, { recursive: true });
+let yes = true, n = 0; const codes = new Map<string, URLSearchParams>();
+const google = createServer(async (req, res) => {
+  const u = new URL(req.url!, 'http://localhost');
+  if (u.pathname === '/auth') {
+    const q = u.searchParams, back = new URL(q.get('redirect_uri')!), code = Math.random().toString(36).slice(2);
+    codes.set(code, q); back.searchParams.set('state', q.get('state')!); if (yes) back.searchParams.set('code', code); else back.searchParams.set('error', 'access_denied');
+    return void res.writeHead(302, { location: String(back) }).end();
+  }
+  let body = ''; for await (const b of req) body += b;
+  const q = codes.get(new URLSearchParams(body).get('code') ?? '')!;
+  res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify({ id_token: `x.${Buffer.from(JSON.stringify({ iss: 'https://accounts.google.com', aud: 'us', exp: Date.now() / 1000 + 60, nonce: q.get('nonce'), sub: `free-${Date.now()}`, name: 'Asha Rao', email: 'asha@example.com' })).toString('base64url')}.x` }));
+}).listen(3299);
+const browser = await puppeteer.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true });
+let bad = 0; const ok = (what: string, good: boolean, more: unknown = '') => { if (!good) bad++; console.log(good ? 'ok  ' : 'FAIL', what, good ? '' : JSON.stringify(more)); };
+const rest = (ms: number) => new Promise((r) => setTimeout(r, ms)), said = (p: Page) => p.evaluate(() => document.body.innerText);
+const used = (guest: string) => { const d = new DatabaseSync(`${data}/accounts.db`), k = createHash('sha256').update(guest).digest('hex'); d.prepare('INSERT INTO free (guest, address, at) VALUES (?, ?, ?)').run(k, `test${++n}`, Date.now()); d.close(); };
+const counted = () => { const d = new DatabaseSync(`${data}/accounts.db`), r = d.prepare('SELECT COUNT(*) n FROM free').get() as { n: number }; d.close(); return r.n; };
+const pdf = `${out}/notes.pdf`; fs.writeFileSync(pdf, '%PDF-1.4\nnot really');
+for (const [size, w, h, lang] of [['desktop', 1280, 800, 'hinglish'], ['phone', 390, 844, 'ta']] as const) {
+  console.log(`\n${size}`); const errors: string[] = [], p = await (await browser.createBrowserContext()).newPage(); p.setDefaultTimeout(8000); await p.setViewport({ width: w, height: h }); p.on('pageerror', (e: any) => errors.push(e.message));
+  await p.goto(url); await p.evaluate((l) => localStorage.setItem('samjhao:lang', l), lang); await p.reload(); await p.waitForSelector('.start form'); await rest(500);
+  const guest = (await p.evaluate(() => localStorage.getItem('samjhao:student')))!, before = counted();
+  const start = async () => { await p.waitForSelector('.go'); await p.click('form .go'); };
+  await p.type('.row input[type=text]', 'Why is the sky blue?'); await start(); await rest(1200);
+  ok('the first lesson is not held back, and one that fails is not counted', !(await p.$('dialog.log')) && counted() === before, [counted(), before]);
+  used(guest); await p.goto('about:blank'); await p.goto(url); await p.waitForSelector('.start form'); await rest(500);
+  await (await p.$('input[type=file]'))!.uploadFile(pdf); await p.type('.row input[type=text]', 'only page two'); await start(); await p.waitForSelector('dialog.log[open]'); await rest(300);
+  await p.screenshot({ path: `${out}/${size}-1-ask.png` });
+  const fits = await p.$eval('dialog.log', (d) => { const r = d.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && d.scrollWidth <= d.clientWidth && [...d.querySelectorAll('button')].every((b) => b.offsetHeight >= 44); }); ok('the second asks them to log in, and it fits', fits);
+  await p.click('dialog.log .choose button:first-child'); await rest(200);
+  ok('"not now" keeps what they typed', !(await p.$('dialog.log')) && (await p.$eval('.row input[type=text]', (i: any) => i.value)) === 'only page two' && /notes\.pdf/.test(await said(p)));
+  const enter = async () => { await start(); await p.waitForSelector('dialog.log[open]'); await Promise.all([p.waitForNavigation(), p.click('dialog.log .choose .go')]); await p.waitForSelector('.files li'); await rest(600); };
+  yes = false; await enter(); ok('changing their mind at Google keeps it too, and does not say they are in', (await p.$eval('.row input[type=text]', (i: any) => i.value)) === 'only page two' && !(await p.$('.start .back')));
+  yes = true; await enter(); await p.waitForSelector('.start .back'); await p.screenshot({ path: `${out}/${size}-2-back.png` });
+  ok('after logging in the PDF and the words are waiting', (await p.$eval('.row input[type=text]', (i: any) => i.value)) === 'only page two' && /notes\.pdf/.test(await said(p)));
+  const sent = p.waitForResponse((r) => r.url().endsWith('/api/lessons')); await start(); ok('and the lesson can start', (await sent).status() === 200); await rest(500);
+  ok('no login is asked for again', !(await p.$('dialog.log'))); ok('nothing broke', !errors.length, errors);
+}
+// A browser that doesn't know its count yet is told by the server.
+{ const g = '00000000-0000-4000-8000-0000000000aa'; used(g); const f = new FormData(); f.set('text', 'hi there'); const r = await fetch(`${url}/api/lessons`, { method: 'POST', headers: { 'x-student': g }, body: f }); ok('the server itself refuses a second one', r.status === 401 && (await r.json()).login === true); }
+await browser.close(); google.close(); console.log(bad ? `\n${bad} failed` : '\nall good'); process.exit(bad ? 1 : 0);
