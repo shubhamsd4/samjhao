@@ -1,0 +1,90 @@
+import { teacher } from './teachers.ts';
+import type { Cite, Line, MadeSlide } from './types.ts';
+
+/** Where the learner is in what they read or watch by themselves. `text` is what stands on that page, for a page that was not read by the server. */
+export interface Spot { source: string; page?: number; time?: number; /** The line they chose. */ line?: string; text?: string; /** The furthest they have got: the pages they were on, or the second they reached. */ read?: number[] }
+export interface Turn { heard: string; said: string }
+
+export const ACTS = ['quiz', 'cards', 'next', 'back', 'page', 'play', 'pause', 'rewind', 'teach', 'translate', 'clear'] as const;
+/** Something the screen does because they asked for it. */
+export type Act = (typeof ACTS)[number];
+export const SCOPES = ['line', 'page', 'read', 'all'] as const;
+export type Scope = (typeof SCOPES)[number];
+
+/** Sent while an answer is being written. */
+export type AskPart =
+  | { part: 'cite'; cite: Cite }
+  | { part: 'line'; line: Line }
+  | { part: 'slide'; slide: MadeSlide }
+  | { part: 'do'; act: Act; n?: number; scope?: Scope }
+  /** Something about them was kept, because they asked for it. */
+  | { part: 'saved'; id: number; fact: string }
+  | { part: 'end'; asks?: boolean }
+  | { part: 'error'; message?: string };
+
+/** One quiz question or flashcard. A card has no options. */
+export interface Item { id: string; ask: Line; options: string[]; answer: number; /** What is right, in a few words: the back of a card, and what is said after a quiz answer. */ back: Line; cite: Cite }
+export type Kind = 'quiz' | 'cards';
+export interface PracticeAsk { kind: Kind; scope: Scope; spot: Spot; n: number; /** Questions they had before, so that new ones come. */ had: string[] }
+export interface Marked { right: boolean; line: Line }
+
+export const SAY = ['read', 'watch', 'line', 'stuck', 'fast', 'phone', 'good', 'tired', 'gone', 'back', 'last', 'camera', 'seen', 'open', 'right', 'wrong', 'card', 'finish', 'none', 'failed', 'again', 'forgot'] as const;
+/** What the teacher says at moments that come up again and again. It is written down, so it is said at once and costs nothing. */
+export type Say = (typeof SAY)[number];
+
+/** `{he|she}` depends on the teacher. Hindi words are in Devanagari, because that is what the voice reads best. */
+const HINDI: Record<Say, string> = {
+  read: 'आराम से पढ़ो। जहाँ अटको, बताओ या line चुनो।',
+  watch: 'मैं भी देख {रहा|रही} हूँ। सवाल आते ही video रुक जाएगा।',
+  line: 'यह वाली line? समझाऊँ?',
+  stuck: 'इस page पर थोड़ा समय हो गया। कोई line समझाऊँ?',
+  fast: 'थोड़ा तेज़ जा रहे हैं। एक छोटा quiz लेकर देखें?',
+  phone: 'Phone थोड़ी देर बाद। पहले यह page साथ में खत्म करते हैं।',
+  good: 'वाह! यह वाला पक्का हो गया।',
+  tired: 'पाँच minute का break ले लो। यह page यहीं मिलेगा।',
+  gone: 'आराम से आओ। मैं यहीं हूँ।',
+  back: 'आ गए? चलो, यहीं से आगे पढ़ते हैं।',
+  last: 'पिछली बार यह line पूछी थी। अब समझ आ गई?',
+  camera: 'Camera on करें? फिर पता चलेगा कि कब रुककर समझाना है।',
+  seen: 'अब मैं देख {सकता|सकती} हूँ। आराम से पढ़ो।',
+  open: 'बताओ, मैं सुन {रहा|रही} हूँ।',
+  right: 'बिल्कुल सही!',
+  wrong: 'यह नहीं। सही जवाब देखो।',
+  card: 'जवाब बोलो, या card पलटो।',
+  finish: 'हो गया! जो छूटा, उसे एक बार और देख लो।',
+  none: 'यहाँ से अच्छे सवाल नहीं बन पाए। दूसरा हिस्सा चुनो।',
+  failed: 'यह अभी नहीं हो पाया। एक बार फिर कहो।',
+  again: 'एक बार फिर बोलो?',
+  forgot: 'ठीक है, यह याद नहीं रखा।',
+};
+export const ENGLISH: Record<Say, string> = {
+  read: 'Take your time. When you get stuck, ask me or pick a line.',
+  watch: 'I’m watching too. The video stops as soon as you ask.',
+  line: 'This line? Shall I explain it?',
+  stuck: 'You’ve been on this page a while. Shall I explain a line?',
+  fast: 'You’re going quite fast. Shall we try a short quiz?',
+  phone: 'The phone can wait a little. Let’s finish this page together first.',
+  good: 'Lovely! You’ve got this one.',
+  tired: 'Take a five-minute break. This page will be right here.',
+  gone: 'Take your time. I’m right here.',
+  back: 'Welcome back. Let’s read on from here.',
+  last: 'Last time you asked about this line. Is it clear now?',
+  camera: 'Shall we turn your camera on? Then I’ll know when to stop and explain.',
+  seen: 'I can see you now. Take your time.',
+  open: 'Go on, I’m listening.',
+  right: 'That’s right!',
+  wrong: 'Not this one. Look at the right answer.',
+  card: 'Say your answer, or turn the card.',
+  finish: 'All done! Look at the ones you missed once more.',
+  none: 'I couldn’t make good questions from this part. Try another one.',
+  failed: 'That didn’t work just now. Please ask again.',
+  again: 'Could you say that again?',
+  forgot: 'All right, I won’t remember that.',
+};
+/** Null for a language in which they still have to be translated. */
+export function written(lang: string, who: string): Record<Say, string> | null {
+  if (lang === 'en') return ENGLISH;
+  if (lang !== 'hi' && lang !== 'hinglish') return null;
+  const man = teacher(who).man;
+  return Object.fromEntries(SAY.map((k) => [k, HINDI[k].replace(/\{([^|]*)\|([^}]*)\}/g, (_, he, she) => (man ? he : she))])) as Record<Say, string>;
+}

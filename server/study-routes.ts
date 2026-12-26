@@ -1,0 +1,72 @@
+import type { Context, Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import { stream } from 'hono/streaming';
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { memory } from './memory.ts';
+import { session } from './session.ts';
+import { ask, inTheirs, mark, practice, sayings } from './study.ts';
+import { heard as noted, told } from './smith.ts';
+import { SCOPES, type AskPart, type Spot } from '../shared/study.ts';
+import type { Lesson, MadeSlide } from '../shared/types.ts';
+
+interface Server { load(id: string): Lesson; studentOf(c: Context): string; /** Keeps a slide where its picture can be asked for, and starts drawing it. */ show(l: Lesson, s: MadeSlide): void; oops(message: string): Error }
+const text = (x: unknown, n: number) => String(x ?? '').slice(0, n).trim();
+/** What the browser says about where they are, made safe. */
+export function spotIn(b: any, l: Lesson): Spot {
+  const s = l.sources.find((x) => x.id === b?.source) ?? l.sources[0], page = Number(b?.page), time = Number(b?.time);
+  return {
+    source: s?.id ?? 's1', ...(s?.kind === 'pdf' && Number.isInteger(page) && page > 0 && page < 5000 ? { page } : {}), ...(s?.kind !== 'pdf' && Number.isFinite(time) ? { time: Math.max(0, time) } : {}),
+    ...(text(b?.line, 1) ? { line: text(b.line, 900) } : {}), ...(text(b?.text, 1) ? { text: text(b.text, 5000) } : {}), read: (Array.isArray(b?.read) ? b.read : []).slice(0, 500).map(Number).filter(Number.isFinite),
+  };
+}
+
+const KIT = path.join(path.dirname(createRequire(import.meta.url).resolve('pdfjs-dist/package.json')));
+export function studyRoutes(app: Hono, { load, studentOf, show, oops }: Server) {
+  /** Decoders and fonts that some PDFs need. They come with pdf.js. */
+  app.get('/api/pdfjs/:kind{wasm|cmaps|standard_fonts|iccs}/:file{[\\w.-]+}', async (c) => {
+    const name = c.req.param('file'), data = await fs.promises.readFile(path.join(KIT, c.req.param('kind'), path.basename(name))).catch(() => null);
+    return data ? c.body(data, 200, { 'content-type': name.endsWith('.wasm') ? 'application/wasm' : name.endsWith('.js') ? 'text/javascript' : 'application/octet-stream', 'cache-control': 'public, max-age=604800' }) : c.notFound();
+  });
+
+  const lesson = (c: Context) => { const l = load(c.req.param('id')!); if (!l.self) throw oops('That is not something to read by yourself.'); return l; };
+  app.get('/api/lessons/:id/sayings', async (c) => { const l = lesson(c); return c.json(await sayings(l.lang, l.teacher)); });
+
+  app.post('/api/lessons/:id/ask', bodyLimit({ maxSize: 60_000 }), async (c) => {
+    const l = lesson(c), b = await c.req.json<any>(), heard = text(b.heard, 1000), at = spotIn(b.spot, l);
+    if (!heard) throw oops('Nothing was heard.');
+    const history = (Array.isArray(b.history) ? b.history : []).slice(-4).map((h: any) => ({ heard: text(h?.heard, 400), said: text(h?.said, 600) }));
+    noted({ heard, moment: 'study' });
+    c.header('content-type', 'application/x-ndjson; charset=utf-8'); c.header('cache-control', 'no-store');
+    return stream(c, async (out) => {
+      let last: Promise<unknown> = Promise.resolve();
+      const tell = (p: AskPart) => { if (p.part === 'slide') show(l, p.slide); if (p.part === 'line') told('said', p.line.caption); last = last.then(() => out.write(JSON.stringify(p) + '\n')).catch(() => {}); };
+      try { await ask(l, heard, at, history, b.typed === true, tell, session(l.id, studentOf(c))); }
+      catch (e) { console.error(e); tell({ part: 'error', ...((e as Error).name === 'BudgetError' ? { message: (e as Error).message } : {}) }); }
+      await last;
+    });
+  });
+
+  app.post('/api/lessons/:id/practice', bodyLimit({ maxSize: 60_000 }), async (c) => {
+    const l = lesson(c), b = await c.req.json<any>(), kind = b.kind === 'cards' ? 'cards' as const : 'quiz' as const, scope = SCOPES.find((x) => x === b.scope) ?? 'read';
+    return c.json({ items: await practice(l, { kind, scope, spot: spotIn(b.spot, l), n: Math.min(8, Math.max(1, Math.round(Number(b.n)) || 5)), had: (Array.isArray(b.had) ? b.had : []).slice(-30).map((x: unknown) => text(x, 200)) }) });
+  });
+  app.post('/api/lessons/:id/mark', async (c) => {
+    const l = lesson(c), b = await c.req.json<any>(), heard = text(b.heard, 500);
+    if (!heard) throw oops('Nothing was heard.');
+    return c.json(await mark(l, { ask: text(b.ask, 300), back: text(b.back, 300), quote: text(b.quote, 400) }, heard));
+  });
+  /** How a question went, for the lessons that come later. */
+  app.post('/api/lessons/:id/practised', async (c) => {
+    const l = lesson(c), b = await c.req.json<any>(), who = studentOf(c), idea = text(b.ask, 200);
+    if (idea && !who.startsWith('nobody-')) memory().went(who, { lesson: l.id, step: createHash('sha256').update(idea).digest('hex').slice(0, 10), title: l.title, idea, outcome: b.right === true ? 'first' : 'missed' });
+    return c.json({ ok: true });
+  });
+  app.post('/api/lessons/:id/translate', async (c) => {
+    const l = lesson(c), line = text((await c.req.json<any>()).line, 1500);
+    if (!line) throw oops('Choose a line first.');
+    return c.json({ line: await inTheirs(l, line) });
+  });
+}

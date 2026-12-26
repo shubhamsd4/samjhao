@@ -91,6 +91,8 @@ export interface Lesson {
   lang: Lang;
   teacher: TeacherId;
   kind: 'pdf' | 'video' | 'topic' | 'voice';
+  /** They read or watch it by themselves, and the teacher helps when asked. It has no steps. */
+  self?: true;
   /** What the learner asked for. */
   topic?: string;
   /** Who it is written for. It never leaves the server. */

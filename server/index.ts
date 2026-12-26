@@ -18,7 +18,7 @@ import { activity } from './home.ts';
 import { describe, isFrame, look, readWork } from './look.ts';
 import { watch } from './watch.ts';
 import { learnWays } from './ways.ts';
-import { advance, buildLesson, diagramSlides, draw, newLesson, rebuild, whoIs } from './lesson.ts';
+import { advance, buildLesson, clock, diagramSlides, draw, newLesson, rebuild, whoIs } from './lesson.ts';
 import { allSkills, refit, skillsLine, skillsOn, type Asked } from './pitch.ts';
 import { LEVELS } from '../shared/level.ts';
 import { accounts } from './accounts.ts';
@@ -26,6 +26,7 @@ import { compare, guessOf, isGuess } from './guess.ts';
 import { diagnose, mend, type Doubt } from './stuck.ts';
 import { ahead, judge, relevant, reply, whichOption, type Ahead, type Moment } from './tutor.ts';
 import { cues } from './cues.ts';
+import { studyRoutes } from './study-routes.ts';
 import { rememberAddresses } from './lookup.ts';
 import { net } from './net.ts';
 import { CUES, type Cue } from '../shared/cues.ts';
@@ -205,7 +206,9 @@ app.post('/api/lessons', bodyLimit({ maxSize: MAX_ALL + 100_000, onError: (c) =>
   if (pcm && (pdfs.length || video)) throw new Oops('Use a recording, a video or PDFs, one kind at a time.');
   if (video && pdfs.length) throw new Oops('Use a video or PDFs, one kind at a time.');
 
-  const giveBack = take(c);
+  // Only a PDF or a video can be read or watched by oneself. It is the same material, so changing over to that costs nothing.
+  const self = form.get('how') === 'self' && (!!pdfs.length || !!video || old?.kind === 'pdf' || old?.kind === 'video'), at = Number(form.get('at') ?? NaN);
+  const giveBack = self && old ? () => {} : take(c);
   if (!giveBack) return c.json({ error: LOG_IN, login: true }, 401);
   c.header('content-type', 'application/x-ndjson; charset=utf-8');
   c.header('cache-control', 'no-store');
@@ -230,7 +233,8 @@ app.post('/api/lessons', bodyLimit({ maxSize: MAX_ALL + 100_000, onError: (c) =>
           return { id: `s${i + 1}`, kind: 'pdf', name: f.name, pages, moments: [], ...(total > pages.length ? { totalPages: total } : {}) };
         }));
       }
-      const focus = old ? old.topic ?? '' : link ? text.replace(link, '').trim() : text;
+      const from = old && Number.isFinite(at) && at > 0 ? `They have read by themselves up to here. Begin with what comes at ${old.kind === 'pdf' ? `page ${Math.round(at)}` : clock(at)} and go on from there.` : '';
+      const focus = old ? [old.topic ?? '', from].filter(Boolean).join(' ') : link ? text.replace(link, '').trim() : text;
       const lesson = newLesson(sources, lang, who);
       if (old) for (const s of sources) { const f = path.join(FILES, `${old.id}-${s.id}.pdf`); if (fs.existsSync(f)) fs.copyFileSync(f, path.join(FILES, `${lesson.id}-${s.id}.pdf`)); }
       const cut = sources.filter((s) => s.totalPages);
@@ -239,6 +243,12 @@ app.post('/api/lessons', bodyLimit({ maxSize: MAX_ALL + 100_000, onError: (c) =>
       // The lesson is open from here on: questions work while later slides are still being written.
       open.set(lesson.id, lesson); inLesson(lesson.id);
       knowing(lesson, student, true);
+      if (self) {
+        Object.assign(lesson, { self: true, title: sources[0].name.replace(/\.pdf$/i, ''), ...(focus ? { topic: focus } : {}) });
+        save(lesson); tell({ type: 'read', lesson }); tell({ type: 'ready', lesson });
+        await last;
+        return;
+      }
       const plan = lesson.steps;
       await buildLesson(lesson, focus, (p) => {
         tell(p);
@@ -303,7 +313,7 @@ app.post('/api/lessons/:id/draw/:slide', async (c) => {
 });
 
 const heardIn = (b: any) => { const h = String(b.heard ?? '').trim().slice(0, 1000); if (!h) throw new Oops('Nothing was heard.'); return h; };
-const stepIn = (l: Lesson, b: any) => { const n = Number(b.step); if (!Number.isInteger(n) || n < 0 || n >= l.steps.length) throw new Oops('That part of the lesson was not found.'); return n; };
+const stepIn = (l: Lesson, b: any) => { if (l.self) return 0; const n = Number(b.step); if (!Number.isInteger(n) || n < 0 || n >= l.steps.length) throw new Oops('That part of the lesson was not found.'); return n; };
 
 const momentIn = (b: any, step: number): Moment => ({
   step, stage: b.stage, line: String(b.line ?? '').slice(0, 500),
@@ -538,7 +548,7 @@ app.post('/api/lessons/:id/look', bodyLimit({ maxSize: 1_000_000 }), async (c) =
   const a: LookAsk = { frames, step: stepIn(l, b), stage: text(b.stage, 12), line: text(b.line, 400), quietFor: n(b.quietFor), sinceSpoke: n(b.sinceSpoke), sinceAsked: n(b.sinceAsked), holding: !!b.holding, recent: (Array.isArray(b.recent) ? b.recent : []).slice(-6).map((x: unknown) => text(x, 200)), ...(b.doing ? { doing: text(b.doing, 600) } : {}), ...(b.before ? { before: text(b.before, 700) } : {}), ...(WHYS.some((w) => w === b.why) ? { why: b.why as Why } : {}) };
   const p = b.past, words = (x: unknown) => text(x, 200);
   if (p) a.past = { seen: (Array.isArray(p.seen) ? p.seen : []).slice(-8).map((x: any) => ({ ago: n(x.ago), with: WITH.find((w) => w === x.with) ?? 'unsure', seems: SEEMS.find((w) => w === x.seems) ?? 'fine', here: !!x.here })), tries: n(p.tries), sinceTry: n(p.sinceTry), followed: words(p.followed), missed: (Array.isArray(p.missed) ? p.missed : []).slice(-4).map(words), mayChange: !!p.mayChange && a.stage === 'teach' };
-  const seen = ['work', 'object', 'blur', 'stuck'].includes(a.why ?? '') ? await readWork(l, a, memory().slips(studentOf(c))) : await look(l, a);
+  const seen = ['work', 'object', 'blur', 'stuck'].includes(a.why ?? '') ? await readWork(l.self ? { ...l, steps: [{ idea: l.title, about: 'They read or watch it by themselves, and this is what they show you.' }] as Lesson['steps'] } : l, a, memory().slips(studentOf(c))) : await look(l, a);
   // What was decided, never what was seen, so it can be found out why the teacher spoke or stayed quiet.
   fs.appendFileSync(path.join(DATA, 'turns.jsonl'), JSON.stringify({ at: new Date().toISOString(), lesson: l.id, heard: '(look)', did: `${a.stage}, ${a.why ?? ''}: ${seen.with} ${seen.seems}, ${seen.do}${seen.line ? `: ${seen.line.caption}` : ''}` }) + '\n');
   return c.json(seen);
@@ -565,6 +575,7 @@ function spoken(c: Context, key: string) {
   return stream(c, async (out) => { try { for await (const b of bits) await out.write(new Uint8Array(b)); } catch { c.env?.outgoing?.destroy?.(); } });
 }
 
+studyRoutes(app, { load, studentOf, oops: (m) => new Oops(m), show: (l, s) => { extras.set(`${l.id}/${s.id}`, s); drawing(l, s); } });
 app.all('/api/*', (c) => c.json({ error: 'Not found.' }, 404));
 
 const server = createServer();
