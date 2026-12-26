@@ -1,5 +1,5 @@
 import type { Glance, GlanceAsk, Look, LookAsk, Why } from '../../shared/types.ts';
-import { Notice, READS } from './notice.ts';
+import { Notice, READS, telling } from './notice.ts';
 import type { Tutor } from './tutor.ts';
 
 /** One picture: the JPEG that is sent, and a tiny grey copy for telling whether anything changed. */
@@ -10,7 +10,7 @@ export type EyesState = 'off' | 'asking' | 'on' | 'blocked' | 'missing';
 
 const WIDE = 512, READ = 1024, SMALL = [32, 24] as const;
 /** `every` is how often a picture is taken, `rest` how long an unchanged one is not sent again, `late` when an answer no longer counts. */
-export const PACE = { every: 3000, rest: 9000, late: 10_000, page: 20_000 };
+export const PACE = { every: 3000, rest: 9000, late: 20_000, page: 30_000, /** After something that may matter, the next picture is taken this soon, a few times in a row. */ soon: 1200, times: 3 };
 /** How different two pictures are, 0 to 255. A person sitting still, with camera noise, is about 1 to 3. */
 export const change = (a: ArrayLike<number>, b: ArrayLike<number>) => { let n = 0; for (let i = 0; i < a.length; i++) n += Math.abs(a[i] - b[i]); return n / Math.max(1, a.length); };
 const MOVED = 4;
@@ -21,13 +21,18 @@ export class Eyes {
   stream: MediaStream | null = null;
   /** What the teacher is looking at closely just now, for the learner to see. */
   closer: Why | null = null;
+  /** What the last picture showed, for the learner to see. */
+  sees: Glance | null = null;
   /** For checking the cost and the speed. */
   looks = 0; glances = 0;
   private lens: Lens | null = null;
   private timer?: ReturnType<typeof setInterval>;
   private run = 0;
+  private quick?: ReturnType<typeof setTimeout>;
+  private inRow = 0;
   private busy = false;
-  private older: Shot | null = null;
+  private older: { shot: Shot; at: number }[] = [];
+  private took = -1e9;
   private known: { grey: ArrayLike<number>; at: number; key: string; g: Glance } | null = null;
   private notes = new Notice();
   private read = '';
@@ -36,7 +41,7 @@ export class Eyes {
   constructor(private tutor: Pick<Tutor, 'state' | 'place' | 'moment' | 'glimpse' | 'notice' | 'reading' | 'setCamera' | 'frame'>, private ask: Sight, private open: (gone: () => void) => Promise<{ lens: Lens; stream: MediaStream | null }> = openCamera) {}
 
   subscribe = (f: () => void) => { this.listeners.add(f); return () => { this.listeners.delete(f); }; };
-  snapshot = () => `${this.state} ${this.closer ?? ''}`;
+  snapshot = () => `${this.state} ${this.closer ?? ''} ${this.sees ? JSON.stringify(this.sees) : ''}`;
   private set(s: EyesState) { this.state = s; this.tell(); }
   private tell() { this.listeners.forEach((f) => f()); }
 
@@ -54,24 +59,27 @@ export class Eyes {
       this.tutor.frame = () => this.lens?.shot(true)?.jpeg;
       this.timer = setInterval(() => void this.tick(), PACE.every);
       this.set('on');
+      this.soon();
     } catch (e) { if (mine === this.run) this.off(/NotAllowed|Security/.test((e as Error).name) ? 'blocked' : 'missing'); }
   }
   /** Stops the camera itself, so its light goes out. */
   off(why: EyesState = 'off') {
     this.run++;
-    clearInterval(this.timer);
+    clearInterval(this.timer); clearTimeout(this.quick);
     this.lens?.close();
     if (this.lens) this.tutor.setCamera(false);
-    Object.assign(this, { lens: null, stream: null, busy: false, older: null, known: null, notes: new Notice(), read: '', closer: null });
+    Object.assign(this, { lens: null, stream: null, busy: false, older: [], took: -1e9, known: null, notes: new Notice(), read: '', closer: null, sees: null, inRow: 0 });
     this.tutor.reading?.(false);
     this.set(why);
   }
 
+  private soon() { clearTimeout(this.quick); this.quick = setTimeout(() => void this.tick(), PACE.soon); }
   private async tick() {
     const shot = this.lens?.shot(), at = this.tutor.place(), id = this.tutor.state.lesson?.id, mine = this.run, now = Date.now();
-    if (!shot || !at || !id || this.busy) return;
-    const key = `${at.step} ${at.stage}`, k = this.known, older = this.older;
-    this.older = shot;
+    if (!shot || !at || !id || this.busy || now - this.took < 1000) return;
+    this.took = now;
+    const key = `${at.step} ${at.stage}`, k = this.known, older = this.older.findLast((x) => now - x.at >= 2300)?.shot ?? this.older[0]?.shot;
+    this.older = [...this.older, { shot, at: now }].slice(-5);
     // Someone who sits still and follows needn't be looked at again at once.
     const same = !!k && k.key === key && now - k.at < PACE.rest && change(k.grey, shot.grey) < MOVED && ['lesson', 'away', 'dark'].includes(k.g.doing) && k.g.shows === 'nothing' && !k.g.hand;
     let g = k?.g;
@@ -83,6 +91,8 @@ export class Eyes {
     }
     this.notes.add(g!, now);
     this.tutor.glimpse(g!);
+    this.sees = g!; this.tell();
+    if (!telling(g!)) this.inRow = 0; else if (this.inRow++ < PACE.times) this.soon();
     const m = this.tutor.moment(), why = m && this.notes.why({ holding: m.holding, struggling: !!m.struggling, quietFor: m.quietFor, paused: m.paused }, now);
     if (m && why) await this.look(id, why, m, [older ?? shot, shot]);
   }

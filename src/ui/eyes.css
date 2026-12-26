@@ -4,6 +4,8 @@
 /* Takes the width of the buttons and never widens them. */
 .camera-note { order: -1; width: 0; min-width: 100%; font-size: 13px; line-height: 18px; text-align: right; color: var(--quiet); }
 
+.camera-note.seen { font-weight: 700; color: inherit; }
+
 @media (max-width: 860px) {
   .floor { position: relative; }
   .floor:has(.self) .words { padding-right: 92px; }

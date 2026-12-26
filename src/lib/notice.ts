@@ -5,12 +5,15 @@
 import type { Glance, Why } from '../../shared/types.ts';
 
 /** `gap`: the least time between two closer looks. `retry`: when to try again after nothing came of it. `again`: how long the same thing is left alone after it was dealt with. */
-export const REST = { gap: 10_000, urgent: 3000, retry: 15_000, again: { back: 3000, gone: 30_000, phone: 90_000, elsewhere: 90_000, hand: 20_000, work: 10_000, object: 30_000, blur: 45_000, stuck: 60_000, puzzled: 60_000, bored: 150_000, tired: 240_000, clicked: 240_000, dark: 3_600_000 } satisfies Record<Why, number> };
+export const REST = { gap: 10_000, urgent: 3000, retry: 15_000, again: { back: 3000, gone: 30_000, phone: 90_000, elsewhere: 90_000, hand: 20_000, work: 10_000, object: 30_000, blur: 45_000, stuck: 60_000, puzzled: 60_000, bored: 150_000, tired: 240_000, clicked: 240_000, thumb: 45_000, dark: 3_600_000 } satisfies Record<Why, number> };
 /** What the lesson adds to a picture. `struggling`: something else says so too, such as a wrong answer or a long silence. */
 export interface Now { holding: boolean; struggling: boolean; quietFor: number; /** The learner asked for quiet, to work on something. */ paused?: boolean }
 
 const OFF = (g: Glance) => g.doing === 'phone' || g.doing === 'elsewhere', GONE = (g: Glance) => g.doing === 'away' || g.doing === 'person';
 const HERE = (g: Glance) => g.doing === 'lesson' || g.doing === 'writing';
+
+/** Worth another picture at once, so that the teacher knows sooner whether it is really so. */
+export const telling = (g: Glance) => g.hand || g.good || OFF(g) || GONE(g) || g.shows !== 'nothing' || g.seems === 'tired';
 
 export class Notice {
   private seen: { g: Glance; at: number }[] = [];
@@ -30,7 +33,11 @@ export class Notice {
   }
   private tail(n: number) { return this.seen.slice(-n).map((x) => x.g); }
   private all(n: number, f: (g: Glance) => boolean) { const t = this.tail(n); return t.length === n && t.every(f); }
+  private lastRun(f: (g: Glance) => boolean) { let n = 0; while (n < this.seen.length && f(this.seen[this.seen.length - 1 - n].g)) n++; return n; }
   private most(k: number, n: number, f: (g: Glance) => boolean) { return this.tail(n).filter(f).length >= k; }
+
+  /** How long the last n pictures cover. They can come quickly after one another, and a short look away is nothing. */
+  private span(n: number) { const t = this.seen.slice(-n); return t.length === n ? t[n - 1].at - t[0].at : 0; }
 
   /** Why to look closer now, or null. Asking changes nothing: `took` does. */
   why(m: Now, at: number): Why | null {
@@ -48,9 +55,10 @@ export class Notice {
     if (m.paused) return null;
     if (this.all(2, GONE) && may('gone')) return 'gone';
     if (this.all(3, (g) => g.doing === 'phone') && may('phone')) return 'phone';
-    if (this.all(4, OFF) && may('elsewhere') && may('phone')) return 'elsewhere';
+    if (this.all(4, OFF) && this.span(this.lastRun(OFF)) >= 6000 && may('elsewhere') && may('phone')) return 'elsewhere';
     // A face alone is a weak sign. It counts sooner when the lesson points the same way.
     if (m.quietFor > 8 && (m.struggling ? this.most(3, 4, (g) => g.seems === 'puzzled') : this.most(5, 6, (g) => g.seems === 'puzzled')) && may('puzzled')) return 'puzzled';
+    if (this.all(1, (g) => g.good) && may('thumb', REST.urgent)) return 'thumb';
     if (this.most(3, 5, (g) => g.seems === 'tired') && may('tired')) return 'tired';
     if (this.most(5, 6, (g) => g.seems === 'bored') && may('bored')) return 'bored';
     if (this.all(2, (g) => g.seems === 'pleased' || g.good) && this.did.has('puzzled') && at - this.did.get('puzzled')! < 240_000 && may('clicked')) return 'clicked';

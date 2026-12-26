@@ -174,13 +174,13 @@ describe('the camera', () => {
     return { eyes, tutor, asks, noticed, glances, felt, reads, sees: (x: Partial<Glance>) => { g = see(x); }, move: (v: number) => { grey = v; }, now: (x: Partial<typeof NOW> | null) => { m = x && { ...NOW, ...x }; }, leave: () => { away = true; }, closed: () => closed };
   }
   it('measures change', () => { expect(change([1, 2], [1, 2])).toBe(0); expect(change([0, 10], [10, 0])).toBe(10); });
-  it('glances every three seconds, but sends an unchanged picture of someone who follows only now and then', async () => {
-    const x = camera(); await x.eyes.on(); await tick(3000); expect(x.glances).toHaveLength(1); await tick(6000); expect(x.glances).toHaveLength(1); expect(x.felt).toHaveLength(3);
+  it('glances at once and then every three seconds, but sends an unchanged picture of someone who follows only now and then', async () => {
+    const x = camera(); await x.eyes.on(); await tick(1300); expect(x.glances).toHaveLength(1); await tick(7700); expect(x.glances).toHaveLength(1); expect(x.felt).toHaveLength(4);
     await tick(3000); expect(x.glances).toHaveLength(2); x.move(180); await tick(3000); expect(x.glances).toHaveLength(3); expect(x.asks).toHaveLength(0);
   });
   it('looks closer only once it has lasted, with two pictures and the reason', async () => {
-    const x = camera(); x.sees({ doing: 'phone' }); await x.eyes.on(); await tick(6000); expect(x.asks).toHaveLength(0); await tick(3000);
-    expect(x.asks).toMatchObject([{ why: 'phone', frames: ['p2', 'p3'] }]); await tick(60_000); expect(x.asks).toHaveLength(1);
+    const x = camera(); x.sees({ doing: 'phone' }); await x.eyes.on(); await tick(2500); expect(x.asks).toHaveLength(0); await tick(1300);
+    expect(x.asks).toMatchObject([{ why: 'phone', frames: ['p1', expect.any(String)] }]); await tick(60_000); expect(x.asks).toHaveLength(1);
   });
   it('reads a page from one large picture, says so to the lesson, and sends what it read before', async () => {
     const x = camera(async () => ({ ...look('nothing'), work: { text: '3x = 15', state: 'right' } })); x.sees({ shows: 'page', readable: true }); await x.eyes.on(); await tick(6000);
@@ -189,7 +189,7 @@ describe('the camera', () => {
     x.sees({ doing: 'writing', shows: 'page', readable: true }); await tick(6000); x.sees({ shows: 'page', readable: true }); await tick(6000); expect(x.asks).toHaveLength(2); expect(x.asks[1].before).toBe('3x = 15');
   });
   it('has one look at a time, and drops an answer that came too late', async () => {
-    const x = camera(() => new Promise((r) => setTimeout(() => r(look('say', 'LATE')), 20_000))); x.sees({ doing: 'phone' }); await x.eyes.on(); await tick(28_000);
+    const x = camera(() => new Promise((r) => setTimeout(() => r(look('say', 'LATE')), 22_000))); x.sees({ doing: 'phone' }); await x.eyes.on(); await tick(24_000);
     expect(x.asks).toHaveLength(1); await tick(8000); expect(x.noticed).toHaveLength(0);
   });
   it('reads a page again in full when the first reading was dropped, and gives a page more time than a face', async () => {
@@ -198,13 +198,13 @@ describe('the camera', () => {
     expect(x.asks).toHaveLength(2); expect(x.asks[1].before).toBeUndefined(); expect(x.noticed).toHaveLength(1);
   });
   it.each([['the learner spoke', { quietFor: 0 }], ['the lesson went on', { stage: 'quiz' }], ['this is no time to speak', null]])('drops an answer when %s', async (_n, then) => {
-    const x = camera(() => new Promise((r) => setTimeout(() => r(look('say', 'OLD')), 1000))); x.sees({ doing: 'phone' }); await x.eyes.on(); await tick(9000); x.now(then); await tick(1100);
+    const x = camera(() => new Promise((r) => setTimeout(() => r(look('say', 'OLD')), 1000))); x.sees({ doing: 'phone' }); await x.eyes.on(); await tick(3800); x.now(then); await tick(1100);
     expect(x.asks).toHaveLength(1); expect(x.noticed).toHaveLength(0);
   });
   it('sends nothing when nobody should be looked at', async () => { const x = camera(); x.leave(); await x.eyes.on(); await tick(60_000); expect(x.glances).toHaveLength(0); });
-  it('goes on after a glance that failed', async () => { const x = camera(); let n = 0; x.tutor.glimpse = () => { n++; }; const e = new Eyes(x.tutor, { glance: async () => { throw new Error('down'); }, look: async () => look('nothing') }, async () => ({ stream: null, lens: { shot: () => ({ jpeg: 'p', grey: [1] }), close: () => {} } })); await e.on(); await tick(9500); expect(e.glances).toBe(3); expect(n).toBe(0); expect(e.state).toBe('on'); });
+  it('goes on after a glance that failed', async () => { const x = camera(); let n = 0; x.tutor.glimpse = () => { n++; }; const e = new Eyes(x.tutor, { glance: async () => { throw new Error('down'); }, look: async () => look('nothing') }, async () => ({ stream: null, lens: { shot: () => ({ jpeg: 'p', grey: [1] }), close: () => {} } })); await e.on(); await tick(9500); expect(e.glances).toBe(4); expect(n).toBe(0); expect(e.state).toBe('on'); });
   it('turning it off stops the camera, the looks and any answer on its way', async () => {
-    const x = camera(() => new Promise((r) => setTimeout(() => r(look('say', 'OFF')), 1000))); x.sees({ doing: 'phone' }); await x.eyes.on(); await tick(9000);
+    const x = camera(() => new Promise((r) => setTimeout(() => r(look('say', 'OFF')), 1000))); x.sees({ doing: 'phone' }); await x.eyes.on(); await tick(3800);
     x.eyes.toggle(); const n = x.glances.length; await tick(60_000);
     expect(x.closed()).toBe(1); expect(x.eyes.state).toBe('off'); expect(x.eyes.closer).toBeNull(); expect(x.asks).toHaveLength(1); expect(x.glances).toHaveLength(n); expect(x.noticed).toHaveLength(0); expect(x.tutor.setCamera).toHaveBeenLastCalledWith(false);
   });

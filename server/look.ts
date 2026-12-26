@@ -35,7 +35,8 @@ export function plan(p: Past, sinceSpoke = 9999, quizzing = false) {
 const WHY: Partial<Record<Why, string>> = {
   back: 'they seem to be back', gone: 'they seem to have left, or to be talking with someone', phone: 'they seem to have been on their phone for some seconds', elsewhere: 'they seem to have been looking at something else for a while',
   hand: 'they seem to have a hand up, like a student who wants to ask something. If so, stop for them at once: "ask" with a few words that hand the turn to them', puzzled: 'they seem stuck', bored: 'this seems too slow or too easy for them', tired: 'they seem tired',
-  clicked: 'they looked stuck a while ago and now seem to have got it. If so, "say": a few warm words for the work it took, tied to this idea, without telling them how they look', dark: 'nothing has been seen for a while; the camera may be covered. If so, "say": lightly, that you cannot see anything, and that this is fine if they want it so',
+  clicked: 'they looked stuck a while ago and now seem to have got it. If so, "say": a few warm words for the work it took, tied to this idea, without telling them how they look',
+  thumb: 'they seem to give you a thumbs up. If so, "say": a few warm words that take it as a yes, tied to what you were just teaching, and do not ask anything. This counts as something new, also when you spoke a moment ago', dark: 'nothing has been seen for a while; the camera may be covered. If so, "say": lightly, that you cannot see anything, and that this is fine if they want it so',
 };
 
 /** One look at the learner. The smallest model misread too many moments (evals/look.ts), so this uses the middle one, and the browser looks less often instead. There are no fixed cases: the teacher sees the picture and the moment, and decides like a person would. */

@@ -41,6 +41,7 @@ describe('when the teacher looks closer', () => {
     ['an object', times(9, { shows: 'object' }), [[2, 'object']]],
     ['a covered camera, once', times(60, { doing: 'dark' }), [[6, 'dark']]],
     ['it clicked', [...times(5, { seems: 'puzzled' }), ...times(5, {}), ...times(2, { seems: 'pleased' })], [[5, 'puzzled'], [12, 'clicked']]],
+    ['a thumbs up', [{}, { good: true, seems: 'pleased' }, {}], [[2, 'thumb']]],
     ['pleased all along', times(20, { seems: 'pleased' }), []],
   ])('%s', (_n, all, want) => { expect(run(all)).toEqual(want); });
   it('looks again after a while when nothing came of it', () => {
@@ -59,6 +60,13 @@ describe('when the teacher looks closer', () => {
 describe('sorting what the watcher answers', () => {
   const raw = (doing: [string, number], more: Record<string, number> = {}, seems: [string, number] = ['fine', 0.9], shows: [string, number] = ['nothing', 0.9]) => ({ doing: { choice: doing[0], probabilities: { [doing[0]]: doing[1] } }, seems: { choice: seems[0], probabilities: { [seems[0]]: seems[1] } }, shows: { choice: shows[0], probabilities: { [shows[0]]: shows[1] } }, ...Object.fromEntries(['readable', 'hand', 'good', 'pen'].map((k) => [k, { noul: more[k] ?? 0 }])) });
   it('takes a weak answer for nothing special', () => { expect(sort(raw(['phone', 0.45], {}, ['bored', 0.5]))).toMatchObject({ doing: 'lesson', seems: 'fine' }); expect(sort(raw(['phone', 0.9]))).toMatchObject({ doing: 'phone' }); });
+  it('counts two answers that mean nearly the same together', () => {
+    const r = raw(['lesson', 0.38], {}, ['bored', 0.58]); Object.assign(r.doing.probabilities, { phone: 0.35, elsewhere: 0.27 }); Object.assign(r.seems.probabilities, { tired: 0.36 }); expect(sort(r)).toMatchObject({ doing: 'phone', seems: 'bored' });
+    const calm = raw(['lesson', 0.7]); Object.assign(calm.doing.probabilities, { phone: 0.1, elsewhere: 0.2 }); expect(sort(calm).doing).toBe('lesson');
+  });
+  it('does not take a short look away for more, however quickly the pictures come', () => {
+    const n = new Notice(), why = [0, 1.2, 2.4, 3.6, 6.6].map((s) => { n.add(g({ doing: 'elsewhere' }), 1e6 + s * 1000); return n.why(NOW, 1e6 + s * 1000); }); expect(why).toEqual([null, null, null, null, 'elsewhere']);
+  });
   it('calls it writing only when there is a pen', () => { expect(sort(raw(['writing', 0.8], { pen: 0.04 })).doing).toBe('lesson'); expect(sort(raw(['writing', 0.8], { pen: 0.5 })).doing).toBe('writing'); });
   it('reads no mood into an empty chair', () => { expect(sort(raw(['away', 0.9], { hand: 0.9, good: 0.9 }, ['tired', 0.9]))).toMatchObject({ seems: 'fine', hand: false, good: false }); });
 });

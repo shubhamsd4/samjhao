@@ -155,7 +155,7 @@ export interface Look { sees: string; do: 'nothing' | 'say' | 'ask' | 'change' |
 /** What the quick watcher makes of one picture. */
 export interface Glance { doing: 'lesson' | 'writing' | 'phone' | 'elsewhere' | 'person' | 'away' | 'dark'; seems: Seems; shows: 'nothing' | 'page' | 'object'; readable: boolean; /** A hand is up. */ hand: boolean; /** Thumbs up. */ good: boolean; /** Looks as if they are about to guess. Only asked during a quiz. */ unsure: boolean }
 /** Why the teacher looks closer. */
-export type Why = 'back' | 'gone' | 'phone' | 'elsewhere' | 'hand' | 'work' | 'object' | 'blur' | 'stuck' | 'puzzled' | 'bored' | 'tired' | 'clicked' | 'dark';
+export type Why = 'back' | 'gone' | 'phone' | 'elsewhere' | 'hand' | 'work' | 'object' | 'blur' | 'stuck' | 'puzzled' | 'bored' | 'tired' | 'clicked' | 'thumb' | 'dark';
 /** What was read on the learner's page. `slip` names the kind of mistake, so that the same one is known again. */
 export interface Work { text: string; state: 'right' | 'wrong' | 'partly' | 'unclear' | 'none'; slip?: string }
 export interface GlanceAsk { frame: string; step: number; stage: string }

@@ -4,6 +4,7 @@ import { Eyes } from '../lib/eyes.ts';
 import { READS } from '../lib/notice.ts';
 import type { Screen } from '../lib/words.ts';
 import type { Tutor } from '../lib/tutor.ts';
+import type { Glance } from '../../shared/types.ts';
 import './eyes.css';
 
 /** The button and the small picture share one camera for each lesson. */
@@ -13,6 +14,9 @@ const useEyes = (t: Tutor) => { const e = eyesOf(t); useSyncExternalStore(e.subs
 
 const Icon = ({ off }: { off: boolean }) => <svg width="29" height="29" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="6" width="13" height="12" rx="3" /><path d="M15 11L21.5 7.5V16.5L15 13Z" />{off && <path d="M3 2L20 22" strokeWidth="2.8" />}</svg>;
 
+/** What the last picture showed, in a word or two. Never how somebody seems to feel: that is only a guess. */
+const seen = (g: Glance, t: Screen) => g.hand ? t.seenHand : g.good ? t.seenThumb : g.shows === 'page' && g.doing !== 'writing' ? t.seenPage : g.shows === 'object' ? t.seenObject : { lesson: t.seenHere, writing: t.seenWriting, phone: t.seenPhone, elsewhere: t.seenElsewhere, person: t.seenPeople, away: t.seenNobody, dark: t.seenDark }[g.doing];
+
 /** Off until the learner turns it on, and off again when they leave the lesson. */
 export function CameraButton({ tutor, t }: { tutor: Tutor; t: Screen }) {
   const [eyes, s] = useEyes(tutor), on = s === 'on' || s === 'asking';
@@ -20,6 +24,7 @@ export function CameraButton({ tutor, t }: { tutor: Tutor; t: Screen }) {
   return (
     <>
       <button aria-label={t.camera} title={on ? t.cameraOff : t.cameraOn} aria-pressed={on} onClick={() => eyes.toggle()}><Icon off={!on} /></button>
+      {s === 'on' && eyes.sees && <p className="camera-note seen">{seen(eyes.sees, t)}</p>}
       {s !== 'off' && <p className="camera-note" aria-live="polite">{s === 'blocked' ? t.cameraBlocked : s === 'missing' ? t.cameraMissing : eyes.closer && READS.includes(eyes.closer) ? t.cameraReading : t.cameraNote}</p>}
     </>
   );

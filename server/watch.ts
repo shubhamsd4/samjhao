@@ -42,9 +42,11 @@ export async function watch(l: Pick<Lesson, 'title' | 'steps'>, a: GlanceAsk): P
 const SURE = { phone: 0.6, elsewhere: 0.6, person: 0.5, away: 0.6, dark: 0.6, writing: 0.5, puzzled: 0.6, bored: 0.65, tired: 0.6, pleased: 0.6, page: 0.6, object: 0.6 } as Record<string, number>;
 export function sort(r: Record<string, any>): Glance {
   const top = <T extends string>(k: string, calm: T): T => { const c = r[k].choice as T; return r[k].probabilities[c] >= (SURE[c] ?? 0) ? c : calm; };
-  const said = top<Glance['doing']>('doing', 'lesson'), doing = said === 'writing' && r.pen.noul < 0.25 ? 'lesson' : said, shows = top<Glance['shows']>('shows', 'nothing'), face = !['away', 'dark', 'person'].includes(doing);
+  // Two answers that mean nearly the same share the points between them, so they are counted together. Which of the two it is matters less than that it is neither calm nor nothing.
+  const pair = <T extends string>(k: string, a: T, b: T, sure: number): T | null => { const p = r[k].probabilities, x = p[a] ?? 0, y = p[b] ?? 0; return x + y >= sure ? (x >= y ? a : b) : null; };
+  const said = pair<Glance['doing']>('doing', 'phone', 'elsewhere', 0.6) ?? top<Glance['doing']>('doing', 'lesson'), doing = said === 'writing' && r.pen.noul < 0.25 ? 'lesson' : said, shows = top<Glance['shows']>('shows', 'nothing'), face = !['away', 'dark', 'person'].includes(doing);
   return {
-    doing, shows, seems: face ? top<Glance['seems']>('seems', 'fine') : 'fine', readable: shows === 'page' && r.readable.noul >= 0.5,
+    doing, shows, seems: face ? pair<Glance['seems']>('seems', 'tired', 'bored', 0.75) ?? top<Glance['seems']>('seems', 'fine') : 'fine', readable: shows === 'page' && r.readable.noul >= 0.5,
     hand: face && r.hand.noul >= 0.7, good: face && r.good.noul >= 0.7, unsure: face && (r.unsure?.noul ?? 0) >= 0.6,
   };
 }

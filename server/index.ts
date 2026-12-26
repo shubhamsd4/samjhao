@@ -434,7 +434,7 @@ app.post('/api/lessons/:id/log', async (c) => {
   return c.json({ ok: true });
 });
 
-const WHYS: Why[] = ['back', 'gone', 'phone', 'elsewhere', 'hand', 'work', 'object', 'blur', 'stuck', 'puzzled', 'bored', 'tired', 'clicked', 'dark'];
+const WHYS: Why[] = ['back', 'gone', 'phone', 'elsewhere', 'hand', 'work', 'object', 'blur', 'stuck', 'puzzled', 'bored', 'tired', 'clicked', 'thumb', 'dark'];
 const WITH = ['yes', 'drifting', 'no', 'unsure'] as const, SEEMS = ['fine', 'puzzled', 'bored', 'tired', 'pleased'] as const;
 /** One glance: what kind of moment is this? It costs next to nothing, and its picture is used once and never saved. */
 app.post('/api/lessons/:id/glance', bodyLimit({ maxSize: 500_000 }), async (c) => {
