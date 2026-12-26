@@ -38,3 +38,8 @@ describe('the mood', () => {
   });
   it('watches the video while it plays', () => { expect(of({ view: { kind: 'clip', step: 0 }, caption: '' })).toBe('watching'); });
 });
+
+it('never puts up one finger while thinking', () => {
+  const reach = [...String(draw(poseOf('thinking', 'learner')).fingers.d).matchAll(/L(-?\d+)/g)].map((m) => Number(m[1]));
+  expect(reach).toHaveLength(4); expect(Math.max(...reach) - Math.min(...reach)).toBeLessThan(10);
+});
