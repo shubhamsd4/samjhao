@@ -15,7 +15,8 @@ import { keepFacts } from './student.ts';
 import { rearrange, reply, makeSlides, steer, tellsAnswer, givesAway, type Moment } from './tutor.ts';
 import { forScreen, forVoice } from './words.ts';
 import { voiceRules, wishRules } from './lesson.ts';
-import { trace, type Session } from './session.ts';
+import { noteText } from './notes.ts';
+import { forgetSessions, trace, type Session } from './session.ts';
 import { FACT_TYPES } from '../shared/student.ts';
 import type { Lesson, Line, MadeSlide, Reply, ReplyPart } from '../shared/types.ts';
 
@@ -137,19 +138,24 @@ export async function runTool(name: string, input: unknown, h: Hand): Promise<Re
 }
 
 async function forget(h: Hand, i: { text: string }): Promise<Result> {
-  const facts = memory().facts(h.s.student).slice(0, 30);
+  const facts = memory().facts(h.s.student).slice(0, 30), notes = memory().notes(h.s.student).slice(0, 15), about = (t: string, p: number) => p >= 0.5 || (p >= 0.05 && [...wordsOf(i.text)].some((w) => w.length > 3 && wordsOf(t).has(w)));
   // What was said in this lesson and not looked at yet is dropped as well.
   memory().read(h.s.student, Number.MAX_SAFE_INTEGER);
-  if (!facts.length) return ok('There was nothing kept about them, and nothing will be kept from this.');
+  if (!facts.length && !notes.length) return ok('There was nothing kept about them, and nothing will be kept from this.');
   const a = await prism(`A learner said to their teacher: "${h.heard}"\nThey want this forgotten: ${i.text}`, {
     all: { type: 'noul', instructions: 'They want everything the teacher knows about them forgotten, not one particular thing.' },
     ...Object.fromEntries(facts.map((f) => [`f${f.id}`, { type: 'noul' as const, instructions: `What they want forgotten covers this fact, wholly or in part: ${f.fact}` }])),
+    ...Object.fromEntries(notes.map((n, k) => [`n${k}`, { type: 'noul' as const, instructions: `What they want forgotten is how this earlier lesson went, or that they took it: ${noteText(n)}` }])),
   });
-  const gone = a.all.noul >= 0.8 ? facts : facts.filter((f) => a[`f${f.id}`].noul >= 0.5 || [...wordsOf(i.text)].some((w) => w.length > 3 && wordsOf(f.fact).has(w) && a[`f${f.id}`].noul >= 0.05));
-  if (!gone.length) return no('It is not clear which thing they mean, so nothing was deleted. Ask them which one, naming nothing private.');
-  memory().forget(h.s.student, gone.map((f) => f.id));
+  if (a.all.noul >= 0.8) {
+    memory().forgetAll(h.s.student); forgetSessions(h.s.student); h.s.touched = [];
+    return ok('Everything you knew about them is deleted. Say so in one short sentence.');
+  }
+  const gone = facts.filter((f) => about(f.fact, a[`f${f.id}`].noul)), lessons = notes.filter((_, k) => a[`n${k}`].noul >= 0.5);
+  if (!gone.length && !lessons.length) return no('It is not clear which thing they mean, so nothing was deleted. Ask them which one, naming nothing private.');
+  memory().forget(h.s.student, gone.map((f) => f.id)); lessons.forEach((n) => memory().unnote(h.s.student, n.lesson));
   h.s.touched = [];
-  return ok(gone.length === facts.length ? 'Everything you knew about them is deleted. Say so in one short sentence.' : `Deleted: ${gone.map((f) => f.fact).join(' ')} Say so in one short sentence, without repeating it.`);
+  return ok(`Deleted: ${[...gone.map((f) => f.fact), ...lessons.map((n) => `the note about the lesson "${n.title}".`)].join(' ')} Say so in one short sentence, without repeating it.`);
 }
 
 async function search(h: Hand, i: { text: string }): Promise<Result> {

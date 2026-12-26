@@ -18,6 +18,15 @@
 .known .all:hover { background: var(--soft); }
 .known .wrong { margin-bottom: 16px; color: #a3160f; }
 
+.known .lesson { align-items: flex-start; }
+.known .lesson p { font-weight: 600; }
+.known .lesson .dot { margin-top: -4px; }
+.known dl { margin-top: 6px; }
+.known dl div { display: grid; grid-template-columns: 104px 1fr; gap: 12px; padding: 2px 0; font-size: 14px; line-height: 20px; }
+.known dt { color: var(--muted); }
+.known dd { margin: 0; }
+@media (max-width: 480px) { .known dl div { grid-template-columns: 1fr; gap: 0; padding: 4px 0; } }
+
 .known .add { align-self: flex-start; display: flex; align-items: center; gap: 8px; min-height: 44px; margin-bottom: 24px; padding: 0 18px 0 14px; border-radius: 22px; background: var(--soft); color: var(--you); font-weight: 600; }
 .known .add:hover { background: #d9dcf8; }
 .known .add svg { width: 20px; height: 20px; }

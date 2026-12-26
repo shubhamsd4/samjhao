@@ -6,6 +6,7 @@ import { DAY, memory, sameFact, wasSaid, type Memory, type NewFact } from './mem
 import { skillsFor, skillText } from './skills.ts';
 import { voiceRules, wishRules } from './lesson.ts';
 import { forScreen, forVoice } from './words.ts';
+import { noteText, recall } from './notes.ts';
 import { newTurn, trace, type Session } from './session.ts';
 import { FACT_TYPES, type AskAt, type Fact } from '../shared/student.ts';
 import type { Lesson, Line } from '../shared/types.ts';
@@ -20,11 +21,12 @@ const TOPICS = {
   lately: 'how things have been going since you last met, in a light way',
   way: 'what helped them more just now, or which way of explaining works best for them: a picture, a story, or trying it themselves',
   daily: 'where something like this turns up in their own day',
+  last_time: 'whether they still have clear what got mixed up in an earlier lesson',
   coming: 'whether something is coming up for which this will help, such as a test, a project or something they want to make',
 } as const;
 type Topic = keyof typeof TOPICS;
 /** What is not known yet and fits this moment. Null when nobody should be asked anything now. */
-export function wonder(s: Session, at: AskAt, m: Memory = memory(), now = Date.now()): { topic: Topic; find: string } | null {
+export function wonder(s: Session, at: AskAt, m: Memory = memory(), now = Date.now(), title = ''): { topic: Topic; find: string } | null {
   if (s.asked.length >= MOST_ASKED || s.asked.some((q) => q.at === at)) return null;
   // Someone who let a question pass isn't asked again in this lesson.
   if (s.asked.some((q) => q.open)) return null;
@@ -32,7 +34,7 @@ export function wonder(s: Session, at: AskAt, m: Memory = memory(), now = Date.n
   const over = facts.find((f) => f.about !== null && f.about < now - DAY / 2 && f.used < f.about);
   const last = m.record(s.student, 1)[0]?.at ?? 0;
   const order: [Topic, boolean][] = {
-    start: [['how_it_went', !!over], ['why', !has('goal') && fresh('why', 3)], ['enjoys', !has('interest') && fresh('enjoys', 3)], ['lately', facts.length > 0 && now - last > DAY && fresh('lately', 2)]],
+    start: [['how_it_went', !!over], ['last_time', !!recall(s, title, m, now)], ['why', !has('goal') && fresh('why', 3)], ['enjoys', !has('interest') && fresh('enjoys', 3)], ['lately', facts.length > 0 && now - last > DAY && fresh('lately', 2)]],
     right: [['enjoys', !has('interest') && fresh('enjoys', 3)], ['daily', fresh('daily', 5)]],
     confused: [['way', !has('learning') && fresh('way', 5)]],
     end: [['coming', !facts.some((f) => f.type === 'plan' && f.about! > now) && fresh('coming', 3)], ['enjoys', !has('interest') && fresh('enjoys', 3)]],
@@ -45,13 +47,22 @@ export function wonder(s: Session, at: AskAt, m: Memory = memory(), now = Date.n
 const TOO_PRIVATE = /\b(health|sick|ill(ness)?|disease|doctor|hospital|medicine|depress\w*|anxi\w*|divorc\w*|salary|income|loan|debt|religio\w*|caste|address)\b|बीमार|अस्पताल|तलाक|कर्ज|जाति|धर्म/i;
 /** Writes the question. The words are made for this moment; nothing is ever read from a list. */
 export async function question(l: Lesson, s: Session, at: AskAt, w: { step: number; line: string; recent: string[] }): Promise<Line | null> {
-  const want = hasClaude() ? wonder(s, at) : null;
+  const title = l.title || l.topic || '', want = hasClaude() ? wonder(s, at, undefined, undefined, title) : null, past = want?.topic === 'last_time' ? recall(s, title) : null;
   if (!want || s.busy.has('asking')) return null;
   s.busy.add('asking');
   const turn = newTurn(), t0 = Date.now();
   try {
     const first = at === 'start' && !memory().record(s.student, 1).length;
-    const r = JSON.parse(await claude('wonder', `You are a live voice teacher sitting next to one learner. You are about to ask them one thing about themselves, because you want to know who you are teaching.
+    const form = { eyes: true, quick: true, schema: { type: 'object', additionalProperties: false, required: ['ask'], properties: { ask: { type: 'string' } } } };
+    const r = JSON.parse(past ? await claude('wonder', `You are a live voice teacher sitting next to one learner you have taught before. A new lesson is about to begin. First you go back, in one breath, to something that got mixed up in an earlier lesson, because recalling it now makes it stick.
+
+${SAFETY}
+
+Name that earlier subject in a few words, then ask one small question that lets them show they have it right now. It can be answered aloud in a few words.
+At most 24 words in all, with one question mark. Light and curious, never like a test. Never say or hint what the right answer is, and never say that they were wrong or confused.
+
+HOW YOU SPEAK
+${voiceRules(l.lang, l.teacher)}${wishRules(l.wishes)}`, `THE EARLIER LESSON: ${noteText(past)}\nTHE LESSON THAT IS ABOUT TO BEGIN: ${title || l.sources[0]?.name || ''}`, form) : await claude('wonder', `You are a live voice teacher sitting next to one learner. You are about to ask them one thing about themselves, because you want to know who you are teaching.
 
 ${SAFETY}
 
@@ -66,13 +77,14 @@ YOU HAVE JUST SAID: ${w.line || '(nothing)'}
 ${aboutThem(s, want.find)}
 SAID LATELY: ${w.recent.slice(-4).join(' | ') || 'nothing'}
 
-FIND OUT: ${want.find}`, { eyes: true, quick: true, schema: { type: 'object', additionalProperties: false, required: ['ask'], properties: { ask: { type: 'string' } } } })) as { ask: string };
+FIND OUT: ${want.find}`, form)) as { ask: string };
     const say = forVoice(r.ask.replace(/\p{Extended_Pictographic}|\u200d|\ufe0f/gu, '').trim(), l.lang);
-    const good = /[?？]/.test(say) && say.length < 260 && !(TOO_PRIVATE.test(say) && at !== 'end' && want.topic !== 'how_it_went');
+    const good = /[?？]/.test(say) && say.length < 260 && !(!past && TOO_PRIVATE.test(say) && at !== 'end' && want.topic !== 'how_it_went');
     trace({ turn, lesson: l.id, who: 'fast', what: `asks about: ${want.topic}`, ok: good, ms: Date.now() - t0 });
     if (!good) return null;
     const line: Line = { say, caption: forScreen(say, l.lang), focus: [] };
-    s.asked.push({ topic: want.topic, text: line.caption, at, open: true });
+    s.asked.push({ topic: want.topic, text: line.caption, at, open: true, ...(past ? { about: noteText(past) } : {}) });
+    if (past) memory().usedNote(s.student, past.lesson);
     memory().asked(s.student, want.topic);
     // Asked once about how it went, it is not brought up again.
     if (want.topic === 'how_it_went') { const f = memory().facts(s.student).find((x) => want.find.endsWith(x.fact)); if (f) memory().used([f.id]); }

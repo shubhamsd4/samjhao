@@ -4,6 +4,7 @@
  * What comes first never changes within a lesson, so it can be kept by the model and read again cheaply.
  */
 import { DAY, memory, wordsOf, type Memory } from './memory.ts';
+import { earlier, noteText, related } from './notes.ts';
 import { skillsFor, skillText } from './skills.ts';
 import { sourceText, voiceRules, wishRules } from './lesson.ts';
 import { relevant, slideText, type Moment } from './tutor.ts';
@@ -42,18 +43,19 @@ export function pickFacts(facts: Fact[], words: string, touched: number[] = [], 
 export function aboutThem(s: Session, words: string, m: Memory = memory()): string {
   const facts = pickFacts(m.facts(s.student), words, s.touched), profile = m.profile(s.student);
   s.touched = [...s.touched, ...facts.filter((f) => f.type === 'interest' || f.type === 'life').map((f) => f.id)].slice(-6);
-  if (!facts.length && !profile) return 'WHAT YOU KNOW ABOUT THEM: nothing yet';
-  return `WHAT YOU KNOW ABOUT THEM${profile ? `: ${profile}` : ''}${facts.map((f) => `\n- ${factText(f)}`).join('')}`;
+  const past = earlier(s, words, m);
+  if (!facts.length && !profile) return `WHAT YOU KNOW ABOUT THEM: nothing yet${past}`;
+  return `WHAT YOU KNOW ABOUT THEM${profile ? `: ${profile}` : ''}${facts.map((f) => `\n- ${factText(f)}`).join('')}${past}`;
 }
 /**
  * For writing the lesson itself. Only how they learn, what they enjoy and why they are here: a lesson can be opened by a link,
  * so nothing about their life or plans is ever written into it.
  */
 export function forLesson(student: string, title: string, note = '', m: Memory = memory(), interests = true): string {
-  const facts = pickFacts(m.facts(student).filter((f) => ['learning', 'goal', ...(interests ? ['interest'] : [])].includes(f.type)), title, [], 4), weak = m.weak(student);
-  if (!facts.length && !weak.length && !note) return '';
+  const facts = pickFacts(m.facts(student).filter((f) => ['learning', 'goal', ...(interests ? ['interest'] : [])].includes(f.type)), title, [], 4), weak = m.weak(student), past = related(m.notes(student), title).slice(0, 2);
+  if (!facts.length && !weak.length && !past.length && !note) return '';
   return `THIS LEARNER, known from before. Fit the way of explaining to them without ever mentioning it. Something they enjoy may be used in one example, and only where the idea truly happens in it.
-${facts.map((f) => `- ${f.fact}`).join('\n')}${weak.length ? `\n- Found these hard before: ${weak.map((w) => w.idea).join('; ')}. Where this lesson builds on one of them, make that step extra clear.` : ''}${note ? `\n- ${note}` : ''}\n`;
+${facts.map((f) => `- ${f.fact}`).join('\n')}${weak.length ? `\n- Found these hard before: ${weak.map((w) => w.idea).join('; ')}. Where this lesson builds on one of them, make that step extra clear.` : ''}${past.length ? `\n- Lessons they had on this subject:\n${past.map((n) => `  ${noteText(n)}`).join('\n')}\n  Begin where they ended instead of telling all of it again, make sure the mix-up is cleared up, and explain in the way that helped.` : ''}${note ? `\n- ${note}` : ''}\n`;
 }
 
 const HOW: Record<string, string> = { first: 'understood', second: 'understood at the second try', missed: 'not understood yet', skipped: 'skipped', known: 'knew it already' };
@@ -99,7 +101,7 @@ YOU WERE SAYING: ${m.line || '(nothing)'}${q ? `\nQUIZ ON SCREEN, not answered y
 
 ${aboutThem(s, `${heard} ${about ? '' : step?.idea ?? ''}`)}
 
-${lastTurns(m)}${about ? `\n\nYOU HAD JUST ASKED THEM ABOUT THEMSELVES: "${about.text}" If their words answer that, react to it warmly in one or two short sentences, with just_talk. If they ask or want something else, deal with that instead.` : ''}
+${lastTurns(m)}${about?.about ? `\n\nYOU HAD JUST ASKED THEM, TO WARM UP: "${about.text}" It is about an earlier lesson: ${about.about}\nIf their words answer that, use just_talk and say in one or two short sentences what is right, warmly and without calling anything a mistake. If they do not remember, tell them in one sentence. If they ask or want something else, deal with that instead.` : about ? `\n\nYOU HAD JUST ASKED THEM ABOUT THEMSELVES: "${about.text}" If their words answer that, react to it warmly in one or two short sentences, with just_talk. If they ask or want something else, deal with that instead.` : ''}
 
 THE LEARNER SAID: ${heard}`;
   return done(system, user, use.map((x) => x.name));

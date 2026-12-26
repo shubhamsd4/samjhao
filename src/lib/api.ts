@@ -2,7 +2,7 @@ import type { Cue, CueAsk } from '../../shared/cues.ts';
 import type { TeacherId } from '../../shared/teachers.ts';
 import { snapshots, type Guessed } from './sketch.ts';
 import { student, type Known } from './student.ts';
-import type { AskAt, FactType, Outcome } from '../../shared/student.ts';
+import type { AskAt, FactType, Note, Outcome } from '../../shared/student.ts';
 import type { Activity, CheckPart, Judged, Learner, Lesson, Line, Look, LookAsk, Photo, Progress, ReplyPart } from '../../shared/types.ts';
 
 async function check(res: Response): Promise<Response> {
@@ -51,17 +51,18 @@ export const api = {
   log: (id: string, heard: string, did: string) => { fetch(`/api/lessons/${id}/log`, post({ heard, did })).catch(() => {}); },
   /** A question about the learner, when this is a good moment for one. */
   wonder: async (id: string, at: AskAt, w: { step: number; line: string; recent: string[] }) => (await (await check(await fetch(`/api/lessons/${id}/wonder`, post({ at, ...w })))).json() as { line: Line | null }).line,
-  went: (id: string, step: string, outcome: Outcome) => { fetch(`/api/lessons/${id}/went`, post({ step, outcome })).catch(() => {}); },
+  went: (id: string, step: string, outcome: Outcome, answer?: Learner['answers'][0]) => { fetch(`/api/lessons/${id}/went`, post({ step, outcome, answer })).catch(() => {}); },
   /** The lesson is over or was left. It still arrives when the page is being closed. */
   over: (id: string) => { fetch(`/api/lessons/${id}/over`, { ...post({}), keepalive: true }).catch(() => {}); },
   quiet: (id: string, at: Where) => { fetch(`/api/lessons/${id}/quiet`, post(at)).catch(() => {}); },
   /** What the teacher knows about this learner. */
-  known: async () => (await check(await fetch('/api/student', { headers: me() }))).json() as Promise<{ facts: Known[]; ideas: number }>,
+  known: async () => (await check(await fetch('/api/student', { headers: me() }))).json() as Promise<{ facts: Known[]; notes: Omit<Note, 'used'>[]; ideas: number }>,
   /** `days` from today, for something coming up. */
   tell: async (type: FactType, words: string, days?: number) => { await check(await fetch('/api/student/facts', post({ type, fact: words, days }))); },
   /** Gives back the words as they were kept. */
   rewrite: async (fact: number, words: string) => ((await (await check(await fetch(`/api/student/facts/${fact}`, { ...post({ fact: words }), method: 'PATCH' }))).json()) as { fact: string }).fact,
   forget: async (fact: number) => { await check(await fetch(`/api/student/facts/${fact}`, { method: 'DELETE', headers: me() })); },
+  forgetNote: async (lesson: string) => { await check(await fetch(`/api/student/notes/${lesson}`, { method: 'DELETE', headers: me() })); },
   forgetAll: async () => { await check(await fetch('/api/student', { method: 'DELETE', headers: me() })); },
   /** Asks for the next idea to be written for this learner. */
   next: async (id: string, after: number, learner: Learner, each: (p: Progress) => void, chosen = false) => read<Progress>(await fetch(`/api/lessons/${id}/next`, post({ after, learner, chosen })), each),

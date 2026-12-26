@@ -30,8 +30,9 @@ import { teach, thinkAhead, FAST, type Thinking } from './fast.ts';
 import { decide, quiet } from './deep.ts';
 import { lookBack, NEVER, question } from './student.ts';
 import { memory } from './memory.ts';
+import { noteLesson } from './notes.ts';
 import { forLesson } from './context.ts';
-import { session } from './session.ts';
+import { forgetSessions, session } from './session.ts';
 import { known } from './lesson.ts';
 import { guestOf, login, userOf } from './login.ts';
 import { ASK_AT, FACT_TYPES, MOST_WORDS, OUTCOMES } from '../shared/student.ts';
@@ -368,7 +369,7 @@ app.post('/api/lessons/:id/next', async (c) => {
 // ---------- The learner ----------
 
 /** What the teacher knows about whoever is asking. */
-app.get('/api/student', (c) => { const id = studentOf(c); return c.json({ facts: memory().facts(id).map(({ id, type, fact, quote, at, about }) => ({ id, type, fact, at, about, edited: quote === fact })), ideas: memory().record(id).length }); });
+app.get('/api/student', (c) => { const id = studentOf(c); return c.json({ facts: memory().facts(id).map(({ id, type, fact, quote, at, about }) => ({ id, type, fact, at, about, edited: quote === fact })), notes: memory().notes(id).map(({ used, ...n }) => n), ideas: memory().record(id).length }); });
 /** Something the learner writes about themselves. */
 function factIn(b: any): string {
   const fact = String(b?.fact ?? '').replace(/\s+/g, ' ').trim();
@@ -392,7 +393,8 @@ app.patch('/api/student/facts/:fact', async (c) => {
   return c.json({ fact });
 });
 app.delete('/api/student/facts/:fact', (c) => { if (!memory().forget(studentOf(c), [Number(c.req.param('fact'))])) throw new Oops('That was not found.', 404); return c.json({ ok: true }); });
-app.delete('/api/student', (c) => { memory().forgetAll(studentOf(c)); return c.json({ ok: true }); });
+app.delete('/api/student/notes/:lesson', (c) => { if (!memory().unnote(studentOf(c), c.req.param('lesson'))) throw new Oops('That was not found.', 404); return c.json({ ok: true }); });
+app.delete('/api/student', (c) => { memory().forgetAll(studentOf(c)); forgetSessions(studentOf(c)); return c.json({ ok: true }); });
 /** One question about the learner, when this is a good moment for it. Mostly null. */
 app.post('/api/lessons/:id/wonder', async (c) => {
   const l = load(c.req.param('id')), b = await c.req.json<any>(), at = ASK_AT.find((x) => x === b.at);
@@ -402,11 +404,11 @@ app.post('/api/lessons/:id/wonder', async (c) => {
 /** How an idea went, for the lessons that come after this one. */
 app.post('/api/lessons/:id/went', async (c) => {
   const l = load(c.req.param('id')), b = await c.req.json<any>(), st = l.steps.find((x) => x.id === b.step), how = OUTCOMES.find((x) => x === b.outcome), who = studentOf(c);
-  if (st && how) { session(l.id, who).went.set(st.id, how); if (!who.startsWith('nobody-')) memory().went(who, { lesson: l.id, step: st.id, title: l.title, idea: st.idea, outcome: how }); }
+  if (st && how) { const s = session(l.id, who), a = b.answer ? learnerIn({ learner: { answers: [b.answer] } }).answers[0] : null; s.went.set(st.id, how); if (a) s.answers.set(st.id, a); s.news = true; if (!who.startsWith('nobody-')) memory().went(who, { lesson: l.id, step: st.id, title: l.title, idea: st.idea, outcome: how }); }
   return c.json({ ok: true });
 });
 /** The lesson is over or was left: the deep teacher looks back at it, with nobody waiting. */
-app.post('/api/lessons/:id/over', (c) => { const l = load(c.req.param('id')); if (TWO) void lookBack(l, session(l.id, studentOf(c))); return c.json({ ok: true }); });
+app.post('/api/lessons/:id/over', (c) => { const l = load(c.req.param('id')); if (TWO) { const s = session(l.id, studentOf(c)); void noteLesson(l, s); void lookBack(l, s); } return c.json({ ok: true }); });
 /** Nobody has answered for a while. */
 app.post('/api/lessons/:id/quiet', async (c) => { const l = load(c.req.param('id')), b = await c.req.json<any>(); if (TWO && l.steps.length) void quiet(l, momentIn(b, stepIn(l, b)), session(l.id, studentOf(c))); return c.json({ ok: true }); });
 

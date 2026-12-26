@@ -68,7 +68,7 @@ export interface ApiLike {
   home?(id: string): Promise<Activity | null>;
   /** A question about the learner themselves, or null when this is no time for one. */
   wonder?(id: string, at: AskAt, w: { step: number; line: string; recent: string[] }): Promise<Line | null>;
-  went?(id: string, step: string, outcome: Outcome): void;
+  went?(id: string, step: string, outcome: Outcome, answer?: Learner['answers'][0]): void;
   over?(id: string): void;
   quiet?(id: string, at: Where): void;
   guess?(id: string, step: number, g: Guessed): Promise<Line | null>;
@@ -406,7 +406,7 @@ export class Tutor {
   /** Done drawing, or would rather just see. */
   guessDone() { if (this.state.guess?.open && (!this.busy || this.prompting)) { this.hush(); if (this.state.paused) this.set({ paused: false }); this.give('guess', ''); } }
 
-  private mark(i: number, o: Outcome) { const s = this.stepAt(i); if (s) this.api.went?.(this.state.lesson!.id, s.id, o); this.set({ outcomes: { ...this.state.outcomes, [i]: o } }); }
+  private mark(i: number, o: Outcome) { const s = this.stepAt(i); if (s) this.api.went?.(this.state.lesson!.id, s.id, o, this.learner.answers.find((a) => a.idea === s.idea)); this.set({ outcomes: { ...this.state.outcomes, [i]: o } }); }
 
   /** Runs one part of a step. True when the learner asked to move on. */
   private async part(run: () => Promise<void>): Promise<boolean> {

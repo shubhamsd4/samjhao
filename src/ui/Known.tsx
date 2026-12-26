@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { removeAccount, useAccount } from '../lib/account.ts';
 import { api } from '../lib/api.ts';
 import type { Known as Fact } from '../lib/student.ts';
+import type { Note as Kept } from '../../shared/student.ts';
 import { MOST_WORDS, type FactType } from '../../shared/student.ts';
 import { Cross, Pencil, Plus } from './icons.tsx';
 import './known.css';
@@ -63,12 +64,13 @@ function Tell({ done, close }: { done: () => Promise<void>; close: () => void })
   );
 }
 
+type Note = Omit<Kept, 'used'>;
 /** Everything the teacher remembers about this learner, in plain sight. They can add to it, and put right or delete each thing. */
 export function Known() {
-  const [facts, setFacts] = useState<Fact[] | null>(null), [problem, setProblem] = useState(''), [asking, setAsking] = useState<Fact | 'all' | 'account' | null>(null), [open, setOpen] = useState<number | 'new' | null>(null), [said, setSaid] = useState('');
+  const [facts, setFacts] = useState<Fact[] | null>(null), [problem, setProblem] = useState(''), [notes, setNotes] = useState<Note[]>([]), [asking, setAsking] = useState<Fact | Note | 'all' | 'account' | null>(null), [open, setOpen] = useState<number | 'new' | null>(null), [said, setSaid] = useState('');
   const { user } = useAccount();
   const head = useRef<HTMLHeadingElement>(null), main = useRef<HTMLElement>(null);
-  const load = () => { setProblem(''); api.known().then((k) => setFacts(k.facts), () => setProblem('This can’t be shown right now. Check that the tutor is running.')); };
+  const load = () => { setProblem(''); api.known().then((k) => { setFacts(k.facts); setNotes(k.notes); }, () => setProblem('This can’t be shown right now. Check that the tutor is running.')); };
   useEffect(load, [user?.id]);
   // The side bar shows how much there is.
   useEffect(() => { if (facts) dispatchEvent(new Event('samjhao:facts')); }, [facts]);
@@ -84,7 +86,7 @@ export function Known() {
         {facts && (open === 'new'
           ? <div className="tell"><Tell close={() => shut('new')} done={async () => { const k = await api.known().catch(() => null); if (k) setFacts(k.facts); else load(); setSaid('Added.'); shut('new'); }} /></div>
           : <button className="add" data-edit="new" onClick={() => { setSaid(''); setOpen('new'); }}><Plus />Add something</button>)}
-        {facts?.length === 0 && <p className="empty">Nothing yet. As you talk in lessons, what helps your teacher will show up here. You can also add it yourself.</p>}
+        {facts?.length === 0 && !notes.length && <p className="empty">Nothing yet. As you talk in lessons, what helps your teacher will show up here. You can also add it yourself.</p>}
         {KINDS.map(([type, name]) => {
           const mine = facts?.filter((f) => f.type === type) ?? [];
           return mine.length > 0 && (
@@ -100,11 +102,22 @@ export function Known() {
             </section>
           );
         })}
+        {notes.length > 0 && (
+          <section aria-labelledby="k-lessons">
+            <h2 id="k-lessons">Your lessons</h2>
+            <ul>{notes.map((n) => (
+              <li key={n.lesson} className="lesson"><div><p>{n.title}</p><small>{day(n.at)}</small>
+                <dl>{([['Covered', n.covered], ['Got mixed up', n.mixed], ['What helped', n.helped]] as const).map(([k, v]) => v && <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl></div>
+                <button className="dot bin" aria-label={`Delete the note about: ${n.title}`} title="Delete" onClick={() => { setSaid(''); setAsking(n); }}><Cross /></button></li>
+            ))}</ul>
+          </section>
+        )}
         {facts && <button className="all" onClick={() => { setSaid(''); setAsking('all'); }}>Delete everything</button>}
         {user && <button className="all" onClick={() => { setSaid(''); setAsking('account'); }}>Delete my account</button>}
         {asking === 'account' && <Sure title="Delete your account?" yes="Delete my account" close={() => setAsking(null)} act={removeAccount}><p>Your account, your list of lessons and all your teacher knows about you will be deleted. This can’t be undone.</p></Sure>}
-        {asking === 'all' && <Sure title="Delete everything?" yes="Delete everything" close={() => setAsking(null)} act={() => api.forgetAll().then(() => { setFacts([]); setOpen(null); gone('Everything is deleted.'); })}><p>Your teacher will forget all they know about you, and how your lessons went. This can’t be undone. Your lessons stay in the list.</p></Sure>}
-        {asking && typeof asking === 'object' && <Sure title="Delete this?" yes="Delete" close={() => setAsking(null)} act={() => api.forget(asking.id).then(() => { setFacts((all) => all!.filter((x) => x.id !== asking.id)); gone('Deleted.'); })}><p className="quote">{asking.fact}</p><p>Your teacher will forget it. This can’t be undone.</p></Sure>}
+        {asking === 'all' && <Sure title="Delete everything?" yes="Delete everything" close={() => setAsking(null)} act={() => api.forgetAll().then(() => { setFacts([]); setNotes([]); setOpen(null); gone('Everything is deleted.'); })}><p>Your teacher will forget all they know about you, and how your lessons went. This can’t be undone. Your lessons stay in the list.</p></Sure>}
+        {asking && typeof asking === 'object' && 'lesson' in asking && <Sure title="Delete this note?" yes="Delete" close={() => setAsking(null)} act={() => api.forgetNote(asking.lesson).then(() => { setNotes((all) => all.filter((x) => x.lesson !== asking.lesson)); gone('Deleted.'); })}><p className="quote">{asking.title}</p><p>Your teacher will forget how this lesson went. The lesson itself stays in your list.</p></Sure>}
+        {asking && typeof asking === 'object' && 'fact' in asking && <Sure title="Delete this?" yes="Delete" close={() => setAsking(null)} act={() => api.forget(asking.id).then(() => { setFacts((all) => all!.filter((x) => x.id !== asking.id)); gone('Deleted.'); })}><p className="quote">{asking.fact}</p><p>Your teacher will forget it. This can’t be undone.</p></Sure>}
       </main>
     </div>
   );

@@ -5,6 +5,7 @@ import { bodyLimit } from 'hono/body-limit';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 import { ACCOUNT, STAY, accounts, type User } from './accounts.ts';
 import { env } from './env.ts';
+import { forgetSessions } from './session.ts';
 import { memory } from './memory.ts';
 import { STUDENT_ID } from '../shared/student.ts';
 import { MOST_ROWS, type Me, type Row } from '../shared/account.ts';
@@ -84,7 +85,7 @@ export function login(app: Hono) {
   app.delete('/api/me', (c) => {
     const u = userOf(c);
     if (!u) return c.json({ error: 'Please log in again.' }, 401);
-    memory().forgetAll(u.student); accounts().remove(u.id); deleteCookie(c, COOKIE, { path: '/' });
+    memory().forgetAll(u.student); forgetSessions(u.student); accounts().remove(u.id); deleteCookie(c, COOKIE, { path: '/' });
     return c.json({ ok: true });
   });
 }

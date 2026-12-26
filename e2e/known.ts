@@ -15,6 +15,8 @@ await Promise.all(([['desktop', 1440, 900], ['phone', 390, 844]] as [string, num
   m.save(me, { type: 'interest', fact: 'Plays cricket a lot.', quote: 'cricket' });
   m.save(me, { type: 'learning', fact: 'Asks for a drawn illustration when they do not understand, such as forces drawn on an object.', quote: 'draw' });
   m.save(me, { type: 'learning', fact: 'Learns best by trying things out themselves.', quote: 'try' });
+  m.note(me, { lesson: 'l1', title: 'Friction', covered: 'How friction acts against sliding.', mixed: 'Thought friction pushes the way the box slides.', helped: 'An arrow drawn on the box.' });
+  m.note(me, { lesson: 'l2', title: 'Why the sky is blue', covered: 'How air scatters blue light the most.', mixed: '', helped: '' });
   p.on('pageerror', (e: any) => errors.push(e.message)); await p.setViewport({ width: w, height: h });
   await p.evaluateOnNewDocument((id: string) => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('samjhao:student', id); }, me);
   const facts = () => m.facts(me).map((f) => f.fact), focus = () => p.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent ?? ''), page = () => p.$eval('.known', (e) => e.textContent!);
@@ -50,7 +52,12 @@ await Promise.all(([['desktop', 1440, 900], ['phone', 390, 844]] as [string, num
   await add('What you enjoy', 'Plays football now, not cricket'); await p.click('.tell .save'); await p.waitForFunction(() => !document.querySelector('.tell')); ok('the same thing twice is kept once', facts().length === 4, facts());
   const small = await p.evaluate(() => [...document.querySelectorAll('.known button')].filter((b) => { const r = b.getBoundingClientRect(); return r.height < 44 || r.width < 44; }).map((b) => b.textContent || b.getAttribute('aria-label'))); ok('every button is big enough for a thumb', !small.length, small);
   ok('nothing is wider than the screen', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  const lesson = (t: string) => p.evaluate((x: string) => [...document.querySelectorAll('.known .lesson')].find((e) => e.textContent!.includes(x))?.textContent ?? '', t);
+  ok('a lesson shows what got mixed up and what helped', /Got mixed upThought friction.*What helpedAn arrow/.test(await lesson('Friction')), await lesson('Friction')); ok('and nothing where nothing was', !/mixed up|helped/.test(await lesson('sky')));
+  await p.$eval('.known .lesson', (e) => e.scrollIntoView({ block: 'center' })); await shot('8-lessons');
+  await p.click('[aria-label="Delete the note about: Friction"]'); await p.waitForSelector('.sure[open]'); ok('deleting a note asks first', m.notes(me).length === 2); await rest(200); await shot('9-note'); await p.click('.sure .danger'); await p.waitForFunction(() => !document.querySelector('.sure'));
+  ok('and deletes only that one', m.notes(me).map((n) => n.lesson).join() === 'l2' && !(await lesson('Friction')) && facts().length === 4);
   await p.click('.known .all'); await p.waitForSelector('.sure[open]'); await rest(200); await shot('5-everything'); ok('Delete everything asks first', facts().length === 4);
-  await p.click('.sure .danger'); await p.waitForSelector('.known .empty'); ok('and then deletes it all', facts().length === 0); await add('What you enjoy', 'Chess'); await p.click('.tell .save'); await p.waitForSelector('.known li'); ok('the very first thing can be added by hand', facts().join() === 'Chess'); ok('no errors in the page', !errors.length, errors); m.forgetAll(me);
+  await p.click('.sure .danger'); await p.waitForSelector('.known .empty'); ok('and then deletes it all', facts().length === 0 && !m.notes(me).length); await add('What you enjoy', 'Chess'); await p.click('.tell .save'); await p.waitForSelector('.known li'); ok('the very first thing can be added by hand', facts().join() === 'Chess'); ok('no errors in the page', !errors.length, errors); m.forgetAll(me);
 }));
 m.close(); await browser.close(); console.log(bad ? `\n${bad} FAILED` : '\nAll passed'); process.exit(bad ? 1 : 0);
