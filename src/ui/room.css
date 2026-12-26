@@ -21,10 +21,10 @@
 .room-sitter .portrait { position: absolute; bottom: -24px; left: 50%; translate: -50% 0; width: auto; height: min(82%, 620px); aspect-ratio: 480 / 560; max-width: 108%; }
 .room-sitter .room-chalk { position: absolute; top: 9%; left: 50%; translate: -50% 0; width: min(100%, 600px); }
 
-.room-desk { position: relative; flex: none; color: var(--gold); }
+.room-desk { position: relative; flex: none; color: var(--desk); transition: color .35s; }
 .start .room-desk .wave { height: 32px; }
 .room-desk .wave path { transform: scaleY(.34); }
-.room-desk .room-top { position: relative; margin-top: -1px; min-height: 64px; padding: 0 clamp(12px, 5cqi, 64px); display: flex; align-items: center; justify-content: space-between; gap: 16px; background: var(--gold); }
+.room-desk .room-top { position: relative; margin-top: -1px; min-height: 64px; padding: 0 clamp(12px, 5cqi, 64px); display: flex; align-items: center; justify-content: space-between; gap: 16px; background: var(--desk); transition: background-color .35s; }
 .hero .room-desk .how { align-self: center; margin: 0 0 8px; }
 .room-things { flex: none; width: 190px; margin: -52px 0 8px; }
 .room-steam { animation: breathe 3s ease-in-out infinite; }

@@ -6,7 +6,7 @@
   --side: clamp(16px, 4vw, 48px);
 }
 /* Outside a lesson, buttons, links and marks are in the colour of the teacher's clothes. In a lesson blue stays the learner's colour. */
-.shell, .drawer { --you: color-mix(in srgb, var(--shirt) 88%, var(--ink)); --soft: var(--tint); --half: color-mix(in srgb, var(--you) 48%, #fff); }
+.shell, .drawer { --you: color-mix(in srgb, var(--shirt) 88%, var(--ink)); --soft: var(--tint); --desk: color-mix(in srgb, var(--room) 68%, var(--shirt)); --half: color-mix(in srgb, var(--you) 48%, #fff); }
 * { box-sizing: border-box; }
 html, body, #root { height: 100%; margin: 0; }
 body { background: var(--paper); color: var(--ink); font-family: 'Schibsted Grotesk Variable', 'Noto Sans', system-ui, sans-serif; font-size: 24px; line-height: 1.4; -webkit-font-smoothing: antialiased; }
