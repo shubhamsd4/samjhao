@@ -40,7 +40,7 @@ import { offer } from './offer.ts';
 import { memory } from './memory.ts';
 import { noteLesson } from './notes.ts';
 import { forLesson } from './context.ts';
-import { forgetSessions, session } from './session.ts';
+import { dropPicture, forgetSessions, session } from './session.ts';
 import { known, likes } from './lesson.ts';
 import { guestOf, login, userOf } from './login.ts';
 import { ASK_AT, FACT_TYPES, MOST_WORDS, OUTCOMES, WAYS, type Tried } from '../shared/student.ts';
@@ -338,6 +338,8 @@ app.post('/api/lessons/:id/reply', async (c) => {
       tell({ part: 'end', reply: pick ?? await (use?.thinking ? teach(l, m, heard, say, session(l.id, studentOf(c)), use.thinking) : use?.made ? reply(l, m, heard, say, sees, use.made).catch((e) => { if (told || e.name === 'BudgetError') throw e; return full(); }) : full()) });
       if (was !== JSON.stringify([l.wishes, l.lang, l.steps.map((s) => [s.id, s.state])])) save(l);
     } catch (e) { console.error(e); tell({ part: 'error' }); }
+    // A camera picture is used for this one answer and then let go of.
+    finally { dropPicture(session(l.id, studentOf(c)), b.frame); }
     await last;
   });
 });

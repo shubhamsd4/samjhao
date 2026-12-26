@@ -37,6 +37,9 @@ export function session(lesson: string, student: string): Session {
   return s;
 }
 
+/** Forgets the camera picture of one reply, and what was read in it. A newer reply's own picture stays until that one is done. */
+export function dropPicture(s: Session, frame: unknown) { if (s.frame === undefined || s.frame === frame) { s.frame = undefined; s.sees = undefined; } }
+
 /** Everything about this learner is deleted, so what is still in mind goes too. */
 export function forgetSessions(student: string) { for (const [k, s] of all) if (s.student === student) all.delete(k); }
 
