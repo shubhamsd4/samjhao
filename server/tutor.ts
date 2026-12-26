@@ -292,7 +292,7 @@ CHECK: the example you will use | what in it is the cause and what is the result
 Then start straight with the explanation: do not announce it again and do not say your name. Use 3 to 5 SAY lines. The last one says the whole point of the idea on screen in plain words. Write every SAY line in ${language(lang).say}.` : '') + (leaked ? '\n\nYour last reply gave the answer of the quiz away. Help without it: one familiar example of the general idea that is not the situation of the quiz, or one thing to think about. Say nothing about how it turns out in the quiz.' : n ? '\n\nYour last reply avoided what they said. This time answer it directly from what you know.' : '');
       const each = (row: string) => {
         if (dodged) return;
-        const f = row.match(/^\W*(SOURCE|QUOTE|SAY)\W*:\s*(.*)$/i);
+        const f = row.match(/^\W*(SOURCE|QUOTE|SAY)\W*?:\s*(.*)$/i);
         if (!f) return;
         const tag = f[1].toUpperCase();
         let value = f[2].trim().replace(/^["“](.*)["”]$/, '$1');
@@ -414,7 +414,7 @@ Then start straight with the explanation: do not announce it again and do not sa
     if (own) tell({ part: 'line', line: own });
     /** Says each finished sentence once, in order. */
     const rows = (t: string, all: boolean) => {
-      const says = t.split('\n').slice(0, all ? undefined : -1).flatMap((x) => x.match(/^\W*SAY\W*:\s*(.*\S)/i)?.[1] ?? []).slice(0, 3);
+      const says = t.split('\n').slice(0, all ? undefined : -1).flatMap((x) => x.match(/^\W*SAY\W*?:\s*(.*\S)/i)?.[1] ?? []).slice(0, 3);
       for (const x of says.slice(said.length - before)) { const say = forVoice(x, l.lang), line: Line = { say, caption: forScreen(say, l.lang), focus: [] }; said.push(line); tell({ part: 'line', line }); }
     };
     const found = await searchWeb('web', `You are the live voice tutor in a lesson called "${l.title}". The learner asked something that needs the web.

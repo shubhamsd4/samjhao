@@ -28,7 +28,7 @@ export const whoAnswers = (heard: string): FastModel => (FAST() === 'haiku' && h
 
 /** Rows of a reply that is being written. Whoever reads it later still gets every row from the start. */
 export interface Thinking { each(f: (row: string) => void): Promise<void> }
-function begin(system: string, user: string, by: FastModel, warmth = 0.2): Thinking {
+export function begin(system: string, user: string, by: FastModel, warmth = 0.2): Thinking {
   const rows: string[] = [], waiting = new Set<() => void>();
   let over = false, failed: unknown;
   const wake = () => { const w = [...waiting]; waiting.clear(); w.forEach((f) => f()); };
@@ -71,7 +71,7 @@ interface Wish { name: string; input: string }
 const inputFor = (t: Tool, raw: string): unknown => (t.takes === 'text' ? { text: raw } : t.takes === 'idea' ? { idea: Number(raw.match(/\d+/)?.[0] ?? NaN) } : t.takes === 'option' ? { option: raw.trim().toUpperCase().match(/[ABC]/)?.[0] ?? '' } : {});
 /** The rows of a reply, sorted. Exported for the tests. */
 export function readRow(row: string): { tag: 'SOURCE' | 'QUOTE' | 'SAY'; value: string } | { tag: 'DO'; wish: Wish } | null {
-  const f = row.match(/^\W*(SOURCE|QUOTE|SAY|DO)\W*:[\s*_]*(.*)$/i);
+  const f = row.match(/^\W*(SOURCE|QUOTE|SAY|DO)\W*?:[\s*_]*(.*)$/i);
   if (!f) return null;
   const tag = f[1].toUpperCase(), value = f[2].trim();
   if (tag === 'DO') { const [name, ...rest] = value.split('|'), n = name.trim().toLowerCase().replace(/[^a-z_]/g, ''); return !n || n === 'none' ? null : { tag: 'DO', wish: { name: n, input: rest.join('|').trim().replace(/^["“](.*)["”]$/, '$1') } }; }
