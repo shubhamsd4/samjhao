@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { lessons, remove, rename, watch, type Shelved } from '../lib/shelf.ts';
 import type { Tutor } from '../lib/tutor.ts';
 import { ideaState } from '../lib/tutor.ts';
@@ -8,7 +8,8 @@ import { teacher, type TeacherId } from '../../shared/teachers.ts';
 import { Account } from './Account.tsx';
 import { Portrait } from './Face.tsx';
 import { useHost } from './Room.tsx';
-import { Cross, Down, KindIcon, More, Next, Plus, StateIcon } from './icons.tsx';
+import { Bin, Cross, Down, KindIcon, More, Next, Pencil, Plus, StateIcon } from './icons.tsx';
+import { Sure } from './Sure.tsx';
 
 export interface SideProps { at: 'start' | 'known' | 'lesson'; id: string | null; tutor: Tutor | null; fresh: () => void; about: () => void; open: (l: Shelved) => void; idea: (i: number) => void }
 /** Whether the ideas are folded away is kept, so it stays that way in the next lesson too. */
@@ -19,21 +20,25 @@ const KIND = { pdf: 'PDF', video: 'Video', topic: 'Topic', voice: 'Voice note' }
 export const useWide = () => useSyncExternalStore((f) => { const m = matchMedia('(min-width: 1000px)'); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, () => matchMedia('(min-width: 1000px)').matches);
 
 export function Side({ at, id, tutor, fresh, about, open, idea, close }: SideProps & { close?: () => void }) {
-  const list = useSyncExternalStore(watch, lessons), [editing, setEditing] = useState(''), [folded, setFolded] = useState(wasFolded);
+  const list = useSyncExternalStore(watch, lessons), [naming, setNaming] = useState(''), [going, setGoing] = useState<Shelved | null>(null), bar = useRef<HTMLElement>(null), [folded, setFolded] = useState(wasFolded);
   const fold = () => { setFolded(!folded); try { localStorage.setItem(FOLD, folded ? '' : '1'); } catch { /* Blocked: it lasts until the page is closed. */ } };
   // The open lesson, or else the one they were in last.
   const top = list.find((l) => l.id === id) ?? list[0], rest = list.filter((l) => l !== top), live = !!tutor && top?.id === id;
+  // The keyboard goes back to the button the menu came from.
+  const back = (id: string) => requestAnimationFrame(() => bar.current?.querySelector<HTMLElement>(`[data-of="${id}"]`)?.focus());
+  const named = (l: Shelved) => <Rename l={l} done={(byKey) => { setNaming(''); if (byKey) back(l.id); }} />;
+  const options = (l: Shelved) => <Options l={l} rename={() => setNaming(l.id)} drop={() => setGoing(l)} />;
   return (
-    <nav className="side-bar" aria-label="Lessons">
+    <nav className="side-bar" aria-label="Lessons" ref={bar}>
       <div className="brand"><b>Samjhao</b>{close && <button className="dot" aria-label="Close" title="Close" onClick={close}><Cross /></button>}</div>
       <div className="shelf">
         {top && <section className="last" aria-label={live ? 'This lesson' : 'Your last lesson'}>
-          {editing === top.id ? <Edit l={top} name={called(top)} done={() => setEditing('')} /> : <>
+          {naming === top.id ? <div className="go">{named(top)}<Progress l={top} /><span><small>{place(top)}</small></span></div> : <>
             <button className="go" title={called(top)} onClick={() => open(top)}>
               <b>{called(top)}</b><Progress l={top} />
-              <span><small>{top.done ? 'Finished' : `Idea ${top.n} of ${top.of}`}</small><em>{live || (!top.done && top.n > 1) ? 'Carry on' : top.done ? 'Go again' : 'Start'}<Next /></em></span>
+              <span><small>{place(top)}</small><em>{live || (!top.done && top.n > 1) ? 'Carry on' : top.done ? 'Go again' : 'Start'}<Next /></em></span>
             </button>
-            <button className="dot" aria-label={`Rename or remove ${called(top)}`} title="Rename or remove" onClick={() => setEditing(top.id)}><More /></button>
+            {options(top)}
           </>}
           {live && <>
             <button className="fold" aria-expanded={!folded} onClick={fold}>Ideas in this lesson<Down /></button>
@@ -45,22 +50,24 @@ export function Side({ at, id, tutor, fresh, about, open, idea, close }: SidePro
         {rest.length > 0 && <>
           <h2 id="yours">{live ? 'Other lessons' : 'Earlier lessons'}</h2>
           <ul aria-labelledby="yours">{rest.map((l) => <li key={l.id}>
-            {editing === l.id ? <Edit l={l} name={called(l)} done={() => setEditing('')} /> : (
-              <div className="entry">
-                <button className="go" title={called(l)} onClick={() => open(l)}><i><KindIcon of={l.kind} /></i><span><b>{called(l)}</b><small>{l.done ? 'Finished' : `Idea ${l.n} of ${l.of}`}<span className="sr">, {KIND[l.kind]}</span></small></span></button>
-                <button className="dot" aria-label={`Rename or remove ${called(l)}`} title="Rename or remove" onClick={() => setEditing(l.id)}><More /></button>
-              </div>
-            )}
+            <div className="entry">
+              {naming === l.id ? <div className="go"><i><KindIcon of={l.kind} /></i>{named(l)}</div> : <>
+                <button className="go" title={called(l)} onClick={() => open(l)}><i><KindIcon of={l.kind} /></i><span><b>{called(l)}</b><small>{place(l)}<span className="sr">, {KIND[l.kind]}</span></small></span></button>
+                {options(l)}
+              </>}
+            </div>
           </li>)}</ul>
         </>}
       </div>
       <Remembers at={at} about={about} />
       <Account making={!!tutor && !id} />
+      {going && <Sure title="Delete this lesson?" yes="Delete" close={() => { back(going.id); setGoing(null); }} act={async () => { remove(going.id); setGoing(null); }}><p className="quote">{called(going)}</p><p>It goes from your list. Anyone who has its link can still open it.</p></Sure>}
     </nav>
   );
 }
 
 const called = (l: Shelved) => l.name ?? l.title;
+const place = (l: Shelved) => (l.done ? 'Finished' : `Idea ${l.n} of ${l.of}`);
 /** Lessons from before there was a choice have no teacher. */
 const Mini = ({ id }: { id: TeacherId }) => <i className="mini" style={{ background: teacher(id).bg }}><Portrait id={teacher(id).id} box="-150 -140 300 300" /></i>;
 /** One piece for each idea: behind them, the one they are at, still to come. The words next to it say the same. */
@@ -84,21 +91,34 @@ function Remembers({ at, about }: { at: SideProps['at']; about: () => void }) {
   );
 }
 
-function Edit({ l, name, done }: { l: Shelved; name: string; done: () => void }) {
-  const [text, setText] = useState(name), [asking, setAsking] = useState(false), keep = useRef<HTMLButtonElement>(null);
-  useEffect(() => { if (asking) keep.current?.focus(); }, [asking]);
-  if (asking) return (
-    <div className="edit" role="group" aria-label={`Remove ${name}?`} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); done(); } }}>
-      <p>Remove “{name}” from this list? The lesson isn’t deleted, so its link still works.</p>
-      <div><button className="danger" onClick={() => { remove(l.id); done(); }}>Remove</button><button ref={keep} onClick={done}>Keep it</button></div>
-    </div>
-  );
+/** The three dots: a small menu next to them. The browser closes it on Escape, on a tap elsewhere and when another one opens. */
+function Options({ l, rename, drop }: { l: Shelved; rename: () => void; drop: () => void }) {
+  const id = useId(), button = useRef<HTMLButtonElement>(null), menu = useRef<HTMLDivElement>(null);
+  const hide = () => menu.current?.hidePopover();
+  useEffect(() => () => removeEventListener('scroll', hide, true), []);
+  const at = () => {
+    const b = button.current!.getBoundingClientRect(), m = menu.current!, low = b.bottom + 4 + m.offsetHeight > innerHeight - 8;
+    m.style.left = `${Math.max(8, Math.min(b.left, innerWidth - m.offsetWidth - 8))}px`; m.style.top = `${low ? b.top - m.offsetHeight - 4 : b.bottom + 4}px`;
+  };
+  const keys = (e: React.KeyboardEvent) => {
+    const all = [...menu.current!.querySelectorAll<HTMLElement>('button')], i = all.indexOf(document.activeElement as HTMLElement), to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: all.length - 1 }[e.key];
+    if (to !== undefined) { e.preventDefault(); all[(to + all.length) % all.length].focus(); } else if (e.key === 'Tab') hide();
+  };
   return (
-    <form className="edit" onSubmit={(e) => { e.preventDefault(); rename(l.id, text); done(); }} onKeyDown={(e) => { if (e.key === 'Escape') { e.preventDefault(); done(); } }}>
-      <input autoFocus aria-label="Name of this lesson" maxLength={80} value={text} onFocus={(e) => e.target.select()} onChange={(e) => setText(e.target.value)} />
-      <div><button type="submit">Save</button><button type="button" onClick={done}>Cancel</button><button type="button" className="danger" onClick={() => setAsking(true)}>Remove</button></div>
-    </form>
+    <>
+      <button ref={button} className="dot" data-of={l.id} popoverTarget={id} aria-haspopup="menu" aria-label={`Options for ${called(l)}`}><More /></button>
+      <div ref={menu} id={id} popover="auto" role="menu" aria-label={`Options for ${called(l)}`} className="options-menu" onKeyDown={keys} onToggle={(e) => { if (e.newState === 'open') { at(); menu.current!.querySelector('button')!.focus({ preventScroll: true }); addEventListener('scroll', hide, true); } else removeEventListener('scroll', hide, true); }}>
+        <button role="menuitem" onClick={() => { hide(); rename(); }}><Pencil />Rename</button>
+        <button role="menuitem" className="danger" onClick={() => { hide(); drop(); }}><Bin />Delete</button>
+      </div>
+    </>
   );
+}
+/** The name is changed where it stands. Enter or a tap elsewhere keeps it, Escape leaves it as it was. */
+function Rename({ l, done }: { l: Shelved; done: (byKey?: boolean) => void }) {
+  const [text, setText] = useState(called(l)), over = useRef(false);
+  const end = (keep: boolean, byKey = false) => { if (over.current) return; over.current = true; if (keep && text.trim() && text.trim() !== called(l)) rename(l.id, text); done(byKey); };
+  return <input className="rename" autoFocus aria-label="Name of this lesson" maxLength={80} value={text} onFocus={(e) => e.target.select()} onChange={(e) => setText(e.target.value)} onBlur={() => end(true)} onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); end(true, true); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); end(false, true); } }} />;
 }
 
 const SAY = { now: 'You are here', done: 'Finished', known: 'You knew this', again: 'Worth another look', skipped: 'Skipped', coming: 'Not started' };
@@ -119,5 +139,5 @@ function Ideas({ tutor, go }: { tutor: Tutor; go: (i: number) => void }) {
 export function Drawer({ open, close, side }: { open: boolean; close: () => void; side: SideProps }) {
   const box = useRef<HTMLDialogElement>(null);
   useEffect(() => { const d = box.current!; if (open && !d.open) d.showModal(); if (!open && d.open) d.close(); }, [open]);
-  return <dialog ref={box} className="drawer" aria-label="Lessons" onClose={close} onClick={(e) => { if (e.target === box.current) close(); }}>{open && <Side {...side} close={close} />}</dialog>;
+  return <dialog ref={box} className="drawer" aria-label="Lessons" onClose={(e) => { /* Not when it was only a pop-up inside it. */ if (e.target === box.current) close(); }} onClick={(e) => { if (e.target === box.current) close(); }}>{open && <Side {...side} close={close} />}</dialog>;
 }

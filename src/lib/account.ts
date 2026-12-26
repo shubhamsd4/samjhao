@@ -56,4 +56,3 @@ const done = async (path: string, method: string, why: string) => {
 };
 /** Everything is saved first, because this browser forgets it afterwards. */
 export const leave = async () => { await sync(); if (me.user) await done('/api/me/logout', 'POST', 'You could not be logged out. Please try again.'); };
-export const removeAccount = () => done('/api/me', 'DELETE', 'Your account could not be deleted. Please try again.');

@@ -13,9 +13,6 @@
 .known li .dot:hover { background: var(--soft); color: var(--you); }
 .known li .bin:hover { color: #a3160f; }
 .known li .dot svg { width: 18px; height: 18px; }
-.known .all { align-self: flex-start; min-height: 44px; margin: 8px 0 0 -12px; padding: 0 12px; border-radius: 10px; font-weight: 600; color: #a3160f; }
-.known .all + .all { margin-top: 0; }
-.known .all:hover { background: var(--soft); }
 .known .wrong { margin-bottom: 16px; color: #a3160f; }
 
 .known .lesson { align-items: flex-start; }
@@ -53,11 +50,3 @@
 .known .choose .save, .known .choose .save:hover { background: var(--you); color: #fff; }
 .known .choose button:disabled { opacity: .5; cursor: default; }
 
-.known .sure { width: min(420px, calc(100vw - 32px)); padding: 0; border: 0; border-radius: 16px; background: var(--paper); color: var(--ink); font-size: 16px; line-height: 24px; }
-.known .sure::backdrop { background: #17132e80; }
-.known .sure > div { padding: 24px; }
-.known .sure h2 { margin-bottom: 8px; font-size: 20px; line-height: 28px; }
-.known .sure .quote { margin-bottom: 8px; font-weight: 600; overflow-wrap: anywhere; }
-.known .sure .wrong { margin: 12px 0 0; }
-.known .sure .choose { justify-content: flex-end; margin-top: 20px; }
-.known .choose .danger, .known .choose .danger:hover { background: #a3160f; color: #fff; }

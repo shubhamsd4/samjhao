@@ -53,7 +53,7 @@ for (const [size, w, h] of ([['desktop', 1280, 860], ['phone', 390, 844]] as con
   await api(a, '/api/student/facts', { method: 'POST', body: JSON.stringify({ type: 'interest', fact: 'Plays a lot of cricket' }) });
   await a.goto('about:blank'); await a.goto(url); const before = await bar(a); await a.screenshot({ path: `${out}/${size}-1-guest.png` });
   ok('a guest can use it, and sees the way to log in', /Log in with Google/.test(before) && /Light and refraction/.test(before), before);
-  const least = phone ? 44 : 36, small = await a.$$eval('.side-bar button', (b, m) => b.filter((x) => x.offsetHeight < m).map((x) => x.innerText), least); ok('every button is big enough', !small.length, small);
+  const least = phone ? 44 : 36, small = await a.$$eval('.side-bar button', (b, m) => b.filter((x) => x.offsetHeight > 0 && x.offsetHeight < m).map((x) => x.innerText), least); ok('every button is big enough', !small.length, small);
   const guest = await a.evaluate(() => localStorage.getItem('samjhao:student'));
 
   mood = 'no'; await Promise.all([a.waitForNavigation(), press(a, 'Log in with Google')]); await rest(300);
@@ -71,9 +71,10 @@ for (const [size, w, h] of ([['desktop', 1280, 860], ['phone', 390, 844]] as con
   const b = await device(), there = await enter(b);
   ok('another device has it all', /Light and refraction/.test(there) && /sky blue/.test(there) && /Plays a lot of cricket/.test(there), there);
   ok('and the place in the lesson', (await b.evaluate(() => localStorage.getItem('samjhao:place:aaa'))) === '2');
-  await press(b, 'Rename or remove Why is'); await b.waitForSelector('.edit input'); await b.$eval('.edit input', (x) => (x as HTMLInputElement).select()); await b.type('.edit input', 'Blue sky'); await press(b, 'Save', '.edit'); await rest(1300);
+  const menu = async (p: Page, of: string, what: string) => { await press(p, `Options for ${of}`); await rest(200); await press(p, what, '.options-menu:popover-open'); await rest(200); };
+  await menu(b, 'Why is', 'Rename'); await b.waitForSelector('.rename'); await b.keyboard.type('Blue sky'); await b.keyboard.press('Enter'); await rest(1300);
   await back(a); await rest(600); ok('a new name shows up on the first', /Blue sky/.test(await bar(a)));
-  await press(a, 'Rename or remove Blue sky'); await a.waitForSelector('.edit input'); await press(a, 'Remove', '.edit'); await rest(200); await press(a, 'Remove', '.edit'); await rest(1300);
+  await menu(a, 'Blue sky', 'Delete'); await a.waitForSelector('.sure'); await press(a, 'Delete', '.sure'); await rest(1300);
   await back(b); await rest(600); ok('and a removed lesson goes from the second', !/Blue sky/.test(await bar(b)), await bar(b));
 
   await press(b, 'Asha Rao'); await rest(300); await b.screenshot({ path: `${out}/${size}-4-menu.png` });
@@ -83,10 +84,8 @@ for (const [size, w, h] of ([['desktop', 1280, 860], ['phone', 390, 844]] as con
   as = { sub: `g2-${Date.now()}`, name: 'Ravi', email: 'ravi@example.com' }; const ravi = await enter(b);
   ok('someone else sees only their own', /Ravi/.test(ravi) && !/Light and refraction|cricket/.test(ravi), ravi);
 
-  as = asha; await a.goto(`${url}/#/you`); await a.reload(); await a.waitForSelector('.known .all'); await rest(500); if (phone && await a.$('.drawer .side-bar')) await a.keyboard.press('Escape');
-  await press(a, 'Delete my account', '.known main > .all, .known main'); await a.waitForSelector('.sure'); await rest(200); await a.screenshot({ path: `${out}/${size}-5-delete.png` });
-  ok('deleting the account asks first, on the safe answer', (await a.evaluate(() => (document.activeElement as HTMLElement).innerText)) === 'Keep it');
-  await Promise.all([a.waitForNavigation(), press(a, 'Delete my account', '.sure')]); await rest(500); ok('and then it is gone', !/Asha|Light and|cricket/.test(await bar(a)));
+  as = asha; await a.goto(`${url}/#/you`); await a.reload(); await a.waitForSelector('.known .add'); await rest(500); ok('the page has no button that deletes the account', !/Delete my account|Delete everything/.test(await a.$eval('.known', (e) => (e as HTMLElement).innerText)));
+  await a.evaluate(() => fetch('/api/me', { method: 'DELETE' })); await a.evaluate(() => localStorage.clear()); await a.goto(url); await a.reload(); await rest(600);
   const again = await enter(a); ok('logging in again starts empty', /Asha Rao/.test(again) && !/Light and|cricket/.test(again), again);
   ok('no errors in the browser', !errors.length, errors);
 }
