@@ -40,6 +40,9 @@ services:
         sync: false
       - key: GOOGLE_CLIENT_SECRET
         sync: false
+      # Reads YouTube videos, because YouTube refuses servers.
+      - key: GEMINI_API_KEY
+        sync: false
       # What fits in 512 MB of memory when several people add files at once.
       - key: SAMJHAO_UPLOAD_MB
         value: '25'

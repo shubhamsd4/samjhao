@@ -1,4 +1,5 @@
 import type { Moment, Source } from '../shared/types.ts';
+import { canHear, hearVideo } from './heard-video.ts';
 
 export function videoId(link: string): string | null {
   try {
@@ -29,6 +30,13 @@ export function toMoments(events: { start: number; end: number; text: string }[]
 
 const AGENT = 'com.google.android.youtube/20.10.38 (Linux; U; Android 11) gzip';
 
+const source = (id: string, sourceId: string, name: string, events: { start: number; end: number; text: string }[]): Source => {
+  const moments = toMoments(events, sourceId);
+  if (moments.length < 3) throw new Error('This video has too little speech to teach from. Try another one.');
+  return { id: sourceId, kind: 'video', name, pages: [], moments, videoId: id };
+};
+const heard = async (id: string, sourceId: string) => { const v = await hearVideo(id); return source(id, sourceId, v.title, v.said); };
+
 export async function readVideo(id: string, sourceId: string): Promise<Source> {
   const res = await fetch('https://www.youtube.com/youtubei/v1/player?prettyPrint=false', {
     method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': AGENT }, signal: AbortSignal.timeout(20_000),
@@ -37,13 +45,14 @@ export async function readVideo(id: string, sourceId: string): Promise<Source> {
   if (!res.ok) throw new Error('YouTube did not answer. Try again in a minute.');
   const data = await res.json() as any;
   // It asks servers, not learners, to prove they aren't a bot. That says nothing about the video.
-  if (/not a bot/i.test(data.playabilityStatus?.reason ?? '')) throw new Error('YouTube videos can’t be read here right now. Type the topic or add a PDF, and the lesson starts from that.');
+  if (/not a bot/i.test(data.playabilityStatus?.reason ?? '')) { if (canHear()) return heard(id, sourceId); throw new Error('YouTube videos can’t be read here right now. Type the topic or add a PDF, and the lesson starts from that.'); }
   if (data.playabilityStatus?.status !== 'OK') throw new Error('This video is private or can’t be opened.');
   const tracks: any[] = data.captions?.playerCaptionsTracklistRenderer?.captionTracks ?? [];
   // Best first: written captions in the language that was spoken, then automatic ones, then anything.
   const spoken = tracks.find((t) => t.kind === 'asr')?.languageCode?.split('-')[0];
   const rank = (t: any) => (t.kind === 'asr' ? 1 : 2) + (spoken && t.languageCode.startsWith(spoken) ? 4 : 0) + (/^en/.test(t.languageCode) ? 1.5 : /^hi/.test(t.languageCode) ? 1 : 0);
   const track = tracks.sort((a, b) => rank(b) - rank(a))[0];
+  if (!track && canHear()) return heard(id, sourceId);
   if (!track) throw new Error('This video has no captions, so there is nothing to teach from. Try another one.');
   const url = new URL(track.baseUrl);
   if (!url.hostname.endsWith('.youtube.com')) throw new Error('This video’s captions can’t be read.');
@@ -54,7 +63,5 @@ export async function readVideo(id: string, sourceId: string): Promise<Source> {
   }));
   // Automatic captions overlap on screen; end each one where the next begins.
   events.forEach((e: any, i: number) => { if (events[i + 1]) e.end = Math.min(e.end, Math.max(e.start + 0.2, events[i + 1].start)); });
-  const moments = toMoments(events, sourceId);
-  if (moments.length < 3) throw new Error('This video’s captions are too short to teach from.');
-  return { id: sourceId, kind: 'video', name: data.videoDetails?.title ?? 'YouTube video', pages: [], moments, videoId: id };
+  return source(id, sourceId, data.videoDetails?.title ?? 'YouTube video', events);
 }

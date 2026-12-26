@@ -1,0 +1,53 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { pieces } from '../server/heard-video.ts';
+import { readVideo } from '../server/youtube.ts';
+
+const key = vi.hoisted(() => ({ value: '' }));
+vi.mock('../server/env.ts', async (load) => { const e = await load<typeof import('../server/env.ts')>(); return { ...e, ours: (n: string) => (n === 'GEMINI_API_KEY' ? key.value : e.ours(n)) }; });
+vi.mock('../server/budget.ts', async (load) => ({ ...(await load<object>()), record: () => {}, guard: () => {} }));
+
+describe('a video YouTube will not give a server', () => {
+  const real = globalThis.fetch;
+  afterEach(() => { globalThis.fetch = real; key.value = ''; });
+  const answers = (reason: string, gemini: (url: string, body: any) => Response = () => new Response('', { status: 500 })) => {
+    globalThis.fetch = (async (url: string, init?: any) => (String(url).includes('youtubei') ? Response.json({ playabilityStatus: { status: 'LOGIN_REQUIRED', reason } })
+      : String(url).includes('oembed') ? Response.json({ title: 'Light' }) : gemini(String(url), JSON.parse(init.body)))) as typeof fetch;
+  };
+  const BOT = 'Sign in to confirm you’re not a bot';
+
+  it('is not blamed on the video', async () => {
+    answers(BOT); await expect(readVideo('jNQXAC9IVRw', 's1')).rejects.toThrow(/^YouTube videos can’t be read here/);
+    answers('This is a private video'); await expect(readVideo('jNQXAC9IVRw', 's1')).rejects.toThrow(/^This video is private/);
+  });
+  it('is read through Gemini in pieces, in order', async () => {
+    key.value = 'k'; const asked: string[] = [];
+    answers(BOT, (url, body) => {
+      if (url.includes('countTokens')) return Response.json({ promptTokensDetails: [{ modality: 'AUDIO', tokenCount: 400 * 32 }] });
+      const from = parseInt(body.contents[0].parts[0].videoMetadata.startOffset); asked.push(body.contents[0].parts[0].videoMetadata.endOffset);
+      const at = (n: number) => `${Math.floor((from + n) / 60)}:${String((from + n) % 60).padStart(2, '0')}`;
+      return Response.json({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify([{ at: at(1), text: `Part ${from} begins with light moving through the air today.` }, { at: at(20), text: 'Then it meets water and slows down a lot.' }, { at: '99:00', text: 'Not in this piece.' }]) }] } }] });
+    });
+    const s = await readVideo('jNQXAC9IVRw', 's1');
+    expect(asked).toEqual(['200s', '400s']);
+    expect(s).toMatchObject({ kind: 'video', name: 'Light', videoId: 'jNQXAC9IVRw' });
+    expect(s.moments!.map((m) => m.start)).toEqual([1, 20, 201, 220]);
+    expect(s.moments!.every((m) => m.end > m.start) && !JSON.stringify(s).includes('Not in this')).toBe(true);
+  });
+  it('says so when Gemini cannot open it, or it is too long', async () => {
+    key.value = 'k';
+    answers(BOT, () => new Response('{}', { status: 403 })); await expect(readVideo('jNQXAC9IVRw', 's1')).rejects.toThrow(/has to be public/);
+    answers(BOT, () => Response.json({ promptTokensDetails: [{ modality: 'AUDIO', tokenCount: 7300 * 32 }] })); await expect(readVideo('jNQXAC9IVRw', 's1')).rejects.toThrow(/longer than 2 hours/);
+  });
+  it('asks the other model when one is full', async () => {
+    key.value = 'k'; const used: string[] = [];
+    answers(BOT, (url) => {
+      if (url.includes('countTokens')) return Response.json({ promptTokensDetails: [{ modality: 'AUDIO', tokenCount: 60 * 32 }] });
+      used.push(url.match(/gemini-[\d.]+/)![0]);
+      if (used.length === 1) return Response.json({ error: { details: [{ retryDelay: '20s' }] } }, { status: 429 });
+      return Response.json({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: JSON.stringify([1, 12, 24, 40].map((n) => ({ at: `00:${String(n).padStart(2, '0')}`, text: 'Light moves in a straight line until it meets something.' }))) }] } }] });
+    });
+    expect((await readVideo('jNQXAC9IVRw', 's1')).moments!.length).toBeGreaterThan(2);
+    expect(used).toEqual(['gemini-3.5', 'gemini-3.1']);
+  });
+  it('gets at most six pieces', () => { expect(pieces(60)).toEqual([[0, 60]]); expect(pieces(7200)).toHaveLength(6); expect(pieces(7200).at(-1)![1]).toBe(7200); });
+});

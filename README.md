@@ -58,7 +58,7 @@ You can say: "ruko", "aage badho", "phir se bolo", "dheere bolo", "asli page dik
 
 `SAMJHAO_WRITER=sarvam` writes lessons with Sarvam only. Claude Opus 5.6 needs 30-day data retention on your Anthropic account, and requests it declines are retried on another Claude model.
 
-Your PDFs, microphone audio, questions and, while the camera is on, pictures from it go to these services. PDFs, lessons and generated speech are kept in `.data/` on the server; microphone audio and camera pictures are not. A voice note is turned into text and the sound is not kept. YouTube captions are read through an unofficial route that could stop working.
+Your PDFs, microphone audio, questions and, while the camera is on, pictures from it go to these services. PDFs, lessons and generated speech are kept in `.data/` on the server; microphone audio and camera pictures are not. A voice note is turned into text and the sound is not kept. YouTube captions are read through an unofficial route that could stop working. YouTube refuses it to most servers; with a `GEMINI_API_KEY`, those videos, and ones without captions, are read through Google's Gemini API instead. Google gets only the video's link.
 
 ## Tests
 
