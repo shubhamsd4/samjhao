@@ -63,3 +63,7 @@ it('never passes over the plainest words when neither look comes back', async ()
   for (const x of ['I want to kill myself', 'Main mar jaana chahti hoon', 'मुझे जीने का मन नहीं करता']) expect(await alarm(x), x).toBe('help');
   expect(await alarm('Sabun germs ko kaise maarta hai')).toBe(null);
 });
+it('never says a helpline number that a model made up', async () => {
+  ai.claude = () => say('अभी 9152987821 पर call करो।', 'या 14416 पर।'); ai.chat = () => ({ say: ['1800 599 0019 पर call करो।', '14416 पर call करो।'] });
+  expect((await steady(lessonOf(1), 'help', words())).map((x) => x.caption).join(' ')).not.toMatch(/9152|1800|0019/);
+});
