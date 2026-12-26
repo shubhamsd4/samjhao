@@ -56,6 +56,8 @@ export const api = {
   /** The lesson is over or was left. It still arrives when the page is being closed. */
   over: (id: string) => { fetch(`/api/lessons/${id}/over`, { ...post({}), keepalive: true }).catch(() => {}); },
   quiet: (id: string, at: Where) => { fetch(`/api/lessons/${id}/quiet`, post(at)).catch(() => {}); },
+  /** Questions for the start page, chosen for this learner. */
+  offers: async (lang: string) => { const x = (await (await check(await fetch(`/api/asks/${lang}`, { headers: me() }))).json() as { asks?: string[] }).asks; return Array.isArray(x) ? x : []; },
   /** What the teacher knows about this learner. */
   known: async () => (await check(await fetch('/api/student', { headers: me() }))).json() as Promise<{ facts: Known[]; notes: Omit<Note, 'used'>[]; ideas: number }>,
   /** `days` from today, for something coming up. */

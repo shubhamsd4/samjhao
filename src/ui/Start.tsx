@@ -4,6 +4,7 @@ import { paint, Room } from './Room.tsx';
 import { Choose } from './Choose.tsx';
 import { useHello } from './hello.ts';
 import { getReady } from '../lib/begin.ts';
+import { dropAsks, useAsks } from '../lib/asks.ts';
 import { teacher, type TeacherId } from '../../shared/teachers.ts';
 import { Recorder } from './Recorder.tsx';
 import { isAudio, toWav, wavSeconds } from '../lib/note.ts';
@@ -18,7 +19,7 @@ const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export function Start({ begin, problem, first }: { begin: (a: Ask) => void; problem: string; first: Ask | null }) {
   const [text, setText] = useState(first?.text ?? ''), [files, setFiles] = useState<File[]>(first?.files ?? []), [over, setOver] = useState(false), [note, setNote] = useState('');
   const [lang, setLang] = useState(() => localStorage.getItem('samjhao:lang') ?? 'hinglish'), t = words(lang);
-  const [who, setWho] = useState<TeacherId>(() => teacher(localStorage.getItem('samjhao:teacher') ?? '').id), hello = useHello(lang);
+  const [who, setWho] = useState<TeacherId>(() => teacher(localStorage.getItem('samjhao:teacher') ?? '').id), hello = useHello(lang), asks = useAsks(lang);
   const [voice, setVoice] = useState<Blob | null>(first?.voice ?? null);
   const pick = useRef<HTMLInputElement>(null), field = useRef<HTMLInputElement>(null);
   useLayoutEffect(() => paint(who), [who]);
@@ -47,6 +48,7 @@ export function Start({ begin, problem, first }: { begin: (a: Ask) => void; prob
     if (!ready) return;
     hello.hush();
     if (voice && !text.trim()) { setNote(t.whose); field.current?.focus(); return; }
+    dropAsks();
     begin({ text: text.trim(), files, lang, teacher: who, ...(voice ? { voice } : {}) });
   };
   const pickTeacher = (t: TeacherId) => { setWho(t); localStorage.setItem('samjhao:teacher', t); }, pickLang = (l: string) => { setLang(l); localStorage.setItem('samjhao:lang', l); };
@@ -90,8 +92,8 @@ export function Start({ begin, problem, first }: { begin: (a: Ask) => void; prob
           <Language value={lang} pick={pickLang} />
         </div>
         {!files.length && !voice && <div className="room-asks" lang={langTag(lang)}>
-          <h2>{t.or}</h2>
-          <ul>{[t.sky, t.ball, t.thunder].map((q) => <li key={q}><button type="button" onClick={() => ask({ text: q })}>{q}</button></li>)}</ul>
+          <h2>{asks?.length ? t.yours : t.or}</h2>
+          {!asks ? <ul className="coming" aria-hidden>{[1, 2, 3].map((n) => <li key={n} />)}</ul> : <ul>{[...new Set([...asks, t.sky, t.ball, t.thunder])].slice(0, 3).map((q) => <li key={q}><button type="button" onClick={() => ask({ text: q })}>{q}</button></li>)}</ul>}
         </div>}
       </main>
       </Room>

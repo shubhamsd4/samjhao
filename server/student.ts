@@ -44,7 +44,8 @@ export function wonder(s: Session, at: AskAt, m: Memory = memory(), now = Date.n
   return { topic, find: TOPICS[topic] + (topic === 'how_it_went' ? `${over!.fact}` : '') };
 }
 
-const TOO_PRIVATE = /\b(health|sick|ill(ness)?|disease|doctor|hospital|medicine|depress\w*|anxi\w*|divorc\w*|salary|income|loan|debt|religio\w*|caste|address)\b|बीमार|अस्पताल|तलाक|कर्ज|जाति|धर्म/i;
+/** Not for a question that is asked out of the blue. */
+export const TOO_PRIVATE = /\b(health|sick|ill(ness)?|disease|doctor|hospital|medicine|depress\w*|anxi\w*|divorc\w*|salary|income|loan|debt|religio\w*|caste|address)\b|बीमार|अस्पताल|तलाक|कर्ज|जाति|धर्म/i;
 /** Writes the question. The words are made for this moment; nothing is ever read from a list. */
 export async function question(l: Lesson, s: Session, at: AskAt, w: { step: number; line: string; recent: string[] }): Promise<Line | null> {
   const title = l.title || l.topic || '', want = hasClaude() ? wonder(s, at, undefined, undefined, title) : null, past = want?.topic === 'last_time' ? recall(s, title) : null;
