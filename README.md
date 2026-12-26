@@ -2,8 +2,6 @@
 
 A live voice tutor. Give it PDFs, a YouTube link or any topic. It teaches the main ideas aloud on slides made from the real page or clip, and stops the moment you speak.
 
-Built for the Sarvam Year-End Hackathon, track "Learn a New Skill".
-
 ## Run it
 
 Needs Node 22+, a Sarvam key and an Anthropic key.
@@ -51,10 +49,12 @@ You can say: "ruko", "aage badho", "phir se bolo", "dheere bolo", "asli page dik
 | Hearing voice notes | Sarvam Saaras v4 |
 | Speaking | Sarvam Bulbul v4 flash |
 | Understanding what you want | Sarvam Prism |
-| Live answers and marking explanations | Sarvam 105B (with Prism) |
+| Live answers | Claude Haiku 5.5, or Sonnet 5.6 when a request has several parts. Sarvam 105B with `SAMJHAO_FAST=sarvam` or no Anthropic key |
+| Marking explanations | Sarvam 105B and Prism, which have to agree |
 | A glance through the camera every three seconds | Sarvam Clef |
 | Looking closer, reading your page, choosing and checking things to try at home | Claude Sonnet 5.6 |
-| Writing the lesson, drawing diagrams | Claude Opus 5.6, falling back to Sarvam 105B for the writing |
+| Drawing diagrams | Claude Sonnet 5.6 |
+| Writing the lesson | Claude Opus 5.6, falling back to Sarvam 105B |
 
 `SAMJHAO_WRITER=sarvam` writes lessons with Sarvam only. Claude Opus 5.6 needs 30-day data retention on your Anthropic account, and requests it declines are retried on another Claude model.
 
