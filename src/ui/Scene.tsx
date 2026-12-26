@@ -13,6 +13,9 @@ const INK = '#17132e', RED = '#e2502b', BLUE = '#2f22c9', line = { stroke: INK, 
 /** Where each promise is named: next to the place in the picture where it happens. In the order of `page.can`. */
 const PLACE = [[173, 40], [640, 40], [1082, 40], [200, 588], [620, 588], [1060, 588]];
 
+/** The learner is a boy, so he always has a man's voice, and never the voice of the one teaching. Hindi and Hinglish have different speakers for Kabir, so each lends the other its own. */
+const kidVoice = (who: TeacherId, lang: string): [lang: string, voice: TeacherId] => (who !== 'kabir' ? [lang, 'kabir'] : lang === 'hinglish' ? ['hi', 'kabir'] : lang === 'hi' ? ['hinglish', 'kabir'] : [lang, 'rao']);
+
 const Bars = ({ x, y, n, color }: { x: number; y: number; n: number; color: string }) => <g className="bars-in" stroke={color} strokeWidth="7" strokeLinecap="round">{Array.from({ length: n }, (_, i) => { const h = [10, 20, 14, 24, 12, 18][i % 6]; return <path key={i} style={{ '--i': i } as CSSProperties} d={`M${x + i * 14} ${y - h}V${y + h}`} />; })}</g>;
 const Ball = ({ x, y, r }: { x: number; y: number; r: number }) => <><circle cx={x} cy={y} r={r} fill="#c9372c" stroke={INK} strokeWidth={r / 5 + 1.5} /><path d={`M${x - r * .35} ${y - r * .75}Q${x + r * .15} ${y} ${x - r * .35} ${y + r * .75}M${x + r * .1} ${y - r * .8}Q${x + r * .6} ${y} ${x + r * .1} ${y + r * .8}`} fill="none" stroke="#fff" strokeWidth={r / 8 + .5} strokeDasharray={`${r / 6 + 1}`} /></>;
 
@@ -20,9 +23,9 @@ const Ball = ({ x, y, r }: { x: number; y: number; r: number }) => <><circle cx=
  *  The teacher sees that, draws what really happens, and puts it right when you ask. It moves once when it is first seen, and can be heard in the chosen teacher's voice. */
 export function Scene({ who, lang, page, hello }: { who: TeacherId; lang: string; page: Page; hello: Hello }) {
   const box = useRef<HTMLDivElement>(null), sound = useRef<HTMLAudioElement>(null), lips = useRef(new Mouth()), turn = useRef(0), open = useRef(0);
-  const [on, setOn] = useState(false), [heard, setHeard] = useState(false), [at, setAt] = useState<'off' | 'wait' | 0 | 1 | 2>('off'), [failed, setFailed] = useState(false);
+  const [on, setOn] = useState(false), [heard, setHeard] = useState(false), [at, setAt] = useState<'off' | 'wait' | 0 | 1 | 2>('off'), [failed, setFailed] = useState(false), [paused, setPaused] = useState(false);
   const t = words(lang), mine = page.by[who], look = LOOKS[who], playing = typeof at === 'number', talk = [mine.before, page.cut, mine.answer];
-  const stop = () => { turn.current++; sound.current?.pause(); setAt('off'); };
+  const stop = () => { turn.current++; sound.current?.pause(); setPaused(false); setAt('off'); };
   useEffect(() => {
     const eye = new IntersectionObserver(([e]) => { if (!e.isIntersecting) stop(); else if (e.intersectionRatio >= 0.45) setOn(true); }, { threshold: [0, 0.45] });
     eye.observe(box.current!);
@@ -34,10 +37,10 @@ export function Scene({ who, lang, page, hello }: { who: TeacherId; lang: string
   useEffect(() => {
     if (!playing) return;
     let id = 0;
-    const move = () => { open.current = sound.current!.paused ? 0 : lips.current.open(); box.current?.style.setProperty('--loud', open.current.toFixed(2)); id = requestAnimationFrame(move); };
+    const move = () => { open.current = sound.current!.paused ? 0 : lips.current.open(); box.current?.style.setProperty('--loud', open.current.toFixed(2)); const a = sound.current!; box.current?.style.setProperty('--done', (((at as number) + (a.duration ? a.currentTime / a.duration : 0)) / 3).toFixed(3)); id = requestAnimationFrame(move); };
     move();
     return () => { cancelAnimationFrame(id); open.current = 0; };
-  }, [playing]);
+  }, [playing, at]);
   // Words are longer in some languages, so each is made small enough for its place.
   useLayoutEffect(() => {
     const fit = () => box.current?.querySelectorAll<SVGTextElement>('[data-fit]').forEach((x) => { x.style.fontSize = ''; const w = x.getComputedTextLength(), most = Number(x.dataset.fit); if (w > most) x.style.fontSize = `${parseFloat(getComputedStyle(x).fontSize) * most / w}px`; });
@@ -45,17 +48,18 @@ export function Scene({ who, lang, page, hello }: { who: TeacherId; lang: string
   }, [page, lang]);
 
   const play = async () => {
-    if (at !== 'off') return stop();
+    if (at === 'wait') return stop();
+    // A pause keeps the place, even in the middle of a word.
+    if (playing) { const a = sound.current!; if (paused) a.play().catch(stop); else a.pause(); return setPaused(!paused); }
     hello.hush(); setFailed(false); setAt('wait');
-    const me = ++turn.current, a = sound.current!, kid: TeacherId = who === 'kabir' ? 'zoya' : 'kabir', urls: string[] = [];
+    const me = ++turn.current, a = sound.current!, urls: string[] = [];
     a.play().catch(() => {}); // Browsers allow sound only from inside a tap.
-    const clips = talk.map((x, i) => api.speech(x, lang, i === 1 ? kid : who).then((s) => s.whole).then((b) => { const u = URL.createObjectURL(b); urls.push(u); return u; }));
+    const clips = talk.map((x, i) => api.speech(x, ...(i === 1 ? kidVoice(who, lang) : [lang, who] as const)).then((s) => s.whole).then((b) => { const u = URL.createObjectURL(b); urls.push(u); return u; }));
     clips.forEach((c) => c.catch(() => {}));
     try {
       for (const i of [0, 1, 2] as const) {
         a.src = await clips[i];
         if (me !== turn.current) return;
-        a.preservesPitch = i !== 1; a.playbackRate = i === 1 ? 1.08 : 1; // The same speaker, made to sound younger.
         await a.play(); lips.current.follow(a); setHeard(true); setAt(i);
         // The teacher is cut off before the end of the sentence.
         await new Promise<void>((done) => { const look = () => { if (me !== turn.current || a.ended || a.currentTime > a.duration - (i ? 0 : 0.25)) done(); else setTimeout(look, 30); }; look(); });
@@ -64,10 +68,11 @@ export function Scene({ who, lang, page, hello }: { who: TeacherId; lang: string
     } catch { if (me === turn.current) setFailed(true); }
     finally { Promise.allSettled(clips).then(() => urls.forEach((u) => URL.revokeObjectURL(u))); if (me === turn.current) setAt('off'); }
   };
+  const label = at === 'wait' ? t.thinking : paused ? t.carryOn : playing ? t.pause : heard ? page.again : page.hear;
   return (
-    <div className={`scene${on ? ' on' : ''}${playing ? ` playing at-${at}` : ''}`} ref={box}>
+    <div className={`scene${on ? ' on' : ''}${playing ? ` playing at-${at}` : ''}${paused ? ' paused' : ''}`} ref={box}>
       <div className="hear">
-        <button onClick={play} aria-busy={at === 'wait'}><Pause paused={at === 'off'} />{at === 'wait' ? t.thinking : playing ? page.stop : heard ? page.again : page.hear}</button>
+        <button onClick={play} aria-label={label} title={label} aria-busy={at === 'wait'}><svg className="ring-on" viewBox="0 0 64 64" aria-hidden><circle cx="32" cy="32" r="30" /><circle cx="32" cy="32" r="30" pathLength={1} /></svg><Pause paused={at === 'off' || paused} /></button>
         <p aria-live="polite"><span>{playing ? <>{at !== 1 && <b>{t.named(who)} </b>}{shown(talk[at], lang)}</> : failed ? t.again : page.lead}</span></p>
         <audio ref={sound} preload="none" />
       </div>

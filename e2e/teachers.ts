@@ -112,7 +112,7 @@ for (const [name, w, h, calm] of [['desktop', 1440, 900, false], ['phone', 390, 
   await shot('5-lesson');
   let hit = await covered(p);
   ok('the face covers nothing', !hit.length, hit);
-  await p.click('.controls [aria-label="Roko"]'); await rest(300);
+  await p.click('.controls [aria-label="Pause"]'); await rest(300);
   ok('paused: the mouth is still', !(await p.$('.talk')));
   await shot('6-paused');
   if (calm) ok('nothing moves when reduced motion is on', await p.evaluate(() => document.getAnimations().every((a) => a.playState !== 'running')));

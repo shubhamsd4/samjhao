@@ -10,7 +10,7 @@ const ok = (what: string, yes: boolean, more: unknown = '') => { if (!yes) bad++
 const rest = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function tab(w: number, h: number, shelf: unknown[] | null, calm = false) {
-  const p = await (await browser.createBrowserContext()).newPage(), errors: string[] = [], asked: string[] = [];
+  const p = await (await browser.createBrowserContext()).newPage(), errors: string[] = [], asked: string[] = [], spoke: { lang: string; teacher: string }[] = [];
   await p.setViewport({ width: w, height: h, hasTouch: w < 600 }); if (calm) await p.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
   p.on('pageerror', (e: any) => errors.push(e.message)); p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   await p.evaluateOnNewDocument((l) => { (globalThis as any).__name = (f: unknown) => f; if (l) localStorage.setItem('samjhao:lessons', JSON.stringify(l)); }, shelf as any);
@@ -21,12 +21,13 @@ async function tab(w: number, h: number, shelf: unknown[] | null, calm = false) 
     asked.push(u.pathname);
     if (u.pathname === '/api/me') return json({ user: null, google: true });
     if (u.pathname.startsWith('/api/hello/')) return json({ say: 'नमस्ते', caption: `Namaste from ${u.searchParams.get('teacher')}`, focus: [] });
+    if (u.pathname === '/api/speech') spoke.push(JSON.parse(r.postData()!));
     if (u.pathname === '/api/speech') return r.respond({ status: 200, contentType: 'audio/wav', body: wav });
     if (u.pathname === '/api/student') return json({ facts: [], ideas: 0 });
     return json({ ok: true });
   });
   p.setDefaultTimeout(6000); await p.goto(url); await p.waitForSelector('.box'); await rest(500);
-  return { p, errors, asked };
+  return { p, errors, asked, spoke };
 }
 const top = (p: Page, s: string) => p.$eval(s, (e) => e.getBoundingClientRect().top);
 const to = async (p: Page, s: string, by = 0) => { await p.evaluate((q, d) => scrollTo(0, document.querySelector(q)!.getBoundingClientRect().top + scrollY + d), s, by); await rest(700); };
@@ -36,7 +37,7 @@ const focus = (p: Page) => p.evaluate(() => (document.activeElement as HTMLEleme
 for (const [name, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as [string, number, number][]) {
   if (only && only !== name) continue;
   console.log(`\n${name}`);
-  const { p, errors, asked } = await tab(w, h, null), shot = (n: string) => p.screenshot({ path: `${out}/${name}-${n}.png` as `${string}.png` });
+  const { p, errors, asked, spoke } = await tab(w, h, null), shot = (n: string) => p.screenshot({ path: `${out}/${name}-${n}.png` as `${string}.png` });
   await shot('1-top');
   const box = await p.$eval('.box', (e) => { const r = e.getBoundingClientRect(); return [r.top, r.bottom]; });
   ok('the chat box is on the first screen', box[0] > 0 && box[1] < h, box);
@@ -51,14 +52,19 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as [str
   ok('nothing is heard before it is asked for', await p.$eval('.scene audio', (a) => (a as HTMLAudioElement).paused && !(a as HTMLAudioElement).currentTime));
   await shot('12-idea'); ok('and all of it is in view at once', await p.$eval('.concept .card', (e) => e.getBoundingClientRect().bottom <= innerHeight), await p.$eval('.concept .card', (e) => e.getBoundingClientRect().bottom));
   {
-    const sees = () => p.$eval('.scene', (e) => ({ of: e.className, words: e.querySelector('.hear p')!.textContent!, tall: (e as HTMLElement).offsetHeight }));
+    const sees = () => p.$eval('.scene', (e) => ({ of: e.className, words: e.querySelector('.hear p')!.textContent!, tall: (e as HTMLElement).offsetHeight, at: [...['left', 'top', 'width'] as const].map((k) => Math.round(e.querySelector('.hear button')!.getBoundingClientRect()[k])).join() }));
     const before = await sees(), n = asked.length; await p.click('.hear button'); const all: Awaited<ReturnType<typeof sees>>[] = [];
     for (const i of [0, 1, 2]) { await p.waitForSelector(`.scene.at-${i}`); await rest(120); all.push(await sees()); if (i === 1) await shot('12-heard'); }
     ok('the button plays the talk: the teacher, then the learner cuts in, then the answer', /^Meera Train/.test(all[0].words) && /Ruko/.test(all[1].words) && /^Meera Ball/.test(all[2].words), all);
+    ok('the boy has a man’s voice, not the teacher’s', spoke.at(-2)!.teacher === 'kabir' && spoke.at(-3)!.teacher === 'meera', spoke);
     ok('in two voices', asked.slice(n).filter((x) => x === '/api/speech').length === 3);
-    ok('and nothing moves on the page meanwhile', all.every((x) => Math.abs(x.tall - before.tall) < 2), [before.tall, all.map((x) => x.tall)]);
-    await p.waitForSelector('.scene:not(.playing)'); ok('it can be heard again', /Phir se/.test(await p.$eval('.hear button', (e) => e.textContent!)));
+    ok('and nothing moves on the page meanwhile', all.every((x) => Math.abs(x.tall - before.tall) < 2 && x.at === before.at), [before, all]);
+    await p.waitForSelector('.scene:not(.playing)'); ok('it can be heard again', /Phir se/.test(await p.$eval('.hear button', (e) => e.ariaLabel!)));
     await p.click('.hear button'); await p.waitForSelector('.scene.at-0');
+    { const now = () => p.$eval('.scene', (e) => ({ at: e.querySelector('audio')!.currentTime, still: e.querySelector('audio')!.paused, says: e.querySelector('.hear button')!.ariaLabel, words: e.querySelector('.hear p')!.textContent, wide: (e.querySelector('.hear button') as HTMLElement).offsetWidth }));
+      const x = await now(); await p.click('.hear button'); await rest(100); const a = await now(); await rest(500); const b = await now(); await p.click('.hear button'); await rest(150); const c = await now();
+      ok('the button pauses, keeps the place, and carries on from there', a.still && a.at === b.at && b.words === x.words && !c.still && c.at >= b.at && new Set([x.says, a.says]).size === 2, [x, a, b, c]);
+      ok('and never changes its width', [a, b, c].every((y) => y.wide === x.wide), [x.wide, a.wide]); }
     await p.evaluate(() => scrollTo(0, document.body.scrollHeight)); await rest(500); ok('it stops when they scroll on', await p.$eval('.scene audio', (a) => (a as HTMLAudioElement).paused));
     await p.evaluate(() => document.querySelector('#how')!.scrollIntoView()); await rest(400);
   }
@@ -78,6 +84,8 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as [str
   await to(p, '.people'); await p.evaluate(() => [...document.querySelectorAll<HTMLElement>('.faces button')][3].click()); await rest(700); await shot('6-teachers');
   ok('a face says hello and is chosen', (await p.$eval('.people .line', (e) => e.textContent)) === 'Namaste from rao' && asked.includes('/api/speech') && /Rao/.test(await p.$eval('.start .by', (e) => e.textContent!)), await p.$eval('.people .line', (e) => e.textContent));
   { const rao = await all(), faces = await p.$$eval('.talk .said .sr, .next .said .sr', (e) => e.map((x) => x.textContent).join()); ok('a teacher changes the face and the words all the way down', [1, 2, 3].every((i) => rao[i] !== meera[i]) && !/Meera/.test(faces) && !/Meera/.test(rao.join()), faces); }
+  { await p.evaluate(() => document.querySelectorAll<HTMLElement>('.faces button')[1].click()); await rest(300); const n = spoke.length; await to(p, '.concept .card', -12); await p.click('.hear button'); await p.waitForSelector('.scene.at-0'); const [x, kid] = spoke.slice(-3).map((s) => `${s.lang} ${s.teacher}`);
+    ok('also when Kabir is the teacher', spoke.length >= n + 3 && x === 'hinglish kabir' && kid === 'hi kabir', spoke.slice(-3)); await to(p, '.people'); }
   await p.evaluate(() => document.querySelector<HTMLElement>('.tongues [lang=ta]')!.click()); await rest(400);
 await p.waitForFunction(() => document.querySelector('.landing')!.getAttribute('lang') === 'ta');
   const tamil = await all(); ok('a language changes every part of the page', tamil.every((x, i) => x !== meera[i] && /[\u0B80-\u0BFF]/.test(x!)), tamil.map((x) => x!.slice(0, 40)));
@@ -96,7 +104,7 @@ await p.waitForFunction(() => document.querySelector('.landing')!.getAttribute('
     await p.evaluate((q) => document.querySelector<HTMLElement>(`.tongues [lang="${q}"]`)!.click(), l); await p.waitForFunction((q) => document.querySelector('.landing')!.getAttribute('lang') === q, {}, l); await rest(80);
     const off = await p.evaluate(() => {
       const out: string[] = []; if (document.documentElement.scrollWidth > innerWidth) out.push('page');
-      for (const x of document.querySelectorAll('.faces .who, .options b, .plan li, .bring b, .hear button')) if (x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).display !== 'inline') out.push(x.className || x.textContent!);
+      for (const x of document.querySelectorAll('.faces .who, .options b, .plan li, .bring b')) if (x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).display !== 'inline') out.push(x.className || x.textContent!);
       const card = document.querySelector('.concept .card')!.getBoundingClientRect(); if (card.height > innerHeight) out.push(`card ${card.height}`);
       const tags = [...document.querySelectorAll<SVGTextElement>('.scene .tags text')].map((x) => x.getBoundingClientRect()).filter((r) => r.width); tags.forEach((r, i) => { if (r.left < card.left + 4 || r.right > card.right - 4 || (i % 3 && tags[i - 1].right > r.left - 4)) out.push(`tag ${i}`); });
       const svg = document.querySelector('.stage .art svg')! as SVGSVGElement, v = svg.viewBox.baseVal; svg.querySelectorAll('text').forEach((x) => { const b = x.getBBox(); if (b.x < v.x || b.x + b.width > v.width) out.push(`label ${x.textContent}`); });

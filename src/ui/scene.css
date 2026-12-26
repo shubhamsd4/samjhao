@@ -1,10 +1,20 @@
 /* The picture stands on the lower edge of the card, so its table runs from side to side. */
 .scene { position: relative; }
 .scene > svg { display: block; width: 100%; max-width: 1240px; height: auto; margin: 0 auto; overflow: visible; }
-.scene .hear { display: flex; align-items: center; justify-content: center; gap: 10px 18px; min-height: 48px; margin: clamp(12px, 1.4cqi, 20px) 20px clamp(12px, 1.6cqi, 24px); }
-.scene .hear button { flex: none; display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 22px 0 16px; border-radius: 24px; background: var(--ink); color: #fff; font-size: 17px; font-weight: 600; }
-.scene .hear button svg { width: 22px; height: 22px; }
-.scene .hear p { color: #55430f; font-size: clamp(16px, 1.5cqi, 20px); line-height: 1.35; }
+/* The button has its own place and never moves. What is said runs under it like subtitles, in room that is always kept. */
+.scene .hear { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: clamp(10px, 1.2cqi, 16px) 20px 4px; }
+.scene .hear button { position: relative; flex: none; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: var(--ink); background-clip: content-box; padding: 6px; color: #fff; transition: background-color .15s; }
+.scene .hear button:hover { background-color: var(--you); }
+.scene .hear button > svg:last-child { width: 26px; height: 26px; }
+/* The ring fills as they talk, and turns while the voices are fetched. */
+.scene .ring-on { position: absolute; inset: 0; transform: rotate(-90deg); fill: none; stroke-width: 4; }
+.scene .ring-on circle { stroke: #17132e26; }
+.scene .ring-on circle + circle { stroke: var(--you); stroke-dasharray: 1; stroke-dashoffset: 1; }
+.scene.playing .ring-on circle + circle { stroke-dashoffset: calc(1 - var(--done, 0)); }
+.scene [aria-busy=true] .ring-on { animation: turn .9s linear infinite; }
+.scene [aria-busy=true] .ring-on circle + circle { stroke-dashoffset: .72; }
+@keyframes turn { from { transform: rotate(-90deg); } to { transform: rotate(270deg); } }
+.scene .hear p { display: grid; align-content: center; min-height: 2.7em; max-width: 46em; color: #55430f; font-size: clamp(16px, 1.4cqi, 19px); line-height: 1.35; text-align: center; text-wrap: balance; }
 .scene .hear b { color: var(--ink); }
 
 .scene .tags text { font-size: 28px; font-weight: 700; }
@@ -46,6 +56,7 @@
 .scene.at-1 .bubble { animation: pop .3s cubic-bezier(.2, 1.4, .4, 1) both; }
 .scene:is(.at-0, .at-2) .ball { animation: toss 1.4s infinite; }
 .scene:is(.at-0, .at-2) .rush { animation: rush .5s linear infinite; }
+.scene.paused * { animation-play-state: paused !important; }
 @keyframes ink { to { stroke-dashoffset: 0; } }
 @keyframes come { to { opacity: 1; } }
 @keyframes pop { from { opacity: 0; transform: scale(.7); } to { opacity: 1; transform: none; } }
@@ -59,10 +70,10 @@
 }
 @container (max-width: 560px) {
   .scene ul { grid-template-columns: auto auto; font-size: 14.5px; }
-  .scene .hear { flex-direction: column; }
   /* Room for the longest of the sentences, so nothing moves while they are heard. */
-  .scene .hear p { min-height: 4.05em; display: grid; align-content: center; text-align: center; text-wrap: balance; }
+  .scene .hear p { min-height: 5.4em; font-size: 15px; }
 }
+@container (max-width: 370px) { .scene .hear p { min-height: 6.75em; } }
 @media (prefers-reduced-motion: reduce) {
   .scene .ink-in { stroke-dashoffset: 0; }
   .scene :is(.after, .bubble, .memory, .tongues-in > g) { opacity: 1; }

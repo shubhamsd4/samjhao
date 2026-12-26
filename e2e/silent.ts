@@ -79,7 +79,7 @@ const talking = async () => {
   await after('Good job.');
   await after('Thoda dheere bolo');
   const n0 = (await x.captions()).length, t = Date.now();
-  await x.p.click('button[aria-label="Roko"]');
+  await x.p.click('button[aria-label="Pause"]');
   await rest(4500);
   const care = (await x.captions()).slice(n0).find((l) => l.cue === 'pause');
   console.log(`     pause -> [${care ? ((care.at - t) / 1000).toFixed(1) : '-'}s] ${care?.text}`);
