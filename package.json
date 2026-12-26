@@ -19,6 +19,7 @@
     "@fontsource/stix-two-text": "^5.3.1",
     "@hono/node-server": "^2.2.0",
     "hono": "^5.0.5",
+    "langsmith": "^0.16.2",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",

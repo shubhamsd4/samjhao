@@ -2,6 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { env } from './env.ts';
 import { guard, record } from './budget.ts';
 import { net, unreached } from './net.ts';
+import { isPrivate, step, type Ending } from './smith.ts';
 import { cleanSvg, svgProblems } from './svg.ts';
 
 const MODEL = 'claude-opus-5-6';
@@ -20,6 +21,15 @@ const client = () => (made ??= new Anthropic({
 export const hasClaude = () => !!env('ANTHROPIC_API_KEY');
 
 type Opts = { /** The same instructions are sent again and again, so they are kept and cost less. */ keep?: boolean; /** Searches the web, at most this many times. */ web?: number; /** Answers straight away, for things said in a conversation. */ quick?: boolean; effort?: 'low' | 'medium' | 'high'; eyes?: boolean; model?: keyof typeof PRICE; schema?: Record<string, unknown>; onText?: (soFar: string) => void };
+/** The words of a request, for its trace. Pictures are left out. */
+const wordsOf = (c: string | readonly { type: string }[] | undefined) => (!Array.isArray(c) ? String(c ?? '') : (c as Anthropic.Beta.BetaContentBlockParam[]).map((b) => (b.type === 'text' ? b.text : b.type === 'tool_use' ? toolWords(b) : b.type === 'tool_result' ? `[answer] ${typeof b.content === 'string' ? b.content : ''}` : b.type === 'thinking' ? '' : `[${b.type}]`)).filter(Boolean).join('\n'));
+const toolWords = (b: { name: string; input: unknown }) => `[${b.name}] ${isPrivate(b.name) ? '[remembered]' : JSON.stringify(b.input)}`;
+/** What a call cost, in dollars, also written into its trace. */
+function cost(model: keyof typeof PRICE, u: Anthropic.Beta.BetaUsage, end: Ending): number {
+  const written = u.cache_creation_input_tokens ?? 0, read = u.cache_read_input_tokens ?? 0;
+  end.tokens = { in: u.input_tokens + written + read, out: u.output_tokens, read, written };
+  return (end.usd = ((u.input_tokens + written * 1.25 + read * 0.1) * PRICE[model].in + u.output_tokens * PRICE[model].out) / 1e6 + (u.server_tool_use?.web_search_requests ?? 0) * 0.01);
+}
 type Content = string | Anthropic.Beta.BetaContentBlockParam[];
 export const claude = async (label: string, system: string, content: Content, opts: Opts = {}): Promise<string> => (await ask(label, system, content, opts)).text;
 
@@ -33,8 +43,11 @@ export async function ask(label: string, system: string, content: Content, opts:
     return once();
   }
 }
-async function askOnce(label: string, system: string, content: Content, opts: Opts): Promise<{ text: string; blocks: Anthropic.Beta.BetaContentBlock[] }> {
+const askOnce = (label: string, system: string, content: Content, opts: Opts) => {
   const model = opts.model ?? (opts.eyes ? EYES : MODEL);
+  return step(label, { kind: 'llm', by: 'anthropic', model, in: { messages: [{ role: 'system', content: system }, { role: 'user', content: wordsOf(content) }] } }, (end) => send(label, system, content, opts, model, end));
+};
+async function send(label: string, system: string, content: Content, opts: Opts, model: keyof typeof PRICE, end: Ending): Promise<{ text: string; blocks: Anthropic.Beta.BetaContentBlock[] }> {
   guard((model === EYES ? 0.005 : 0.12) + (opts.web ?? 0) * 0.02);
   const run = client().beta.messages.stream({
     model, max_tokens: opts.eyes ? 3000 : 16000, system: opts.keep ? [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }] : system,
@@ -45,6 +58,7 @@ async function askOnce(label: string, system: string, content: Content, opts: Op
     ...(opts.web ? { tools: [{ type: 'web_search_20260318' as const, name: 'web_search' as const, max_uses: opts.web, allowed_callers: ['direct' as const] }] } : {}),
     messages: [{ role: 'user', content }],
   });
+  run.on('text', () => end.first?.());
   if (opts.onText) {
     // What is written before a search is only the model thinking aloud, so it isn't passed on.
     let whole = '', open = !opts.web;
@@ -52,8 +66,8 @@ async function askOnce(label: string, system: string, content: Content, opts: Op
     if (opts.web) run.on('contentBlock', (b) => { if (b.type === 'web_search_tool_result') { open = true; if (whole) whole += '\n'; } });
   }
   const res = await run.finalMessage();
-  const u = res.usage;
-  record(`claude:${label}`, { usd: ((u.input_tokens + (u.cache_creation_input_tokens ?? 0) * 1.25 + (u.cache_read_input_tokens ?? 0) * 0.1) * PRICE[model].in + u.output_tokens * PRICE[model].out) / 1e6 + (u.server_tool_use?.web_search_requests ?? 0) * 0.01 });
+  record(`claude:${label}`, { usd: cost(model, res.usage, end) });
+  end.out = { messages: [{ role: 'assistant', content: res.content.map((b) => (b.type === 'text' ? b.text : '')).join('') }] };
   if (res.stop_reason !== 'end_turn') throw new Error(`Claude stopped early: ${res.stop_reason}`);
   const after = opts.web ? res.content.findIndex((b) => b.type === 'web_search_tool_result') + 1 : 0;
   return { text: res.content.slice(after).map((b) => (b.type === 'text' ? b.text : b.type === 'web_search_tool_result' ? '\n' : '')).join(''), blocks: res.content };
@@ -116,13 +130,16 @@ export async function loop(label: string, system: string, user: string, tools: L
     guard(0.05);
     const left = until - Date.now();
     if (left <= 0) return { rounds: n - 1, tools: used, text, ended: 'time' };
+    const res = await step(label, { kind: 'llm', by: 'anthropic', model, in: { messages: [{ role: 'system', content: system }, ...messages.map((m) => ({ role: m.role, content: wordsOf(m.content) }))] } }, async (end) => {
     const res = await client().beta.messages.stream({
       model, max_tokens: 6000, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default', output_config: { effort: opts.effort ?? 'low' },
       system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
       tools: tools as Anthropic.Beta.BetaTool[], messages,
     }, { signal: AbortSignal.timeout(left) }).finalMessage();
-    const u = res.usage;
-    record(`claude:${label}`, { usd: ((u.input_tokens + (u.cache_creation_input_tokens ?? 0) * 1.25 + (u.cache_read_input_tokens ?? 0) * 0.1) * PRICE[model].in + u.output_tokens * PRICE[model].out) / 1e6 });
+    record(`claude:${label}`, { usd: cost(model, res.usage, end) });
+    end.out = { messages: [{ role: 'assistant', content: res.content.map((b) => (b.type === 'text' ? b.text : b.type === 'tool_use' ? toolWords(b) : '')).filter(Boolean).join('\n') }] };
+    return res;
+    });
     text = res.content.map((b) => (b.type === 'text' ? b.text : '')).join('').trim();
     if (res.stop_reason === 'end_turn') return { rounds: n, tools: used, text, ended: 'done' };
     if (res.stop_reason !== 'tool_use') throw new Error(`Claude stopped early: ${res.stop_reason}`);

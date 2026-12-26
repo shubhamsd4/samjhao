@@ -16,3 +16,5 @@ if (fs.existsSync(file)) {
 }
 
 export const env = (name: string): string => own[name] || process.env[name] || '';
+/** Only from this project's own file when there is one, so that a key for something else, exported in the shell, is never used. */
+export const ours = (name: string): string => (fs.existsSync(file) ? own[name] : process.env[name]) || '';

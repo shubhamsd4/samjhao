@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DATA } from './env.ts';
+import { did } from './smith.ts';
 import type { AskAt, Outcome } from '../shared/student.ts';
 import type { Learner } from '../shared/types.ts';
 
@@ -39,11 +40,12 @@ export function session(lesson: string, student: string): Session {
 /** Everything about this learner is deleted, so what is still in mind goes too. */
 export function forgetSessions(student: string) { for (const [k, s] of all) if (s.student === student) all.delete(k); }
 
-/** One line for each thing that was decided or done, joined by the id of the turn. It stays on this computer, and never holds what is remembered about someone. */
+/** One line for each thing that was decided or done, joined by the id of the turn. It never holds what is remembered about someone. It is kept on this computer, and sent to LangSmith when that is on (smith.ts). */
 export interface Trace { turn: string; lesson?: string; who: 'fast' | 'deep' | 'tool' | 'code'; what: string; ok?: boolean; ms?: number; more?: string }
 export const newTurn = () => randomUUID().slice(0, 8);
 export const seen: Trace[] = [];
 export function trace(t: Trace) {
+  did(t);
   seen.push(t); if (seen.length > 400) seen.shift();
   if (process.env.SHOW_INTENT) console.log('trace', JSON.stringify(t));
   if (!process.env.VITEST) fs.appendFile(path.join(DATA, 'trace.jsonl'), JSON.stringify({ at: new Date().toISOString(), ...t }) + '\n', () => {});
