@@ -34,19 +34,24 @@ for (const [size, w, h, lang] of [['desktop', 1280, 800, 'hinglish'], ['phone', 
   const start = async () => { await p.waitForSelector('.go'); await p.click('form .go'); };
   await p.type('.row input[type=text]', 'Why is the sky blue?'); await start(); await rest(1200);
   ok('the first lesson is not held back, and one that fails is not counted', !(await p.$('dialog.log')) && counted() === before, [counted(), before]);
-  used(guest); await p.goto('about:blank'); await p.goto(url); await p.waitForSelector('.start form'); await rest(500);
+  // The page doesn't know yet that the free lesson is used, so the server says it, and what they asked for is kept.
+  await p.goto('about:blank'); await p.goto(url); await p.waitForSelector('.start form'); await rest(500); used(guest);
   await (await p.$('input[type=file]'))!.uploadFile(pdf); await p.type('.row input[type=text]', 'only page two'); await start(); await p.waitForSelector('dialog.log[open]'); await rest(300);
   await p.screenshot({ path: `${out}/${size}-1-ask.png` });
   const fits = await p.$eval('dialog.log', (d) => { const r = d.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && d.scrollWidth <= d.clientWidth && [...d.querySelectorAll('button')].every((b) => b.offsetHeight >= 44); }); ok('the second asks them to log in, and it fits', fits);
-  await p.click('dialog.log .choose button:first-child'); await rest(200);
-  ok('"not now" keeps what they typed', !(await p.$('dialog.log')) && (await p.$eval('.row input[type=text]', (i: any) => i.value)) === 'only page two' && /notes\.pdf/.test(await said(p)));
-  const enter = async () => { await start(); await p.waitForSelector('dialog.log[open]'); await Promise.all([p.waitForNavigation(), p.click('dialog.log .choose .go')]); await p.waitForSelector('.files li'); await rest(600); };
-  yes = false; await enter(); ok('changing their mind at Google keeps it too, and does not say they are in', (await p.$eval('.row input[type=text]', (i: any) => i.value)) === 'only page two' && !(await p.$('.start .back')));
+  const stuck = async () => { for (let k = 0; k < 3; k++) { await p.keyboard.press('Escape'); await rest(80); } await p.mouse.click(5, 5); await rest(150); return p.$eval('dialog.log', (d) => (d as HTMLDialogElement).open && d.querySelectorAll('button').length === 1).catch(() => false); };
+  ok('there is no way around it', await stuck());
+  const enter = async () => { await p.waitForSelector('dialog.log[open]'); await Promise.all([p.waitForNavigation(), p.click('dialog.log .go')]); await p.waitForSelector('.start form'); await rest(900); };
+  yes = false; await enter(); ok('changing their mind at Google leaves it closed, without a complaint, and keeps what they asked', (await stuck()) && !(await p.$('dialog.log [role=alert]')) && (await p.$eval('.row input[type=text]', (i: any) => i.value)) === 'only page two' && !(await p.$('.start .back')));
   yes = true; await enter(); await p.waitForSelector('.start .back'); await p.screenshot({ path: `${out}/${size}-2-back.png` });
   ok('after logging in the PDF and the words are waiting', (await p.$eval('.row input[type=text]', (i: any) => i.value)) === 'only page two' && /notes\.pdf/.test(await said(p)));
   const sent = p.waitForResponse((r) => r.url().endsWith('/api/lessons')); await start(); ok('and the lesson can start', (await sent).status() === 200); await rest(500);
   ok('no login is asked for again', !(await p.$('dialog.log'))); ok('nothing broke', !errors.length, errors);
 }
+// Coming back later, with nothing asked: every page is closed.
+{ const p = await (await browser.createBrowserContext()).newPage(); p.setDefaultTimeout(12000); await p.goto(url); await p.waitForSelector('.start form'); await rest(500); used((await p.evaluate(() => localStorage.getItem('samjhao:student')))!);
+  for (const at of ['#/', '#/you', '#/lesson/nothing']) { await p.goto('about:blank'); await p.goto(`${url}/${at}`); ok(`closed at ${at}`, !!(await p.waitForSelector('dialog.log[open]').catch(() => null))); }
+  await p.screenshot({ path: `${out}/closed.png` }); await Promise.all([p.waitForNavigation(), p.click('dialog.log .go')]); await rest(1200); ok('and open after logging in', !(await p.$('dialog.log'))); }
 // A browser that doesn't know its count yet is told by the server.
 { const g = '00000000-0000-4000-8000-0000000000aa'; used(g); const f = new FormData(); f.set('text', 'hi there'); const r = await fetch(`${url}/api/lessons`, { method: 'POST', headers: { 'x-student': g }, body: f }); ok('the server itself refuses a second one', r.status === 401 && (await r.json()).login === true); }
 await browser.close(); google.close(); console.log(bad ? `\n${bad} failed` : '\nall good'); process.exit(bad ? 1 : 0);

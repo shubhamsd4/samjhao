@@ -127,8 +127,9 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as [str
 
   // When the free lesson is used, logging in is the only way on from the end of a lesson.
   for (const [what, me, both] of [['a guest with none left', { user: null, google: true, left: 0 }, false], ['a guest with one left', { user: null, google: true, left: 1 }, true]] as const) {
-    const g = (await tab(w, h, SHELF, me)).p; g.setDefaultTimeout(12_000); await g.goto(`${url}/#/lesson/ccc`); await g.waitForSelector('.pane .big'); await g.click('.pane .big'); await g.waitForSelector('.join .big');
-    const says = await g.$$eval('.join button', (b) => b.map((x) => (x as HTMLElement).innerText.trim())); ok(`the end, for ${what}`, says[0].includes('Google') && says.length === (both ? 2 : 1), says); await shot(g, `11-end-${both ? 'one' : 'none'}`); await g.close();
+    const g = (await tab(w, h, [...SHELF, entry('ccc', 0, 1)], me)).p; g.setDefaultTimeout(12_000); await g.goto(`${url}/#/lesson/ccc`); await g.waitForSelector('.pane .big'); await g.click('.pane .big'); await g.waitForSelector('.join .big');
+    const says = await g.$$eval('.join button', (b) => b.map((x) => (x as HTMLElement).innerText.trim())); ok(`the end, for ${what}`, says[0].includes('Google') && says.length === (both ? 2 : 1), says); await shot(g, `11-end-${both ? 'one' : 'none'}`);
+    if (!both) { await g.click('.menu'); await g.waitForSelector('.side-bar'); await click(g, 'New lesson'); ok('and nothing else opens after it', !!(await g.waitForSelector('dialog.log[open]').catch(() => null))); await shot(g, '12-closed'); await g.goto(`${url}/#/lesson/aaa`); await rest(400); await g.reload(); await rest(1200); ok('an unfinished lesson can still be finished', !(await g.$('dialog.log')) && !!(await g.$('.pane .big'))); } await g.close();
   }
 
   // Keyboard only.

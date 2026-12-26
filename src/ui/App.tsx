@@ -24,6 +24,8 @@ import { Drawer, Side, useWide, type SideProps } from './Side.tsx';
 import { Menu } from './icons.tsx';
 
 export interface Session { n: number; who: TeacherId; tutor: Tutor; files: Files; loud: { set: (x: number) => void }; names: string[]; text: string; voice: boolean; mouth: () => Lips }
+/** After the free lessons nothing opens without logging in, except a lesson they are still in the middle of. */
+const barred = (id: string | null) => mustEnter() && !lessons().some((x) => x.id === id && !x.done);
 type Route = { at: 'start' | 'known'; id: null } | { at: 'lesson'; id: string };
 /** Every place has its own address, so back, forward and reload all land where they should. */
 const here = (): Route => { const id = location.hash.match(/^#\/lesson\/([\w-]+)$/)?.[1]; return id ? { at: 'lesson', id } : { at: location.hash === '#/you' ? 'known' : 'start', id: null }; };
@@ -57,7 +59,7 @@ export function App() {
 
   /** Everything that needs a tap (sound and the microphone) starts here, inside the tap. */
   const begin = useCallback(async (lang: string, who: TeacherId, ask: Ask | null, id: string | null, idea?: number) => {
-    if (ask && mustEnter()) { setAsking(ask); return; }
+    if (barred(id)) { leave(); setAsking(ask); return; }
     leave(); setKept(false);
     const mine = run.current, gone = () => mine !== run.current;
     setProblem('');
@@ -117,7 +119,7 @@ export function App() {
   const home = () => { shut(); setLast(null); setKept(false); setVisit((n) => n + 1); go('#/'); };
   const side: SideProps = {
     at: route.at, id: session ? live.current : route.id, tutor, fresh: home, about: () => { held.current = null; setOpen(false); go('#/you'); },
-    idea: (i) => { held.current = null; setOpen(false); tutor?.goTo(i); },
+    idea: (i) => { if (barred(live.current)) return home(); held.current = null; setOpen(false); tutor?.goTo(i); },
     open: (l, i) => {
       if (tutor && live.current === l.id) return i === undefined ? shut() : side.idea(i);
       held.current = null; setOpen(false);
@@ -133,7 +135,7 @@ export function App() {
         {route.at === 'lesson' ? <Resume key={route.id} id={route.id} begin={(l, lang, who) => { if (lang === l.lang && who === teacher(l.teacher).id) begin(lang, who, null, l.id); else begin(lang, who, { text: '', files: [], lang, teacher: who, from: l.id }, null); }} problem={problem} />
           : route.at === 'known' ? <Known /> : <Start key={visit} problem={problem} first={last} back={kept && !!user} begin={(a) => { setLast(a); begin(a.lang, a.teacher, a, null); }} />}
       </div>
-      {asking && <LogIn ask={asking} close={() => setAsking(null)} />}
+      {(asking || barred(route.id)) && !user && <LogIn ask={asking ?? (kept ? last : null)} problem={problem} />}
     </div>
   );
 }
