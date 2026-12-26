@@ -1231,7 +1231,7 @@ export class Tutor {
     }
     this.history.push({ heard, said: said.join(' ') });
     if (r?.do === 'answer' && r.stay) { const text = said.join(' '); this.release(); this.stopped = Date.now(); this.set({ paused: true, mode: 'wait', care: { text, aloud: false } }); this.lent = this.state.camera; this.clipPause(true); return; }
-    this.learner.said.push(heard);
+    if (!(r?.do === 'answer' && r.guard)) this.learner.said.push(heard);
     // "Then let us begin" is no wish to skip the opening.
     if (meeting && r?.do === 'answer' && !r.asks && (!r.then || r.then === 'next')) { this.release(); return; }
     if (this.trying) { if (r?.do === 'answer' && r.then === 'next') this.endTry(); else this.release(); return; }

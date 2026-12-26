@@ -73,6 +73,8 @@ npx tsx evals/react.ts                # reacts to what learners really say back 
 npx tsx evals/teach.ts <lesson> 2     # re-teaches one idea with drawings and times it (paid, about $0.10)
 npx tsx evals/look.ts                 # when the camera makes the tutor speak or stay quiet, on drawn pictures (paid, about $0.20)
 npx tsx evals/watch.ts                # what the quick glance makes of each drawn picture (paid, about $0.02)
+npx tsx evals/people.ts               # the same on photo-like pictures of invented people (paid, about $0.05)
+npx tsx evals/guard.ts                # rude, unsafe and in-danger messages, and what only sounds like it (paid, about $0.55)
 npx tsx evals/read.ts                 # reads a page, finds the first wrong step, asks without giving it away (paid, about $0.25)
 npx tsx evals/closer.ts               # the teacher looks through the camera when a question needs it (paid, about $0.05)
 npx tsx evals/home.ts                 # things to try at home are safe and useful (paid, about $0.20)

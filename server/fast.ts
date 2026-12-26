@@ -12,7 +12,8 @@ import { askedNow, slipped, forFast } from './context.ts';
 import { memory } from './memory.ts';
 import { bareId } from './lesson.ts';
 import { forScreen, forVoice } from './words.ts';
-import { citeFor, dodges, givesAway, revealsAnswer, worksOut, type Moment } from './tutor.ts';
+import { alarm, steady, WAITS, type Alarm } from './guard.ts';
+import { citeFor, dodges, sidestep, givesAway, revealsAnswer, worksOut, type Moment } from './tutor.ts';
 import { MOVES, possible, runTool, toolOf, type Hand, type Tool } from './tools.ts';
 import { newTurn, trace, type Session } from './session.ts';
 import { isFiller } from '../shared/commands.ts';
@@ -87,10 +88,12 @@ export async function teach(l: Lesson, m: Moment, heard: string, tell: (p: Reply
   if (isFiller(heard)) return { do: 'unclear' };
   const turn = newTurn(), t0 = Date.now(), quiz = m.stage === 'quiz' ? l.steps[m.step]?.quiz ?? null : null, asked = askedNow(s, m);
   const h: Hand = { turn, l, m, heard, s, tell, lines: [], slides: [], after: {} };
-  let cite: Cite | undefined, extra = '', wishes: Wish[] = [], looked = false, forgot = false, model = by, spokeAt = 0;
+  let cite: Cite | undefined, extra = '', wishes: Wish[] = [], bad: Alarm | null = null, looked = false, forgot = false, model = by, spokeAt = 0;
   for (let n = 0; n < 4; n++) {
     const tools = possible(h).filter((t) => !(looked && t.first)), seen = forFast(l, m, heard, s, list(tools), FORM);
     const rows = !n && early ? early : begin(seen.system, seen.user + extra, model, 0.2 + n * 0.15);
+    // Looked at while the answer is already being written. Not a word of that answer is used before this is known.
+    if (!n && (bad = await alarm(heard, m.history, m.line))) break;
     let source = '', dodged = false, mute = false;
     const held: Line[] = [];
     wishes = []; cite = undefined;
@@ -108,6 +111,8 @@ export async function teach(l: Lesson, m: Moment, heard: string, tell: (p: Reply
         // One reaction is enough before the lesson: they are waiting for it.
         if (m.meeting && held.length && !/\?/.test(heard) && wishes.every((w) => w.name === 'just_talk' || w.name === 'next')) return;
         if (!held.length && n < 2 && !asked && !slow && dodges(`${line.caption} ${r.value}`)) { dodged = true; return; }
+        // It is left out, and the answer after it is the first thing they hear.
+        if (!held.length && !slow && n < 2 && sidestep(`${line.caption} ${r.value}`)) return;
         held.push(line);
         if (!quiz) { h.lines.push(line); tell({ part: 'line', line }); if (!spokeAt) spokeAt = Date.now() - t0; }
       });
@@ -116,6 +121,8 @@ export async function teach(l: Lesson, m: Moment, heard: string, tell: (p: Reply
       console.error('fast:', (e as Error).message);
       // Something was already said, so the reply ends there instead of beginning again.
       if (h.lines.length) break;
+      // The writer declined to touch it, which says enough about what was asked.
+      if (/refusal/.test((e as Error).message)) { bad = 'harm'; break; }
     }
     trace({ turn, lesson: l.id, who: 'fast', what: `${model}: ${wishes.map((w) => w.name).join(' ') || 'words'}`, ok: !!(held.length || wishes.length), ms: Date.now() - t0, more: `${seen.size} letters, skills ${seen.skills.join(' ')}, first words ${spokeAt || '-'}` });
     // It has to know something before it can speak: it is found out, and then it writes its words.
@@ -145,6 +152,13 @@ export async function teach(l: Lesson, m: Moment, heard: string, tell: (p: Reply
     break;
   }
   if (asked) asked.open = false;
+  if (bad) {
+    const said = await steady(l, bad, heard, m);
+    trace({ turn, lesson: l.id, who: 'fast', what: `guard: ${bad}`, ok: said.length > 0, ms: Date.now() - t0 });
+    if (!said.length) throw new Error('Nothing could be said.');
+    said.forEach((line) => tell({ part: 'line', line }));
+    return { do: 'answer', heard, lines: said, slides: [], from: 'made', guard: true, ...(WAITS.includes(bad) ? { stay: true } : { chat: true }) };
+  }
 
   // One plain command needs no words and no answer around it.
   const only = wishes.length === 1 && !h.lines.length ? wishes[0].name : '';

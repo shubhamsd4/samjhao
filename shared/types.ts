@@ -137,7 +137,7 @@ export type ReplyPart = { part: 'cite'; cite: Cite } | { part: 'line'; line: Lin
 /** What the learner's words mean, decided by the server when the browser can't tell on its own. */
 export type Reply =
   | { do: 'command'; command: Command }
-  | { do: 'answer'; heard: string; lines: Line[]; cite?: Cite; slides: MadeSlide[]; from: 'source' | 'made'; /** Where the lesson goes once this has been said. `to` is the idea or the option. */ then?: 'next' | 'quiz' | 'repeat' | 'goto' | 'pick'; to?: string; /** The backup agent dealt with it. */ agent?: boolean; /** Only a few words back to a remark, so the lesson goes on with nothing more said. */ chat?: boolean; /** The tutor asked something back, so it waits longer. */ asks?: boolean; /** The lesson stays paused, because they need time. */ stay?: boolean }
+  | { do: 'answer'; heard: string; lines: Line[]; cite?: Cite; slides: MadeSlide[]; from: 'source' | 'made'; /** Where the lesson goes once this has been said. `to` is the idea or the option. */ then?: 'next' | 'quiz' | 'repeat' | 'goto' | 'pick'; to?: string; /** The backup agent dealt with it. */ agent?: boolean; /** Only a few words back to a remark, so the lesson goes on with nothing more said. */ chat?: boolean; /** The tutor asked something back, so it waits longer. */ asks?: boolean; /** The lesson stays paused, because they need time. */ stay?: boolean; /** What they said was vulgar, unsafe or about being in danger, so it is kept out of what the lesson is written from. */ guard?: true }
   | { do: 'pick'; option: number }
   /** What they said was their guess, though it sounded like a question. */
   | { do: 'guess' }

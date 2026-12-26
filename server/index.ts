@@ -35,6 +35,7 @@ import { listen } from './listen.ts';
 import { language, type Lang } from '../shared/languages.ts';
 import { sameWords } from '../shared/same.ts';
 import { added } from '../shared/commands.ts';
+import { alarm, alarmAbout, steady } from './guard.ts';
 import { asksTutor, notAnExplanation } from './agent.ts';
 import { teach, thinkAhead, FAST, type Thinking } from './fast.ts';
 import { decide, quiet } from './deep.ts';
@@ -161,7 +162,10 @@ app.post('/api/begin', async (c) => {
 app.post('/api/lessons/:id/cues', async (c) => {
   const l = load(c.req.param('id')), b = await c.req.json<any>(), keys = [...new Set<Cue>((Array.isArray(b.keys) ? b.keys : []).filter((k: Cue) => CUES.includes(k)))].slice(0, 6);
   if (!keys.length) return c.json({});
-  return c.json(await cues(l, keys, { guest: inviting(c), ...called(c), step: Number.isInteger(b.step) ? b.step : -1, line: text(b.line, 400), heard: text(b.heard, 500), recent: (Array.isArray(b.recent) ? b.recent : []).slice(-10).map((x: unknown) => text(x, 160)), ...(Number.isInteger(b.next) ? { next: b.next } : {}), ...(b.why === 'soon' || b.why === 'thinking' ? { why: b.why } : {}) }));
+  // On the way to an answer that needs care, a cheerful "one moment" would be wrong.
+  const bad = TWO && b.heard && keys.includes('moment') ? alarm(text(b.heard, 500)).catch(() => null) : null, out = await cues(l, keys, { guest: inviting(c), ...called(c), step: Number.isInteger(b.step) ? b.step : -1, line: text(b.line, 400), heard: text(b.heard, 500), recent: (Array.isArray(b.recent) ? b.recent : []).slice(-10).map((x: unknown) => text(x, 160)), ...(Number.isInteger(b.next) ? { next: b.next } : {}), ...(b.why === 'soon' || b.why === 'thinking' ? { why: b.why } : {}) });
+  if (await bad) { delete out.moment; delete out.still; delete out.back; }
+  return c.json(out);
 });
 /** Who a lesson was written for is only a reading of them, so it isn't sent out. */
 const shown = ({ pitch, ...l }: Lesson): Lesson => l;
@@ -212,7 +216,9 @@ app.post('/api/lessons', bodyLimit({ maxSize: MAX_ALL + 100_000, onError: (c) =>
   return stream(c, async (out) => {
     // Writes are queued so that two steps finishing together can't mix their lines.
     let last: Promise<unknown> = Promise.resolve();
-    const tell = (p: Progress) => { last = last.then(() => out.write(JSON.stringify('lesson' in p ? { ...p, lesson: shown(p.lesson) } : p) + '\n')).catch(() => {}); };
+    // A lesson that will not be given is looked at while it is being prepared. Nothing of it is sent before that is known.
+    let fit: Promise<unknown> = Promise.resolve();
+    const tell = (p: Progress) => { last = last.then(() => (p.type === 'error' ? null : fit)).then((bad) => bad || out.write(JSON.stringify('lesson' in p ? { ...p, lesson: shown(p.lesson) } : p) + '\n')).catch(() => {}); };
     try {
       let sources: Source[] = [];
       if (old) sources = structuredClone(old.sources);
@@ -239,12 +245,21 @@ app.post('/api/lessons', bodyLimit({ maxSize: MAX_ALL + 100_000, onError: (c) =>
       // The lesson is open from here on: questions work while later slides are still being written.
       open.set(lesson.id, lesson); inLesson(lesson.id);
       knowing(lesson, student, true);
-      const plan = lesson.steps;
-      await buildLesson(lesson, focus, (p) => {
+      const plan = lesson.steps, material = sources.flatMap((s) => (s.moments.length ? s.moments.map((x) => x.text) : s.pages.slice(0, 4).flatMap((p) => p.blocks.map((x) => x.text)))).join(' ').slice(0, 2500);
+      const about = TWO && !old ? alarmAbout(focus, material) : Promise.resolve(null);
+      fit = about;
+      const stopped = about.then(async (bad) => {
+        if (!bad) return new Promise<never>(() => {});
+        // Without its steps the lesson is no longer wanted, so the writing of it ends.
+        lesson.steps = []; open.delete(lesson.id);
+        throw new Oops((await steady({ lang, teacher: who }, bad, focus || lesson.title)).map((x) => x.caption).join(' ') || 'That can’t be taught here. Please choose another topic.');
+      });
+      await Promise.race([stopped, buildLesson(lesson, focus, (p) => {
         tell(p);
         // The first picture is started at once, because it is the only one the learner could be left waiting for.
         if (p.type === 'step' && p.index === 0 && !p.step.more && p.step.slide.kind === 'made') drawing(lesson, p.step.slide);
-      });
+      })]);
+      if (await about) await stopped;
       // It was made anew for what they said about themselves. That one is sent to them where they said it.
       if (lesson.steps !== plan) return;
       save(lesson);
@@ -314,6 +329,7 @@ const momentIn = (b: any, step: number): Moment => ({
 const begun = new Map<string, { heard: string; where: string; at: number; made?: Ahead; thinking?: Thinking; trace: Going }>();
 app.post('/api/lessons/:id/ahead', async (c) => {
   const l = load(c.req.param('id')), b = await c.req.json<any>(), heard = heardIn(b), m = momentIn(b, stepIn(l, b));
+  if (TWO) void alarm(heard, m.history, m.line).catch(() => {});
   if (m.stage === 'teach' && !m.paused && !m.doing) begun.set(l.id, { heard, where: JSON.stringify([m, l.lang, l.wishes]), at: Date.now(), trace: going(), ...(TWO ? { thinking: thinkAhead(l, m, heard, session(l.id, studentOf(c))) } : { made: ahead(l, m, heard) }) });
   return c.json({});
 });
@@ -335,7 +351,9 @@ app.post('/api/lessons/:id/reply', async (c) => {
       sees?.catch((e) => console.error('camera:', e.message));
       // "A, and where is this used?" is an answer and a question, so it isn't taken for only one of them.
       const more = m.stage === 'quiz' && added(heard, l.steps[step].quiz.options) === 'more';
-      const pick = more || !l.steps.length || (m.paused && m.stage !== 'quiz') ? null : m.stage === 'quiz' ? await whichOption(l, step, heard) : (m.stage === 'guess' || m.stage === 'check') && await isGuess(m.stage === 'guess' ? guessOf(l, step)?.ask.caption : doubts.get(`${l.id}/${step}`)?.ask.caption, heard) ? { do: 'guess' as const } : null;
+      const bad = TWO && !m.redo ? alarm(heard, m.history, m.line) : null;
+      const guess = more || !l.steps.length || (m.paused && m.stage !== 'quiz') ? null : m.stage === 'quiz' ? await whichOption(l, step, heard) : (m.stage === 'guess' || m.stage === 'check') && await isGuess(m.stage === 'guess' ? guessOf(l, step)?.ask.caption : doubts.get(`${l.id}/${step}`)?.ask.caption, heard) ? { do: 'guess' as const } : null;
+      const pick = (await bad) ? null : guess;
       const was = JSON.stringify([l.wishes, l.lang, l.steps.map((s) => [s.id, s.state])]);
       let told = false;
       const say = (p: ReplyPart) => {
@@ -361,12 +379,17 @@ app.post('/api/lessons/:id/reply', async (c) => {
 /** Whether they want something, while the tutor waits for an answer. */
 app.post('/api/lessons/:id/asks', async (c) => {
   load(c.req.param('id')); const b = await c.req.json<any>();
-  return c.json({ asks: await asksTutor(text(b.line, 400), heardIn(b)) });
+  // Words that need a careful answer are never marked as one.
+  const [asks, bad] = await Promise.all([asksTutor(text(b.line, 400), heardIn(b)), TWO ? alarm(heardIn(b)) : null]);
+  return c.json({ asks: asks || !!bad });
 });
 app.post('/api/lessons/:id/judge', async (c) => {
   const l = load(c.req.param('id')), b = await c.req.json<any>();
   const step = stepIn(l, b), heard = heardIn(b);
-  const other = notAnExplanation(l.steps[step].explain.ask.caption, heard), r = await judge(l, step, heard, isFrame(b.frame) ? await describe(l, b.frame, heard).catch(() => '') : '');
+  let alarmed = false;
+  const other = Promise.all([notAnExplanation(l.steps[step].explain.ask.caption, heard), TWO ? alarm(heard) : null]).then(([x, bad]) => { if (bad) alarmed = true; return x || !!bad; }), r = await judge(l, step, heard, isFrame(b.frame) ? await describe(l, b.frame, heard).catch(() => '') : '');
+  await other;
+  if (alarmed) return c.json({ ...r, verdict: 'no', other: true });
   return c.json(r.verdict !== 'yes' && r.verdict !== 'aside' && (await other) ? { ...r, other: true } : r);
 });
 
@@ -487,7 +510,7 @@ app.post('/api/lessons/:id/fit', async (c) => {
       if (p.type === 'step' && p.index === 0 && !p.step.more && p.step.slide.kind === 'made') drawing(l, p.step.slide);
     };
     try {
-      if (!TWO || !l.pitch || !said.length) return;
+      if (!TWO || !l.pitch || !said.length || (await Promise.all(said.map((x: Asked) => alarm(x.heard)))).some(Boolean)) return;
       const r = await Promise.race([refit(l.topic || l.title || l.sources[0]?.name || '', l.steps.map((s) => s.idea), l.pitch, said), new Promise<null>((ok) => setTimeout(() => ok(null), 6000))]);
       if (!r) return;
       const keep = (x: string[]) => x.filter((t) => !NEVER.test(t));
