@@ -398,9 +398,11 @@ export async function buildLesson(lesson: Lesson, topic: string, tell: (p: Progr
   lesson.topic = topic;
   lesson.intro = [];
   tell({ type: 'read', lesson });
-  const recent = kind === 'topic' && !lesson.web && hasClaude() && await isRecent(topic);
+  const asked = kind === 'topic' && !lesson.web && hasClaude() ? isRecent(topic) : Promise.resolve(false), after = <T>(ms: number, x: T) => new Promise<T>((r) => { setTimeout(() => r(x), ms); });
   // A lesson without its opening is still a lesson, so a failure here is passed over.
-  const opened = hasClaude() ? opening(lesson, topic, recent).catch((e) => { console.error('opening:', e.message); return [] as Line[]; }).then((x) => { lesson.intro = x; tell({ type: 'intro', lines: x }); }) : Promise.resolve(tell({ type: 'intro', lines: [] }));
+  const opened = hasClaude() ? Promise.race([asked, after(800, true)]).then((careful) => opening(lesson, topic, careful)).catch((e) => { console.error('opening:', e.message); return [] as Line[]; }).then((x) => { lesson.intro = x; tell({ type: 'intro', lines: x }); }) : Promise.resolve(tell({ type: 'intro', lines: [] }));
+  // The first words never wait for this. Until it is known, they state no facts that could be out of date.
+  const recent = await Promise.race([asked, after(5000, false)]);
   if (recent) lesson.web = await searchWeb('look up', 'You collect facts for a teacher who is about to plan a short lesson. Write 5 to 10 short plain English sentences with the facts that matter most, with names, dates and numbers.', `Topic of the lesson: ${topic}`).catch((e) => { if (e.name === 'BudgetError') throw e; console.error('web:', e.message); return null; }).then((w) => (w?.sites.length ? w : undefined));
   const work: Promise<void>[] = [];
   const o = await outline(sources, topic, lang, lesson.teacher, (idea) => {

@@ -55,9 +55,10 @@ describe('a whole lesson', () => {
     x.t.progress({ type: 'idea', index: 0, step: blank(a) }); x.t.progress({ type: 'idea', index: 1, step: blank(b) });
     await tick(100); expect(x.voice.said).toEqual(['INTRO']); await tick(3000); expect(x.t.state.view.kind).toBe('prep');
     x.t.progress({ type: 'step', index: 0, step: { ...a, state: 'slide' } });
-    await tick(100); expect(x.voice.said).toEqual(['INTRO', a.slide.lines[0].say]);
+    // The sentence that filled the wait is finished first.
+    await tick(1100); expect(x.voice.said).toEqual(['INTRO', 'drawing', a.slide.lines[0].say]);
     await tick(a.slide.lines.length * 2000 + 4000);
-    expect(x.voice.said.at(-1)).toBe(a.slide.lines.at(-1)!.say);
+    expect(x.voice.said.filter((s) => a.slide.lines.some((l) => l.say === s))).toEqual(a.slide.lines.map((l) => l.say));
     expect(x.t.state.view.kind).toBe('slide'); // the quiz isn't written yet, so it waits here
     x.t.progress({ type: 'step', index: 0, step: { ...a, state: 'full' } });
     await upTo(() => x.t.state.view.kind === 'quiz', 'quiz');

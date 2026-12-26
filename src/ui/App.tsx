@@ -1,3 +1,4 @@
+import { isNew, met, takeWords } from '../lib/begin.ts';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { api } from '../lib/api.ts';
 import { Mic } from '../lib/mic.ts';
@@ -66,6 +67,7 @@ export function App() {
     live.current = id;
     setSession({ n: mine, who: teacher(who).id, tutor, files, loud, names: ask?.files.map((f) => f.name) ?? [], text: ask?.text ?? '', voice: !!ask?.voice, mouth: () => voice.mouth });
 
+    const words = id ? null : takeWords(lang, teacher(who).id).then((x) => { if (x) voice.adopt(x.line.say, x.live, x.sound); return x?.line ?? null; });
     const heard = mic.open();
     let from = 0;
     if (id) {
@@ -89,9 +91,9 @@ export function App() {
     }
     let step = -1;
     tutor.subscribe(() => { const s = tutor.state; if (s.lesson && !s.building && !gone() && (step >= 0 || s.view.kind === 'done')) keep(s.lesson, step, s.outcomes, s.view.kind === 'done'); });
-    const met = `samjhao:met:${teacher(who).id}`, first = !id && !localStorage.getItem(met);
-    if (first) localStorage.setItem(met, '1');
-    tutor.run(from, (i) => { step = i; }, first);
+    const first = !id && isNew(teacher(who).id);
+    if (first) met(teacher(who).id);
+    tutor.run(from, (i) => { step = i; }, first, words);
   }, [leave]);
 
   // The teacher waits while the side bar covers the lesson, and carries on when it closes.

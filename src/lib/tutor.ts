@@ -82,8 +82,8 @@ export interface ApiLike {
   draw(id: string, slide: string, each: (svg: string | null, photo?: Photo) => void): Promise<void>;
 }
 type Said = Partial<Record<Cue, Line>>;
-export interface Timing { checkIn: number; checkAgain: number; cue: number; still: number; nudges: number[]; falseAlarm: number; finalWait: number; afterAnswer: number; afterMark: number; afterNudge: number; longestHold: number; pen: number; freshLook: number; trying: number; unfinished: number; picture: number; page: number; blank: number; chat: number }
-const TIMING: Timing = { checkIn: 700, checkAgain: 150_000, cue: 2500, still: 8000, nudges: [9000, 12_000, 18_000], falseAlarm: 1600, finalWait: 5000, afterAnswer: 2600, afterMark: 500, afterNudge: 9000, longestHold: 120_000, pen: 20_000, freshLook: 15_000, trying: 240_000, unfinished: 2200, picture: 12_000, page: 12_000, blank: 900, chat: 4500 };
+export interface Timing { checkIn: number; checkAgain: number; cue: number; still: number; nudges: number[]; falseAlarm: number; finalWait: number; afterAnswer: number; afterMark: number; afterNudge: number; longestHold: number; pen: number; freshLook: number; trying: number; unfinished: number; picture: number; page: number; blank: number; chat: number; bare: number; ask: number; reply: number }
+const TIMING: Timing = { checkIn: 700, checkAgain: 150_000, cue: 2500, still: 8000, nudges: [9000, 12_000, 18_000], falseAlarm: 1600, finalWait: 5000, afterAnswer: 2600, afterMark: 500, afterNudge: 9000, longestHold: 120_000, pen: 20_000, freshLook: 15_000, trying: 240_000, unfinished: 2200, picture: 12_000, page: 12_000, blank: 400, chat: 600, bare: 3000, ask: 1500, reply: 5500 };
 
 /** Leaves the current part of the lesson. */
 class Jump extends Error { constructor(readonly to: 'next' | 'close' | 'go') { super(to); } }
@@ -216,13 +216,20 @@ export class Tutor {
 
   private opened = false;
   /** Runs the whole lesson. `from` is where to pick up after a reload. */
-  async run(from = 0, onStep: (i: number) => void = () => {}, hello = false) {
+  async run(from = 0, onStep: (i: number) => void = () => {}, hello = false, words: Promise<Line | null> | null = null) {
     let i = from, chosen = from, opened = false;
     void this.findHome();
     for (;;) try {
       if (!opened) {
       opened = true;
       if (from === 0) this.set({ mode: 'wait', caption: '' });
+      // Written while they were typing, so the lesson starts with a voice.
+      // On a weak connection whatever comes first is said first: nothing that is on its way is thrown away for being late.
+      const scene = () => ({ id: 'opening', kind: 'made', title: this.state.lesson!.title || this.state.lesson!.topic || '' }) as MadeSlide;
+      if (from === 0 && words) void this.until(() => !!this.state.lesson).then(() => { this.wonderSoon('start'); void this.writeWait(scene(), -1); }).catch(() => {});
+      const first = words && await Promise.race([words, this.until(() => this.opened && !!this.state.lesson?.intro.length).then(() => null, () => null), this.rest(9000).then(() => null)]);
+      if (words) hello = false;
+      if (first && !this.closed) { this.keepLately(first); await this.part(() => this.say(first)); }
       await this.until(() => !!this.state.lesson || !this.state.building);
       if (!this.state.lesson) return;
       // Said while the first slide is being written, so it never adds to the wait.
@@ -230,9 +237,13 @@ export class Tutor {
         // Someone who has met this teacher doesn't need the name again.
         // "Aage badho" here means: start teaching.
         await this.part(async () => {
+          // Asked for before the greeting, so that it is there when the greeting ends.
+          this.wonderSoon('start');
           if (hello) await this.cue('hello');
           await this.wonder('start');
-          await this.sayAll(() => this.state.lesson!.intro, () => !this.opened && this.state.building);
+          await this.sayAll(() => this.state.lesson!.intro, () => !this.opened && this.state.building, async () => { void this.writeWait(scene(), -1); });
+          // The first idea may still be being written. The teacher goes on talking about the subject.
+          await this.fillIn(scene(), () => this.firstReady() || !this.state.building);
         });
       }
       if (!this.firstReady()) this.set({ mode: 'think', caption: '' });
@@ -297,7 +308,8 @@ export class Tutor {
   private async teach(i: number) {
     const step = () => this.stepAt(i)!;
     this.set({ guess: null });
-    this.drawSoon(step().slide);
+    this.asking = null;
+    this.ahead(step().slide, i);
     this.lookAhead(i);
     // Nothing will be asked about this one, so the next idea is written while it is told.
     const asks = () => step().check !== false;
@@ -311,13 +323,15 @@ export class Tutor {
       this.voice.prepare(s.lines.map((x) => x.say));
       await this.sayAll(() => step().slide.lines, () => !!step().more, async (k) => { await this.pictured(step().slide, k); return this.guess(i, k); });
     });
-    await this.awaited(() => step().state === 'full' || step().state === 'dropped' || (!this.state.building && !this.pending));
+    const written = () => step().state === 'full' || step().state === 'dropped' || (!this.state.building && !this.pending);
+    await this.part(() => this.fillIn(step().slide, written, i));
+    await this.awaited(written);
     if (step().state !== 'full') return;
     if (!asks()) { await this.part(() => this.rest(this.time.afterMark)); return this.mark(i, 'first'); }
     let known = false, seenAgain = false;
     const again = async (words = this.write(['again'])) => {
       seenAgain = true;
-      this.drawSoon(step().again);
+      this.ahead(step().again, i);
       await this.sayFrom(words, 'again');
       const s = step().again;
       this.show({ kind: 'slide', step: i, slide: s });
@@ -329,6 +343,7 @@ export class Tutor {
       const got = await this.quiz(i, () => { words = this.write(['again']); });
       if (got === null) { silent = true; return; }
       known = got;
+      if (this.stepAt(i + 1)) this.wonderSoon(got ? 'right' : 'confused');
       if (!known) await again(words);
     });
     // They said nothing at all, so it was told. That is no mistake of theirs.
@@ -354,32 +369,48 @@ export class Tutor {
   }
   /** Whether waiting could still bring it. */
   private coming(s: Slide | MadeSlide, n: number, most = this.time.picture) { return this.drawing.has(s.id) && !this.finished.has(s.id) && !this.shows(s, n) && (this.waitedFor.get(s.id) ?? 0) < most; }
-  /** A sentence that points at the picture waits until that part is drawn, and the learner is told so once. After a while it is said anyway. */
+  /** While the picture is drawn the teacher already teaches, without it. A sentence that points at the picture comes when that part is there, and after a short silence it is said anyway. */
   private async pictured(s: Slide | MadeSlide, k: number) {
-    const spent = (since: number) => this.waitedFor.set(s.id, (this.waitedFor.get(s.id) ?? 0) + Date.now() - since);
-    if (!this.coming(s, k + 1)) return;
-    let t = Date.now();
+    const quiet = () => this.waitedFor.get(s.id) ?? 0, here = () => !this.coming(s, k + 1, this.time.bare);
+    // Only silence counts. What is said meanwhile is teaching, not waiting.
+    const wait = async (ms: number) => { const t = Date.now(); await this.soon(here, Math.max(0, Math.min(ms, this.time.bare - quiet()))); this.waitedFor.set(s.id, quiet() + Date.now() - t); };
+    if (here()) return;
     const words = this.told.has(s.id) ? null : this.writeWait(s);
-    await this.soon(() => !this.coming(s, k + 1), this.time.blank);
-    spent(t);
-    if (!this.coming(s, k + 1)) return;
-    const here = () => !this.coming(s, k + 1), left = () => this.time.picture - (this.waitedFor.get(s.id) ?? 0);
+    await wait(this.time.blank);
+    if (here()) return;
     if (words) {
       this.told.add(s.id);
       await this.sayFrom(words, 'drawing', here);
-      t = Date.now();
-      await this.soon(here, Math.min(this.time.chat, left()));
-      spent(t);
+      if (here()) return;
+      await wait(this.time.chat);
       if (here()) return;
       await this.sayFrom(words, 'drawing2', here);
+      if (here()) return;
     }
-    t = Date.now();
-    await this.soon(() => !this.coming(s, k + 1), this.time.picture - (this.waitedFor.get(s.id) ?? 0));
-    spent(t);
+    await wait(this.time.bare);
+  }
+  /** Goes on teaching with a new example while something is being written. Each is said once. */
+  private async fillIn(s: Slide | MadeSlide, ready: () => boolean, step?: number) {
+    if (ready() || this.told.has(s.id)) return;
+    this.told.add(s.id);
+    const words = this.writeWait(s, step);
+    await this.sayFrom(words, 'drawing', ready);
+    if (!ready()) await this.sayFrom(words, 'drawing2', ready);
   }
   private told = new Set<string>();
-  /** What is said while a picture is being drawn: that it needs a moment, and later a light remark. */
-  private writeWait(s: Slide | MadeSlide) { return this.write(['drawing', 'drawing2'], s.kind === 'made' ? { line: s.title } : {}); }
+  private meanwhile = new Map<string, Promise<Said>>();
+  /** What is taught while a picture is being drawn, until the picture can be pointed at. Written and voiced as soon as the drawing starts, so that there is no silence first. */
+  private writeWait(s: Slide | MadeSlide, step?: number) {
+    let w = this.meanwhile.get(s.id);
+    if (!w) {
+      w = this.write(['drawing', 'drawing2'], { ...(s.kind === 'made' ? { line: s.title } : {}), ...(step === undefined ? {} : { step }) });
+      this.meanwhile.set(s.id, w);
+      void w.then((x) => this.voice.prepare([x.drawing?.say, x.drawing2?.say].filter((y): y is string => !!y)));
+    }
+    return w;
+  }
+  /** Starts a slide's drawing, together with what is said meanwhile. */
+  private ahead(s: Slide | MadeSlide, step: number) { this.drawSoon(s); if (this.coming(s, 1) || this.stepAt(step)?.state === 'slide') void this.writeWait(s, step); }
   /** Ideas that were already guessed at, so nobody is asked twice. */
   private guessed = new Set<string>();
   private drewAt = 0;
@@ -421,7 +452,7 @@ export class Tutor {
 
   private lookAhead(i: number) {
     const next = this.stepAt(i + 1);
-    if (next && (next.state === 'slide' || next.state === 'full')) { this.drawSoon(next.slide); this.voice.prepare(next.slide.lines.slice(0, 2).map((x) => x.say)); }
+    if (next && (next.state === 'slide' || next.state === 'full')) { this.ahead(next.slide, i + 1); this.voice.prepare(next.slide.lines.map((x) => x.say)); }
   }
 
   /** Whether they were right, or null when they never answered and it was told instead. */
@@ -517,7 +548,7 @@ export class Tutor {
       else if (p.part === 'slide') {
         const now = p.slide, grown = (v: View): View => (v.kind === 'slide' && v.slide.id === now.id ? { ...v, slide: now } : v);
         slide = now;
-        if (!p.more) this.drawSoon(now);
+        if (!p.more) this.ahead(now, i);
         this.voice.prepare(now.lines.map((x) => x.say));
         if (this.resumeView) this.resumeView.view = grown(this.resumeView.view);
         this.set({ view: grown(this.state.view) });
@@ -552,13 +583,23 @@ export class Tutor {
 
   /** The question about themselves that the learner is looking at. */
   private wondering = false;
+  private asking: { at: AskAt; line: Promise<Line | null> } | null = null;
+  /** Has the question written before its moment comes, so that nobody waits for it. */
+  private wonderSoon(at: AskAt) {
+    const l = this.state.lesson;
+    if (!l || !this.api.wonder || Date.now() - this.askedAt < 20_000 || this.asking?.at === at) return;
+    this.asking = { at, line: this.api.wonder(l.id, at, { step: this.current, line: this.state.caption, recent: this.lately }).then((x) => { if (x) this.voice.prepare([x.say]); return x; }, (e) => { console.error(e); return null; }) };
+  }
   /** Asks the learner something about themselves, if the server finds that this is the moment. Whatever they say is answered like anything else, and silence is fine too. */
   private async wonder(at: AskAt) {
     const l = this.state.lesson;
     if (!l || !this.api.wonder || Date.now() - this.askedAt < 20_000) return;
     let line: Line | null | undefined;
-    this.api.wonder(l.id, at, { step: this.current, line: this.state.caption, recent: this.lately }).then((x) => { line = x; }, (e) => { console.error(e); line = null; }).then(() => this.set({}));
-    await this.soon(() => line !== undefined, 4000);
+    this.wonderSoon(at);
+    const asked = this.asking!;
+    void asked.line.then((x) => { line = x; this.set({}); });
+    await this.soon(() => line !== undefined, this.time.ask);
+    this.asking = null;
     if (!line) return;
     const ask: Line = line, mine = ++this.turn;
     this.busy = holder();
@@ -574,7 +615,7 @@ export class Tutor {
       this.voice.prepare([ask.say]);
       await this.sayNowLine(ask, mine);
       this.askedAt = this.spokeAt = Date.now();
-      await this.pauseFor(this.time.afterNudge, mine);
+      await this.pauseFor(this.time.reply, mine);
       this.release();
     })().catch((e) => { if (!(e instanceof Stale)) { console.error(e); if (mine === this.turn) this.release(); } });
     try { await this.clear(); } finally { this.wondering = false; }

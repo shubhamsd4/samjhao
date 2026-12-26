@@ -223,7 +223,7 @@ describe('in the lesson', () => {
   it('asks before the opening, waits, and goes on by itself when nobody answers', async () => {
     const l = { ...lessonOf(2), intro: [line('INTRO')] }, { voice } = start(l, { wonder: async (_i, at) => (at === 'start' ? line('WHY?') : null) });
     await upTo(() => voice.said.includes('i1 line 1'), 'first line'); expect(voice.said.slice(0, 3)).toEqual(['WHY?', 'INTRO', 'i1 line 1']);
-    const [a, b] = voice.times; expect(b.from - a.to).toBeGreaterThan(8000); expect(b.from - a.to).toBeLessThan(11_000); expect(voice.clashes).toBe(0);
+    const [a, b] = voice.times; expect(b.from - a.to).toBeGreaterThan(5000); expect(b.from - a.to).toBeLessThan(7500); expect(voice.clashes).toBe(0);
   });
   it('treats "haan" as an answer to it, and then carries on', async () => {
     const heard: string[] = [], { voice, say } = start({ ...lessonOf(2), intro: [line('INTRO')] }, { wonder: async (_i, at) => (at === 'start' ? line('WHY?') : null), reply: async (_i, h, a, each) => { heard.push(`${h}|${a.history.at(-1)?.said}`); each({ part: 'line', line: line('NICE') }); each({ part: 'end', reply: { do: 'answer', heard: h, lines: [line('NICE')], slides: [], from: 'made', chat: true } }); } });

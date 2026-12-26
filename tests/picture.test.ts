@@ -34,15 +34,22 @@ function start(parts: [number, string][], over: Partial<ApiLike> = {}, guess = 0
 afterEach(() => { vi.useRealTimers(); });
 
 describe('a picture that is still being drawn', () => {
-  it('says so once, and speaks each line when its part is there', async () => {
-    const x = start([[5000, svg(1)], [9000, svg(2)], [9500, svg(3)]]);
-    await tick(4900); expect(x.voice.said).toEqual(['drawing']);
-    await tick(200); expect(x.voice.said).toEqual(['drawing', 'L1']);
-    await tick(3500); expect(x.voice.said.at(-1)).toBe('L1');
+  it('teaches meanwhile, once, and speaks each line when its part is there', async () => {
+    const x = start([[6000, svg(1)], [9000, svg(2)], [9500, svg(3)]]);
+    await tick(5900); expect(x.voice.said).toEqual(['drawing', 'drawing2']);
+    await tick(200); expect(x.voice.said).toEqual(['drawing', 'drawing2', 'L1']);
     await upTo(() => x.voice.said.includes('L3'), 'the last line'); expect(x.voice.said.filter((s) => s === 'drawing')).toHaveLength(1);
   });
   it('says nothing about it when it comes quickly', async () => {
-    const x = start([[600, svg(3)]]); await upTo(() => x.voice.said.includes('L3'), 'L3'); expect(x.voice.said.slice(0, 3)).toEqual(['L1', 'L2', 'L3']);
+    const x = start([[300, svg(3)]]); await upTo(() => x.voice.said.includes('L3'), 'L3'); expect(x.voice.said.slice(0, 3)).toEqual(['L1', 'L2', 'L3']);
+  });
+  it('is never silent for more than a few seconds, however late the picture is', async () => {
+    const x = start([[90_000, svg(3)]]); let quiet = 0, most = 0; while (!x.voice.said.includes('L3')) { await tick(100); quiet = x.voice.playing ? 0 : quiet + 100; most = Math.max(most, quiet); }
+    expect(most).toBeLessThan(2600); expect(x.voice.said).toEqual(['drawing', 'drawing2', 'L1', 'L2', 'L3']);
+  });
+  it('has the words ready before the slide is shown', async () => {
+    const asked: string[][] = []; start([[20_000, svg(3)]], { cues: async (_i, keys) => { asked.push(keys); return Object.fromEntries(keys.map((k) => [k, line(k)])); } }); await tick(50);
+    expect(asked.filter((k) => k.includes('drawing'))).toEqual([['drawing', 'drawing2']]);
   });
   it('goes on without it when it fails or takes for ever', async () => {
     for (const parts of [[[1500, '']], [[90_000, svg(3)]]] as [number, string][][]) { const x = start(parts); const t = Date.now(); await upTo(() => x.voice.said.includes('L3'), 'L3'); expect(Date.now() - t).toBeLessThan(22_000); }

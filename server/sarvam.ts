@@ -107,7 +107,7 @@ export function startSpeech(text: string, lang: string, who?: string): string {
   (async () => {
     const res = await call('/text-to-speech/stream', json({
       model: 'bulbul:v4-flash', text: text.slice(0, 2400), language_code: l.tts, speaker: v.speaker, pace: v.pace, ...(v.pitch ? { pitch: v.pitch } : {}),
-      speech_sample_rate: 24000, output_audio_codec: 'mp3', enable_preprocessing: true,
+      speech_sample_rate: 24000, output_audio_codec: 'mp3', output_audio_bitrate: '64k', enable_preprocessing: true,
     }));
     for await (const b of res.body as unknown as AsyncIterable<Uint8Array>) { at.chunks.push(Buffer.from(b)); tell(); }
     record('sarvam:speech', { inr: (text.length / 1000) * 2 });

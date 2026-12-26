@@ -1,5 +1,6 @@
 import { api } from './api.ts';
 import { Mouth } from './mouth.ts';
+import { evened, lasts } from '../../shared/rate.ts';
 
 /** Where a line can be played from while it is being made, and once it is finished. */
 interface Clip { live: Promise<string>; whole: Promise<string> }
@@ -12,6 +13,9 @@ export class Voice {
   private running = 0;
   private stopNow: (() => void) | null = null;
   private now = '';
+  /** What each line is sped up by, once its length is known. */
+  private even = new Map<string, number>();
+  private pace = 1;
   private lips = new Mouth();
   private sounding = false;
   constructor(private lang: string, private teacher: string) { this.audio.preservesPitch = true; }
@@ -24,12 +28,23 @@ export class Voice {
     if (!c) {
       let live!: (x: string) => void, whole!: (x: string) => void, no1!: (e: unknown) => void, no2!: (e: unknown) => void;
       c = { live: new Promise((y, n) => { live = y; no1 = n; }), whole: new Promise((y, n) => { whole = y; no2 = n; }) };
-      this.queue.push({ text, run: async () => { try { const s = await api.speech(text, this.lang, this.teacher); live(s.live); whole(URL.createObjectURL(await s.whole)); } catch (e) { this.clips.delete(text); no1(e); no2(e); } } });
+      this.queue.push({ text, run: async () => { try { const s = await api.speech(text, this.lang, this.teacher); live(s.live); whole(await this.keep(text, await s.whole)); } catch (e) { this.clips.delete(text); no1(e); no2(e); } } });
       c.live.catch(() => {}); c.whole.catch(() => {});
       this.clips.set(text, c);
       this.pump();
     }
     return c;
+  }
+  /** A line that was voiced before the lesson began. */
+  adopt(text: string, live: Promise<string>, sound: Promise<Blob>) {
+    const whole = sound.then((b) => this.keep(text, b));
+    whole.catch(() => { this.clips.delete(text); });
+    this.clips.set(text, { live, whole });
+  }
+  private async keep(text: string, b: Blob) {
+    this.even.set(text, evened(text, lasts(new Uint8Array(await b.slice(0, 4).arrayBuffer()), b.size), this.teacher));
+    if (this.now === text) this.speed(this.pace);
+    return URL.createObjectURL(b);
   }
   private pump() { while (this.running < 3 && this.queue.length) this.go(); }
   private go() { this.running++; this.queue.shift()!.run().finally(() => { this.running--; this.pump(); }); }
@@ -60,7 +75,7 @@ export class Voice {
     const start = () => { if (!begun && this.stopNow === mine) { begun = true; onStart(); } };
     this.audio.onplaying = () => { if (this.stopNow !== mine) return; this.sounding = true; this.lips.follow(this.audio); start(); };
     this.audio.src = url;
-    this.audio.playbackRate = this.audio.defaultPlaybackRate = speed;
+    this.speed(speed);
     const over = () => { start(); if (this.stopNow === mine) { this.stopNow = null; done('ended'); } };
     this.audio.onended = this.audio.onerror = over;
     const begin = () => this.audio.play().catch(() => { if (this.stopNow === mine) mine(); });
@@ -71,7 +86,7 @@ export class Voice {
       const instead = async () => {
         if (tried || this.stopNow !== mine) return;
         tried = true;
-        try { const w = await this.clip(text).whole; if (this.stopNow !== mine) return; this.audio.onerror = over; this.audio.src = w; this.audio.playbackRate = this.audio.defaultPlaybackRate = speed; await begin(); } catch { over(); }
+        try { const w = await this.clip(text).whole; if (this.stopNow !== mine) return; this.audio.onerror = over; this.audio.src = w; this.speed(this.pace); await begin(); } catch { over(); }
       };
       this.audio.onerror = instead;
       await this.audio.play().catch(instead);
@@ -81,7 +96,7 @@ export class Voice {
   stop() { this.stopNow?.(); }
   /** Near-silence the moment someone starts to speak, before it's known whether they really did. */
   duck(on: boolean) { this.audio.volume = on ? 0.06 : 1; }
-  speed(x: number) { this.audio.playbackRate = this.audio.defaultPlaybackRate = x; }
+  speed(x: number) { this.pace = x; this.audio.playbackRate = this.audio.defaultPlaybackRate = x * (this.even.get(this.now) ?? 1); }
   close() { this.stop(); this.queue = []; for (const c of this.clips.values()) c.whole.then(URL.revokeObjectURL, () => {}); this.clips.clear(); }
 }
 const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';

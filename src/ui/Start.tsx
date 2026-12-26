@@ -3,6 +3,7 @@ import { Arrow, Cross, Down, MicIcon, Paper, Plus } from './icons.tsx';
 import { Wave } from './Wave.tsx';
 import { Choose } from './Choose.tsx';
 import { useHello } from './hello.ts';
+import { getReady } from '../lib/begin.ts';
 import { teacher, type TeacherId } from '../../shared/teachers.ts';
 import { Recorder } from './Recorder.tsx';
 import { isAudio, toWav, wavSeconds } from '../lib/note.ts';
@@ -21,7 +22,8 @@ export function Start({ begin, problem, first }: { begin: (a: Ask) => void; prob
   const [voice, setVoice] = useState<Blob | null>(first?.voice ?? null);
   const pick = useRef<HTMLInputElement>(null), field = useRef<HTMLInputElement>(null);
   useEffect(() => { if (voice) field.current?.focus(); }, [voice]);
-  const ready = !!voice || files.length > 0 || text.trim().length > 1;
+  const ready = !!voice || files.length > 0 || text.trim().length > 1, soon = ready || text.length > 0;
+  useEffect(() => { if (soon) getReady(lang, who); }, [soon, lang, who]);
 
   const add = (list: FileList | File[]) => {
     const all = [...list], sound = all.find(isAudio);

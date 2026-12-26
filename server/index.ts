@@ -20,6 +20,7 @@ import { compare, guessOf, isGuess } from './guess.ts';
 import { diagnose, mend, type Doubt } from './stuck.ts';
 import { ahead, judge, relevant, reply, whichOption, type Ahead, type Moment } from './tutor.ts';
 import { cues } from './cues.ts';
+import { rememberAddresses } from './lookup.ts';
 import { CUES, type Cue } from '../shared/cues.ts';
 import { teacher } from '../shared/teachers.ts';
 import { PHOTO_FILE, photoAt } from './photos.ts';
@@ -40,6 +41,7 @@ import { guestOf, login, userOf } from './login.ts';
 import { ASK_AT, FACT_TYPES, MOST_WORDS, OUTCOMES, WAYS, type Tried } from '../shared/student.ts';
 import type { CheckPart, Learner, Lesson, Line, LookAsk, MadeSlide, Progress, ReplyPart, Source, Why } from '../shared/types.ts';
 
+rememberAddresses();
 const PORT = Number(process.env.PORT || 3210);
 const LESSONS = path.join(DATA, 'lessons'), FILES = path.join(DATA, 'files');
 fs.mkdirSync(LESSONS, { recursive: true });
@@ -108,6 +110,11 @@ app.get('/api/hello/:lang', async (c) => {
   const lang = language(c.req.param('lang')).id, who = teacher(c.req.query('teacher')).id, key = `${lang}-${who}`;
   if (!greeting.has(key)) greeting.set(key, greet(lang, who).finally(() => greeting.delete(key)));
   return c.json(await greeting.get(key)!);
+});
+/** The first words of a lesson that is about to be asked for. New ones every time. */
+app.post('/api/begin', async (c) => {
+  const b = await c.req.json<any>();
+  return c.json({ line: (await cues(null, ['begin'], { step: -1, first: b.first === true }, { lang: language(String(b.lang)).id, teacher: teacher(String(b.teacher)).id })).begin ?? null });
 });
 /** Short words for a moment in the lesson. Ones that couldn't be made are missing. */
 app.post('/api/lessons/:id/cues', async (c) => {

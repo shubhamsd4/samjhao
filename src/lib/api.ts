@@ -42,6 +42,7 @@ export const api = {
   },
   lesson: async (id: string) => (await check(await fetch(`/api/lessons/${id}`))).json() as Promise<Lesson>,
   /** How a teacher would greet someone, before there is a lesson. */
+  begin: async (lang: string, teacher: TeacherId, first: boolean) => ((await (await check(await fetch('/api/begin', post({ lang, teacher, first })))).json()) as { line: Line | null }).line,
   hello: async (lang: string, teacher: TeacherId) => (await check(await fetch(`/api/hello/${lang}?teacher=${teacher}`))).json() as Promise<Line>,
   /** Short words for this moment. Ones that couldn't be written are missing. */
   cues: async (id: string, keys: Cue[], ask: CueAsk) => (await check(await fetch(`/api/lessons/${id}/cues`, post({ keys, ...ask })))).json() as Promise<Partial<Record<Cue, Line>>>,
