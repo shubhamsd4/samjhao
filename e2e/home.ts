@@ -24,6 +24,7 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as [str
     const u = new URL(r.url()), json = (x: unknown) => r.respond({ status: 200, contentType: 'application/json', body: JSON.stringify(x) }), body = () => JSON.parse(r.postData() ?? '{}');
     if (!u.pathname.startsWith('/api/lessons') && u.pathname !== '/api/speech') return r.continue();
     if (u.pathname === '/api/speech') return r.respond({ status: 200, contentType: 'audio/wav', body: wav });
+    if (u.pathname.endsWith('/glance')) return json({ doing: 'lesson', seems: 'fine', shows: 'object', readable: false, hand: false, good: false, unsure: false });
     if (u.pathname.endsWith('/look')) { looks.push(body()); return json({ sees: '', do: 'nothing' }); }
     if (u.pathname.endsWith('/reply')) { const b = body(); replies.push(b); const say = L('Haan, paani se nikalte waqt light mudti hai.'), rows = b.stage === 'home' ? [{ part: 'line', line: say }, { part: 'end', reply: { do: 'answer', heard: b.heard, lines: [say], slides: [], from: 'made', then: 'next' } }] : [{ part: 'home', activity }, { part: 'end', reply: { do: 'answer', heard: b.heard, lines: activity.lines, slides: [], from: 'made' } }]; return r.respond({ status: 200, contentType: 'application/x-ndjson', body: rows.map((x) => JSON.stringify(x)).join('\n') + '\n' }); }
     return json(u.pathname.endsWith('/aaaaaa') ? l : u.pathname.endsWith('/home') ? null : { svg: null });

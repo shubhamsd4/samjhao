@@ -9,4 +9,6 @@ export function student(): string {
   if (!/^[\w-]{16,64}$/.test(mine)) { mine = crypto.randomUUID(); try { localStorage.setItem(KEY, mine); } catch { /* as above */ } }
   return mine;
 }
-export interface Known { id: number; type: FactType; fact: string; at: number; about: number | null }
+/** The next learner in this browser is someone else. */
+export function fresh() { mine = ''; try { localStorage.removeItem(KEY); } catch { /* as above */ } }
+export interface Known { id: number; type: FactType; fact: string; at: number; about: number | null; /** The learner wrote it themselves. */ edited?: boolean; /** Nobody said it: the lessons showed it. */ noticed?: boolean }

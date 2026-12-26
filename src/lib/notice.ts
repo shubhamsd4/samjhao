@@ -1,0 +1,76 @@
+/**
+ * Decides, from what the quick watcher saw in the last half minute, whether this is a moment for the teacher to look closer.
+ * Mostly it is not. One glance is never enough, because a single picture is often misread, and nobody likes a teacher who comments on everything.
+ */
+import type { Glance, Why } from '../../shared/types.ts';
+
+/** `gap`: the least time between two closer looks. `retry`: when to try again after nothing came of it. `again`: how long the same thing is left alone after it was dealt with. */
+export const REST = { gap: 10_000, urgent: 3000, retry: 15_000, again: { back: 3000, gone: 30_000, phone: 90_000, elsewhere: 90_000, hand: 20_000, work: 10_000, object: 30_000, blur: 45_000, stuck: 60_000, puzzled: 60_000, bored: 150_000, tired: 240_000, clicked: 240_000, dark: 3_600_000 } satisfies Record<Why, number> };
+/** What the lesson adds to a picture. `struggling`: something else says so too, such as a wrong answer or a long silence. */
+export interface Now { holding: boolean; struggling: boolean; quietFor: number; /** The learner asked for quiet, to work on something. */ paused?: boolean }
+
+const OFF = (g: Glance) => g.doing === 'phone' || g.doing === 'elsewhere', GONE = (g: Glance) => g.doing === 'away' || g.doing === 'person';
+const HERE = (g: Glance) => g.doing === 'lesson' || g.doing === 'writing';
+
+export class Notice {
+  private seen: { g: Glance; at: number }[] = [];
+  private did = new Map<Why, number>();
+  private last = -1e9;
+  /** There is something on the page, or in their hand, that has not been looked at yet. */
+  private newPage = true;
+  private newThing = true;
+  /** They wrote on a page and have stopped. */
+  private wrote = false;
+
+  add(g: Glance, at: number) {
+    this.seen = [...this.seen, { g, at }].filter((x) => at - x.at < 40_000).slice(-12);
+    if (g.doing === 'writing') { this.newPage = true; this.wrote = true; }
+    if (this.all(2, (x) => x.shows !== 'page')) this.newPage = true;
+    if (this.all(2, (x) => x.shows !== 'object')) this.newThing = true;
+  }
+  private tail(n: number) { return this.seen.slice(-n).map((x) => x.g); }
+  private all(n: number, f: (g: Glance) => boolean) { const t = this.tail(n); return t.length === n && t.every(f); }
+  private most(k: number, n: number, f: (g: Glance) => boolean) { return this.tail(n).filter(f).length >= k; }
+
+  /** Why to look closer now, or null. Asking changes nothing: `took` does. */
+  why(m: Now, at: number): Why | null {
+    const may = (w: Why, gap = REST.gap) => at - (this.did.get(w) ?? -1e9) >= REST.again[w] && at - this.last >= gap;
+    // While the lesson waits for them, only their return matters.
+    if (m.holding) return this.all(1, HERE) && may('back', REST.urgent) ? 'back' : null;
+    if (this.all(1, (g) => g.hand) && may('hand', REST.urgent)) return 'hand';
+    const page = (g: Glance) => g.shows === 'page' && g.doing !== 'writing';
+    if (this.newPage && this.all(2, (g) => page(g) && g.readable) && may('work')) return 'work';
+    if (this.all(3, (g) => page(g) && !g.readable) && may('blur')) return 'blur';
+    if (this.newThing && this.all(2, (g) => g.shows === 'object' && g.doing !== 'phone') && may('object')) return 'object';
+    // They stopped on a page that was read already, and nothing new has come for a while.
+    if (this.wrote && !this.newPage && this.all(4, (g) => page(g) && g.readable) && m.quietFor > 10 && may('stuck')) return 'stuck';
+    // They asked to be left alone, so nothing else is worth a word.
+    if (m.paused) return null;
+    if (this.all(2, GONE) && may('gone')) return 'gone';
+    if (this.all(3, (g) => g.doing === 'phone') && may('phone')) return 'phone';
+    if (this.all(4, OFF) && may('elsewhere') && may('phone')) return 'elsewhere';
+    // A face alone is a weak sign. It counts sooner when the lesson points the same way.
+    if (m.quietFor > 8 && (m.struggling ? this.most(3, 4, (g) => g.seems === 'puzzled') : this.most(5, 6, (g) => g.seems === 'puzzled')) && may('puzzled')) return 'puzzled';
+    if (this.most(3, 5, (g) => g.seems === 'tired') && may('tired')) return 'tired';
+    if (this.most(5, 6, (g) => g.seems === 'bored') && may('bored')) return 'bored';
+    if (this.all(2, (g) => g.seems === 'pleased' || g.good) && this.did.has('puzzled') && at - this.did.get('puzzled')! < 240_000 && may('clicked')) return 'clicked';
+    if (this.all(6, (g) => g.doing === 'dark') && may('dark')) return 'dark';
+    return null;
+  }
+  /** That was looked at. */
+  took(w: Why, at: number) {
+    this.did.set(w, at); this.last = at;
+    if (w === 'work') this.newPage = false;
+    if (w === 'object') this.newThing = false;
+    if (w === 'stuck') this.wrote = false;
+  }
+  /** Nothing came of it, because it was too soon or came too late. If it is still so in a while, it is looked at again. */
+  missed(w: Why, at: number) {
+    this.did.set(w, at - REST.again[w] + REST.retry);
+    if (w === 'work') this.newPage = true;
+    if (w === 'object') this.newThing = true;
+    if (w === 'stuck') this.wrote = true;
+  }
+}
+/** For these the teacher reads what is in the picture. For all others it is about the learner. */
+export const READS: Why[] = ['work', 'object', 'blur', 'stuck'];

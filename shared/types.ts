@@ -151,9 +151,16 @@ export interface Learner { answers: { idea: string; quiz?: 'right' | 'wrong'; pi
 export type CheckPart = { part: 'line'; line: Line } | { part: 'slide'; slide: MadeSlide; more?: boolean } | { part: 'steps'; steps: Step[] } | { part: 'end'; missing?: string };
 
 /** What the teacher decides after looking at the learner. */
-export interface Look { sees: string; do: 'nothing' | 'say' | 'ask' | 'change' | 'wait' | 'go'; line?: Line; /** For "change": how the idea is told again. */ how?: string; with?: With; seems?: Seems }
+export interface Look { sees: string; do: 'nothing' | 'say' | 'ask' | 'change' | 'wait' | 'go'; line?: Line; /** For "change": how the idea is told again. */ how?: string; with?: With; seems?: Seems; work?: Work }
+/** What the quick watcher makes of one picture. */
+export interface Glance { doing: 'lesson' | 'writing' | 'phone' | 'elsewhere' | 'person' | 'away' | 'dark'; seems: Seems; shows: 'nothing' | 'page' | 'object'; readable: boolean; /** A hand is up. */ hand: boolean; /** Thumbs up. */ good: boolean; /** Looks as if they are about to guess. Only asked during a quiz. */ unsure: boolean }
+/** Why the teacher looks closer. */
+export type Why = 'back' | 'gone' | 'phone' | 'elsewhere' | 'hand' | 'work' | 'object' | 'blur' | 'stuck' | 'puzzled' | 'bored' | 'tired' | 'clicked' | 'dark';
+/** What was read on the learner's page. `slip` names the kind of mistake, so that the same one is known again. */
+export interface Work { text: string; state: 'right' | 'wrong' | 'partly' | 'unclear' | 'none'; slip?: string }
+export interface GlanceAsk { frame: string; step: number; stage: string }
 export type With = 'yes' | 'drifting' | 'no' | 'unsure';
 export type Seems = 'fine' | 'puzzled' | 'bored' | 'tired' | 'pleased';
 /** What the camera has shown in the last few minutes. It is kept only in the open lesson. */
 export interface Past { seen: { ago: number; with: With; seems: Seems; here: boolean }[]; /** How often the teacher has just tried to win their attention back, and when. */ tries: number; sinceTry: number; /** The last thing they followed, and what was said while they were away. */ followed: string; missed: string[]; /** The idea on screen may still be told another way. */ mayChange: boolean }
-export interface LookAsk { frames: string[]; step: number; stage: string; line: string; quietFor: number; sinceSpoke: number; sinceAsked: number; holding: boolean; recent: string[]; /** What they were asked to try at home, while they are doing it. */ doing?: string; past?: Past }
+export interface LookAsk { frames: string[]; step: number; stage: string; line: string; quietFor: number; sinceSpoke: number; sinceAsked: number; holding: boolean; recent: string[]; /** What they were asked to try at home, while they are doing it. */ doing?: string; past?: Past; why?: Why; /** What was read on their page last time. */ before?: string; /** Something else than the face says that they are stuck: a wrong answer, or a long silence after a question. */ struggling?: boolean; /** They asked for quiet, to work on something. */ paused?: boolean }

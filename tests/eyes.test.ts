@@ -4,7 +4,7 @@ import { Tutor, type ApiLike, type VoiceLike } from '../src/lib/tutor.ts';
 import { Eyes, PACE, change, type Shot } from '../src/lib/eyes.ts';
 import { risky } from '../server/home.ts';
 import { plan } from '../server/look.ts';
-import type { Activity, Lesson, Line, Look, LookAsk, Past } from '../shared/types.ts';
+import type { Activity, Glance, GlanceAsk, Lesson, Line, Look, LookAsk, Past } from '../shared/types.ts';
 
 const line = (t: string): Line => ({ say: t, caption: t, focus: [] });
 const tick = (ms: number) => vi.advanceTimersByTimeAsync(ms);
@@ -162,40 +162,101 @@ describe('trying something at home', () => {
   });
 });
 
+const see = (x: Partial<Glance> = {}): Glance => ({ doing: 'lesson', seems: 'fine', shows: 'nothing', readable: false, hand: false, good: false, unsure: false, ...x });
 describe('the camera', () => {
-  const NOW: Omit<LookAsk, 'frames'> = { step: 0, stage: 'teach', line: '', quietFor: 5, sinceSpoke: 9999, sinceAsked: 9999, holding: false, recent: [] };
-  function camera(answer: () => Promise<Look> = async () => look('nothing')) {
+  const NOW: Omit<LookAsk, 'frames'> = { step: 0, stage: 'teach', line: '', quietFor: 50, sinceSpoke: 9999, sinceAsked: 9999, holding: false, recent: [] };
+  function camera(answer: (a: LookAsk) => Promise<Look> = async () => look('nothing')) {
     vi.useFakeTimers();
-    let grey = 100, n = 0, closed = 0, m: typeof NOW | null = { ...NOW };
-    const noticed: Look[] = [], asks: LookAsk[] = [];
-    const tutor = { state: { lesson: { id: 'abc' } } as never, moment: () => m, notice: (l: Look) => { noticed.push(l); }, setCamera: vi.fn(), frame: (): string | undefined => undefined };
-    const eyes = new Eyes(tutor, (_id, a) => { asks.push(a); return answer(); }, async () => ({ stream: null, lens: { shot: (): Shot => ({ jpeg: `p${++n}`, grey: [grey, grey] }), close: () => { closed++; } } }));
-    return { eyes, tutor, asks, noticed, move: (g: number) => { grey = g; }, now: (x: Partial<typeof NOW> | null) => { m = x && { ...NOW, ...x }; }, closed: () => closed };
+    let grey = 100, n = 0, closed = 0, m: typeof NOW | null = { ...NOW }, g = see(), away = false;
+    const noticed: Look[] = [], asks: LookAsk[] = [], glances: GlanceAsk[] = [], felt: Glance[] = [], reads: boolean[] = [];
+    const tutor = { state: { lesson: { id: 'abc' } } as never, place: () => (away ? null : { step: 0, stage: m?.stage ?? 'teach' }), moment: () => m, glimpse: (x: Glance) => { felt.push(x); }, reading: (on: boolean) => { reads.push(on); }, notice: (l: Look) => { noticed.push(l); }, setCamera: vi.fn(), frame: (): string | undefined => undefined };
+    const eyes = new Eyes(tutor, { glance: async (_id, a) => { glances.push(a); return g; }, look: (_id, a) => { asks.push(a); return answer(a); } }, async () => ({ stream: null, lens: { shot: (wide?: boolean): Shot => ({ jpeg: `${wide ? 'big' : 'p'}${++n}`, grey: [grey, grey] }), close: () => { closed++; } } }));
+    return { eyes, tutor, asks, noticed, glances, felt, reads, sees: (x: Partial<Glance>) => { g = see(x); }, move: (v: number) => { grey = v; }, now: (x: Partial<typeof NOW> | null) => { m = x && { ...NOW, ...x }; }, leave: () => { away = true; }, closed: () => closed };
   }
   it('measures change', () => { expect(change([1, 2], [1, 2])).toBe(0); expect(change([0, 10], [10, 0])).toBe(10); });
-  it('looks when something changed, rarely when nothing did, and sends two pictures', async () => {
-    const x = camera(); await x.eyes.on(); await tick(PACE.every * 3); expect(x.asks).toHaveLength(1); expect(x.asks[0].frames).toEqual(['p1', 'p3']);
-    await tick(9000); expect(x.asks).toHaveLength(1); await tick(5000); expect(x.asks).toHaveLength(2);
-    x.move(180); await tick(7500); expect(x.asks).toHaveLength(3);
+  it('glances every three seconds, but sends an unchanged picture of someone who follows only now and then', async () => {
+    const x = camera(); await x.eyes.on(); await tick(3000); expect(x.glances).toHaveLength(1); await tick(6000); expect(x.glances).toHaveLength(1); expect(x.felt).toHaveLength(3);
+    await tick(3000); expect(x.glances).toHaveLength(2); x.move(180); await tick(3000); expect(x.glances).toHaveLength(3); expect(x.asks).toHaveLength(0);
+  });
+  it('looks closer only once it has lasted, with two pictures and the reason', async () => {
+    const x = camera(); x.sees({ doing: 'phone' }); await x.eyes.on(); await tick(6000); expect(x.asks).toHaveLength(0); await tick(3000);
+    expect(x.asks).toMatchObject([{ why: 'phone', frames: ['p2', 'p3'] }]); await tick(60_000); expect(x.asks).toHaveLength(1);
+  });
+  it('reads a page from one large picture, says so to the lesson, and sends what it read before', async () => {
+    const x = camera(async () => ({ ...look('nothing'), work: { text: '3x = 15', state: 'right' } })); x.sees({ shows: 'page', readable: true }); await x.eyes.on(); await tick(6000);
+    expect(x.asks[0]).toMatchObject({ why: 'work' }); expect(x.asks[0].frames).toEqual([expect.stringMatching(/^big/)]); expect(x.asks[0].before).toBeUndefined(); expect(x.reads).toContain(true); expect(x.reads.at(-1)).toBe(false);
+    await tick(30_000); expect(x.asks).toHaveLength(1);
+    x.sees({ doing: 'writing', shows: 'page', readable: true }); await tick(6000); x.sees({ shows: 'page', readable: true }); await tick(6000); expect(x.asks).toHaveLength(2); expect(x.asks[1].before).toBe('3x = 15');
   });
   it('has one look at a time, and drops an answer that came too late', async () => {
-    const x = camera(() => new Promise((r) => setTimeout(() => r(look('say', 'LATE')), 20_000))); await x.eyes.on();
-    for (let i = 0; i < 12; i++) { x.move(i * 20); await tick(1500); }
+    const x = camera(() => new Promise((r) => setTimeout(() => r(look('say', 'LATE')), 20_000))); x.sees({ doing: 'phone' }); await x.eyes.on(); await tick(28_000);
     expect(x.asks).toHaveLength(1); await tick(8000); expect(x.noticed).toHaveLength(0);
   });
+  it('reads a page again in full when the first reading was dropped, and gives a page more time than a face', async () => {
+    const x = camera(() => new Promise((r) => setTimeout(() => r({ ...look('ask', 'LINE DO'), work: { text: '3x = 22 + 7', state: 'wrong' } }), 14_000))); x.sees({ shows: 'page', readable: true }); await x.eyes.on(); await tick(7000); expect(x.asks).toHaveLength(1);
+    x.now(null); await tick(14_000); expect(x.noticed).toHaveLength(0); x.now({}); await tick(40_000);
+    expect(x.asks).toHaveLength(2); expect(x.asks[1].before).toBeUndefined(); expect(x.noticed).toHaveLength(1);
+  });
   it.each([['the learner spoke', { quietFor: 0 }], ['the lesson went on', { stage: 'quiz' }], ['this is no time to speak', null]])('drops an answer when %s', async (_n, then) => {
-    const x = camera(() => new Promise((r) => setTimeout(() => r(look('say', 'OLD')), 1000))); await x.eyes.on(); await tick(PACE.every * 3); x.now(then); await tick(1100);
+    const x = camera(() => new Promise((r) => setTimeout(() => r(look('say', 'OLD')), 1000))); x.sees({ doing: 'phone' }); await x.eyes.on(); await tick(9000); x.now(then); await tick(1100);
     expect(x.asks).toHaveLength(1); expect(x.noticed).toHaveLength(0);
   });
-  it('sends nothing while the lesson is not ready for it', async () => { const x = camera(); x.now(null); await x.eyes.on(); await tick(60_000); expect(x.asks).toHaveLength(0); });
+  it('sends nothing when nobody should be looked at', async () => { const x = camera(); x.leave(); await x.eyes.on(); await tick(60_000); expect(x.glances).toHaveLength(0); });
+  it('goes on after a glance that failed', async () => { const x = camera(); let n = 0; x.tutor.glimpse = () => { n++; }; const e = new Eyes(x.tutor, { glance: async () => { throw new Error('down'); }, look: async () => look('nothing') }, async () => ({ stream: null, lens: { shot: () => ({ jpeg: 'p', grey: [1] }), close: () => {} } })); await e.on(); await tick(9500); expect(e.glances).toBe(3); expect(n).toBe(0); expect(e.state).toBe('on'); });
   it('turning it off stops the camera, the looks and any answer on its way', async () => {
-    const x = camera(() => new Promise((r) => setTimeout(() => r(look('say', 'OFF')), 1000))); await x.eyes.on(); await tick(PACE.every * 3);
-    x.eyes.toggle(); await tick(60_000);
-    expect(x.closed()).toBe(1); expect(x.eyes.state).toBe('off'); expect(x.asks).toHaveLength(1); expect(x.noticed).toHaveLength(0); expect(x.tutor.setCamera).toHaveBeenLastCalledWith(false);
+    const x = camera(() => new Promise((r) => setTimeout(() => r(look('say', 'OFF')), 1000))); x.sees({ doing: 'phone' }); await x.eyes.on(); await tick(9000);
+    x.eyes.toggle(); const n = x.glances.length; await tick(60_000);
+    expect(x.closed()).toBe(1); expect(x.eyes.state).toBe('off'); expect(x.eyes.closer).toBeNull(); expect(x.asks).toHaveLength(1); expect(x.glances).toHaveLength(n); expect(x.noticed).toHaveLength(0); expect(x.tutor.setCamera).toHaveBeenLastCalledWith(false);
   });
   it('stops a camera that opens after it was turned off again', async () => { const x = camera(); const p = x.eyes.on(); x.eyes.off(); await p; expect(x.closed()).toBe(1); expect(x.eyes.state).toBe('off'); expect(x.tutor.setCamera).not.toHaveBeenCalledWith(true); });
   it.each([['NotAllowedError', 'blocked'], ['NotFoundError', 'missing']])('%s leaves it %s', async (name, state) => {
-    const tutor = { setCamera: vi.fn() } as never, e = new Eyes(tutor, async () => look('nothing'), async () => { throw Object.assign(new Error('x'), { name }); }); await e.on(); expect(e.state).toBe(state);
+    const x = camera(), e = new Eyes(x.tutor, { glance: async () => see(), look: async () => look('nothing') }, async () => { throw Object.assign(new Error('x'), { name }); }); await e.on(); expect(e.state).toBe(state);
+  });
+});
+
+describe('glances in the lesson', () => {
+  it('waits between two sentences while they write, but not for ever', async () => {
+    const x = await start(); x.t.glimpse(see({ doing: 'writing' })); await tick(1000);
+    const pen = setInterval(() => x.t.glimpse(see({ doing: 'writing' })), 3000); await tick(8000); expect(x.voice.said).toEqual([x.lines[0]]);
+    clearInterval(pen); x.t.glimpse(see()); await tick(500); expect(x.voice.said).toEqual([x.lines[0], x.lines[1]]); x.t.close();
+    const y = await start(), on = setInterval(() => y.t.glimpse(see({ doing: 'writing' })), 3000); await tick(26_000); clearInterval(on); expect(y.voice.said).toContain(y.lines[1]);
+  });
+  it('holds the next sentence while it reads, says what it found, and then goes on', async () => {
+    const x = await start(); x.t.reading(true); await tick(3500); expect(x.voice.said).toEqual([x.lines[0]]);
+    x.t.notice({ ...look('ask', 'DUSRI LINE DEKHO'), with: 'yes', work: { text: '3x = 22 + 7', state: 'wrong', slip: 'keeps the sign when moving a term across' } }); x.t.reading(false); await tick(100);
+    expect(x.voice.said.at(-1)).toBe('DUSRI LINE DEKHO');
+  });
+  it('tells the teachers what was read when the learner then speaks', async () => {
+    const wheres: any[] = [], x = await start({ reply: async (_i, heard, at, each) => { wheres.push(at); each({ part: 'line', line: line('ANSWER') }); each({ part: 'end', reply: { do: 'answer', heard, lines: [], slides: [], from: 'made' } }); } });
+    x.t.notice({ ...look('nothing'), with: 'yes', work: { text: '3x = 15', state: 'right' } }); x.t.glimpse(see({ shows: 'page' })); await x.say('Yeh sahi hai kya?'); await x.upTo(() => x.voice.said.includes('ANSWER'), 'answer');
+    expect(wheres[0]).toMatchObject({ camera: true, shows: 'page', page: '3x = 15' });
+  });
+  it('asks someone who was right but looked unsure to say why, and passes on what it learned', async () => {
+    const went: any[] = [], one = async (unsure: boolean) => {
+      const x = await start({ went: (_l, _s, o, _a, h) => { went.push([o, h]); } }); x.lesson.steps[0].quick = true; await x.quiz();
+      for (let i = 0; i < 4; i++) { x.t.glimpse(see({ unsure })); await tick(2100); }
+      x.t.pick(x.lesson.steps[0].quiz.answer); await x.upTo(() => x.t.state.view.kind === 'explain' || (x.t.state.view as any).step === 1, 'what comes next'); const k = x.t.state.view.kind; x.t.close(); return k;
+    };
+    expect(await one(true)).toBe('explain'); expect(await one(false)).toBe('slide');
+    expect(went[0]).toEqual(['first', expect.arrayContaining([{ way: 'unsure', ok: false }, { way: 'time', ok: true, n: 8 }])]);
+  });
+  it('does not hurry someone who works it out on paper', async () => {
+    const asked: string[] = [], x = await start({ cues: async (_i, keys) => { asked.push(...keys); return Object.fromEntries(keys.map((k) => [k, line(k)])) as never; } }); await x.quiz();
+    const pen = setInterval(() => x.t.glimpse(see({ doing: 'writing' })), 3000); x.t.glimpse(see({ doing: 'writing' })); await tick(40_000); expect(x.voice.said).not.toContain('quiz1'); clearInterval(pen); await tick(20_000); expect(x.voice.said).toContain('quiz1');
+  });
+  it('looks at nobody once they have paused it, but still at their page when they asked for quiet to work', async () => {
+    const x = await start({ reply: async (_i, heard, _a, each) => { each({ part: 'line', line: line('THEEK HAI') }); each({ part: 'end', reply: { do: 'answer', heard, lines: [], slides: [], from: 'made', stay: true } as never }); } });
+    x.t.togglePause(); expect(x.t.place()).toBeNull(); x.t.togglePause();
+    await x.say('Ek minute, main solve karta hoon'); await x.upTo(() => x.t.state.paused, 'quiet'); expect(x.t.place()).not.toBeNull(); expect(x.t.moment()).toMatchObject({ paused: true });
+    await tick(5000); const n = x.voice.said.length; x.t.notice({ ...look('say', 'PEHLI DO LINE SAHI'), with: 'yes' }); await tick(200); expect(x.voice.said.at(-1)).toBe('PEHLI DO LINE SAHI');
+    await tick(3000); expect(x.t.state.paused).toBe(true); expect(x.voice.said).toHaveLength(n + 1); expect(x.t.moment()).toMatchObject({ paused: true });
+    x.t.togglePause(); await tick(200); expect(x.t.state.paused).toBe(false); expect(x.voice.said.at(-1)).toBe(x.lines[0]);
+  });
+  it('knows whether calling them back worked', async () => {
+    const went: any[] = [], x = await start({ went: (_l, _s, _o, _a, h) => { went.push(h); } });
+    x.t.notice({ ...look('ask', 'IDHAR DEKHO'), with: 'drifting' }); await x.upTo(() => x.voice.said.includes('IDHAR DEKHO'), 'the call'); x.t.glimpse(see()); await x.quiz();
+    x.t.pick(x.lesson.steps[0].quiz.answer); await x.upTo(() => x.t.state.view.kind === 'explain' && x.t.state.mode === 'wait', 'explain'); await x.say('Light slow hoti hai aur mud jaati hai'); await x.upTo(() => went.length > 0, 'the end of the idea');
+    expect(went[0]).toContainEqual({ way: 'call', ok: true });
   });
 });
 

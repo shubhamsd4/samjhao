@@ -148,6 +148,16 @@ export async function prism(state: string, questions: Record<string, Question>):
   return out.answers;
 }
 
+export type Seen = Question | { type: 'score'; instructions: string; criteria: string[] };
+/** The same quick decisions about a text and pictures together. A late answer is of no use here, so it is tried only once. */
+export async function clef(state: string, images: string[], questions: Record<string, Seen>): Promise<Record<string, any>> {
+  guard();
+  const res = await call('/v2/systemone', json({ model: 'clef', state, images: images.map((x) => `data:image/jpeg;base64,${x}`), questions }), 1, 8000);
+  const out = await res.json() as any;
+  record('sarvam:clef', { inr: (out.usage.input_tokens * 20) / 1e6 });
+  return out.answers;
+}
+
 const DONE = new Set(['completed', 'partially_completed', 'failed', 'rejected']);
 const MAX_PER_JOB = 20;
 

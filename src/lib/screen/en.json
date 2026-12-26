@@ -1,5 +1,6 @@
 {
  "ask": "What do you want to learn?",
+ "what": "Learn by talking with an AI teacher. Stop them any time.",
  "topic": "Topic or YouTube link",
  "whose": "Whose voice is it?",
  "focus": "Anything to focus on?",
@@ -59,6 +60,7 @@
  "skipped": "skipped",
  "known": "you knew this",
  "new": "Learn something else",
+ "logIn": "Log in to save this lesson",
  "menu": "Your lessons and the ideas in this one",
  "speed": "Speed",
  "speedLabel": "Speed {n}×. Change speed",
@@ -75,6 +77,7 @@
  "cameraOff": "Turn the camera off",
  "cameraOn": "Let your teacher see you. Pictures leave your device, and we don’t save them.",
  "cameraNote": "Pictures leave your device. We don’t save them.",
+ "cameraReading": "Your teacher is taking a closer look…",
  "cameraBlocked": "Camera blocked. Allow it in your browser.",
  "cameraMissing": "No working camera was found.",
  "you": "You, on camera",

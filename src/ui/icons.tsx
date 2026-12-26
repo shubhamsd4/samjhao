@@ -1,6 +1,7 @@
 const base = { viewBox: '0 0 24 24', 'aria-hidden': true, fill: 'none', stroke: 'currentColor', strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 export const Plus = () => <svg {...base} width="34" height="34" strokeWidth="2.6"><path d="M12 4V20M4 12H20" /></svg>;
 export const Arrow = () => <svg {...base} width="34" height="34" strokeWidth="2.6"><path d="M4 12H20M13 5L20 12L13 19" /></svg>;
+export const Pencil = () => <svg {...base} width="22" height="22" strokeWidth="2.2"><path d="M4 20l1-4.5L16.5 4a2 2 0 0 1 2.8 0l.7.7a2 2 0 0 1 0 2.8L8.5 19z M14 6.5l3.5 3.5" /></svg>;
 export const Cross = () => <svg {...base} width="22" height="22" strokeWidth="2.6"><path d="M5 5L19 19M19 5L5 19" /></svg>;
 export const Tick = ({ size = 58, color = '#ffc21a' }) => <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden><path d="M3 13L9.5 19.5L21 5" fill="none" stroke={color} strokeWidth="3.4" /></svg>;
 export const Open = () => <svg width="46" height="46" viewBox="0 0 24 24" aria-hidden><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" strokeWidth="2.6" strokeDasharray="3 4" /></svg>;
@@ -12,6 +13,11 @@ export const EndCall = () => <svg width="30" height="30" viewBox="0 0 24 24" ari
 export const Stop = () => <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2.5" /></svg>;
 export const Menu = () => <svg {...base} width="28" height="28" strokeWidth="2.4"><path d="M4 7H20M4 12H20M4 17H14" /></svg>;
 export const Down = () => <svg {...base} width="24" height="24" strokeWidth="2.6"><path d="M6 9.5L12 15.5L18 9.5" /></svg>;
+/** Google's own sign, in its own colours, as they ask for. */
+export const Google = () => <svg viewBox="0 0 48 48" width="18" height="18" aria-hidden><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" /><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" /><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" /><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" /></svg>;
+export const Next = () => <svg {...base} width="20" height="20" strokeWidth="2.4"><path d="M9 5.5L15.5 12L9 18.5" /></svg>;
+/** What a lesson was made from. */
+export const KindIcon = ({ of }: { of: 'pdf' | 'video' | 'topic' | 'voice' }) => <svg {...base} width="18" height="18" strokeWidth="2">{of === 'pdf' ? <path d="M6 3.500H14L18.500 8V20.500H6ZM13.500 3.500V8.500H18.500M9 13H15.500M9 16.500H13" /> : of === 'video' ? <><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M10.500 9.200V14.800L15 12Z" fill="currentColor" /></> : of === 'voice' ? <path d="M4 10V14M8 7V17M12 4V20M16 8V16M20 10.500V13.500" /> : <path d="M9 17.500H15M10 20.500H14M8.800 14.500A6 6 0 1 1 15.200 14.500V17.500H8.800Z" />}</svg>;
 export const More = () => <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden fill="currentColor"><circle cx="5" cy="12" r="2.1" /><circle cx="12" cy="12" r="2.1" /><circle cx="19" cy="12" r="2.1" /></svg>;
 /** Each state has its own shape, so it never depends on colour alone. */
 export const StateIcon = ({ of }: { of: string }) => <svg {...base} width="22" height="22" strokeWidth="2.6">{of === 'now' ? <circle cx="12" cy="12" r="7" fill="currentColor" /> : of === 'done' || of === 'known' ? <path d="M4 13L9.5 18.5L20 6" /> : of === 'skipped' ? <path d="M5 6L12 12L5 18M13 6L20 12L13 18" /> : of === 'again' ? <path d="M19 12a7 7 0 1 1-2.2-5.1M19 3V7.5H14.5" /> : <circle cx="12" cy="12" r="7" />}</svg>;

@@ -24,3 +24,7 @@ describe('the list of lessons', () => {
     for (const x of ['side mein kya hai?', 'is lesson mein kya hai', 'lesson aage badhao']) expect(command(x), x).not.toBe('menu');
   });
 });
+it('puts the lesson that was opened last on top', async () => {
+  const { touch } = await import('../src/lib/shelf.ts');
+  add(l, 1); add({ ...l, id: 'b' }, 2); expect(lessons()[0].id).toBe('b'); touch(l.id, 3); expect(lessons().map((x) => x.id)).toEqual([l.id, 'b']);
+});

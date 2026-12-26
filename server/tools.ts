@@ -7,6 +7,7 @@ import { z } from 'zod';
 import { hasClaude } from './claude.ts';
 import { LIMIT, spent } from './budget.ts';
 import { activity } from './home.ts';
+import { describe } from './look.ts';
 import { prism } from './sarvam.ts';
 import { searchWeb } from './web.ts';
 import { memory, wordsOf } from './memory.ts';
@@ -15,7 +16,8 @@ import { keepFacts } from './student.ts';
 import { rearrange, reply, makeSlides, steer, tellsAnswer, givesAway, type Moment } from './tutor.ts';
 import { forScreen, forVoice } from './words.ts';
 import { voiceRules, wishRules } from './lesson.ts';
-import { trace, type Session } from './session.ts';
+import { noteText } from './notes.ts';
+import { forgetSessions, trace, type Session } from './session.ts';
 import { FACT_TYPES } from '../shared/student.ts';
 import type { Lesson, Line, MadeSlide, Reply, ReplyPart } from '../shared/types.ts';
 
@@ -93,6 +95,11 @@ export const TOOLS: Tool[] = [
   { name: 'show_clip', speed: 'quick', takes: '', limit: 1, input: none, can: ({ l }) => l.kind === 'video', about: 'play the part of the video this idea is from', run: (h) => { h.tell({ part: 'do', act: 'clip' }); return ok(); } },
   // ---- Quick: memory. What comes back is read before anything is said.
   { name: 'read_memory', speed: 'quick', takes: '', limit: 2, input: z.object({}).loose(), first: true, can: always, about: 'look up everything you know about them, when they ask what you know or remember about them, or refer to something you do not have here', run: (h) => { const f = memory().facts(h.s.student); return ok(f.length ? `Everything you know about them:\n${f.map((x) => `- ${factText(x)}`).join('\n')}\nThey can see and delete all of it under "What I know about you" on the home screen.` : 'You know nothing about them yet.'); } },
+  { name: 'look_closer', speed: 'quick', takes: '', limit: 6, paid: true, input: z.object({}).loose(), first: true, can: ({ m }) => !!m.camera && hasClaude(), about: 'look through their camera at what they are showing or have written, before you answer', run: async (h) => {
+    if (!h.s.frame) return no('There is no picture right now. Ask them to hold it up to the camera.');
+    const t = await describe(h.l, h.s.frame, h.heard);
+    return ok(t ? `You see: ${t}` : 'Nothing is being shown. Ask them to hold it up, closer to the camera.');
+  } },
   { name: 'forget', speed: 'quick', takes: 'text', limit: 7, paid: true, input: words, first: true, can: always, about: 'delete something you know about them, when they ask you to forget it. What they want forgotten, or "everything"', run: forget },
   // ---- Slow: the deep teacher's.
   { name: 'draw', speed: 'slow', takes: 'text', limit: 60, paid: true, input: words, can: always, about: 'make a new picture, diagram, chart or slide and explain it. What it should show, in full, and in which language if they said so', run: (h, i) => draw(h, i.text) },
@@ -137,19 +144,24 @@ export async function runTool(name: string, input: unknown, h: Hand): Promise<Re
 }
 
 async function forget(h: Hand, i: { text: string }): Promise<Result> {
-  const facts = memory().facts(h.s.student).slice(0, 30);
+  const facts = memory().facts(h.s.student).slice(0, 30), notes = memory().notes(h.s.student).slice(0, 15), about = (t: string, p: number) => p >= 0.5 || (p >= 0.05 && [...wordsOf(i.text)].some((w) => w.length > 3 && wordsOf(t).has(w)));
   // What was said in this lesson and not looked at yet is dropped as well.
   memory().read(h.s.student, Number.MAX_SAFE_INTEGER);
-  if (!facts.length) return ok('There was nothing kept about them, and nothing will be kept from this.');
+  if (!facts.length && !notes.length) return ok('There was nothing kept about them, and nothing will be kept from this.');
   const a = await prism(`A learner said to their teacher: "${h.heard}"\nThey want this forgotten: ${i.text}`, {
     all: { type: 'noul', instructions: 'They want everything the teacher knows about them forgotten, not one particular thing.' },
     ...Object.fromEntries(facts.map((f) => [`f${f.id}`, { type: 'noul' as const, instructions: `What they want forgotten covers this fact, wholly or in part: ${f.fact}` }])),
+    ...Object.fromEntries(notes.map((n, k) => [`n${k}`, { type: 'noul' as const, instructions: `What they want forgotten is how this earlier lesson went, or that they took it: ${noteText(n)}` }])),
   });
-  const gone = a.all.noul >= 0.8 ? facts : facts.filter((f) => a[`f${f.id}`].noul >= 0.5 || [...wordsOf(i.text)].some((w) => w.length > 3 && wordsOf(f.fact).has(w) && a[`f${f.id}`].noul >= 0.05));
-  if (!gone.length) return no('It is not clear which thing they mean, so nothing was deleted. Ask them which one, naming nothing private.');
-  memory().forget(h.s.student, gone.map((f) => f.id));
+  if (a.all.noul >= 0.8) {
+    memory().forgetAll(h.s.student); forgetSessions(h.s.student); h.s.touched = [];
+    return ok('Everything you knew about them is deleted. Say so in one short sentence.');
+  }
+  const gone = facts.filter((f) => about(f.fact, a[`f${f.id}`].noul)), lessons = notes.filter((_, k) => a[`n${k}`].noul >= 0.5);
+  if (!gone.length && !lessons.length) return no('It is not clear which thing they mean, so nothing was deleted. Ask them which one, naming nothing private.');
+  memory().forget(h.s.student, gone.map((f) => f.id)); lessons.forEach((n) => memory().unnote(h.s.student, n.lesson));
   h.s.touched = [];
-  return ok(gone.length === facts.length ? 'Everything you knew about them is deleted. Say so in one short sentence.' : `Deleted: ${gone.map((f) => f.fact).join(' ')} Say so in one short sentence, without repeating it.`);
+  return ok(`Deleted: ${[...gone.map((f) => f.fact), ...lessons.map((n) => `the note about the lesson "${n.title}".`)].join(' ')} Say so in one short sentence, without repeating it.`);
 }
 
 async function search(h: Hand, i: { text: string }): Promise<Result> {

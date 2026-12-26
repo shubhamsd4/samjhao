@@ -5,7 +5,7 @@ import { langTag, SCREEN, words } from '../src/lib/words.ts';
 
 const marks = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort();
 /** Names that stay in Latin letters everywhere. */
-const NAMES = /\{\w+\}|PDF|YouTube/g;
+const NAMES = /\{\w+\}|PDF|YouTube|AI/g;
 
 test.each(LANGUAGES)('$id has every text, with its blanks, in its own script', (l) => {
   const t = SCREEN[l.id] as Record<string, string>, en = SCREEN.en as Record<string, string>;

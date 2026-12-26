@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { api } from '../lib/api.ts';
 import { Mic } from '../lib/mic.ts';
 import { Tutor } from '../lib/tutor.ts';
 import { Voice } from '../lib/voice.ts';
 import { Files } from '../lib/pdf.ts';
-import { add, keep, lessons, placeOf, unlisted } from '../lib/shelf.ts';
+import { add, keep, lessons, placeOf, unlisted, touch, watch } from '../lib/shelf.ts';
+import { enter, start, useAccount } from '../lib/account.ts';
 import { noteName } from '../lib/note.ts';
 import type { Lesson } from '../../shared/types.ts';
 import { Live } from './Live.tsx';
@@ -25,9 +26,11 @@ const here = (): Route => { const id = location.hash.match(/^#\/lesson\/([\w-]+)
 export function App() {
   const [session, setSession] = useState<Session | null>(null);
   const [route, setRoute] = useState(here);
-  const [problem, setProblem] = useState('');
+  const [problem, setProblem] = useState(() => (new URLSearchParams(location.search).get('login') === 'failed' ? 'You could not be logged in. Please try again.' : ''));
   const [last, setLast] = useState<Ask | null>(null);
   const [open, setOpen] = useState(false), [visit, setVisit] = useState(0), wide = useWide();
+  // Someone new sees the page on its own. The side bar comes once there is a lesson to keep in it.
+  const { user, google } = useAccount(), some = useSyncExternalStore(watch, lessons).length > 0, bar = wide && (some || !!user || route.at !== 'start');
   const stop = useRef<() => void>(() => {}), run = useRef(0), live = useRef<string | null>(null);
 
   /** Ends the open lesson: its voice, its microphone and anything it was still waiting for. */
@@ -39,6 +42,7 @@ export function App() {
   }, [leave]);
   const go = useCallback((to: string) => { if (location.hash !== to) history.pushState(null, '', to); arrive(); }, [arrive]);
   useEffect(() => { addEventListener('hashchange', arrive); return () => removeEventListener('hashchange', arrive); }, [arrive]);
+  useEffect(() => { if (location.search) history.replaceState(null, '', location.pathname + location.hash); start(); }, []);
   // Lessons begun before there was a list are added to it once.
   useEffect(() => { unlisted().forEach((id) => api.lesson(id).then((l) => add(l, 0), () => {})); }, []);
 
@@ -68,7 +72,7 @@ export function App() {
       try {
         const lesson = await api.lesson(id), before = lessons().find((x) => x.id === id);
         if (gone()) return;
-        add(lesson);
+        add(lesson); touch(id);
         from = placeOf(id); tutor.progress({ type: 'read', lesson }); tutor.progress({ type: 'ready', lesson });
         if (before && !before.done) tutor.remember(before.marks);
         heard.then((ok) => ok && mic.terms([...lesson.keyterms, lesson.title]));
@@ -107,11 +111,11 @@ export function App() {
       go(`#/lesson/${l.id}`); begin(l.lang, l.teacher, null, l.id);
     },
   };
-  const drawer = <Drawer open={open && (!!session || !wide)} close={shut} side={side} />;
+  const drawer = <Drawer open={open && (!!session || !bar)} close={shut} side={side} />;
   if (session) return <>{drawer}<Live key={session.n} session={session} home={home} menu={() => menu.current()} /></>;
   return (
     <div className="shell">
-      {wide ? <Side {...side} /> : <>{drawer}<header className="top"><button className="menu" aria-label="Your lessons" title="Your lessons" onClick={() => menu.current()}><Menu /></button><b>Samjhao</b></header></>}
+      {bar ? <Side {...side} /> : <>{drawer}<header className="top"><button className="menu" aria-label="Your lessons" title="Your lessons" onClick={() => menu.current()}><Menu /></button><b>Samjhao</b>{google && !user && <button className="enter" onClick={() => enter()}>Log in</button>}</header></>}
       <div className="pane">
         {route.at === 'lesson' ? <Resume key={route.id} id={route.id} begin={(l, lang, who) => { if (lang === l.lang && who === teacher(l.teacher).id) begin(lang, who, null, l.id); else begin(lang, who, { text: '', files: [], lang, teacher: who, from: l.id }, null); }} problem={problem} />
           : route.at === 'known' ? <Known /> : <Start key={visit} problem={problem} first={last} begin={(a) => { setLast(a); begin(a.lang, a.teacher, a, null); }} />}

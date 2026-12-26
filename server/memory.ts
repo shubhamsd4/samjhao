@@ -1,17 +1,18 @@
-/** What the teacher knows about each learner. One small database on this computer: facts, how each idea went, and what was said but not looked at yet. */
+/** What the teacher knows about each learner. One small database on this computer: facts, a note about each lesson, how each idea went, and what was said but not looked at yet. */
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import { DATA } from './env.ts';
-import type { Fact, FactType, Outcome } from '../shared/student.ts';
+import type { Fact, FactType, Note, Outcome, Tried } from '../shared/student.ts';
 
 // Loaded this way because the test runner doesn't know this module yet.
 const { DatabaseSync: Database } = createRequire(import.meta.url)('node:sqlite') as { DatabaseSync: new (file: string) => DatabaseSync };
 
 export interface NewFact { type: FactType; fact: string; quote: string; /** How many days from now it is about, for a plan. */ days?: number; /** The fact this one takes the place of. */ replaces?: number }
+export type { Note };
 export interface Turn { id: number; lesson: string; heard: string; said: string; at: number }
 export interface Went { lesson: string; title: string; idea: string; outcome: Outcome; at: number }
-export const DAY = 86_400_000, MOST_FACTS = 60;
+export const DAY = 86_400_000, MOST_FACTS = 60, MOST_NOTES = 40;
 
 const plain = (s: string) => s.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu)?.join(' ') ?? '';
 const LITTLE = new Set('a an the is are has have in on at of to with and or for they their them likes enjoys wants learner student'.split(' '));
@@ -30,8 +31,13 @@ export class Memory {
       CREATE TABLE IF NOT EXISTS facts (id INTEGER PRIMARY KEY AUTOINCREMENT, student TEXT NOT NULL, type TEXT NOT NULL, fact TEXT NOT NULL, quote TEXT NOT NULL, at INTEGER NOT NULL, about INTEGER, used INTEGER NOT NULL DEFAULT 0);
       CREATE TABLE IF NOT EXISTS ideas (student TEXT NOT NULL, lesson TEXT NOT NULL, step TEXT NOT NULL, title TEXT NOT NULL, idea TEXT NOT NULL, outcome TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (student, lesson, step));
       CREATE TABLE IF NOT EXISTS turns (id INTEGER PRIMARY KEY AUTOINCREMENT, student TEXT NOT NULL, lesson TEXT NOT NULL, heard TEXT NOT NULL, said TEXT NOT NULL, at INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS notes (student TEXT NOT NULL, lesson TEXT NOT NULL, title TEXT NOT NULL, covered TEXT NOT NULL, mixed TEXT NOT NULL, helped TEXT NOT NULL, at INTEGER NOT NULL, used INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (student, lesson));
       CREATE TABLE IF NOT EXISTS asked (student TEXT NOT NULL, topic TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (student, topic));
-      CREATE INDEX IF NOT EXISTS facts_of ON facts (student); CREATE INDEX IF NOT EXISTS turns_of ON turns (student);`);
+      CREATE TABLE IF NOT EXISTS tries (id INTEGER PRIMARY KEY AUTOINCREMENT, student TEXT NOT NULL, lesson TEXT NOT NULL, step TEXT NOT NULL, way TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '', ok INTEGER NOT NULL, n INTEGER, at INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS off (student TEXT NOT NULL, source TEXT NOT NULL, PRIMARY KEY (student, source));
+      CREATE INDEX IF NOT EXISTS tries_of ON tries (student, way); CREATE INDEX IF NOT EXISTS facts_of ON facts (student); CREATE INDEX IF NOT EXISTS turns_of ON turns (student);`);
+    // Where a fact comes from that nobody told: the way of helping it is about.
+    if (!(this.db.prepare('PRAGMA table_info(facts)').all() as { name: string }[]).some((c) => c.name === 'source')) this.db.exec("ALTER TABLE facts ADD COLUMN source TEXT NOT NULL DEFAULT ''");
   }
   close() { this.db.close(); }
   private meet(student: string) { this.db.prepare('INSERT OR IGNORE INTO students (id, at) VALUES (?, ?)').run(student, Date.now()); }
@@ -39,7 +45,7 @@ export class Memory {
   /** Newest first. A plan is kept for two weeks after its day, so that the teacher can still ask how it went. */
   facts(student: string): Fact[] {
     this.db.prepare('DELETE FROM facts WHERE student = ? AND about IS NOT NULL AND about < ?').run(student, Date.now() - 14 * DAY);
-    return this.db.prepare('SELECT id, type, fact, quote, at, about, used FROM facts WHERE student = ? ORDER BY at DESC, id DESC').all(student) as unknown as Fact[];
+    return this.db.prepare('SELECT id, type, fact, quote, at, about, used, source FROM facts WHERE student = ? ORDER BY at DESC, id DESC').all(student) as unknown as Fact[];
   }
   /** Keeps a fact. The same thing said again only becomes newer. Returns its number. */
   save(student: string, f: NewFact): number {
@@ -52,14 +58,44 @@ export class Memory {
     extra.forEach((x) => this.db.prepare('DELETE FROM facts WHERE id = ?').run(x.id));
     return id;
   }
+  /** The learner's own correction. Their words take the place of the old quote too, so nothing of the old fact is left. */
+  edit(student: string, id: number, fact: string): boolean {
+    this.turnOff(student, [id]);
+    const done = Number(this.db.prepare("UPDATE facts SET fact = ?, quote = ?, at = ?, source = '' WHERE id = ? AND student = ?").run(fact, fact, Date.now(), id, student).changes) > 0;
+    // What was said and not looked at yet could bring the old one back.
+    if (done) { this.retell(student); this.db.prepare('DELETE FROM turns WHERE student = ?').run(student); }
+    return done;
+  }
   /** Removes facts for good. The summary was made from them, so it goes too. */
   forget(student: string, ids: number[]): number {
+    this.turnOff(student, ids);
     const n = ids.reduce((k, id) => k + Number(this.db.prepare('DELETE FROM facts WHERE id = ? AND student = ?').run(id, student).changes), 0);
     // What was said and not looked at yet could bring the same fact back.
     if (n) { this.retell(student); this.db.prepare('DELETE FROM turns WHERE student = ?').run(student); }
     return n;
   }
-  forgetAll(student: string) { for (const t of ['facts', 'ideas', 'turns', 'asked']) this.db.prepare(`DELETE FROM ${t} WHERE student = ?`).run(student); this.db.prepare('DELETE FROM students WHERE id = ?').run(student); }
+  forgetAll(student: string) { for (const t of ['facts', 'notes', 'ideas', 'turns', 'asked', 'tries', 'off']) this.db.prepare(`DELETE FROM ${t} WHERE student = ?`).run(student); this.db.prepare('DELETE FROM students WHERE id = ?').run(student); }
+  /** Someone who was not logged in now is. What was learned about them comes along; where both know something, the newer counts. */
+  move(from: string, to: string) {
+    if (from === to || !this.db.prepare('SELECT 1 FROM students WHERE id = ?').get(from)) return;
+    this.meet(to);
+    const had = this.facts(to);
+    for (const f of this.facts(from)) {
+      const old = had.find((x) => x.type === f.type && sameFact(x.fact, f.fact));
+      if (old && old.at >= f.at) continue;
+      if (old) this.db.prepare('DELETE FROM facts WHERE id = ?').run(old.id);
+      this.db.prepare('UPDATE facts SET student = ? WHERE id = ?').run(to, f.id);
+    }
+    this.facts(to).slice(MOST_FACTS).forEach((x) => this.db.prepare('DELETE FROM facts WHERE id = ?').run(x.id));
+    this.db.prepare('INSERT INTO ideas (student, lesson, step, title, idea, outcome, at) SELECT ?, lesson, step, title, idea, outcome, at FROM ideas WHERE student = ? ON CONFLICT (student, lesson, step) DO UPDATE SET outcome = excluded.outcome, at = excluded.at WHERE excluded.at > ideas.at').run(to, from);
+    this.db.prepare('INSERT INTO notes (student, lesson, title, covered, mixed, helped, at, used) SELECT ?, lesson, title, covered, mixed, helped, at, used FROM notes WHERE student = ? ON CONFLICT (student, lesson) DO UPDATE SET title = excluded.title, covered = excluded.covered, mixed = excluded.mixed, helped = excluded.helped, at = excluded.at, used = excluded.used WHERE excluded.at > notes.at').run(to, from);
+    this.trim(to);
+    this.db.prepare('INSERT INTO asked (student, topic, at) SELECT ?, topic, at FROM asked WHERE student = ? ON CONFLICT (student, topic) DO UPDATE SET at = max(at, excluded.at)').run(to, from);
+    this.db.prepare('UPDATE turns SET student = ? WHERE student = ?').run(to, from);
+    this.db.prepare('UPDATE tries SET student = ? WHERE student = ?').run(to, from);
+    this.db.prepare('UPDATE OR IGNORE off SET student = ? WHERE student = ?').run(to, from);
+    this.forgetAll(from); this.retell(to);
+  }
   used(ids: number[]) { ids.forEach((id) => this.db.prepare('UPDATE facts SET used = ? WHERE id = ?').run(Date.now(), id)); }
 
   profile(student: string): string { return (this.db.prepare('SELECT profile FROM students WHERE id = ?').get(student) as { profile: string } | undefined)?.profile ?? ''; }
@@ -72,8 +108,45 @@ export class Memory {
     this.db.prepare('INSERT INTO ideas (student, lesson, step, title, idea, outcome, at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (student, lesson, step) DO UPDATE SET outcome = excluded.outcome, at = excluded.at').run(student, w.lesson, w.step, w.title, w.idea, w.outcome, Date.now());
   }
   record(student: string, limit = 200): Went[] { return this.db.prepare('SELECT lesson, title, idea, outcome, at FROM ideas WHERE student = ? ORDER BY at DESC LIMIT ?').all(student, limit) as unknown as Went[]; }
+  /** The learner deleted or rewrote something that was noticed about them, so it is never noticed again. */
+  private turnOff(student: string, ids: number[]) { for (const f of this.facts(student)) if (f.source && ids.includes(f.id)) this.db.prepare('INSERT OR IGNORE INTO off (student, source) VALUES (?, ?)').run(student, f.source); }
+  /** Keeps what helped or did not, and gives back everything known about that way of helping: the last eight times. */
+  tried(student: string, lesson: string, step: string, t: Tried & { ok: boolean }): { ok: boolean; n: number | null; lesson: string }[] {
+    this.meet(student);
+    this.db.prepare('DELETE FROM tries WHERE student = ? AND at < ?').run(student, Date.now() - 180 * DAY);
+    const detail = t.detail ?? '';
+    // Going through the same idea again is no new proof.
+    this.db.prepare('DELETE FROM tries WHERE student = ? AND lesson = ? AND step = ? AND way = ? AND detail = ? AND at < ?').run(student, lesson, step, t.way, detail, Date.now() - 60_000);
+    this.db.prepare('INSERT INTO tries (student, lesson, step, way, detail, ok, n, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').run(student, lesson, step, t.way, detail, t.ok ? 1 : 0, t.n ?? null, Date.now());
+    return (this.db.prepare('SELECT ok, n, lesson FROM tries WHERE student = ? AND way = ? AND detail = ? ORDER BY id DESC LIMIT 8').all(student, t.way, detail) as { ok: number; n: number | null; lesson: string }[]).map((x) => ({ ...x, ok: !!x.ok }));
+  }
+  /** Something the lessons showed, without anyone saying it. Null takes it away again. */
+  noticed(student: string, source: string, fact: string | null) {
+    const old = this.facts(student).find((f) => f.source === source);
+    if (!fact) { if (old) { this.db.prepare('DELETE FROM facts WHERE id = ?').run(old.id); this.retell(student); } return; }
+    if (old?.fact === fact || this.db.prepare('SELECT 1 FROM off WHERE student = ? AND source = ?').get(student, source)) return;
+    if (old) this.db.prepare('UPDATE facts SET fact = ?, at = ? WHERE id = ?').run(fact, Date.now(), old.id);
+    else this.db.prepare("INSERT INTO facts (student, type, fact, quote, at, about, source) VALUES (?, 'learning', ?, '', ?, NULL, ?)").run(student, fact, Date.now(), source);
+    this.facts(student).slice(MOST_FACTS).forEach((x) => this.db.prepare('DELETE FROM facts WHERE id = ?').run(x.id));
+    this.retell(student);
+  }
+  /** The kinds of mistakes seen on their pages, newest first, so that the same one gets the same name. */
+  slips(student: string, n = 8): string[] { return (this.db.prepare("SELECT detail, max(id) AS last FROM tries WHERE student = ? AND way = 'slip' AND detail != '' GROUP BY detail ORDER BY last DESC LIMIT ?").all(student, n) as { detail: string }[]).map((x) => x.detail); }
+
   /** Ideas that did not land, newest first. */
   weak(student: string, n = 3): Went[] { return this.record(student).filter((w) => w.outcome === 'missed').slice(0, n); }
+
+  /** What is kept of each lesson, newest first. There is one note for a lesson, however often it is taken up again. */
+  notes(student: string): Note[] { return this.db.prepare('SELECT lesson, title, covered, mixed, helped, at, used FROM notes WHERE student = ? ORDER BY at DESC, rowid DESC').all(student) as unknown as Note[]; }
+  note(student: string, n: Omit<Note, 'at' | 'used'>) {
+    this.meet(student);
+    // A mix-up that was already asked about is only asked about again when it has changed.
+    this.db.prepare('INSERT INTO notes (student, lesson, title, covered, mixed, helped, at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (student, lesson) DO UPDATE SET title = excluded.title, covered = excluded.covered, used = CASE WHEN mixed = excluded.mixed THEN used ELSE 0 END, mixed = excluded.mixed, helped = excluded.helped, at = excluded.at').run(student, n.lesson, n.title, n.covered, n.mixed, n.helped, Date.now());
+    this.trim(student);
+  }
+  private trim(student: string) { this.notes(student).slice(MOST_NOTES).forEach((n) => this.unnote(student, n.lesson)); }
+  unnote(student: string, lesson: string): boolean { return Number(this.db.prepare('DELETE FROM notes WHERE student = ? AND lesson = ?').run(student, lesson).changes) > 0; }
+  usedNote(student: string, lesson: string) { this.db.prepare('UPDATE notes SET used = ? WHERE student = ? AND lesson = ?').run(Date.now(), student, lesson); }
 
   /** Kept only until someone has looked for facts in it. */
   heard(student: string, lesson: string, heard: string, said: string) { this.meet(student); this.db.prepare('INSERT INTO turns (student, lesson, heard, said, at) VALUES (?, ?, ?, ?, ?)').run(student, lesson, heard.slice(0, 500), said.slice(0, 400), Date.now()); }
