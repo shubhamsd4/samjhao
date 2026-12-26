@@ -4,8 +4,8 @@
 .known .empty { padding: 20px; border-radius: 12px; background: var(--soft); }
 .known section { margin-bottom: 24px; }
 .known h2 { margin-bottom: 4px; font-size: 14px; line-height: 20px; font-weight: 600; }
-.known section ul { list-style: none; border-top: 1px solid #dfe1f0; }
-.known li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #dfe1f0; }
+.known section ul { list-style: none; border-top: 1px solid var(--room); }
+.known li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--room); }
 .known li div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .known li small { display: block; color: var(--muted); font-size: 13px; line-height: 18px; }
 .known li .dot { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 10px; color: var(--muted); }
@@ -28,9 +28,9 @@
 @media (max-width: 480px) { .known dl div { grid-template-columns: 1fr; gap: 0; padding: 4px 0; } }
 
 .known .add { align-self: flex-start; display: flex; align-items: center; gap: 8px; min-height: 44px; margin-bottom: 24px; padding: 0 18px 0 14px; border-radius: 22px; background: var(--soft); color: var(--you); font-weight: 600; }
-.known .add:hover { background: #d9dcf8; }
+.known .add:hover { background: var(--press); }
 .known .add svg { width: 20px; height: 20px; }
-.known .tell { margin-bottom: 24px; padding: 16px; border: 1px solid #dfe1f0; border-radius: 12px; }
+.known .tell { margin-bottom: 24px; padding: 16px; border: 1px solid var(--room); border-radius: 12px; }
 .known fieldset { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; padding: 0; border: 0; }
 .known legend { margin-bottom: 8px; padding: 0; font-size: 14px; line-height: 20px; font-weight: 600; }
 .known fieldset label { position: relative; cursor: pointer; }

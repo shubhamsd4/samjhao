@@ -14,7 +14,7 @@
 .scene [aria-busy=true] .ring-on { animation: turn .9s linear infinite; }
 .scene [aria-busy=true] .ring-on circle + circle { stroke-dashoffset: .72; }
 @keyframes turn { from { transform: rotate(-90deg); } to { transform: rotate(270deg); } }
-.scene .hear p { display: grid; align-content: center; min-height: 2.7em; max-width: 46em; color: #55430f; font-size: clamp(16px, 1.4cqi, 19px); line-height: 1.35; text-align: center; text-wrap: balance; }
+.scene .hear p { display: grid; align-content: center; min-height: 2.7em; max-width: 46em; color: var(--soft-ink, #55430f); font-size: clamp(16px, 1.4cqi, 19px); line-height: 1.35; text-align: center; text-wrap: balance; }
 .scene .hear b { color: var(--ink); }
 
 .scene .tags text { font-size: 28px; font-weight: 700; }
