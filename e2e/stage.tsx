@@ -16,7 +16,7 @@ Object.assign(window, {
   /** Shows a moment. `fresh` starts again with another teacher. */
   show(s: State, fresh: boolean) {
     state = s;
-    if (!root || fresh) { root?.unmount(); root = createRoot(document.getElementById('root')!); root.render(<Live session={{ n: ++n, who: s.lesson?.teacher ?? 'meera', tutor, files: { lesson: '' }, loud: { set() {} }, names: [], text: '', voice: false, mouth: () => (audio.paused ? SHUT : lips.shape()) } as unknown as Session} home={() => {}} menu={() => {}} />); } else all.forEach((f) => f());
+    if (!root || fresh) { root?.unmount(); root = createRoot(document.getElementById('root')!); root.render(<Live session={{ n: ++n, who: s.lesson?.teacher ?? 'meera', tutor, files: { lesson: '' }, loud: { set() {} }, names: [], text: '', voice: false, mouth: () => (audio.paused ? SHUT : lips.shape()) } as unknown as Session} home={() => {}} menu={() => {}} self={() => {}} />); } else all.forEach((f) => f());
   },
   audio, async say(url: string) { audio.src = url; await audio.play(); lips.follow(audio); },
 });

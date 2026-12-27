@@ -7,6 +7,7 @@ import sample from '../lib/sample.json' with { type: 'json' };
 import { fill, langTag, words } from '../lib/words.ts';
 import { Portrait } from './Face.tsx';
 import type { Hello } from './hello.ts';
+import { Alone, Leads } from './How.tsx';
 import { KindIcon, Next, Tick } from './icons.tsx';
 import { Picture } from './MadeSlide.tsx';
 import { Scene } from './Scene.tsx';
@@ -30,7 +31,9 @@ export function Landing(p: Props) {
       </section>
       <Bring {...all} />
       <People {...all} />
+      <Lead {...all} />
       <Lesson {...all} />
+      <Clips {...all} />
       <Talk {...all} />
       <Quiz key={now.lang} {...all} />
       <After {...all} />
@@ -41,6 +44,19 @@ export function Landing(p: Props) {
 /** Each part of the page is one step of the way. */
 const Step = ({ n, id, children }: { n: number; id: string; children: string }) => <h2 id={id}><i>{n}</i>{children}</h2>;
 const Said = ({ who, lang, children }: { who: TeacherId; lang: string; children: ReactNode }) => <div className="said"><i style={{ background: teacher(who).bg }}><Portrait id={who} box="-150 -140 300 300" /></i><div><span className="sr">{words(lang).named(who)}: </span>{children}</div></div>;
+
+/** The two ways through a PDF or a video, with the pictures the real choice has. */
+function Lead({ who, page }: Part) {
+  return (
+    <section className="lead" aria-labelledby="l-lead">
+      <div className="in">
+        <Step n={3} id="l-lead">{page.how}</Step>
+        <p>{page.howSub}</p>
+        <ul>{page.ways.map((x, i) => <li key={i}>{i ? <Alone who={who} film={false} /> : <Leads who={who} />}<div><b>{x}</b><p>{page.waysMore[i]}</p></div></li>)}</ul>
+      </div>
+    </section>
+  );
+}
 
 /** The lesson moves on as the page is scrolled: first the plan, then one more sentence and one more part of the drawing each time. */
 function Lesson({ who, page }: Part) {
@@ -55,7 +71,7 @@ function Lesson({ who, page }: Part) {
     <section className="play" ref={box} aria-labelledby="l-draw">
       <div className="stage">
         <div className="say">
-          <Step n={3} id="l-draw">{page.lesson}</Step>
+          <Step n={4} id="l-draw">{page.lesson}</Step>
           <p>{page.lessonSub}</p>
           <ol className="lines">{lines.map((x, i) => <li key={i} className={i === n - 1 ? 'now' : i < n ? 'past' : ''}>{x}</li>)}</ol>
         </div>
@@ -66,12 +82,52 @@ function Lesson({ who, page }: Part) {
   );
 }
 
+const COOKER = <g strokeLinecap="round" strokeLinejoin="round"><path d="M218 190 H422 V262 Q422 290 394 290 H246 Q218 290 218 262 Z" fill="#c9d3e6" stroke="#17132e" strokeWidth="7" /><path d="M206 190 Q210 150 320 146 Q430 150 434 190 Z" fill="#e6ebf5" stroke="#17132e" strokeWidth="7" /><path d="M422 206 H520" stroke="#17132e" strokeWidth="20" /><path d="M308 146 V124 H332 V146" fill="#ffc21a" stroke="#17132e" strokeWidth="6" /></g>;
+/** A piece of the video, then the teacher's drawing of it, then the same piece again because they asked. It goes through once by itself, until something is tapped. */
+function Clips({ who, page }: Part) {
+  const [at, setAt] = useState(0), [auto, setAuto] = useState(true), [seen, setSeen] = useState(false), box = useRef<HTMLDivElement>(null);
+  useEffect(() => { const o = new IntersectionObserver(([e]) => setSeen(e.isIntersecting), { threshold: 0.6 }); o.observe(box.current!); return () => o.disconnect(); }, []);
+  useEffect(() => {
+    if (!auto || !seen || at === 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const t = setTimeout(() => setAt(at + 1), 4000); return () => clearTimeout(t);
+  }, [auto, seen, at]);
+  const plays = at !== 1;
+  return (
+    <section className="clips" aria-labelledby="l-clip">
+      <div className="in">
+        <div className="top-words"><Step n={5} id="l-clip">{page.clip}</Step><p>{page.clipSub}</p></div>
+        <div className={seen ? 'tv seen' : 'tv'} ref={box} aria-hidden>
+          <svg key={at} viewBox="0 0 640 400">
+            <rect width="640" height="400" fill={plays ? '#17132e' : '#fff'} />
+            {plays ? <>
+              <rect width="640" height="340" fill="#f7d98f" /><rect y="290" width="640" height="50" fill="#b5673a" />
+              <g fill="#fff" stroke="#17132e" strokeWidth="6"><rect x="478" y="56" width="104" height="104" rx="8" /><path d="M530 56 V160 M478 108 H582" /></g>
+              <g transform="translate(-68 0)">{COOKER}<g className="puff" fill="#fff"><circle cx="322" cy="106" r="12" /><circle cx="344" cy="88" r="16" /><circle cx="320" cy="68" r="14" /></g></g>
+              <path d="M34 361 L52 372 L34 383 Z" fill="#fff" />
+              <rect x="74" y="367" width="532" height="10" rx="5" fill="#5a5670" />
+              {[[126, 54], [262, 96], [476, 62]].map(([x, w], i) => <rect key={x} x={x} y="367" width={w} height="10" rx="5" fill={i === 1 ? '#ffc21a' : '#a9a5bd'} />)}
+              <circle className="head" cx="262" cy="372" r="11" fill="#fff" />
+            </> : <>
+              <g transform="translate(-68 40)">{COOKER}<path d="M225 236 Q250 226 272 236 T320 236 T368 236 T415 236 V262 Q415 283 394 283 H246 Q225 283 225 262 Z" fill="#9bd0ff" />
+                <g fill="none" stroke="#c9372c" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round"><path d="M264 178 V214 M253 203 L264 215 L275 203" /><path d="M320 178 V214 M309 203 L320 215 L331 203" /><path d="M376 178 V214 M365 203 L376 215 L387 203" /></g></g>
+              <text x="252" y="112" textAnchor="middle" fontSize="54" fontWeight="700" fill="#2f22c9">120 °C</text>
+            </>}
+          </svg>
+          {at === 2 && <p className="ask">{page.clipAsk}</p>}
+          <i style={{ background: teacher(who).bg }}><Portrait id={who} mood="calm" box="-150 -140 300 300" /></i>
+        </div>
+        <ol>{page.clips.map((x, i) => <li key={i}><button aria-pressed={i === at} onClick={() => { setAuto(false); setAt(i); }}><b>{x}</b><span>{page.clipsMore[i]}</span></button></li>)}</ol>
+      </div>
+    </section>
+  );
+}
+
 /** What learners say in the middle of a lesson, and what this teacher answers. */
 function Talk({ who, lang, page }: Part) {
   return (
     <section className="talk" aria-labelledby="l-talk">
       <div className="in">
-        <Step n={4} id="l-talk">{page.talk}</Step>
+        <Step n={6} id="l-talk">{page.talk}</Step>
         <p>{page.talkSub}</p>
         <ul>{page.heard.map((x, i) => <li key={i}><p className="heard">“{x}”</p><Said who={who} lang={lang}><p>{page.by[who].said[i]}</p></Said></li>)}</ul>
       </div>
@@ -84,7 +140,7 @@ function Quiz({ page: q }: Part) {
   return (
     <section className="check" aria-labelledby="l-quiz">
       <div className="in">
-        <Step n={5} id="l-quiz">{q.quiz}</Step>
+        <Step n={7} id="l-quiz">{q.quiz}</Step>
         <p>{q.quizSub}</p>
         <h3>{q.ask}</h3>
         <div className="options">{q.options.map((o, i) => (
@@ -136,7 +192,7 @@ function After({ who, lang, page, ask }: Part) {
   return (
     <section className="next" aria-labelledby="l-next">
       <div className="in">
-        <Step n={6} id="l-next">{page.next}</Step>
+        <Step n={8} id="l-next">{page.next}</Step>
         <p>{page.nextSub}</p>
         <ul className="told">{page.told.map((x, i) => (
           <li key={i}><p className="heard">“{x}”</p><Said who={who} lang={lang}><small>{page.when[i]}</small><p><mark>{page.by[who].back[i].mark}</mark> {page.by[who].back[i].rest}</p></Said></li>

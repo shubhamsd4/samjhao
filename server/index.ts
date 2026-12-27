@@ -26,6 +26,8 @@ import { compare, guessOf, isGuess } from './guess.ts';
 import { diagnose, mend, type Doubt } from './stuck.ts';
 import { ahead, judge, relevant, reply, whichOption, type Ahead, type Moment } from './tutor.ts';
 import { cues } from './cues.ts';
+import { chose } from './pickup.ts';
+import { studyRoutes } from './study-routes.ts';
 import { atDoor, inDanger, welcome } from './door.ts';
 import { rememberAddresses } from './lookup.ts';
 import { net } from './net.ts';
@@ -225,7 +227,9 @@ app.post('/api/lessons', bodyLimit({ maxSize: MAX_ALL + 100_000, onError: (c) =>
   if (pcm && (pdfs.length || video)) throw new Oops('Use a recording, a video or PDFs, one kind at a time.');
   if (video && pdfs.length) throw new Oops('Use a video or PDFs, one kind at a time.');
 
-  const giveBack = take(c);
+  // Only a PDF or a video can be read or watched by oneself. It is the same material, so changing over to that costs nothing.
+  const self = form.get('how') === 'self' && (!!pdfs.length || !!video || old?.kind === 'pdf' || old?.kind === 'video'), at = Number(form.get('at') ?? NaN);
+  const giveBack = self && old ? () => {} : take(c);
   if (!giveBack) return c.json({ error: LOG_IN, login: true }, 401);
   c.header('content-type', 'application/x-ndjson; charset=utf-8');
   c.header('cache-control', 'no-store');
@@ -257,6 +261,8 @@ app.post('/api/lessons', bodyLimit({ maxSize: MAX_ALL + 100_000, onError: (c) =>
         }));
       }
       const lesson = newLesson(sources, lang, who);
+      // The first page or the first seconds are the beginning, so that is a lesson like any other.
+      if (old && Number.isFinite(at) && at > (old.kind === 'pdf' ? 1 : 15)) lesson.from = Math.round(at);
       if (old) for (const s of sources) { const f = path.join(FILES, `${old.id}-${s.id}.pdf`); if (fs.existsSync(f)) fs.copyFileSync(f, path.join(FILES, `${lesson.id}-${s.id}.pdf`)); }
       const cut = sources.filter((s) => s.totalPages);
       if (cut.length) lesson.note = cut.map((s) => `${s.name}: this lesson covers the first ${s.pages.length} of ${s.totalPages} pages.`).join(' ');
@@ -274,11 +280,19 @@ app.post('/api/lessons', bodyLimit({ maxSize: MAX_ALL + 100_000, onError: (c) =>
         lesson.steps = []; open.delete(lesson.id);
         throw new Oops((await steady({ lang, teacher: who }, bad, focus || lesson.title)).map((x) => x.caption).join(' ') || 'That can’t be taught here. Please choose another topic.');
       });
+      if (self) {
+        Object.assign(lesson, { self: true, title: sources[0].name.replace(/\.pdf$/i, ''), ...(focus ? { topic: focus } : {}), ...(old?.pitch ? { pitch: old.pitch } : {}) });
+        await Promise.race([stopped, about.then((bad) => bad && stopped)]);
+        save(lesson); tell({ type: 'read', lesson }); tell({ type: 'ready', lesson });
+        await last;
+        return;
+      }
       await Promise.race([stopped, buildLesson(lesson, focus, (p) => {
         tell(p);
         // The first picture is started at once, because it is the only one the learner could be left waiting for.
         if (p.type === 'step' && p.index === 0 && !p.step.more && p.step.slide.kind === 'made') drawing(lesson, p.step.slide);
-      })]);
+        // Whoever read it by themselves until here has shown or said how much they know.
+      }, false, old?.self && old.pitch?.sure ? old.pitch : undefined)]);
       if (await about) await stopped;
       // It was made anew for what they said about themselves. That one is sent to them where they said it.
       if (lesson.steps !== plan) return;
@@ -338,7 +352,7 @@ app.post('/api/lessons/:id/draw/:slide', async (c) => {
 });
 
 const heardIn = (b: any) => { const h = String(b.heard ?? '').trim().slice(0, 1000); if (!h) throw new Oops('Nothing was heard.'); return h; };
-const stepIn = (l: Lesson, b: any) => { const n = Number(b.step); if (!Number.isInteger(n) || n < 0 || n >= l.steps.length) throw new Oops('That part of the lesson was not found.'); return n; };
+const stepIn = (l: Lesson, b: any) => { if (l.self) return 0; const n = Number(b.step); if (!Number.isInteger(n) || n < 0 || n >= l.steps.length) throw new Oops('That part of the lesson was not found.'); return n; };
 
 const momentIn = (b: any, step: number): Moment => ({
   step, stage: b.stage, line: String(b.line ?? '').slice(0, 500),
@@ -531,6 +545,15 @@ app.post('/api/lessons/:id/fit', async (c) => {
     };
     try {
       if (!TWO || !l.pitch || !said.length || (await Promise.all(said.map((x: Asked) => alarm(x.heard)))).some(Boolean)) return;
+      if (l.from !== undefined) {
+        const choice = await Promise.race([chose(said[0].asked, said[0].heard), new Promise<'on'>((ok) => setTimeout(() => ok('on'), 6000))]);
+        if (choice === 'on' || c.req.raw.signal.aborted) return;
+        if (choice !== 'other') {
+          if (choice === 'recap') l.recap = true; else delete l.from;
+          await rebuild(l, l.pitch, tell); save(l); tell({ type: 'ready', lesson: l });
+          return;
+        }
+      }
       const r = await Promise.race([refit(l.topic || l.title || l.sources[0]?.name || '', l.steps.map((s) => s.idea), l.pitch, said), new Promise<null>((ok) => setTimeout(() => ok(null), 6000))]);
       if (!r) return;
       const keep = (x: string[]) => x.filter((t) => !NEVER.test(t));
@@ -581,7 +604,7 @@ app.post('/api/lessons/:id/look', bodyLimit({ maxSize: 1_000_000 }), async (c) =
   const a: LookAsk = { frames, step: stepIn(l, b), stage: text(b.stage, 12), line: text(b.line, 400), quietFor: n(b.quietFor), sinceSpoke: n(b.sinceSpoke), sinceAsked: n(b.sinceAsked), holding: !!b.holding, recent: (Array.isArray(b.recent) ? b.recent : []).slice(-6).map((x: unknown) => text(x, 200)), ...(b.doing ? { doing: text(b.doing, 600) } : {}), ...(b.before ? { before: text(b.before, 700) } : {}), ...(WHYS.some((w) => w === b.why) ? { why: b.why as Why } : {}) };
   const p = b.past, words = (x: unknown) => text(x, 200);
   if (p) a.past = { seen: (Array.isArray(p.seen) ? p.seen : []).slice(-8).map((x: any) => ({ ago: n(x.ago), with: WITH.find((w) => w === x.with) ?? 'unsure', seems: SEEMS.find((w) => w === x.seems) ?? 'fine', here: !!x.here })), tries: n(p.tries), sinceTry: n(p.sinceTry), followed: words(p.followed), missed: (Array.isArray(p.missed) ? p.missed : []).slice(-4).map(words), mayChange: !!p.mayChange && a.stage === 'teach' };
-  const seen = ['work', 'object', 'blur', 'stuck'].includes(a.why ?? '') ? await readWork(l, a, memory().slips(studentOf(c))) : await look(l, a);
+  const seen = ['work', 'object', 'blur', 'stuck'].includes(a.why ?? '') ? await readWork(l.self ? { ...l, steps: [{ idea: l.title, about: 'They read or watch it by themselves, and this is what they show you.' }] as Lesson['steps'] } : l, a, memory().slips(studentOf(c))) : await look(l, a);
   // What was decided, never what was seen, so it can be found out why the teacher spoke or stayed quiet.
   fs.appendFileSync(path.join(DATA, 'turns.jsonl'), JSON.stringify({ at: new Date().toISOString(), lesson: l.id, heard: '(look)', did: `${a.stage}, ${a.why ?? ''}: ${seen.with} ${seen.seems}, ${seen.do}${seen.line ? `: ${seen.line.caption}` : ''}` }) + '\n');
   return c.json(seen);
@@ -608,6 +631,7 @@ function spoken(c: Context, key: string) {
   return stream(c, async (out) => { try { for await (const b of bits) await out.write(new Uint8Array(b)); } catch { c.env?.outgoing?.destroy?.(); } });
 }
 
+studyRoutes(app, { load, save, studentOf, oops: (m) => new Oops(m), show: (l, s) => { extras.set(`${l.id}/${s.id}`, s); drawing(l, s); } });
 app.all('/api/*', (c) => c.json({ error: 'Not found.' }, 404));
 
 const server = createServer();

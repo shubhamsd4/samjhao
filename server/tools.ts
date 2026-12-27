@@ -176,7 +176,7 @@ async function forget(h: Hand, i: { text: string }): Promise<Result> {
 
 async function search(h: Hand, i: { text: string }): Promise<Result> {
   let n = 0;
-  const rows = (t: string, all: boolean) => { for (const x of t.split('\n').slice(0, all ? undefined : -1).flatMap((r) => r.match(/^\W*SAY\W*:\s*(.*\S)/i)?.[1] ?? []).slice(0, 3).slice(n)) { n++; const line = lineOf(x, h.l); h.lines.push(line); h.tell({ part: 'line', line }); } };
+  const rows = (t: string, all: boolean) => { for (const x of t.split('\n').slice(0, all ? undefined : -1).flatMap((r) => r.match(/^\W*SAY\W*?:\s*(.*\S)/i)?.[1] ?? []).slice(0, 3).slice(n)) { n++; const line = lineOf(x, h.l); h.lines.push(line); h.tell({ part: 'line', line }); } };
   const found = await searchWeb('web', `You are the live voice teacher in a lesson. The learner asked something that needs the web.
 Write nothing before the search. After it, reply with the FROM line and then 1 to 3 lines, each starting with "SAY: " and holding one spoken sentence. The first SAY line is the answer itself, with the source's name in passing, such as "ISRO ke mutabik".
 ${voiceRules(h.l.lang, h.l.teacher)}${manner(h.l)}`, `THE QUESTION: ${i.text}`, (t) => rows(t, false));

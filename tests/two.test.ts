@@ -136,6 +136,8 @@ describe('questions about the learner', () => {
 describe('the fast teacher', () => {
   it('reads its rows', () => {
     expect(readRow('DO: go_to | 3')).toEqual({ tag: 'DO', wish: { name: 'go_to', input: '3' } }); expect(readRow('DO: none')).toBeNull(); expect(readRow('**SAY:** "Hi"')).toEqual({ tag: 'SAY', value: 'Hi' }); expect(readRow('hello')).toBeNull();
+    // A colon in the middle of a Hindi sentence is part of it.
+    expect(readRow('SAY: मुझे यह याद है: कल exam है।')).toEqual({ tag: 'SAY', value: 'मुझे यह याद है: कल exam है।' });
   });
   it('answers in one call', async () => {
     const { r, parts } = await talk([['SOURCE: none', 'QUOTE: none', 'SAY: Light मुड़ती है।', 'SAY: दूसरी बात।']]);

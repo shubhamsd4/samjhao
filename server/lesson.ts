@@ -1,3 +1,4 @@
+import { carryOver, pickup, toCome } from './pickup.ts';
 import { fits, wishesOf } from '../shared/types.ts';
 import { randomUUID } from 'node:crypto';
 import { chat, prism } from './sarvam.ts';
@@ -134,7 +135,7 @@ interface Outline { learner?: Pitch; title: string; keyterms: string[]; ideas: I
 export async function outline(sources: Source[], topic: string, lang: Lang, who: TeacherId, onIdea?: (i: Idea, at: number) => void, facts = '', about = '', /** Called once, before the first idea. */ onPitch?: (p: Pitch) => void, /** Who it is for, when that is known already. */ given?: Pitch, /** Only the ideas that are still to come, after a change of level. */ rest?: { taught: string[]; count: number }): Promise<Outline> {
   const pdf = sources[0]?.kind === 'pdf', video = sources[0]?.kind === 'video', voice = sources[0]?.kind === 'voice';
   const pages = sources.reduce((n, s) => n + s.pages.length, 0);
-  const minutes = video || voice ? sources[0].moments.at(-1)!.end / 60 : 0;
+  const minutes = video || voice ? (sources[0].moments.at(-1)!.end - (sources[0].moments[0].start > 60 ? sources[0].moments[0].start : 0)) / 60 : 0;
   const count = rest ? String(rest.count) : pdf ? (pages <= 1 ? '3 to 4' : pages <= 4 ? '4 to 6' : '6 to 8') : video || voice ? (minutes < 1.5 ? '2 to 3' : minutes < 4 ? '3 to 4' : '4 to 6') : '4 to 5';
   const system = `You plan a short live lesson for one learner. Choose the ${count} ideas that matter most to THIS learner and put them in the order that makes each one easy to follow.
 ${given ? `learner: copy this as it is: ${JSON.stringify(given)}` : PITCH_GUIDE}
@@ -422,13 +423,13 @@ export async function buildLesson(lesson: Lesson, topic: string, say: (p: Progre
   tell({ type: 'read', lesson });
   const asked = kind === 'topic' && !lesson.web && !given && hasClaude() ? isRecent(topic) : Promise.resolve(false), after = <T>(ms: number, x: T) => new Promise<T>((r) => { setTimeout(() => r(x), ms); });
   // A lesson without its opening is still a lesson, so a failure here is passed over.
-  const opened = hasClaude() ? Promise.race([asked, after(800, true)]).then((careful) => { const like = likes.get(lesson.id); likes.delete(lesson.id); return opening(lesson, topic, careful, like); }).catch((e) => { console.error('opening:', e.message); return [] as Line[]; }).then((x) => { if (mine()) lesson.intro = x; tell({ type: 'intro', lines: x }); }) : Promise.resolve(tell({ type: 'intro', lines: [] }));
+  const opened = hasClaude() ? Promise.race([asked, after(800, true)]).then((careful) => { const like = likes.get(lesson.id); likes.delete(lesson.id); return lesson.from !== undefined ? carryOver(lesson) : opening(lesson, topic, careful, like); }).catch((e) => { console.error('opening:', e.message); return [] as Line[]; }).then((x) => { if (mine()) lesson.intro = x; tell({ type: 'intro', lines: x }); }) : Promise.resolve(tell({ type: 'intro', lines: [] }));
   // The first words never wait for this. Until it is known, they state no facts that could be out of date.
   const recent = await Promise.race([asked, after(5000, false)]);
   const looking = recent ? searchWeb('look up', 'You collect facts for a teacher who is about to plan a short lesson. Write 5 to 10 short plain English sentences with the facts that matter most, with names, dates and numbers.', `Topic of the lesson: ${topic}`).catch((e) => { if (e.name === 'BudgetError') throw e; console.error('web:', e.message); return null; }).then((w) => (w?.sites.length ? w : undefined)) : null;
   if (looking) { searches.set(lesson.id, looking.catch(() => undefined)); try { lesson.web = await looking; } finally { searches.delete(lesson.id); } }
   const work: Promise<void>[] = [];
-  const o = await outline(sources, topic, lang, lesson.teacher, (idea) => {
+  const o = await outline(toCome(lesson), [topic, pickup(lesson)].filter(Boolean).join('\n'), lang, lesson.teacher, (idea) => {
     if (!mine() || !hasSource(sources, kind, idea)) return;
     idea.title = forScreen(forVoice(idea.title, lang), lang);
     const i = steps.length;
@@ -569,7 +570,7 @@ async function relevel(lesson: Lesson, after: number, level: Level): Promise<boo
   const old = steps.filter((s, i) => i > after && s.state === 'planned' && !s.basic);
   if (old.length < 2) return false;
   try {
-    const o = await outline(sources, lesson.topic ?? '', lang, lesson.teacher, undefined, webFacts(lesson), known.get(lesson.id)?.() ?? '', undefined, pitch, { taught: steps.slice(0, after + 1).filter((s) => !['dropped', 'known'].includes(s.state)).map((s) => s.idea), count: old.length });
+    const o = await outline(toCome(lesson), lesson.topic ?? '', lang, lesson.teacher, undefined, webFacts(lesson), known.get(lesson.id)?.() ?? '', undefined, pitch, { taught: steps.slice(0, after + 1).filter((s) => !['dropped', 'known'].includes(s.state)).map((s) => s.idea), count: old.length });
     const ideas = o.ideas.filter((x) => hasSource(sources, kind, x)).slice(0, old.length);
     // The learner may have changed the order meanwhile, so each new idea takes the place of an old one that is still waiting.
     const places = steps.map((s, i) => (i > after && old.some((x) => x.id === s.id) && s.state === 'planned' ? i : -1)).filter((i) => i >= 0);

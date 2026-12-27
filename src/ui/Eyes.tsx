@@ -32,7 +32,11 @@ export function CameraButton({ tutor, t }: { tutor: Tutor; t: Screen }) {
 
 /** The learner as the teacher sees them, turned round like a mirror. */
 export function SelfView({ tutor, t }: { tutor: Tutor; t: Screen }) {
-  const [eyes, s] = useEyes(tutor), video = useRef<HTMLVideoElement>(null);
-  useEffect(() => { if (video.current) video.current.srcObject = eyes.stream; }, [eyes, s]);
-  return s === 'on' ? <video ref={video} className="self" aria-label={t.you} autoPlay muted playsInline /> : null;
+  const [eyes, s] = useEyes(tutor);
+  return s === 'on' ? <Mirror stream={eyes.stream} label={t.you} /> : null;
+}
+export function Mirror({ stream, label }: { stream: MediaStream | null; label: string }) {
+  const video = useRef<HTMLVideoElement>(null);
+  useEffect(() => { if (video.current) video.current.srcObject = stream; }, [stream]);
+  return <video ref={video} className="self" aria-label={label} autoPlay muted playsInline />;
 }
