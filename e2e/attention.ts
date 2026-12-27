@@ -45,7 +45,10 @@ try {
   await p.click('[aria-label=Camera]'); await rest(9000);
   ok('quiet while they follow', glances > 0 && looks.every((x) => x.do === 'nothing'), looks);
   await who('phone');
-  const a = await next('drifting: a light question', ['ask']); if (a) ok('  it is heard and shown', await heard(a.line.caption)); await p.screenshot({ path: `${out}/1.png` });
+  // The first call is kept ready, so no closer look comes before it. It is known by not being a line of the lesson.
+  const lesson = l.steps[0].slide.lines.map((x: any) => x.caption), called = Date.now(); let first = '';
+  while (!first && Date.now() - called < 20_000) { const c = await p.$eval('.caption', (e) => e.textContent!.trim()).catch(() => ''); if (c && !lesson.some((x: string) => x.includes(c) || c.includes(x))) first = c; await rest(50); }
+  ok(`drifting: a light question, at once (after ${((Date.now() - called) / 1000).toFixed(1)} s, ${looks.filter((x) => x?.do !== 'nothing').length} looks): ${first}`, first.includes('?'), first || 'nothing happened'); await p.screenshot({ path: `${out}/1.png` });
   await rest(9000); await on(95_000);
   const b = await next('again: something from daily life', ['change']);
   if (b) { const t = Date.now(); while (!said.length && Date.now() - t < 20_000) await rest(100); ok(`  the idea is told again (first line ${((Date.now() - t) / 1000).toFixed(1)} s after the decision)`, said.length > 1 || (await rest(6000), said.length > 1), said); ok('  it is heard and shown', !!said[1] && await heard(said[1])); console.log('     ' + said.join(' ')); await p.screenshot({ path: `${out}/2.png` }); }

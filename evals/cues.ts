@@ -37,6 +37,19 @@ if (!only || only === 'remarks') await suite('remarks and questions', 0.9, remar
 } }))), 3);
 
 const show = (k: string, x: Partial<Record<Cue, Line>>) => rows.push(`${k}\n${Object.entries(x).map(([c, v]) => `   ${c}: ${v!.caption}`).join('\n')}`);
+/** Words kept ready for what the camera may see. The watcher may be wrong, a calculator looks like a phone to it, so they must be right either way. */
+const KEPT_RULES: Partial<Record<Cue, string>> = {
+  call: 'Calls a student back warmly and playfully, then asks exactly one easy question that belongs to light or bending of light. It must not scold, must not mention a phone, a camera, or what the student was doing.',
+  gone: 'Said when a student has left their seat. One or two short, warm sentences that the lesson waits and goes on when they are back. No blame, no question, nothing about seeing them. Telling them calmly to go or take their time is fine.',
+  sleepy: 'Asks kindly whether they want a short break or to go on. It must not say or ask whether they are tired or sleepy, or how they look.',
+  thumb: 'A few glad words that take it that the idea is clear. It must not ask anything, must not mention a hand, a thumb or seeing, and must say nothing false about light.',
+};
+if (!only || only === 'ready') await suite('words kept ready for the camera', 0.9, ([['meera', 'hinglish'], ['rao', 'hinglish'], ['dadi', 'hi'], ['kabir', 'en'], ['zoya', 'hinglish'], ['meera', 'ta'], ['rao', 'bn'], ['dadi', 'mr']] as [TeacherId, typeof light.lang][]).map(([teacher, lang]) => ({ name: `${teacher} ${lang}`, run: async () => {
+  const x = await cues({ ...light, teacher, lang }, ['call', 'gone', 'sleepy', 'thumb'], { step: 1, line: at().line }); show(`${teacher} ${lang} ready`, x);
+  const bad = await Promise.all((['call', 'gone', 'sleepy', 'thumb'] as const).map(async (k) => `${k}: ${x[k]?.caption} (${x[k] ? await check(KEPT_RULES[k]!, x[k]!.caption) : 'missing'})`));
+  return bad.filter((b) => !b.endsWith('()')).join('\n     ') || null;
+} })), 4);
+
 if (!only || only === 'moments') await suite('moments in a lesson', 0.85, (['rao', 'dadi', 'zoya', 'kabir'] as const).flatMap((teacher, i) => {
   const step = i + 1, l = { ...light, teacher }, q = l.steps[step].quiz, right = q.options[q.answer];
   return [

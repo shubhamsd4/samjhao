@@ -101,6 +101,10 @@ class Jump extends Error { constructor(readonly to: 'next' | 'close' | 'go') { s
 class Stale extends Error {}
 
 /** What is said, one after the other, when a question is met with silence. After the last wait the teacher takes the question over. */
+/** The words that are kept ready, and what they are for. */
+const KEPT = ['call', 'gone', 'sleepy', 'thumb'] as const;
+type Kept = (typeof KEPT)[number];
+const KEEPS: Partial<Record<Why, Kept>> = { phone: 'call', gone: 'gone', tired: 'sleepy', thumb: 'thumb' };
 const NUDGES: Record<Wait['kind'], Cue[]> = { quiz: ['quiz1', 'quiz2', 'quiz3'], explain: ['explain1', 'explain2', 'explain3'], check: ['check1', 'check2', 'check3'], guess: ['guess1'], end: [] };
 type Wait = { kind: 'guess' | 'quiz' | 'explain' | 'check' | 'end'; resolve: (heard: string | number | null) => void };
 const later = <T>() => { let resolve!: (v: T) => void; const promise = new Promise<T>((r) => { resolve = r; }); return { promise, resolve }; };
@@ -1280,7 +1284,7 @@ export class Tutor {
 
   /** Gives the newest camera picture, when the camera is on. */
   frame: () => string | undefined = () => undefined;
-  setCamera(on: boolean) { if (on && this.state.lesson) this.voice.prepare([ready('hand', this.state.lesson.lang).say]); if (!on) Object.assign(this, { seen: [], tries: [], missed: [], followed: '', glance: null, page: null, called: 0, lastLook: '', isReading: false, watched: this.watched && { ...this.watched, glances: 0, unsure: 0, wrote: 0 } }); this.set({ camera: on, ...(on ? {} : { holding: false }) }); if (!on) { this.nudge = null; this.frame = () => undefined; this.endHold?.(); } }
+  setCamera(on: boolean) { if (on && this.state.lesson) this.voice.prepare([ready('hand', this.state.lesson.lang).say]); if (!on) Object.assign(this, { seen: [], tries: [], missed: [], followed: '', glance: null, page: null, called: 0, lastLook: '', kept: {}, isReading: false, watched: this.watched && { ...this.watched, glances: 0, unsure: 0, wrote: 0 } }); this.set({ camera: on, ...(on ? {} : { holding: false }) }); if (!on) { this.nudge = null; this.frame = () => undefined; this.endHold?.(); } }
   private nudge: { look: Look; step: number; stage: string; at: number } | null = null;
   private endHold: ((l?: Line) => void) | null = null;
   private spokeAt = -1e9;
@@ -1323,6 +1327,29 @@ export class Tutor {
   /** The newest glance of the quick watcher. */
   private glance: { g: Glance; at: number } | null = null;
   private lastLook = '';
+  /** Words for what the camera may see next, written and voiced beforehand, so that nobody waits for them. Each is said once, and then a new one is written. */
+  private kept: { [k in Kept]?: { line?: Line; step: number; lang?: string } } = {};
+  private keep() {
+    const v = this.state.view, step = this.stepNow, lang = this.state.lesson?.lang;
+    // Two of them are about the idea. The other two last, unless the language changes or they could not be written.
+    const need = KEPT.filter((k) => { const x = this.kept[k]; return !x || x.lang !== lang || (x.step !== step && (k === 'call' || k === 'thumb' || !x.line)); });
+    if (!need.length || step < 0 || v.kind === 'done') return;
+    const was = need.map((k): { line?: Line; step: number; lang?: string } => (this.kept[k] = { step, lang }));
+    void this.write(need).then((x) => {
+      need.forEach((k, i) => { if (this.kept[k] === was[i] && x[k]) was[i].line = x[k]; });
+      // These two are said at once. The others wait for the end of a sentence, and are voiced in that time.
+      if (this.state.camera) this.voice.prepare((['call', 'gone'] as const).filter((k) => need.includes(k)).flatMap((k) => x[k]?.say ?? []));
+    });
+  }
+  /** What can be said at once about something plain to see. Null when it needs a closer look: a quiz is waiting, or calling them once has not helped and something else has to be tried. */
+  atOnce(why: Why): Look | null {
+    const key = KEEPS[why], x = key && this.kept[key], m = this.moment();
+    if (!key || !x?.line || x.lang !== this.state.lesson?.lang || !m || m.doing || m.sinceSpoke < 6 || ((key === 'call' || key === 'thumb') && (x.step !== m.step || !['teach', 'clip', 'page'].includes(m.stage)))) return null;
+    if ((key === 'call' && m.past!.tries) || (key === 'sleepy' && this.seen.some((s) => s.seems === 'tired' && Date.now() - s.at > 30_000))) return null;
+    return { sees: '', do: key === 'gone' ? 'wait' : key === 'thumb' ? 'say' : 'ask', with: key === 'call' ? 'drifting' : key === 'gone' ? 'no' : 'yes', seems: key === 'sleepy' ? 'tired' : 'fine', line: x.line };
+  }
+  /** It has been said, so another is written. */
+  spent(why: Why) { const k = KEEPS[why]; if (k && this.kept[k]?.line) { this.keepLately(this.kept[k]!.line!); delete this.kept[k]; } }
   private isReading = false;
   /** What was last read on their page, so that "is this right?" is understood. */
   private page: { text: string; at: number } | null = null;
@@ -1357,6 +1384,7 @@ export class Tutor {
   /** One glance. It changes when the teacher speaks and what is known about them, never what is said. */
   glimpse(g: Glance) {
     if (!this.state.camera) return;
+    this.keep();
     const now = Date.now(), w: With = g.doing === 'phone' ? 'drifting' : g.doing === 'away' || g.doing === 'person' ? 'no' : g.doing === 'elsewhere' || g.doing === 'dark' ? 'unsure' : 'yes';
     const key = `${w} ${g.seems}`, twice = this.lastLook === key, last = this.seen.at(-1);
     this.glance = { g, at: now };
@@ -1403,7 +1431,7 @@ export class Tutor {
     else {
       this.set({});
       // Nobody hears the rest of this sentence, so they are called back now and it is told again afterwards.
-      if (l.with === 'drifting' || why === 'hand') void this.cutIn(this.nudge, l.line.say);
+      if (l.with === 'drifting' || why === 'hand' || why === 'gone') void this.cutIn(this.nudge, l.line.say);
     }
     return true;
   }

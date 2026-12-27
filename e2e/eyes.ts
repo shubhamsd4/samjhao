@@ -2,6 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import puppeteer from 'puppeteer-core';
+import { ready } from '../shared/ready.ts';
 const [url = 'http://localhost:3253', out = 'evals/out/eyes'] = process.argv.slice(2);
 const root = path.join(import.meta.dirname, '..'), ID = 'camera-e2e', saved = path.join(root, '.data/lessons', `${ID}.json`), pic = (n: string) => fs.readFileSync(path.join(root, 'evals/fixtures/looks', n + '.jpg'));
 fs.mkdirSync(out, { recursive: true });
@@ -39,6 +40,8 @@ try {
       return r.continue();
     });
     p.on('response', async (r) => { if (r.url().endsWith('/look') && name === 'desktop') { const x = await r.json().catch(() => null); console.log('     look:', JSON.stringify(x)); line ||= x?.line?.caption ?? ''; } });
+    // A hand that is plainly up is answered with words that are always there, without a closer look.
+    const hand = ready('hand', l.lang).caption;
     const shot = (n: string) => p.screenshot({ path: `${out}/${name}-${n}.png` as `${string}.png` });
     const live = () => p.evaluate(() => (window as any).__cams.flatMap((s: MediaStream) => s.getTracks()).filter((t: MediaStreamTrack) => t.readyState === 'live').length);
     const box = (s: string) => p.$eval(s, (e) => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; });
@@ -53,9 +56,9 @@ try {
     const tops = await p.$$eval('.controls button', (b) => b.map((x) => Math.round(x.getBoundingClientRect().top))); ok('the buttons stay in one row', new Set(tops).size === 1, tops);
     await shot('2-on');
     if (name === 'desktop') {
-      for (let i = 0; i < 40 && !line; i++) await rest(500);
-      let on = false; for (let i = 0; i < 60 && line && !on; i++) { on = (await p.$eval('.caption', (e) => (e as HTMLElement).innerText).catch(() => '')) === line; await rest(200); }
-      ok('a real look makes the teacher speak', on, { line, said }); await shot('3-speaks'); console.log('     picture sizes', looks);
+      for (let i = 0; i < 100 && !line; i++) { if ((await p.$eval('.caption', (e) => (e as HTMLElement).innerText.trim()).catch(() => '')) === hand) line = hand; await rest(200); }
+      let on = line === hand; for (let i = 0; i < 60 && line && !on; i++) { on = (await p.$eval('.caption', (e) => (e as HTMLElement).innerText).catch(() => '')) === line; await rest(200); }
+      ok('a real glance makes the teacher speak', on, { line, said }); await shot('3-speaks'); console.log('     picture sizes', looks);
     } else { await rest(7000); ok('it looks', looks.length > 0); }
     await p.click('[aria-label=Camera]'); await rest(300); const n = looks.length;
     ok('off: the camera itself stops', (await live()) === 0 && !(await p.$('.self'))); await rest(7000); ok('no more pictures are sent', looks.length === n);

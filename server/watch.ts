@@ -74,5 +74,7 @@ export function sort(r: Record<string, any>): Glance {
   // A thumb is a hand held up too, so it is asked about first.
   // It is asked in two ways, because one misses a raised finger and the other a hand that is partly out of the picture. Real hands score from 0.62 on one of them, and everything else at most 0.41.
   const hand = face && !good ? Math.max(n('hand'), n('asks')) : 0;
-  return { doing, shows, seems, readable: shows === 'page' && (shown || n('readable') >= 0.5), hand: hand >= 0.5, ...(hand >= 0.6 ? { surely: true } : {}), good, unsure: face && n('unsure') >= 0.6 };
+  // Set from evals/people.ts: real phones score from 0.89, and everything else but a calculator at most 0.26. The other three are as far apart.
+  const plain = good ? n('good') >= 0.9 : doing === 'phone' ? p('doing', 'phone') >= 0.8 : doing === 'away' ? n('empty') >= 0.75 : seems === 'tired' && n('sleepy') >= 0.75;
+  return { doing, shows, seems, ...(plain ? { plain } : {}), readable: shows === 'page' && (shown || n('readable') >= 0.5), hand: hand >= 0.5, ...(hand >= 0.6 ? { surely: true } : {}), good, unsure: face && n('unsure') >= 0.6 };
 }

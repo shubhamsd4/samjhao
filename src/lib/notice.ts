@@ -78,7 +78,7 @@ export class Notice {
     // A face alone is a weak sign. It counts sooner when the lesson points the same way.
     if (m.quietFor > 8 && (m.struggling ? this.lasted((g) => g.seems === 'puzzled', 3, 0.7, 6000) : this.lasted((g) => g.seems === 'puzzled', 5, 0.8, 12_000)) && may('puzzled')) return 'puzzled';
     if (this.all(1, (g) => g.good) && may('thumb', REST.urgent)) return 'thumb';
-    if (this.lasted((g) => g.seems === 'tired', 3, 0.6, 6000) && may('tired')) return 'tired';
+    if ((this.lasted((g) => g.seems === 'tired', 3, 0.6, 6000) || (this.all(2, (g) => g.seems === 'tired' && !!g.plain) && this.span(2) >= 900)) && may('tired')) return 'tired';
     if (this.lasted((g) => g.seems === 'bored', 5, 0.8, 12_000) && may('bored')) return 'bored';
     if (this.all(2, (g) => g.seems === 'pleased' || g.good) && this.did.has('puzzled') && at - this.did.get('puzzled')! < 240_000 && may('clicked')) return 'clicked';
     if (this.all(6, (g) => g.doing === 'dark') && this.span(this.lastRun((g) => g.doing === 'dark')) >= 15_000 && may('dark')) return 'dark';
