@@ -14,7 +14,7 @@ function make(over: Over = {}) {
   vi.useFakeTimers();
   const voice = new FakeVoice(), asked: { heard: string; spot: any; typed: boolean }[] = [], went: [string, boolean][] = [], had: string[][] = [], mem = { it: over.kept ?? null as Kept | null };
   const api: StudyApi = {
-    sayings: async () => said, practised: (_i, x, r) => { went.push([x.id, r]); }, draw: async (_i, _s, each) => { each('<svg/>'); }, translate: async (_i, l) => line(`T:${l}`),
+    sayings: async () => said, practised: (_i, x, r) => { went.push([x.id, r]); }, draw: async (_i, _s, each) => { each('<svg/>'); }, translate: async (_i, l) => line(`T:${l}`), frame: async () => 'Three cards: Prompt, Context, Harness.',
     ask: async (_i, heard, spot, _h, typed, each) => { asked.push({ heard, spot, typed }); await new Promise((r) => setTimeout(r, 300)); each({ part: 'cite', cite }); each({ part: 'line', line: line(`ANSWER ${heard}`) }); each({ part: 'line', line: line('second') }); each({ part: 'end' }); },
     practice: async (_i, a) => { had.push(a.had); await new Promise((r) => setTimeout(r, 500)); return Array.from({ length: a.n }, (_, i) => item(i, a.kind === 'quiz')); }, mark: async (_i, _x, h) => { await new Promise((r) => setTimeout(r, 200)); return { right: h === 'good', line: line(h === 'good' ? '<right>' : '<wrong>') }; }, ...over,
   };
@@ -125,6 +125,42 @@ describe('speaking up by herself', () => {
     s.noticed('work', { sees: '', do: 'say', line: line('nice work') }); await tick(2500); expect(voice.said.at(-1)).toBe('nice work'); await say('what is mass'); expect(s.noticed('phone')).toBe(false); await tick(6000); s.noticed('thumb'); await tick(2500); expect(voice.said.at(-1)).toBe('<good>'); s.start('quiz'); await tick(600); expect(s.noticed('phone')).toBe(false);
   });
   it('comes back to the line they last asked about', async () => { const kept: Kept = { page: 3, time: 0, read: [1, 2, 3], missed: [], had: [], last: { ...pick(), page: 2 } }, { s, voice, say, asked } = make({ kept }); await tick(3000); expect(voice.said).toEqual(['<last>']); expect(s.state).toMatchObject({ page: 2, offer: 'last' }); await say('nahi'); await tick(500); expect(asked[0]).toMatchObject({ heard: expect.stringMatching(/another way/), spot: { line: 'line 1' } }); });
+  describe('the words and the picture', () => {
+    const slide = { id: 'p1', kind: 'made', title: 't', visual: { type: 'diagram', brief: 'b', labels: [] }, lines: [] } as never;
+    const drawn = (ms: number, ok = true, over: Over = {}) => make({ ask: async (_i, _h, _s, _t, _y, each) => { each({ part: 'line', line: line('one') }); each({ part: 'line', line: line('two') }); each({ part: 'line', line: line('LOOK'), when: 'show' }); each({ part: 'line', line: line('clear?'), when: 'show' }); each({ part: 'slide', slide }); each({ part: 'line', line: line('extra'), when: 'more' }); each({ part: 'end', asks: true }); },
+      draw: async (_i, _s, each) => { await new Promise((r) => setTimeout(r, ms)); if (!ok) throw new Error('no'); each('<svg/>'); }, ...over });
+    const told = (v: { said: string[] }) => v.said.filter((x) => ['one', 'two', 'LOOK', 'clear?', 'extra'].includes(x));
+    it('explains the picture only once it is there, and goes on teaching until then', async () => {
+      const { s, voice, say } = drawn(20_000); await tick(100); await say('why does it stop there'); for (let i = 0; i < 150; i++) { await tick(100); }
+      expect(told(voice)).toEqual(['one', 'two', 'extra']); for (let i = 0; i < 150; i++) { await tick(100); }
+      expect(told(voice)).toEqual(['one', 'two', 'extra', 'LOOK', 'clear?']); expect(s.state.answer!.shown).toBe(2); expect(s.state.answer!.over).toBe(true); expect(s.state.offer).toBe('clear');
+    });
+    it('says nothing spare when the picture is quick, and nothing about one that never came', async () => {
+      const a = drawn(10); await tick(100); await a.say('why does it stop there'); for (let i = 0; i < 80; i++) { await tick(100); } expect(told(a.voice)).toEqual(['one', 'two', 'LOOK', 'clear?']);
+      const b = drawn(3000, false); await tick(100); await b.say('why does it stop there'); for (let i = 0; i < 120; i++) { await tick(100); } expect(told(b.voice)).toEqual(['one', 'two']); expect(b.s.state).toMatchObject({ offer: null, mode: 'quiet' }); expect(b.s.state.answer!.over).toBe(true);
+    });
+    it('writes them under the picture in text mode, and stops waiting when they ask on', async () => {
+      const { s } = drawn(5000, true, { text: true }); await tick(100); s.type('why does it stop there'); await tick(1000); const lines = () => s.state.answer!.lines.map((x) => x.caption); expect(lines()).toEqual(['one', 'two']); expect(s.state.answer!.over).toBe(false);
+      await tick(6000); expect(lines()).toEqual(['one', 'two', 'LOOK', 'clear?']); expect(s.state.answer!.over).toBe(true);
+      const c = drawn(20_000, true, { text: true }); await tick(100); c.s.type('why does it stop there'); await tick(1000); c.s.clear(); await tick(30_000); expect(c.s.state.answer).toBeNull();
+    });
+  });
+  it('reads what the video shows, and answers about it once it is read', async () => {
+    let read = (_: string) => {}; const { s, asked } = make({ video: true, text: true, frame: () => new Promise<string>((r) => { read = r; }) }); await tick(100);
+    s.lens = { live: true, shot: async () => 'JPEG' }; void s.look(); await tick(10); expect(s.state.line).toMatchObject({ text: '', shot: 'data:image/jpeg;base64,JPEG' });
+    s.suggest('explain', 'Explain'); await tick(500); expect(asked).toHaveLength(0);
+    read('Three cards.'); await tick(500); expect(asked[0].spot).toMatchObject({ line: 'Three cards.', seen: true, sees: true });
+  });
+  it('looks by itself when the question is about the picture, and lets go when it can’t be read', async () => {
+    const { s, asked } = make({ video: true, text: true, ask: async (_i, heard, spot, _h, _t, each) => { asked.push({ heard, spot, typed: true }); if (!spot.seen) each({ part: 'do', act: 'screen' }); else each({ part: 'line', line: line('three cards') }); each({ part: 'end' }); } }); await tick(100);
+    s.lens = { live: true, shot: async () => 'JPEG' }; s.type('what is on this slide'); await tick(1500); expect(asked.map((a) => !!a.spot.seen)).toEqual([false, true]); expect(s.state.answer!.lines[0].caption).toBe('three cards');
+    const bad = make({ video: true, text: true, frame: async () => { throw new Error('no'); } }); await tick(100); bad.s.lens = { live: true, shot: async () => 'JPEG' }; void bad.s.look(); await tick(300); expect(bad.s.state.line).toBeNull();
+    const no = make({ video: true, text: true }); await tick(100); no.s.lens = { live: false, shot: async () => { throw Object.assign(new Error('x'), { name: 'NotAllowedError' }); } }; await no.s.look(); expect(no.s.state).toMatchObject({ line: null, error: '', mode: 'quiet' });
+  });
+  it('ends when they say so', () => { for (const x of ['end session', 'session khatam karo', 'bye', 'end the lesson']) expect(simple(x, true)).toEqual({ act: 'end' }); expect(simple('close', true)).toEqual({ act: 'clear' }); expect(simple('what is the end of a session', true)).toBeNull(); });
+  it('asks more about a longer piece', async () => {
+    for (const [words, n] of [[8, 2], [30, 2], [31, 3], [71, 4], [121, 5], [600, 5]]) { const { s } = make({ text: true }); await tick(100); s.choose({ ...pick(), text: 'word '.repeat(words).trim() }); s.start('cards'); await tick(700); expect(s.state.practice!.items).toHaveLength(n); }
+  });
   it('comes back to the page', async () => { const { s, voice } = make({ kept: { page: 4, time: 0, read: [1, 2, 3, 4], missed: [], had: [], last: null } }); await tick(3000); expect(s.state.page).toBe(4); expect(voice.said).toEqual(['<back>']); });
 });
 

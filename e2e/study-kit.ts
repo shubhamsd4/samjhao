@@ -9,7 +9,7 @@ const PLAYER = `(() => { class Player { constructor(el, o) { this.o = o; this.t 
   window.YT = { Player }; })();`;
 /** `live`: the real services and the real YouTube may be reached. That costs money. */
 export async function launch(live = false) {
-  return puppeteer.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required', '--mute-audio', /** Nothing outside this computer is reached. */ ...(live ? [] : ['--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost'])] });
+  return puppeteer.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, args: ['--auto-accept-this-tab-capture', '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required', '--mute-audio', /** Nothing outside this computer is reached. */ ...(live ? [] : ['--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost'])] });
 }
 export interface Kit { p: Page; ok(what: string, yes: unknown, more?: unknown): void; until(what: string, f: () => Promise<unknown>, ms?: number): Promise<boolean>; shot(n: string): Promise<unknown>; text(sel: string): Promise<string>; click(sel: string): Promise<void>; press(label: string): Promise<void>; line(n?: number): Promise<{ x: number; y: number; text: string }>; errors: string[]; me: string; type(t: string): Promise<void>; caption(): Promise<string> }
 export const tally = { bad: 0, good: 0 };

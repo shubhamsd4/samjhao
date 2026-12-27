@@ -17,13 +17,13 @@ function Scopes({ study, s, p }: { study: Study; s: StudyState; p: State }) {
     addEventListener('pointerdown', out);
     return () => removeEventListener('pointerdown', out);
   }, [open]);
-  const about: Record<Scope, string> = { line: s.line?.text ?? '', page: study.video ? `Around ${clockOf(s.time)}` : `Page ${s.page}`, read: study.video ? `Up to ${clockOf(s.time)}` : !n ? `Page ${s.page}` : n === 1 ? `Page ${first}` : last - first + 1 === n ? `Pages ${first} to ${last}` : `${n} pages`, all: study.video ? clockOf(s.length) : `${s.pages.length} ${s.pages.length === 1 ? 'page' : 'pages'}` };
+  const about: Record<Scope, string> = { line: s.line?.shot ? `The frame at ${clockOf(s.line.time ?? 0)}` : s.line?.text ?? '', page: study.video ? `Around ${clockOf(s.time)}` : `Page ${s.page}`, read: study.video ? `Up to ${clockOf(s.time)}` : !n ? `Page ${s.page}` : n === 1 ? `Page ${first}` : last - first + 1 === n ? `Pages ${first} to ${last}` : `${n} pages`, all: study.video ? clockOf(s.length) : `${s.pages.length} ${s.pages.length === 1 ? 'page' : 'pages'}` };
   const list = (['line', 'page', 'read', 'all'] as const).filter((x) => (x !== 'line' || s.line) && !(x === 'page' && study.video));
   const move = (e: React.KeyboardEvent, by: number) => { e.preventDefault(); const all = [...box.current!.querySelectorAll<HTMLElement>('[role=menuitemradio]')], i = all.indexOf(document.activeElement as HTMLElement); all[(i + by + all.length) % all.length]?.focus(); };
   return (
     <div className="scopes" ref={box} onKeyDown={(e) => { if (!open) return; if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); box.current?.querySelector('button')?.focus(); } if (e.key === 'ArrowDown') move(e, 1); if (e.key === 'ArrowUp') move(e, -1); }}>
       <button className="pill" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(!open)}>{names[p.scope]}<Down /></button>
-      {open && <div role="menu" aria-label="What the questions are about">{list.map((x) => <button key={x} role="menuitemradio" aria-checked={x === p.scope} onClick={() => { setOpen(false); study.start(p.kind, x); }}><b>{names[x]}</b><span>{about[x]}</span></button>)}</div>}
+      {open && <div role="menu" aria-label="What the questions are about">{list.map((x) => <button key={x} role="menuitemradio" aria-checked={x === p.scope} onClick={() => { setOpen(false); study.start(p.kind, x); }}><b>{names[x]}</b><span>{about[x]}</span>{x === p.scope && <Tick size={20} color="#17132e" />}</button>)}</div>}
     </div>
   );
 }

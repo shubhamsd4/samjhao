@@ -1,19 +1,19 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import type { Box, Cite, Lesson } from '../../shared/types.ts';
-import type { Chosen, PageRef, Study, StudyState } from '../lib/study.ts';
+import { sameChoice, type Chosen, type PageRef, type Study, type StudyState } from '../lib/study.ts';
 import { paint, type Files } from '../lib/pdf.ts';
 import { LONGEST } from '../../shared/study.ts';
-import { at, between, broken, fromBlocks, outside, quoted, sentences, type Sentence } from '../lib/sentences.ts';
+import { at, between, broken, fromBlocks, outside, quoted, sentences, whole, wordAt, type Sentence, type Spot } from '../lib/sentences.ts';
 import { BlankPage, Ghost } from './Waiting.tsx';
 import { Next, Prev } from './icons.tsx';
 
 interface Shape extends PageRef { ratio: number }
 const px = (b: Box) => ({ left: `${b[0] * 100}%`, top: `${b[1] * 100}%`, width: `${(b[2] - b[0]) * 100}%`, height: `${(b[3] - b[1]) * 100}%` });
-const range = (page: number, list: Sentence[], a: number, b: number): Chosen => ({ page, ...between(list, a, b, LONGEST) });
+const one = (page: number, list: Sentence[], i: number): Chosen => ({ page, ...whole(list, i, LONGEST) });
 
 /** One page. It is drawn when it comes near, and forgotten when it is far away again, so a long book stays light. */
 const Sheet = memo(({ p, n, near, files, lesson, study, line, cite, width, tell }: { p: Shape; n: number; near: boolean; files: Files; lesson: Lesson | null; study: Study; line: Chosen | null; cite: Cite | null; width: number; tell: (n: number, s: Sentence[]) => void }) => {
-  const canvas = useRef<HTMLCanvasElement>(null), [own, setOwn] = useState<Sentence[] | null>(null), [over, setOver] = useState(-1), [bad, setBad] = useState(false), [drawn, setDrawn] = useState(false), from = useRef(-1), [drag, setDrag] = useState<Chosen | null>(null);
+  const canvas = useRef<HTMLCanvasElement>(null), [own, setOwn] = useState<Sentence[] | null>(null), [over, setOver] = useState(-1), [bad, setBad] = useState(false), [drawn, setDrawn] = useState(false), from = useRef<{ x: number; y: number; at: Spot } | null>(null), last = useRef({ t: 0, x: 0, y: 0 }), [drag, setDrag] = useState<Chosen | null>(null);
   const read = lesson?.sources.find((s) => s.id === p.source)?.pages.find((x) => x.num === p.page);
   const list = own?.length ? own : read ? fromBlocks(read.blocks) : own ?? [];
   useEffect(() => {
@@ -33,23 +33,29 @@ const Sheet = memo(({ p, n, near, files, lesson, study, line, cite, width, tell 
   const told = useRef<Sentence[] | null>(null);
   useEffect(() => { if (list.length && told.current?.[0] !== list[0]) { told.current = list; tell(n, list); } });
 
-  const where = (e: PointerEvent) => { const r = e.currentTarget.getBoundingClientRect(); return at(list, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, p.ratio); };
+  const where = (e: PointerEvent): [Sentence[], number, number, number] => { const r = e.currentTarget.getBoundingClientRect(); return [list, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, p.ratio]; };
+  const pick = (c: Chosen) => study.choose(sameChoice(line, c) ? null : c);
   const lit = cite ? quoted(list, cite.quote ?? '') ?? (read ? read.blocks.filter((b) => cite.blocks.includes(b.id)).map((b) => b.box) : []) : [];
   const shown = drag ?? line;
   return (
     <div className={`sheet${over >= 0 ? ' on' : ''}`} style={{ aspectRatio: `1 / ${p.ratio}` }} data-page={n}
-      onPointerMove={(e) => { if (e.pointerType === 'touch') return; const i = where(e); setOver(i); if (from.current >= 0 && i >= 0) setDrag(range(n, list, from.current, i)); }}
+      onPointerMove={(e) => {
+        if (e.pointerType === 'touch') return;
+        setOver(at(...where(e)));
+        const f = from.current;
+        if (f && (drag || Math.hypot(e.clientX - f.x, e.clientY - f.y) > 4)) { const to = wordAt(...where(e)); if (to) setDrag({ page: n, ...between(list, f.at, to, LONGEST) }); }
+      }}
       onPointerLeave={() => setOver(-1)}
-      onPointerDown={(e) => { if (e.button || e.pointerType === 'touch') return; from.current = where(e); if (from.current >= 0) { e.currentTarget.setPointerCapture(e.pointerId); setDrag(range(n, list, from.current, from.current)); } }}
-      onPointerCancel={() => { from.current = -1; setDrag(null); }}
+      onPointerDown={(e) => { if (e.button || e.pointerType === 'touch') return; const w = wordAt(...where(e)); if (w) { from.current = { x: e.clientX, y: e.clientY, at: w }; e.currentTarget.setPointerCapture(e.pointerId); } }}
+      onPointerCancel={() => { from.current = null; setDrag(null); }}
       onPointerUp={(e) => {
         if (e.pointerType === 'touch' || e.button) return;
-        const d = drag, had = from.current >= 0; from.current = -1; setDrag(null);
-        if (!had || !d) { if (line) study.choose(null); return; }
-        // A second click on the same line lets go of it.
-        if (line && line.page === n && line.from === d.from && line.to === d.to) study.choose(null); else study.choose(d);
+        const d = drag, f = from.current, i = at(...where(e)), l = last.current, twice = e.timeStamp - l.t < 400 && Math.hypot(e.clientX - l.x, e.clientY - l.y) < 5;
+        from.current = null; setDrag(null); last.current = { t: d ? 0 : e.timeStamp, x: e.clientX, y: e.clientY };
+        // Pulling takes exactly the words they pulled over, a click the sentence, two quick clicks the word.
+        if (d) study.choose(d); else if (i < 0 || !f) { if (line) study.choose(null); } else if (twice) study.choose({ page: n, ...between(list, f.at, f.at, LONGEST) }); else pick(one(n, list, i));
       }}
-      onClick={(e) => { if ((e.nativeEvent as unknown as { pointerType?: string }).pointerType !== 'touch') return; const i = where(e as unknown as PointerEvent); if (i < 0) { if (line) study.choose(null); return; } const c = range(n, list, i, i); study.choose(line && line.page === n && line.from === i && line.to === i ? null : c); }}>
+      onClick={(e) => { if ((e.nativeEvent as unknown as { pointerType?: string }).pointerType !== 'touch') return; const i = at(...where(e as unknown as PointerEvent)); if (i >= 0) pick(one(n, list, i)); else if (line) study.choose(null); }}>
       <canvas ref={canvas} aria-hidden />
       {near && !drawn && !bad && <Ghost />}
       {bad && <p className="bad">This page could not be shown.</p>}
@@ -95,7 +101,7 @@ export function Reader({ study, s, files, count }: { study: Study; s: StudyState
     if (!list.length) return;
     const i = s.line ? (by > 0 ? s.line.to + 1 : s.line.from - 1) : 0;
     if (i < 0 || i >= list.length) return;
-    study.choose(range(n, list, i, i));
+    study.choose(one(n, list, i));
     const a = area.current!, y = top(n) + list[i].boxes[0][1] * a.querySelector<HTMLElement>(`[data-page="${n}"]`)!.offsetHeight;
     if (y < a.scrollTop + 40 || y > a.scrollTop + a.clientHeight - 140) a.scrollTop = y - a.clientHeight / 3;
   };

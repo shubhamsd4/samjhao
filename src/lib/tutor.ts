@@ -1081,6 +1081,16 @@ export class Tutor {
   }
   /** The learner is being asked to guess on this slide. */
   private guessing(v: View) { return v.kind === 'slide' && !!this.state.guess?.open && this.state.guess.slide === v.slide.id; }
+  /** Where in the video or the PDF the lesson is, for someone who goes on by themselves: a second, or a page as the screen counts them. */
+  get spotNow(): number | undefined {
+    const l = this.state.lesson, s = l?.steps[this.current < 0 ? -1 : this.stepNow];
+    if (!l || !s) return l?.from;
+    const clip = clipOf(s), c = s.slide.cite;
+    if (l.kind === 'video') return Math.floor(clip?.start ?? c?.start ?? l.from ?? 0);
+    if (!c?.page) return l.from;
+    let n = c.page; for (const x of l.sources) { if (x.id === c.sourceId) break; n += x.totalPages ?? x.pages.length; }
+    return n;
+  }
   private get stepNow(): number { const v = this.resumeView?.view ?? this.state.view; return 'step' in v ? v.step : Math.max(0, (this.state.lesson?.steps.length ?? 1) - 1); }
 
   private async carryOn(want: Wait['kind'] | null, mine: number) {

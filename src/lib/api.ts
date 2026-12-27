@@ -63,6 +63,7 @@ export const api = {
   practice: async (id: string, a: PracticeAsk, signal: AbortSignal) => ((await (await check(await fetch(`/api/lessons/${id}/practice`, { ...post(a), signal }))).json()) as { items: Item[] }).items,
   mark: async (id: string, i: Item, heard: string) => (await check(await fetch(`/api/lessons/${id}/mark`, post({ heard, ask: i.ask.caption, back: i.back.caption, quote: i.cite.quote })))).json() as Promise<Marked>,
   practised: (id: string, i: Item, right: boolean) => { fetch(`/api/lessons/${id}/practised`, post({ ask: i.ask.caption, right })).catch(() => {}); },
+  frame: async (id: string, frame: string) => ((await (await check(await fetch(`/api/lessons/${id}/frame`, post({ frame })))).json()) as { text: string }).text,
   translate: async (id: string, line: string) => ((await (await check(await fetch(`/api/lessons/${id}/translate`, post({ line })))).json()) as { line: Line }).line,
 
   log: (id: string, heard: string, did: string) => { fetch(`/api/lessons/${id}/log`, post({ heard, did })).catch(() => {}); },

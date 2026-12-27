@@ -24,6 +24,7 @@ export function simple(heard: string, video: boolean): Simple | null {
     if (/ (flash ?cards?|flaish ?kards?|flash ?kards?) /.test(s)) return { act: 'cards', ...(where ? { scope: where } : {}) };
   }
   if (/^ (close|band karo|band kar do|hatao|hata do|close it|page par wapas|wapas (page|video) par( chalo)?|back to (the )?(page|video)) $/.test(s)) return { act: 'clear' };
+  if (/^ ((end|close|finish|stop)( the| this)? (session|lesson|class)|(session|class|lesson) (khatam|khatm|band|end|close)( karo| kar do| karte hain)?|bye( bye)?( meera)?|bas aaj ke liye itna( hi)?|aaj ke liye (bas|itna hi)) $/.test(s)) return { act: 'end' };
   return null;
 }
 export const isNo = (heard: string) => /^ (nahi|nahin|na|no|nope|abhi nahi|not now|rehne do|baad mein|later|mat karo|zaroorat nahi)( (nahi|nahin|abhi|yaar|thanks|thank you|rehne do|baad mein))* $/.test(norm(heard));

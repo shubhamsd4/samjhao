@@ -101,7 +101,8 @@ export function App() {
     live.current = id;
     setSession({ n: mine, who: teacher(who).id, tutor, files, loud, names: ask?.files.map((f) => f.name) ?? [], text: ask?.text ?? '', voice: !!ask?.voice, mouth: () => voice.mouth });
 
-    const words = id ? null : takeWords(lang, teacher(who).id).then((x) => { if (x) voice.adopt(x.line.say, x.live, x.sound); return x?.line ?? null; });
+    // They were in the middle of it, so nothing is said that belongs to the beginning of a lesson.
+    const words = id ? null : ask?.over ? Promise.resolve(ask.over) : takeWords(lang, teacher(who).id).then((x) => { if (x) voice.adopt(x.line.say, x.live, x.sound); return x?.line ?? null; });
     const heard = mic.open();
     let from = 0;
     if (id) {
@@ -151,8 +152,8 @@ export function App() {
     },
   };
   const drawer = <Drawer open={open && (!!session || !!study || !bar)} close={shut} side={side} />;
-  if (study) return <>{drawer}<Study key={study.n} session={study} home={home} menu={() => menu.current()} teach={(at) => { const l = study.study.state.lesson; if (l) begin(l.lang, teacher(l.teacher).id, { text: '', files: [], lang: l.lang, teacher: teacher(l.teacher).id, from: l.id, at }, null); }} /></>;
-  if (session) return <>{drawer}<Live key={session.n} session={session} home={home} menu={() => menu.current()} self={(l) => beginSelf(l.lang, teacher(l.teacher).id, { text: '', files: [], lang: l.lang, teacher: teacher(l.teacher).id, from: l.id, how: 'self' }, null, l.kind === 'video')} /></>;
+  if (study) return <>{drawer}<Study key={study.n} session={study} home={home} menu={() => menu.current()} teach={(at) => { const l = study.study.state.lesson; if (l) begin(l.lang, teacher(l.teacher).id, { text: '', files: [], lang: l.lang, teacher: teacher(l.teacher).id, from: l.id, at, over: study.study.sayOf('over') }, null); }} /></>;
+  if (session) return <>{drawer}<Live key={session.n} session={session} home={home} menu={() => menu.current()} self={(l, at) => beginSelf(l.lang, teacher(l.teacher).id, { text: '', files: [], lang: l.lang, teacher: teacher(l.teacher).id, from: l.id, how: 'self', ...(at ? { at } : {}) }, null, l.kind === 'video')} /></>;
   return (
     <div className="shell">
       {bar ? <Side {...side} /> : <>{drawer}<header className="top"><button className="menu" aria-label="Your lessons" title="Your lessons" onClick={() => menu.current()}><Menu /></button><b>Samjhao</b>{google && !user && <button className="enter" onClick={() => enter()}>Log in</button>}</header></>}

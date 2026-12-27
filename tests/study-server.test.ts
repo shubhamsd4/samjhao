@@ -35,6 +35,7 @@ describe('what the questions are about', () => {
   });
   it('is what the browser found when the server never read the page, and nothing on an empty one', () => { expect(chosen(l, 'page', at({ page: 57, text: 'Only here.' }))).toBe('Only here.'); expect(chosen(l, 'page', at({ page: 57 }))).toBe(''); });
   it('takes in the page they are on, even when the server never read it', () => { const t = chosen(l, 'read', at({ page: 57, read: [1, 57], text: 'Only here.' })); expect(t).toContain('friction'); expect(t).toContain('Only here.'); });
+  it('reads every part of a video that a long selection touches', () => { const v = film(), n = (until?: number) => parts(v.sources).filter((p) => isHere(p, at({ page: undefined, time: 5, ...(until ? { until } : {}) }))).length; expect(n()).toBe(1); expect(n(170)).toBeGreaterThan(1); });
   it('never goes past where a video was watched', () => { const v = film(); expect(chosen(v, 'read', at({ page: undefined, time: 85 }))).not.toContain('moment 17'); expect(parts(v.sources).filter((p) => isHere(p, at({ page: undefined, time: 85 })))).toHaveLength(1); });
 });
 

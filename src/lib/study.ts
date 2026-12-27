@@ -7,9 +7,12 @@ import type { VoiceLike } from './tutor.ts';
 
 /** A page of one of the files. All files together are counted as one long book. */
 export interface PageRef { source: string; page: number }
-/** The line they chose: sentences `from` to `to` on that page. `page` counts from 1. In a video `page` is 0 and `time` says when it was said. */
-export interface Chosen { page: number; text: string; from: number; to: number; boxes: Box[]; time?: number }
-export interface Answer { ask: string; lines: Line[]; /** The line she is at. Everything up to it is on the picture. */ now: number; slide?: MadeSlide; cite?: Cite; over: boolean }
+/** What they chose: from word `a` of sentence `from` to word `b` of sentence `to` on that page. `page` counts from 1. In a video `page` is 0, `from` and `to` are lines of the transcript, `a` and `b` count letters, and `time` and `until` say when it was said. */
+export interface Chosen { page: number; text: string; from: number; to: number; a?: number; b?: number; boxes: Box[]; time?: number; until?: number; /** The picture of the video that they point at. `text` says what is in it, once she has read it. */ shot?: string }
+export const sameChoice = (x: Chosen | null, y: Chosen) => !!x && x.page === y.page && x.from === y.from && x.to === y.to && x.text === y.text;
+/** A longer piece holds more to ask about. */
+export const howMany = (text: string) => { const n = text.trim().split(/\s+/).length; return n <= 30 ? 2 : n <= 70 ? 3 : n <= 120 ? 4 : 5; };
+export interface Answer { ask: string; lines: Line[]; /** The line she is at. Everything up to it is on the picture. */ now: number; /** How many of the lines about the picture have been said. */ shown?: number; slide?: MadeSlide; cite?: Cite; over: boolean }
 export interface Practice { kind: Kind; scope: Scope; items: Item[]; i: number; at: 'loading' | 'ask' | 'marking' | 'shown' | 'done' | 'empty'; /** For each question: the option they picked, or null. */ picks: (number | null)[]; right: (boolean | undefined)[]; /** The card was turned by hand, so they say themselves whether they knew it. */ self?: boolean }
 export interface Player { play(): void; pause(): void; seek(s: number): void; time(): number }
 export type Offer = 'line' | 'stuck' | 'fast' | 'camera' | 'clear' | 'last';
@@ -45,6 +48,8 @@ export interface StudyApi {
   mark(id: string, i: Item, heard: string): Promise<Marked>;
   practised(id: string, i: Item, right: boolean): void;
   translate(id: string, line: string): Promise<Line>;
+  /** What can be seen in a picture of the video, in words. */
+  frame(id: string, frame: string): Promise<string>;
   draw(id: string, slide: string, each: (svg: string | null, photo?: Photo) => void): Promise<void>;
 }
 /** Kept in this browser, so they come back to where they were. */
@@ -56,7 +61,7 @@ export const local: Memory = {
 };
 
 /** All in seconds. */
-export const PATIENCE = { /** On one page without a word. */ stuck: 150, /** Between two things she says by herself. */ gap: 240, /** After this the camera is offered, once. */ camera: 60, /** A page counts as read after this. */ read: 3, /** Three new pages within this is too quick. */ fast: 18, /** No final words after this: what was heard so far has to do. */ final: 2.5 };
+export const PATIENCE = { /** This long in silence she waits for a picture. Without it, nothing is said about it. */ drawing: 30, /** On one page without a word. */ stuck: 150, /** Between two things she says by herself. */ gap: 240, /** After this the camera is offered, once. */ camera: 60, /** A page counts as read after this. */ read: 3, /** Three new pages within this is too quick. */ fast: 18, /** No final words after this: what was heard so far has to do. */ final: 2.5 };
 const PROMPTS = { line: 'Explain simply what I selected.', example: 'Give me an example of what I selected, from everyday life.', stuck: 'Explain the hardest idea on this page simply.', last: 'I still do not understand what I selected. Explain it another way.' };
 
 /** Reading or watching by oneself, with the teacher next to you. She speaks only when asked, or when there is a good reason. */
@@ -66,13 +71,14 @@ export class Study {
   player: Player | null = null;
   onCamera: () => void = () => {};
   onTeach: () => void = () => {};
+  onEnd: () => void = () => {};
   onMenu: () => void = () => {};
   /** The text of a page, for the time before the server has read it. */
   textOf: (page: number) => string = () => '';
   private say_: Partial<Record<Say, Line>> = {};
   private listeners = new Set<() => void>();
   private history: Turn[] = [];
-  private queue: { line: Line; on?: () => void; /** It stands on the screen already. */ hide?: boolean }[] = [];
+  private queue: { line: Line; on?: () => void; /** It stands on the screen already. */ hide?: boolean; /** It is about the picture. */ about?: boolean }[] = [];
   private turn = 0; private draining = false; private saying = '';
   private abort = new AbortController(); private asking: AbortController | null = null;
   private clock: ReturnType<typeof setInterval> | undefined; private finalTimer: ReturnType<typeof setTimeout> | undefined;
@@ -97,6 +103,8 @@ export class Study {
   open(lesson: Lesson) {
     const k = this.memory.get(lesson.id);
     this.restored = !!k;
+    // It was opened in the middle: they come from a lesson that had got to here.
+    if (!k && lesson.from) { if (this.video) this.set({ time: lesson.from }); else if (this.state.page === 1) this.set({ page: lesson.from, go: { page: lesson.from, n: this.state.go.n + 1 } }); }
     if (k) { this.missed = k.missed; this.had = k.had; this.last = k.last; }
     this.set({ lesson, ...(k ? { read: [...new Set([...k.read, ...this.state.read])], ...(this.state.page === 1 && k.page > 1 ? { page: k.page, go: { page: k.page, n: this.state.go.n + 1 } } : {}), ...(k.time > 5 && this.state.time < 2 ? { time: k.time } : {}) } : {}) });
     void this.api.sayings(lesson.id).then((s) => {
@@ -126,17 +134,46 @@ export class Study {
 
   /** Says one of the sentences that are always there. */
   private words(k: Say, offer: Offer | null = null) { const line = this.say_[k]; if (!line) return; this.hush(); this.offeredAt = this.now(); this.set({ offer, heard: '' }); this.speak(line); }
-  private speak(line: Line, on?: () => void, hide?: boolean) { this.queue.push({ line, on, hide }); if (!this.draining) void this.drain(this.turn); }
-  private hush() { this.turn++; this.queue = []; this.draining = false; this.saying = ''; this.voice.stop(); }
+  // ---------- Words and picture ----------
+
+  /** Said while the picture is still being drawn. */
+  private spare: Line[] = [];
+  /** The picture of this answer: undefined while it is drawn, then whether there is one. */
+  private art: { ok?: boolean } | null = null;
+  /** Waits for the picture, and goes on teaching meanwhile. False when there will be none: then nothing is said about it. */
+  private async drawn(mine: number): Promise<boolean> {
+    let still = 0;
+    while (mine === this.turn) {
+      if (this.art?.ok !== undefined) return this.art.ok;
+      if ((!this.art && !this.asking) || still >= PATIENCE.drawing * 10) return false;
+      const more = this.state.text ? undefined : this.spare.shift();
+      if (more) { await this.voiced(more, () => { this.add(more); this.set({ caption: more.caption, mode: 'speak' }); }, mine); continue; }
+      still++; await new Promise((r) => setTimeout(r, 100));
+    }
+    return false;
+  }
+  private async voiced(line: Line, begins: () => void, mine: number) {
+    const show = () => { if (mine === this.turn) begins(); };
+    this.saying = line.say;
+    try { await this.voice.play(line.say, 1, show); }
+    catch { show(); await new Promise((r) => setTimeout(r, 1200 + line.caption.length * 45)); }
+  }
+  /** A line that is part of the answer from the moment it is said. */
+  private add(line: Line, about = false) { const a = this.state.answer; if (a) this.answered({ lines: [...a.lines, line], now: a.lines.length, ...(about ? { shown: (a.shown ?? 0) + 1 } : {}) }); }
+
+  private speak(line: Line, on?: () => void, hide?: boolean, about?: boolean) { this.queue.push({ line, on, hide, about }); if (!this.draining) void this.drain(this.turn); }
+  private hush() { this.turn++; this.queue = []; this.spare = []; this.art = null; this.draining = false; this.saying = ''; this.voice.stop(); }
   private async drain(mine: number) {
     this.draining = true;
     while (this.queue.length && mine === this.turn) {
-      const { line, on, hide } = this.queue.shift()!, show = () => { if (mine === this.turn) { on?.(); this.set({ ...(hide ? {} : { caption: line.caption }), mode: this.state.text ? this.state.mode : 'speak' }); } };
+      const { line, on, hide, about } = this.queue.shift()!;
+      if (about && !(await this.drawn(mine))) { if (mine === this.turn && !this.queue.length && this.state.offer === 'clear') this.set({ offer: null }); continue; }
+      if (mine !== this.turn) return;
+      const show = () => { if (mine === this.turn) { on?.(); this.set({ ...(hide ? {} : { caption: line.caption }), mode: this.state.text ? this.state.mode : 'speak' }); } };
       if (this.state.text) { show(); continue; }
-      this.saying = line.say;
-      if (this.queue[0]) this.voice.prepare([this.queue[0].line.say]);
-      try { await this.voice.play(line.say, 1, show); }
-      catch { show(); await new Promise((r) => setTimeout(r, 1200 + line.caption.length * 45)); }
+      const next = this.queue[0]?.about && !about && !this.art?.ok ? [this.spare[0], this.queue[0].line] : [this.queue[0]?.line];
+      this.voice.prepare(next.flatMap((x) => (x ? [x.say] : [])));
+      await this.voiced(line, show, mine);
     }
     if (mine !== this.turn) return;
     this.draining = false; this.saying = '';
@@ -223,6 +260,8 @@ export class Study {
     if (s.act === 'page') return to(s.n ?? 0);
     if (s.act === 'quiz' || s.act === 'cards') return this.start(s.act, s.scope);
     if (s.act === 'teach') return this.onTeach();
+    if (s.act === 'end') return this.onEnd();
+    if (s.act === 'screen') return void this.look();
     if (s.act === 'clear') return this.clear();
     if (s.act === 'translate') return void this.translate();
     this.set({ answer: null, caption: '', heard: '' });
@@ -231,6 +270,8 @@ export class Study {
     if (s.act === 'play') this.player?.play();
     this.resume = false;
   }
+  /** One of the lines that are always there, for whoever goes on from here. */
+  sayOf(k: Say): Line | undefined { return this.say_[k]; }
   clear() { this.interrupt(); this.hush(); this.set({ practice: null, answer: null, line: null, offer: null, mode: 'quiet', heard: '', caption: '' }); this.rested(); }
 
   // ---------- The line they chose ----------
@@ -245,7 +286,7 @@ export class Study {
   }
   suggest(what: 'explain' | 'example' | 'translate', label: string) { this.interrupt(); this.set({ offer: null }); if (what === 'translate') void this.translate(label); else void this.ask(what === 'explain' ? PROMPTS.line : PROMPTS.example, true, label); }
   /** Whether the line is in letters that they don't read their lessons in. */
-  get foreign() { const t = this.state.line?.text ?? '', l = this.state.lesson?.lang; if (!t || !l) return false; const latin = (t.match(/[a-z]/gi)?.length ?? 0) > (t.match(/\p{L}/gu)?.length ?? 1) / 2; return l === 'en' ? !latin : latin; }
+  get foreign() { const t = this.state.line?.text ?? '', l = this.state.lesson?.lang; if (!t || !l || this.state.line?.shot) return false; const latin = (t.match(/[a-z]/gi)?.length ?? 0) > (t.match(/\p{L}/gu)?.length ?? 1) / 2; return l === 'en' ? !latin : latin; }
   async translate(label = '') {
     const line = this.state.line;
     if (!line) return;
@@ -263,9 +304,35 @@ export class Study {
 
   // ---------- Asking ----------
 
+  /** What takes a picture of the video. `live` when the browser has been allowed to. */
+  lens: { live: boolean; shot(): Promise<string> } | null = null;
+  private reading: Promise<unknown> = Promise.resolve();
+  /** They point at what the video shows right now. It is read once, and from then on it is like any other thing they chose. */
+  async look(then?: { text: string; typed: boolean }): Promise<void> {
+    const lens = this.lens;
+    if (!lens) return;
+    // A picture is best taken while the video runs, before YouTube lays its own signs over it. The first time the browser asks, and that takes a while.
+    if (!lens.live) this.interrupt();
+    let jpeg: string;
+    try { jpeg = await lens.shot(); } catch (e) {
+      if (this.closed) return;
+      console.warn('frame:', (e as Error).message);
+      if (then || (e as Error).name !== 'NotAllowedError') return this.words('screen');
+      return this.quietly();
+    }
+    if (this.closed) return;
+    this.interrupt();
+    const line: Chosen = { page: 0, time: this.state.time, from: -1, to: -1, boxes: [], text: '', shot: `data:image/jpeg;base64,${jpeg}` }, mine = () => this.state.line?.shot === line.shot;
+    this.reading = this.isReady.then(() => this.api.frame(this.id!, jpeg)).then((text) => { if (mine()) this.set({ line: { ...this.state.line!, text } }); }, (e) => { console.warn('frame:', (e as Error).message); if (mine()) this.set({ line: null, offer: null }); });
+    if (this.state.practice) this.set({ practice: null });
+    if (!then) return this.choose(line);
+    this.set({ line, answer: null });
+    return this.ask(then.text, then.typed);
+  }
+
   private spot(): Spot {
     const { page, pages, line, time, read } = this.state, at = pages[(line?.page || page) - 1];
-    if (this.video) return { source: 's1', time: line?.time ?? time, ...(line ? { line: line.text } : {}), read: [time, ...read] };
+    if (this.video) return { source: 's1', time: line?.time ?? time, ...(line?.until ? { until: line.until } : {}), ...(line ? { line: line.text } : {}), ...(line?.shot ? { seen: true } : {}), ...(this.lens ? { sees: true } : {}), read: [time, ...read] };
     return { source: at?.source ?? 's1', page: at?.page ?? 1, ...(line ? { line: line.text } : {}), text: this.textOf(line?.page || page).slice(0, 4500), read: read.filter((n) => pages[n - 1]?.source === (at?.source ?? 's1')).map((n) => pages[n - 1].page) };
   }
   async ask(text: string, typed: boolean, shown = text): Promise<void> {
@@ -275,6 +342,7 @@ export class Study {
     this.set({ mode: 'think', heard: this.shown(shown), caption: '', offer: null, error: '', answer: { ask: this.shown(shown), lines: [], now: -1, over: false } });
     if (this.state.line && this.state.line.page) this.last = this.state.line;
     await this.isReady;
+    if (this.state.line?.shot && !this.state.line.text) { await this.reading; if (here() && !this.state.line) { this.asking = null; return this.failed(); } }
     if (!here()) return;
     if (!this.id) { this.asking = null; return this.failed(); }
     const spot = this.spot(), said: Line[] = []; let acted: Simple | null = null, asks = false;
@@ -283,7 +351,9 @@ export class Study {
     try {
       await this.api.ask(this.id, text, spot, this.history.slice(-4), typed || this.state.text, (x) => {
         if (!here()) return;
-        if (x.part === 'line') { said.push(x.line); this.answerLine(x.line); }
+        if (x.part === 'line' && x.when === 'more') this.spare.push(x.line);
+        else if (x.part === 'line' && x.when === 'show') { said.push(x.line); const line = x.line; if (this.state.answer?.shown === undefined) this.answered({ shown: 0 }); this.speak(line, () => this.add(line, true), false, true); }
+        else if (x.part === 'line') { said.push(x.line); this.answerLine(x.line); }
         else if (x.part === 'cite') this.source(x.cite);
         else if (x.part === 'slide') { this.answered({ slide: x.slide }); this.picture(x.slide); }
         else if (x.part === 'do') acted = { act: x.act, ...(x.n !== undefined ? { n: x.n } : {}), ...(x.scope ? { scope: x.scope } : {}) };
@@ -293,11 +363,12 @@ export class Study {
       }, AbortSignal.any([mine.signal, this.abort.signal]));
       if (!here()) return;
       this.asking = null;
-      if (acted) { this.set({ answer: null }); return this.act(acted); }
+      if (acted) { this.set({ answer: null }); return (acted as Simple).act === 'screen' ? void this.look({ text, typed }) : this.act(acted); }
       if (!said.length) { this.set({ answer: null }); return this.quietly(); }
       this.remember(shown, said);
       if (asks) this.set({ offer: 'clear' });
-      if (this.state.text || !this.draining) this.finish();
+      // What is said about the picture may still be waiting for it.
+      if (!this.draining) this.finish(); else if (this.state.text) this.set({ mode: 'quiet' });
     } catch (e) {
       if (!here()) return;
       this.asking = null;
@@ -324,7 +395,8 @@ export class Study {
   }
   pageOf(c: Cite) { return this.state.pages.findIndex((p) => p.source === c.sourceId && p.page === c.page) + 1; }
   private picture(s: MadeSlide) {
-    void this.api.draw(this.id, s.id, (svg, photo) => this.set(photo ? { photos: { ...this.state.photos, [s.id]: photo } } : { pictures: { ...this.state.pictures, [s.id]: svg } })).catch(() => this.set({ pictures: { ...this.state.pictures, [s.id]: null } }));
+    const art: { ok?: boolean } = this.art = {};
+    void this.api.draw(this.id, s.id, (svg, photo) => this.set(photo ? { photos: { ...this.state.photos, [s.id]: photo } } : { pictures: { ...this.state.pictures, [s.id]: svg } })).then(() => { art.ok = !!(this.state.pictures[s.id] || this.state.photos[s.id]); }, () => { art.ok = false; this.set({ pictures: { ...this.state.pictures, [s.id]: null } }); });
   }
 
   // ---------- Quiz and flashcards ----------
@@ -337,11 +409,13 @@ export class Study {
     void this.load(kind, use);
   }
   private async load(kind: Kind, scope: Scope) {
-    const p: Practice = { kind, scope, items: [], i: 0, at: 'loading', picks: [], right: [] }, mine = this.asking = new AbortController(), n = scope === 'line' ? 2 : 5;
+    const p: Practice = { kind, scope, items: [], i: 0, at: 'loading', picks: [], right: [] }, mine = this.asking = new AbortController();
     this.set({ practice: p, answer: null, offer: null, caption: '', heard: '', mode: 'quiet', error: '' });
     await this.isReady;
     const here = () => this.asking === mine && this.state.practice === p;
+    if (scope === 'line' && this.state.line?.shot && !this.state.line.text) { await this.reading; if (here() && !this.state.line) { this.asking = null; this.set({ practice: { ...p, at: 'empty' } }); return this.words('failed'); } }
     if (!here()) return;
+    const n = scope === 'line' ? howMany(this.state.line?.text ?? '') : 5;
     // Cards they missed last time come first.
     const old = kind === 'cards' && scope !== 'line' ? this.missed.filter((x) => !x.options.length).slice(0, 2) : [];
     try {
@@ -418,7 +492,10 @@ export class Study {
     if (playing && this.state.practice) { this.resume = true; this.player?.pause(); playing = false; }
     if (Math.abs(time - this.state.time) < 0.2 && length === this.state.length && playing === this.state.playing) return;
     if (playing && !this.state.playing) { this.resume = false; if (this.state.mode === 'speak' && !this.state.answer) this.hush(); this.set({ caption: '', offer: null, mode: 'quiet', answer: this.asking ? this.state.answer : null }); }
+    const stopped = this.state.playing && !playing;
     this.set({ time, length, playing });
+    // A reload right after stopping comes back to this second.
+    if (stopped) this.keep();
   }
 
   seek(t: number) { const to = Math.max(0, this.state.length ? Math.min(t, this.state.length - 1) : t); this.set({ time: to }); this.player?.seek(to); this.keep(); }

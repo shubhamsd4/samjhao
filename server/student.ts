@@ -7,6 +7,7 @@ import { skillsFor, skillText } from './skills.ts';
 import { voiceRules, manner } from './lesson.ts';
 import { forScreen, forVoice } from './words.ts';
 import { noteText, recall } from './notes.ts';
+import { whereFrom } from './pickup.ts';
 import { newTurn, trace, type Session } from './session.ts';
 import { FACT_TYPES, type AskAt, type Fact } from '../shared/student.ts';
 import { skillsOn } from './pitch.ts';
@@ -58,6 +59,8 @@ export function wonder(s: Session, at: AskAt, m: Memory = memory(), now = Date.n
 export const TOO_PRIVATE = /\b(health|sick|ill(ness)?|disease|doctor|hospital|medicine|depress\w*|anxi\w*|divorc\w*|salary|income|loan|debt|religio\w*|caste|address)\b|बीमार|अस्पताल|तलाक|कर्ज|जाति|धर्म/i;
 /** Writes the question. The words are made for this moment; nothing is ever read from a list. */
 export async function question(l: Lesson, s: Session, at: AskAt, w: { step: number; line: string; recent: string[]; /** What they answered to the first question at the start. */ heard?: string }): Promise<Line | null> {
+  // They were in the middle of it. The one thing to ask is whether to go on from there.
+  if (at === 'start' && l.from !== undefined) return w.heard ? null : whereFrom(l).catch((e) => { console.error('where from:', (e as Error).message); return null; });
   // Who the lesson is for is worked out in its first seconds, while the teacher is still greeting.
   if (at === 'start' && hasClaude()) for (let n = 0; n < 40 && !l.pitch && !l.steps.length; n++) await new Promise((r) => setTimeout(r, 100));
   const second = at === 'start' && !!w.heard, title = l.title || l.topic || '', want = hasClaude() ? wonder(s, at, undefined, undefined, title, l.pitch, second) : null, past = want?.topic === 'last_time' ? recall(s, title) : null;

@@ -22,7 +22,7 @@ import { HomeTry } from './Home.tsx';
 import { Face } from './Face.tsx';
 import { Board, GuessNote } from './Guess.tsx';
 
-export function Live({ session, home, menu, self }: { session: Session; home: () => void; menu: () => void; /** They go on by themselves, with the same PDF or video. */ self: (l: Lesson) => void }) {
+export function Live({ session, home, menu, self }: { session: Session; home: () => void; menu: () => void; /** They go on by themselves, with the same PDF or video. */ self: (l: Lesson, at?: number) => void }) {
   const { tutor, files, loud } = session, s = useSyncExternalStore(tutor.subscribe, tutor.snapshot);
   const wave = useRef<HTMLButtonElement>(null), field = useRef<HTMLInputElement>(null), [typing, setTyping] = useState(false), [opened, setOpened] = useState('');
   const lang = s.lesson?.lang ?? localStorage.getItem('samjhao:lang') ?? 'hinglish', t = words(lang);
@@ -83,7 +83,7 @@ export function Live({ session, home, menu, self }: { session: Session; home: ()
     <div ref={page} className={`live ${look}${opening}`} lang={langTag(lang)}>
       <header>
         <div><button className="menu" aria-label={t.menu} title={t.menu} onClick={menu}><Menu /></button><span>{s.lesson?.title || 'Samjhao'}</span><span className="place">{place}</span></div>
-        <div className="head-end">{s.lesson && !s.building && (s.lesson.kind === 'pdf' || s.lesson.kind === 'video') && <button className="myself" lang="en" onClick={() => self(s.lesson!)}>{s.lesson.kind === 'video' ? 'Watch it myself' : 'Read it myself'}</button>}
+        <div className="head-end">{s.lesson && !s.building && (s.lesson.kind === 'pdf' || s.lesson.kind === 'video') && <button className="myself" lang="en" onClick={() => self(s.lesson!, tutor.spotNow)}>{s.lesson.kind === 'video' ? 'Watch it myself' : 'Read it myself'}</button>}
         <Origin s={s} t={t} open={open} toggle={() => setOpened(open ? '' : here)} /></div>
       </header>
       <main ref={main}><Stage s={s} session={session} home={home} open={open} turn={(on) => setOpened(on ? here : '')} /></main>

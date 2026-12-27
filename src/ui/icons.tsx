@@ -31,4 +31,6 @@ export const Send = () => <svg {...base} width="22" height="22" strokeWidth="2.6
 export const Prev = () => <svg {...base} width="20" height="20" strokeWidth="2.4"><path d="M15 5.500L8.500 12L15 18.500" /></svg>;
 export const CameraIcon = ({ off }: { off: boolean }) => <svg {...base} width="22" height="22" strokeWidth="2.2"><rect x="2" y="6" width="13" height="12" rx="3" /><path d="M15 11L21.500 7.500V16.500L15 13Z" />{off && <path d="M3 2L20 22" strokeWidth="2.600" />}</svg>;
 export const Bubble = () => <svg {...base} width="22" height="22" strokeWidth="2.2"><path d="M4 5H20V16.500H11L7 20V16.500H4Z" /></svg>;
+/** The four corners of a picture, with something in it. */
+export const FrameIcon = () => <svg {...base} width="20" height="20" strokeWidth="2.2"><path d="M3 8V5.500A2.500 2.500 0 0 1 5.500 3H8M16 3H18.500A2.500 2.500 0 0 1 21 5.500V8M21 16V18.500A2.500 2.500 0 0 1 18.500 21H16M8 21H5.500A2.500 2.500 0 0 1 3 18.500V16M8 10H16M8 14H13" /></svg>;
 export const Sound = () => <svg {...base} width="22" height="18" strokeWidth="2.6"><path d="M3 10V14M8 7V17M13 4V20M18 8V16M22 11V13" /></svg>;

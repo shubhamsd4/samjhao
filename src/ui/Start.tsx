@@ -1,3 +1,4 @@
+import type { Line } from '../../shared/types.ts';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Arrow, Cross, Down, MicIcon, Paper, Plus } from './icons.tsx';
 import { paint, Room } from './Room.tsx';
@@ -14,7 +15,7 @@ import { Landing } from './Landing.tsx';
 import { How } from './How.tsx';
 import { videoIn } from '../lib/begin-study.ts';
 
-export interface Ask { text: string; files: File[]; lang: string; teacher: TeacherId; voice?: Blob; from?: string; /** They read or watch it by themselves. */ how?: 'self'; /** The teacher begins at this page, or this second. */ at?: number }
+export interface Ask { text: string; files: File[]; lang: string; teacher: TeacherId; voice?: Blob; from?: string; /** They read or watch it by themselves. */ how?: 'self'; /** What the teacher says as they take over. */ over?: Line; /** The teacher begins at this page, or this second. */ at?: number }
 const MAX = 5;
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 

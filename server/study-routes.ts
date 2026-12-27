@@ -7,7 +7,8 @@ import { createRequire } from 'node:module';
 import path from 'node:path';
 import { memory } from './memory.ts';
 import { session } from './session.ts';
-import { ask, inTheirs, mark, practice, sayings } from './study.ts';
+import { ask, inTheirs, mark, practice, sayings, readFrame } from './study.ts';
+import { isFrame } from './look.ts';
 import { heard as noted, told } from './smith.ts';
 import { LONGEST, SCOPES, type AskPart, type Spot } from '../shared/study.ts';
 import type { Lesson, MadeSlide } from '../shared/types.ts';
@@ -16,10 +17,10 @@ interface Server { load(id: string): Lesson; studentOf(c: Context): string; /** 
 const text = (x: unknown, n: number) => String(x ?? '').slice(0, n).trim();
 /** What the browser says about where they are, made safe. */
 export function spotIn(b: any, l: Lesson): Spot {
-  const s = l.sources.find((x) => x.id === b?.source) ?? l.sources[0], page = Number(b?.page), time = Number(b?.time);
+  const s = l.sources.find((x) => x.id === b?.source) ?? l.sources[0], page = Number(b?.page), time = Number(b?.time), until = Number(b?.until);
   return {
-    source: s?.id ?? 's1', ...(s?.kind === 'pdf' && Number.isInteger(page) && page > 0 && page < 5000 ? { page } : {}), ...(s?.kind !== 'pdf' && Number.isFinite(time) ? { time: Math.max(0, time) } : {}),
-    ...(text(b?.line, 1) ? { line: text(b.line, LONGEST) } : {}), ...(text(b?.text, 1) ? { text: text(b.text, 5000) } : {}), read: (Array.isArray(b?.read) ? b.read : []).slice(0, 500).map(Number).filter(Number.isFinite),
+    source: s?.id ?? 's1', ...(s?.kind === 'pdf' && Number.isInteger(page) && page > 0 && page < 5000 ? { page } : {}), ...(s?.kind !== 'pdf' && Number.isFinite(time) ? { time: Math.max(0, time), ...(until > time && Number.isFinite(until) ? { until } : {}) } : {}),
+    ...(text(b?.line, 1) ? { line: text(b.line, LONGEST), ...(b.seen === true ? { seen: true } : {}) } : {}), ...(b?.sees === true ? { sees: true } : {}), ...(text(b?.text, 1) ? { text: text(b.text, 5000) } : {}), read: (Array.isArray(b?.read) ? b.read : []).slice(0, 500).map(Number).filter(Number.isFinite),
   };
 }
 
@@ -52,6 +53,11 @@ export function studyRoutes(app: Hono, { load, studentOf, show, oops }: Server) 
   app.post('/api/lessons/:id/practice', bodyLimit({ maxSize: 60_000 }), async (c) => {
     const l = lesson(c), b = await c.req.json<any>(), kind = b.kind === 'cards' ? 'cards' as const : 'quiz' as const, scope = SCOPES.find((x) => x === b.scope) ?? 'read';
     return c.json({ items: await practice(l, { kind, scope, spot: spotIn(b.spot, l), n: Math.min(8, Math.max(1, Math.round(Number(b.n)) || 5)), had: (Array.isArray(b.had) ? b.had : []).slice(-30).map((x: unknown) => text(x, 200)) }) });
+  });
+  app.post('/api/lessons/:id/frame', bodyLimit({ maxSize: 500_000 }), async (c) => {
+    const l = lesson(c), b = await c.req.json<any>();
+    if (l.kind !== 'video' || !isFrame(b.frame)) throw oops('That is not a picture of the video.');
+    return c.json({ text: (await readFrame(l, b.frame)).slice(0, LONGEST) });
   });
   app.post('/api/lessons/:id/mark', async (c) => {
     const l = lesson(c), b = await c.req.json<any>(), heard = text(b.heard, 500);

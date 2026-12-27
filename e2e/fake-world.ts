@@ -36,8 +36,10 @@ function answer(system: string, user: string): string {
   if (/teach me all|poora padhao/.test(h)) return 'DO: teach';
   if (/translate|hindi mein bolo/.test(h)) return 'DO: translate';
   if (/test my brain/.test(h)) return 'DO: quiz | page';
+  if (/yeh slide|this slide/.test(h) && /- screen:/.test(system)) return 'DO: screen';
+  if (/WHAT CAN BE SEEN IN IT/.test(user)) return `${head}SAY: इस slide में तीन cards हैं।\nSAY: पहला Prompt है।\nSAY: आखिरी Harness है।`;
   if (/what page/.test(h)) return `${head}SAY: यह रही।`;
-  return `${head}DO: draw | A box on a floor pushed by a hand, with a red arrow against the push.\nSAY: Friction हमेशा हरकत के उलटी दिशा में लगता है।\nSAY: जैसे box को धक्का दो, तो floor उसे रोकता है।\nSAY: समझ आया, या एक और तरीके से बताऊँ?`;
+  return `${head}DO: draw | A box on a floor pushed by a hand, with a red arrow against the push.\nSHOW: अब picture देखो, लाल arrow उलटी तरफ है।\nMORE: जैसे साइकिल बिना brake के भी रुक जाती है।\nSAY: Friction हमेशा हरकत के उलटी दिशा में लगता है।\nSAY: जैसे box को धक्का दो, तो floor उसे रोकता है।\nSAY: समझ आया, या एक और तरीके से बताऊँ?`;
 }
 function fill(schema: any, user: string, key = ''): any {
   if (schema?.properties?.items && /MATERIAL|CHOSEN/.test(user) && schema.properties.items.items?.properties?.quote) {
@@ -52,7 +54,7 @@ function fill(schema: any, user: string, key = ''): any {
   return t === 'object' ? Object.fromEntries(Object.entries(schema.properties ?? {}).map(([k, v]) => [k, fill(v, user, k)])) : t === 'array' ? [] : t === 'boolean' ? false : t === 'integer' || t === 'number' ? 0 : key === 'line' || key === 'say' ? set.look ?? 'ठीक है।' : key || 'x';
 }
 let SYSTEM = '';
-const write = (system: string, user: string, schema: any) => { SYSTEM = system; return schema ? JSON.stringify(fill(schema, user)) : /<svg|svg/i.test(system) ? SVG : answer(system, user); };
+const write = (system: string, user: string, schema: any) => { SYSTEM = system; if (/shown one picture from the video/.test(system)) return 'Three cards on a dark slide: Prompt, Context, Harness, joined by arrows from left to right.'; if (/take over\.\nask:/.test(system)) return JSON.stringify({ ask: 'यहाँ तक पहुँचे थे। सीधे आगे चलें, या पहले छोटा recap?' }); if (/go on from exactly there/.test(system)) return JSON.stringify({ say: 'तो अब यहीं से आगे देखते हैं।' }); return schema ? JSON.stringify(fill(schema, user)) : /<svg|svg/i.test(system) ? SVG : answer(system, user); };
 
 const stream = (events: string[], ms = 15) => new Response(new ReadableStream({ async start(c) { for (const e of events) { c.enqueue(new TextEncoder().encode(e)); await wait(ms); } c.close(); } }), { headers: { 'content-type': 'text/event-stream' } });
 const cutUp = (t: string) => t.match(/[\s\S]{1,60}/g) ?? [''];

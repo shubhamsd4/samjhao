@@ -2,12 +2,12 @@ import { teacher } from './teachers.ts';
 import type { Cite, Line, MadeSlide } from './types.ts';
 
 /** Where the learner is in what they read or watch by themselves. `text` is what stands on that page, for a page that was not read by the server. */
-export interface Spot { source: string; page?: number; time?: number; /** The line they chose. */ line?: string; text?: string; /** The furthest they have got: the pages they were on, or the second they reached. */ read?: number[] }
+export interface Spot { source: string; page?: number; time?: number; /** When what they chose in a video ends. */ until?: number; /** The words they chose. */ line?: string; /** Those words are what can be seen in the picture of the video. */ seen?: boolean; /** Their browser can show her the picture. */ sees?: boolean; text?: string; /** The furthest they have got: the pages they were on, or the second they reached. */ read?: number[] }
 /** The most letters they can choose at once: about a full page. What is marked on the page is all sent to her, so it ends at the same place. */
 export const LONGEST = 4000;
 export interface Turn { heard: string; said: string }
 
-export const ACTS = ['quiz', 'cards', 'next', 'back', 'page', 'play', 'pause', 'rewind', 'teach', 'translate', 'clear'] as const;
+export const ACTS = ['quiz', 'cards', 'next', 'back', 'page', 'play', 'pause', 'rewind', 'teach', 'translate', 'clear', 'screen', 'end'] as const;
 /** Something the screen does because they asked for it. */
 export type Act = (typeof ACTS)[number];
 export const SCOPES = ['line', 'page', 'read', 'all'] as const;
@@ -16,7 +16,8 @@ export type Scope = (typeof SCOPES)[number];
 /** Sent while an answer is being written. */
 export type AskPart =
   | { part: 'cite'; cite: Cite }
-  | { part: 'line'; line: Line }
+  /** `show` explains the picture, so it waits until that is there. `more` is said only while it is still being drawn. */
+  | { part: 'line'; line: Line; when?: 'show' | 'more' }
   | { part: 'slide'; slide: MadeSlide }
   | { part: 'do'; act: Act; n?: number; scope?: Scope }
   /** Something about them was kept, because they asked for it. */
@@ -30,7 +31,7 @@ export type Kind = 'quiz' | 'cards';
 export interface PracticeAsk { kind: Kind; scope: Scope; spot: Spot; n: number; /** Questions they had before, so that new ones come. */ had: string[] }
 export interface Marked { right: boolean; line: Line }
 
-export const SAY = ['read', 'watch', 'line', 'stuck', 'fast', 'phone', 'good', 'tired', 'gone', 'back', 'last', 'camera', 'seen', 'open', 'right', 'wrong', 'card', 'finish', 'none', 'failed', 'again', 'forgot'] as const;
+export const SAY = ['read', 'watch', 'line', 'stuck', 'fast', 'phone', 'good', 'tired', 'gone', 'back', 'last', 'camera', 'seen', 'open', 'right', 'wrong', 'card', 'finish', 'none', 'failed', 'again', 'forgot', 'screen', 'over'] as const;
 /** What the teacher says at moments that come up again and again. It is written down, so it is said at once and costs nothing. */
 export type Say = (typeof SAY)[number];
 
@@ -58,6 +59,8 @@ const HINDI: Record<Say, string> = {
   failed: 'यह अभी नहीं हो पाया। एक बार फिर कहो।',
   again: 'एक बार फिर बोलो?',
   forgot: 'ठीक है, यह याद नहीं रखा।',
+  screen: 'Video के नीचे frame वाला button दबाओ। फिर मैं भी देख {सकता|सकती} हूँ।',
+  over: 'ठीक है, अब यहाँ से मैं {समझाता|समझाती} हूँ।',
 };
 export const ENGLISH: Record<Say, string> = {
   read: 'Take your time. When you get stuck, ask me or pick a line.',
@@ -82,6 +85,8 @@ export const ENGLISH: Record<Say, string> = {
   failed: 'That didn’t work just now. Please ask again.',
   again: 'Could you say that again?',
   forgot: 'All right, I won’t remember that.',
+  screen: 'Press the frame button under the video. Then I can see it too.',
+  over: 'All right, I’ll take it from here.',
 };
 /** Null for a language in which they still have to be translated. */
 export function written(lang: string, who: string): Record<Say, string> | null {

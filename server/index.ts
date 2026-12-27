@@ -18,7 +18,7 @@ import { activity } from './home.ts';
 import { describe, isFrame, look, readWork } from './look.ts';
 import { watch } from './watch.ts';
 import { learnWays } from './ways.ts';
-import { advance, buildLesson, clock, diagramSlides, draw, newLesson, rebuild, whoIs } from './lesson.ts';
+import { advance, buildLesson, diagramSlides, draw, newLesson, rebuild, whoIs } from './lesson.ts';
 import { allSkills, refit, skillsLine, skillsOn, type Asked } from './pitch.ts';
 import { LEVELS } from '../shared/level.ts';
 import { accounts } from './accounts.ts';
@@ -26,7 +26,7 @@ import { compare, guessOf, isGuess } from './guess.ts';
 import { diagnose, mend, type Doubt } from './stuck.ts';
 import { ahead, judge, relevant, reply, whichOption, type Ahead, type Moment } from './tutor.ts';
 import { cues } from './cues.ts';
-import { place } from './study.ts';
+import { chose } from './pickup.ts';
 import { studyRoutes } from './study-routes.ts';
 import { rememberAddresses } from './lookup.ts';
 import { net } from './net.ts';
@@ -234,9 +234,10 @@ app.post('/api/lessons', bodyLimit({ maxSize: MAX_ALL + 100_000, onError: (c) =>
           return { id: `s${i + 1}`, kind: 'pdf', name: f.name, pages, moments: [], ...(total > pages.length ? { totalPages: total } : {}) };
         }));
       }
-      const from = old && Number.isFinite(at) && at > 0 ? `They have read by themselves up to here. Begin with what comes at ${old.kind === 'pdf' ? place(old.sources, Math.round(at)) : clock(at)} and go on from there.` : '';
-      const focus = old ? [old.topic ?? '', from].filter(Boolean).join(' ') : link ? text.replace(link, '').trim() : text;
+      const focus = old ? old.topic ?? '' : link ? text.replace(link, '').trim() : text;
       const lesson = newLesson(sources, lang, who);
+      // The first page or the first seconds are the beginning, so that is a lesson like any other.
+      if (old && Number.isFinite(at) && at > (old.kind === 'pdf' ? 1 : 15)) lesson.from = Math.round(at);
       if (old) for (const s of sources) { const f = path.join(FILES, `${old.id}-${s.id}.pdf`); if (fs.existsSync(f)) fs.copyFileSync(f, path.join(FILES, `${lesson.id}-${s.id}.pdf`)); }
       const cut = sources.filter((s) => s.totalPages);
       if (cut.length) lesson.note = cut.map((s) => `${s.name}: this lesson covers the first ${s.pages.length} of ${s.totalPages} pages.`).join(' ');
@@ -499,6 +500,15 @@ app.post('/api/lessons/:id/fit', async (c) => {
     };
     try {
       if (!TWO || !l.pitch || !said.length) return;
+      if (l.from !== undefined) {
+        const choice = await Promise.race([chose(said[0].asked, said[0].heard), new Promise<'on'>((ok) => setTimeout(() => ok('on'), 6000))]);
+        if (choice === 'on' || c.req.raw.signal.aborted) return;
+        if (choice !== 'other') {
+          if (choice === 'recap') l.recap = true; else delete l.from;
+          await rebuild(l, l.pitch, tell); save(l); tell({ type: 'ready', lesson: l });
+          return;
+        }
+      }
       const r = await Promise.race([refit(l.topic || l.title || l.sources[0]?.name || '', l.steps.map((s) => s.idea), l.pitch, said), new Promise<null>((ok) => setTimeout(() => ok(null), 6000))]);
       if (!r) return;
       const keep = (x: string[]) => x.filter((t) => !NEVER.test(t));
