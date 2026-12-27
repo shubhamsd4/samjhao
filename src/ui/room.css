@@ -1,10 +1,24 @@
-/* The start page: the chat box first, and under it the ways to learn. The page takes a light tint of the way that is picked. */
-.start.hero { --under: var(--page); background: var(--page); transition: background-color .35s; align-items: center; }
-.hero main { flex: 1 0 auto; max-width: 788px; padding: 40px 24px 24px; display: flex; flex-direction: column; justify-content: center; }
-.hero h1 { margin: 0; text-align: center; font-size: clamp(34px, 5cqi, 52px); line-height: 1.1; letter-spacing: -.045em; }
-.hero .what { margin: 6px auto 20px; text-align: center; font-size: 16px; line-height: 24px; color: var(--ink); text-wrap: balance; }
-.hero .box { padding: 10px; border-color: transparent; border-radius: 28px; box-shadow: 0 20px 56px rgba(23, 19, 46, .13); }
-.hero .box:focus-within { border-color: transparent; box-shadow: 0 0 0 2px var(--you), 0 20px 56px rgba(23, 19, 46, .13); }
+/* The start page: the teacher sits behind the chat box, and everything to choose lies on the desk in front of them. The page is in the teacher's colour. */
+.start.hero { background: var(--room); transition: background-color .35s; }
+.hero main { flex: 1 0 auto; overflow-x: clip; width: 100%; max-width: none; padding: 48px 0 0; display: flex; flex-direction: column; }
+.hero h1 { margin: 0 24px; text-align: center; font-size: clamp(34px, 5cqi, 50px); line-height: 1.1; letter-spacing: -.045em; }
+.hero .what { max-width: none; margin: 6px 24px 0; text-align: center; font-size: 16px; line-height: 24px; color: var(--ink); text-wrap: balance; }
+
+.room-sitter { flex: 1000 1 0; min-height: 190px; max-height: 400px; margin-top: 16px; position: relative; pointer-events: none; container-type: size; }
+.room-sitter::before { content: ''; position: absolute; left: 50%; bottom: -30%; height: 142%; aspect-ratio: 1; translate: -50% 0; border-radius: 50%; background: #ffffff59; }
+/* The drawing goes on behind the box and the desk, so the shoulders are never cut off in the air. */
+.room-sitter .portrait { position: absolute; top: 0; left: 50%; translate: -42.2% 0; height: 140%; width: auto; aspect-ratio: 640 / 600; max-width: none; }
+.room-chalk { position: absolute; left: 50%; top: 4%; translate: -50% 0; width: min(100%, 900px, 235cqh); }
+
+.bench { flex: 1 0 auto; position: relative; z-index: 1; padding: 0 24px; display: flex; flex-direction: column; align-items: center; }
+.bench > * { position: relative; width: 100%; max-width: 640px; }
+.bench > form { z-index: 2; }
+.bench::before, .bench::after { content: ''; position: absolute; z-index: -1; left: 0; right: 0; background: var(--desk); transition: background-color .35s; }
+.bench::before { top: 34px; left: -25%; right: -25%; height: 30px; border-radius: 50% 50% 0 0 / 100% 100% 0 0; }
+.bench::after { top: 62px; bottom: 0; }
+.hero .bench > .how { width: auto; margin: auto 0 8px; }
+.hero .box { padding: 10px; border-color: transparent; border-radius: 28px; box-shadow: 0 16px 40px rgba(23, 19, 46, .24); }
+.hero .box:focus-within { border-color: transparent; box-shadow: 0 0 0 2px var(--you), 0 16px 40px rgba(23, 19, 46, .24); }
 .box textarea { display: block; width: 100%; height: 64px; padding: 10px 12px 0; border: 0; outline: 0; background: none; resize: none; font: inherit; font-size: 20px; line-height: 1.35; letter-spacing: -.01em; color: var(--ink); }
 .box textarea::placeholder { color: #65617d; opacity: 1; }
 .box:has(.recorder.on) textarea { visibility: hidden; }
@@ -17,12 +31,14 @@
 .hero .with { margin: 0; flex-wrap: nowrap; gap: 0 4px; min-width: 0; }
 .hero :is(.by, select):hover, .hero .by[aria-expanded=true] { background: var(--soft); }
 .hero :is(.by, .with select) { height: 44px; font-size: 15px; }
-.hero .choose .pick { z-index: 9; }
+/* It opens upwards: the box is low on the page, and what is under it stays in sight. */
+.hero .choose .pick { z-index: 9; top: auto; bottom: calc(100% + 6px); }
 .hero .by-name { display: none; }
 .hero .how:hover { background: #ffffff80; }
 
-.ways { margin-top: 24px; }
-.ways h2, .room-asks h2 { margin: 0 0 12px 4px; font-size: 16px; line-height: 24px; font-weight: 600; }
+.ways { margin-top: 18px; }
+/* The buttons and questions say it themselves. The headings are for screen readers. */
+.ways h2, .room-asks h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .ways > .mode-means { display: none; }
 
 /* What the teacher answers to a hello, or to something that is not taught. */
@@ -32,49 +48,46 @@
 .helplines a { min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 8px 16px 8px 14px; border-radius: 22px; background: #fff; color: var(--ink); font-size: 16px; line-height: 24px; text-decoration: none; }
 .helplines a b { font-weight: 700; }
 .helplines a:hover { text-decoration: underline; }
-.room-asks { margin-top: 26px; }
-.room-asks h2 { margin-bottom: 8px; font-size: 14px; line-height: 20px; }
-.room-asks ul { display: flex; flex-wrap: wrap; gap: 8px; }
-.room-asks button { min-height: 44px; padding: 8px 16px; border-radius: 22px; background: #ffffffb3; font-size: 15px; line-height: 22px; font-weight: 500; text-align: left; transition: background-color .15s; }
-.room-asks button:hover { background: #fff; }
+.room-asks { margin-top: 12px; }
+.room-asks ul { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 20px; padding: 0 4px; }
+.room-asks button { min-height: 44px; padding: 6px 0; display: flex; align-items: center; gap: 6px; font-size: 15px; line-height: 21px; font-weight: 500; text-align: left; }
+.room-asks button svg { flex: none; width: 16px; height: 16px; transition: translate .15s; }
+.room-asks button:hover { text-decoration: underline; text-underline-offset: 4px; }
+.room-asks button:hover svg { translate: 2px -2px; }
 .room-asks ul:not(.coming) { animation: show .25s; }
-.room-asks .coming li { width: 236px; max-width: 100%; height: 44px; border-radius: 22px; background: #ffffff80; animation: breathe 1.6s ease-in-out infinite; }
+.room-asks .coming li { width: 236px; max-width: 100%; height: 20px; margin: 12px 0; border-radius: 10px; background: #ffffff59; animation: breathe 1.6s ease-in-out infinite; }
+@container (min-width: 701px) { .room-asks li:nth-child(3) { display: none; } }
 .hero h1:not(:lang(en), :lang(hi-Latn)) { letter-spacing: 0; line-height: 1.3; font-size: clamp(28px, 4cqi, 42px); }
 
-@media (max-height: 800px) {
-  .hero main { padding-block: 16px 12px; }
-  .hero .what { margin-bottom: 18px; }
-  .ways, .room-asks { margin-top: 20px; }
-}
+@media (max-height: 800px) { .hero main { padding-top: 24px; } .room-sitter { min-height: 160px; margin-top: 10px; } .ways { margin-top: 14px; } }
 @container (max-width: 700px) {
-  .hero main { padding: 64px 16px 16px; justify-content: flex-start; }
-  .hero h1, .hero .what { text-align: left; margin-left: 4px; }
-  .hero .what { margin-bottom: 18px; font-size: 16px; line-height: 22px; }
-  .hero .box { padding: 8px; border-radius: 26px; }
-  .box textarea { height: 60px; padding: 10px 10px 0; font-size: 18px; }
+  .hero main { padding-top: 60px; }
+  .hero h1 { margin-inline: 16px; }
+  .hero .what { margin: 4px 16px 0; line-height: 22px; }
+  .room-sitter { min-height: 150px; margin-top: 10px; }
+  .room-chalk { display: none; }
+  .bench { padding: 0 16px; }
+  .hero .box { padding: 8px; border-radius: 26px; position: relative; }
+  .box textarea { height: 54px; padding: 10px 10px 0; font-size: 18px; }
   .hero .by { padding: 0 6px; white-space: nowrap; }
   .hero .by-full { display: none; }
   /* The list starts at the edge of the box, so that it has the whole width. */
   .hero .choose { position: static; }
-  .hero .box { position: relative; }
-  .hero .choose .pick { left: 0; top: calc(100% + 6px); }
+  .hero .choose .pick { left: 0; bottom: 60px; }
   .hero .by-name { display: inline; }
-  /* The cards are small here, so what the picked one means is said underneath. */
-  .ways { margin-top: 24px; }
-  .ways .modes { gap: 12px; }
-  .ways .modes button { height: 104px; border-radius: 20px; }
-  .ways .modes .portrait { right: auto; left: 50%; translate: -50% 0; margin-left: 6px; top: 32px; width: 132px; height: 124px; }
-  .ways .modes span { left: 12px; right: 6px; top: 9px; bottom: auto; }
-  .ways .modes b { font-size: 17px; line-height: 22px; letter-spacing: -.02em; white-space: nowrap; }
+  /* The buttons are narrow here, so what the picked one means is said underneath. */
+  .ways .modes { gap: 10px; }
+  .ways .modes button { min-height: 56px; padding: 6px 44px 6px 12px; }
+  .ways .modes b { font-size: 16px; line-height: 21px; }
+  .ways .modes svg { right: 7px; bottom: 9px; width: 36px; height: 36px; }
   .ways .modes small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .ways > .mode-means { display: block; margin: 12px 0 0 4px; min-height: 22px; }
   .ways > .mode-means:empty { display: none; }
-  .own { height: auto; min-height: 104px; }
-  .own span { position: relative; left: 0; right: 0; padding: 16px 160px 16px 16px; min-height: 104px; }
-  .own b { font-size: 20px; line-height: 25px; }
-  .own small { font-size: 14px; line-height: 19px; }
   /* Only the page or the video has room here. The speech bubble is past the edge. */
-  .own svg { height: 112px; width: 400px; right: -150px; top: auto; bottom: 0; }
-  .room-asks li:nth-child(3) { display: none; }
+  .own { padding-right: 120px; }
+  .own svg { right: -112px; }
+  .room-asks { margin-top: 4px; }
+  .room-asks ul { flex-direction: column; }
 }
-@container (max-width: 370px) { .hero .by > i { display: none; } .hero .with { gap: 0; } }
+@container (max-width: 370px) { .hero .by > i { display: none; } .hero .with { gap: 0; } .ways .modes button { padding-right: 36px; padding-left: 10px; } .ways .modes svg { right: 6px; bottom: 13px; width: 28px; height: 28px; } }
+@media (max-height: 700px) { @container (max-width: 700px) { .room-asks li:nth-child(3) { display: none; } } }

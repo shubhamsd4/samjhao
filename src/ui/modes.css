@@ -1,33 +1,30 @@
-/* The ways of learning: small cards under the chat box, and in a panel during the lesson. */
-.way-normal { --way: var(--room); --page: color-mix(in srgb, var(--room) 38%, #fff); }
-.way-fast { --way: #ffc21a; --page: #fff6da; }
-.way-exam { --way: #c9c3ff; --page: #f1efff; }
-.way-self { --way: #bfe3d5; --page: #e6f3ee; }
+/* The ways of learning: small buttons under the chat box, and in a panel during the lesson. The picked one fills with its colour. Its icon stays like the others. */
+.way-normal { --way: #ffab94; }
+.way-fast { --way: #ffc21a; }
+.way-exam { --way: #b3a9ff; }
+.way-self { --way: #8fd8b8; }
 .modes { display: flex; gap: 12px; }
-.modes button, .own { position: relative; overflow: hidden; height: 96px; border-radius: 20px; background: var(--way); color: var(--ink); text-align: left; transition: box-shadow .25s, translate .15s; }
-.modes button { flex: 1 1 0; min-width: 0; }
-.way-normal { --way: color-mix(in srgb, var(--room) 88%, var(--shirt)); }
-:is(.modes button, .own):hover { translate: 0 -2px; }
-:is(.modes button, .own)[aria-pressed=true] { box-shadow: 0 0 0 3px var(--under, #fff), 0 0 0 5.5px var(--ink); }
-.modes .mode-back { position: absolute; inset: 0; width: 100%; height: 100%; }
-.modes .portrait { position: absolute; right: -27px; top: 5px; width: 158px; height: 148px; }
-.modes span, .own span { position: absolute; left: 16px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; gap: 3px; }
-.modes span { right: 104px; }
-.modes b, .own b { font-size: 18px; line-height: 23px; font-weight: 600; letter-spacing: -.025em; }
-.modes small, .own small { font-size: 13px; line-height: 17px; font-weight: 500; text-wrap: balance; }
-.own { display: block; width: 100%; margin-top: 12px; }
-.own span { right: 300px; }
-.own b { font-size: 20px; line-height: 26px; }
-.own small { font-size: 14px; line-height: 20px; }
-.own svg { position: absolute; right: 0; top: 0; height: 96px; width: 343px; }
+.modes button, .own { position: relative; border-radius: 20px; background: #fffc; color: var(--ink); text-align: left; transition: background-color .25s, box-shadow .25s; }
+.modes button { flex: 1 1 0; min-width: 0; min-height: 66px; padding: 8px 62px 8px 16px; }
+:is(.modes button, .own):hover { background: #fff; }
+.modes b, .modes small, .own b, .own small { display: block; }
+.modes b { font-size: 18px; line-height: 22px; font-weight: 600; letter-spacing: -.025em; }
+.modes small { font-size: 14px; line-height: 18px; }
+.modes svg { position: absolute; right: 10px; bottom: 10px; width: 46px; height: 46px; }
+.own { display: block; width: 100%; min-height: 76px; margin-top: 12px; padding: 12px 210px 12px 16px; overflow: hidden; background: #c9ebdd; }
+.own:hover { background: #d8f2e7; }
+.own b { font-size: 19px; line-height: 24px; font-weight: 600; letter-spacing: -.02em; }
+.own small { margin-top: 2px; font-size: 14px; line-height: 19px; }
+.own svg { position: absolute; right: -24px; bottom: 0; height: 76px; width: 271px; }
+:is(.modes button, .own)[aria-pressed=true] { background: var(--way); box-shadow: 0 0 0 3px #fff, 0 10px 22px 2px #17132e3d; }
 .mode-means { font-size: 15px; line-height: 22px; font-weight: 500; }
 :is(.modes, .own) b:not(:lang(en), :lang(hi-Latn)) { letter-spacing: 0; }
 
-.modes.small { gap: 12px; }
-.modes.small button { height: 124px; border-radius: 20px; }
-.modes.small .portrait { right: auto; left: 50%; translate: -50% 0; margin-left: 8px; top: 38px; width: 144px; height: 135px; }
-.modes.small span { left: 12px; right: 6px; top: 9px; bottom: auto; }
-.modes.small b { font-size: 17px; line-height: 22px; letter-spacing: -.02em; white-space: nowrap; }
+.modes.small { gap: 8px; }
+.modes.small button { min-height: 60px; padding: 8px 42px 8px 11px; background: #f1f0f6; }
+.modes.small [aria-pressed=true] { background: var(--way); }
+.modes.small b { font-size: 16px; white-space: nowrap; }
+.modes.small svg { right: 8px; bottom: 14px; width: 32px; height: 32px; }
 .modes.small small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 .switch { position: relative; }

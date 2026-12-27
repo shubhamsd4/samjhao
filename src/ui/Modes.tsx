@@ -2,30 +2,29 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { MODES, modeOf, type Mode } from '../../shared/modes.ts';
 import type { TeacherId } from '../../shared/teachers.ts';
 import { fill, langTag, words } from '../lib/words.ts';
-import { Portrait } from './Face.tsx';
 import type { Mood } from './rig.ts';
 import { Down } from './icons.tsx';
 import './modes.css';
 
-/** How the teacher looks in each way of learning, and what lies behind them. */
-const LOOK: Record<Mode, { mood: Mood; back: ReactNode }> = {
-  normal: { mood: 'sip', back: <circle cx="205" cy="110" r="190" fill="#fff" opacity=".4" /> },
-  fast: { mood: 'timing', back: <path d="M-60 330 L160 -20 H226 L6 330 Z M70 330 L290 -20 H314 L94 330 Z" fill="#fff" opacity=".28" /> },
-  exam: { mood: 'marking', back: <path d="M150 10 H700 M150 54 H700 M150 98 H700" stroke="#17132e" strokeOpacity=".14" strokeWidth="2" /> },
+/** How the teacher looks in each way of learning. They hold the thing that is on its button. */
+export const POSE: Record<Mode | 'self', Mood> = { normal: 'sip', fast: 'timing', exam: 'marking', self: 'calm' };
+const THING: Record<Mode, ReactNode> = {
+  normal: <><path d="M12 12 H36 L33 43 H15 Z" fill="#b5652b" /><path d="M12 12 H36 L35.2 19 H12.8 Z" fill="#f3dcc6" /><path d="M20 8 C17 5 23 3 20 0 M28 8 C25 5 31 3 28 0" fill="none" stroke="#17132e" strokeWidth="2.5" strokeLinecap="round" /></>,
+  fast: <><rect x="20" y="2" width="8" height="7" rx="2" fill="#17132e" /><circle cx="24" cy="27" r="18" fill="#17132e" /><circle cx="24" cy="27" r="14" fill="#fff" /><path d="M24 27 V13 A14 14 0 0 1 36 34 Z" fill="#c9372c" /></>,
+  exam: <><rect x="7" y="4" width="28" height="38" rx="3" fill="#fff" stroke="#17132e" strokeWidth="2.5" /><path d="M13 13 H28 M13 20 H24" stroke="#17132e" strokeWidth="2.5" strokeLinecap="round" /><path d="M13 30 L18 35 L28 24" fill="none" stroke="#c9372c" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" /><path d="M44 14 L35 35 L33 42 L39 37 L47 16 Z" fill="#c9372c" /></>,
 };
 type T = ReturnType<typeof words>;
 const more = (t: T, m: Mode) => t[`${m}More`];
 
 /** The ways a teacher can lead, side by side. `small` ones leave what they mean to the line underneath. */
-export function Modes({ who, lang, on, pick, small }: { who: TeacherId; lang: string; on: Mode | 'self'; pick: (m: Mode) => void; small?: boolean }) {
+export function Modes({ lang, on, pick, small }: { lang: string; on: Mode | 'self'; pick: (m: Mode) => void; small?: boolean }) {
   const t = words(lang);
   return (
     <div className={small ? 'modes small' : 'modes'} role="group" aria-label={small ? t.restHow : t.howLearn} lang={langTag(lang)}>
       {MODES.map((m) => (
         <button type="button" key={m} className={`way-${m}`} aria-pressed={on === m} onClick={() => pick(m)}>
-          <svg className="mode-back" viewBox="0 0 280 112" preserveAspectRatio="xMaxYMid slice" aria-hidden>{LOOK[m].back}</svg>
-          <Portrait id={who} mood={LOOK[m].mood} hands box="-270 -180 640 600" />
-          <span><b>{t[m]}</b><small>{more(t, m)}</small></span>
+          <span><b>{t[m]}</b><small>{t[`${m}Bit`]}</small></span>
+          <svg viewBox="0 0 48 46" aria-hidden>{THING[m]}</svg>
         </button>
       ))}
     </div>
@@ -52,7 +51,7 @@ export function Own({ who, lang, film, on, pick }: { who: TeacherId; lang: strin
 }
 
 /** In the lesson: which way it goes now, and the others behind it. */
-export function Switch({ who, lang, mode, pick }: { who: TeacherId; lang: string; mode?: Mode; pick: (m: Mode) => void }) {
+export function Switch({ lang, mode, pick }: { lang: string; mode?: Mode; pick: (m: Mode) => void }) {
   const [open, setOpen] = useState(false), box = useRef<HTMLDivElement>(null), t = words(lang), on = modeOf(mode);
   useEffect(() => {
     if (!open) return;
@@ -65,7 +64,7 @@ export function Switch({ who, lang, mode, pick }: { who: TeacherId; lang: string
   return (
     <div className="switch" ref={box}>
       <button type="button" aria-expanded={open} aria-label={fill(t.mode, { name: t[on] })} onClick={() => setOpen(!open)}>{t[on]}<Down /></button>
-      {open && <div className="switch-panel"><h2>{t.restHow}</h2><Modes who={who} lang={lang} on={on} pick={pick} small /><Meaning lang={lang} on={on} /><p className="or-say">{t.orSay}</p></div>}
+      {open && <div className="switch-panel"><h2>{t.restHow}</h2><Modes lang={lang} on={on} pick={pick} small /><Meaning lang={lang} on={on} /><p className="or-say">{t.orSay}</p></div>}
     </div>
   );
 }

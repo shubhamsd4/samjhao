@@ -28,11 +28,11 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['wide', 1920, 1080], ['lapt
     if (innerWidth >= 1000 && b('.concept .card')!.top > innerHeight - 20) out.push('nothing shows there is more');
     return out;
   });
-  await p.goto(url, { waitUntil: 'domcontentloaded' }); await p.waitForSelector('.modes .portrait'); await p.evaluate(() => document.fonts.ready); await rest(500);
+  await p.goto(url, { waitUntil: 'domcontentloaded' }); await p.waitForSelector('.room-sitter .portrait'); await p.evaluate(() => document.fonts.ready); await rest(500);
   await p.screenshot({ path: `${out}/${name}.png` as `${string}.png` });
   ok('nothing overlaps or is cut', !(await look()).length, await look());
   for (const t of TEACHERS) {
-    await p.evaluate((id) => localStorage.setItem('samjhao:teacher', id), t.id); await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForSelector('.modes .portrait'); await rest(450);
+    await p.evaluate((id) => localStorage.setItem('samjhao:teacher', id), t.id); await p.reload({ waitUntil: 'domcontentloaded' }); await p.waitForSelector('.room-sitter .portrait'); await rest(450);
     const c = await p.evaluate(() => { const bg = (s: string) => { const e = document.querySelector(s); return e && getComputedStyle(e).backgroundColor; }; return { room: bg('.hero'), side: bg('.side-bar'), mini: bg('.side-bar .mini'), root: getComputedStyle(document.documentElement).getPropertyValue('--room') }; });
     const x = await look(); ok(`${t.name}: the room and the side bar share the colour`, c.root === t.bg && (w < 1000 || (!!c.side && c.side !== c.room)) && !x.length, [c, x]);
     if (name === 'desktop' || name === 'phone') await p.screenshot({ path: `${out}/${name}-${t.id}.png` as `${string}.png` });
@@ -41,7 +41,7 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['wide', 1920, 1080], ['lapt
   for (const l of LANGUAGES) { await p.select('.start select', l.id); await rest(90); const x = await look(); if (x.length) wrong.push([l.id, x]); if (l.id === 'ta' || l.id === 'ml') await p.screenshot({ path: `${out}/${name}-in-${l.id}.png` as `${string}.png` }); }
   ok('every language fits', !wrong.length, wrong); await p.select('.start select', 'hinglish'); await rest(100);
   await p.click('.choose .by'); await rest(250);
-  ok('the list of teachers opens in full', await p.$eval('.pick', (e) => { const r = e.getBoundingClientRect(), m = document.elementFromPoint(r.left + 40, Math.min(r.bottom - 30, innerHeight - 5)); return !!m && e.contains(m) && r.bottom <= document.querySelector('.hero')!.getBoundingClientRect().bottom; }));
+  ok('the list of teachers opens in full', await p.$eval('.pick', (e) => { const r = e.getBoundingClientRect(), m = document.elementFromPoint(r.left + 40, Math.min(r.bottom - 30, innerHeight - 5)); return !!m && e.contains(m) && r.top >= 0 && r.bottom <= document.querySelector('.hero')!.getBoundingClientRect().bottom; }));
   await p.screenshot({ path: `${out}/${name}-list.png` as `${string}.png` });
   await p.evaluate(() => [...document.querySelectorAll<HTMLElement>('.pick button')][2].click()); await rest(500);
   ok('choosing another teacher changes the room at once', (await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--room'))) === TEACHERS[2].bg);

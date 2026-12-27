@@ -1,8 +1,8 @@
 import type { Line } from '../../shared/types.ts';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Arrow, Cross, Down, MicIcon, Paper, Plus } from './icons.tsx';
-import { paint } from './Room.tsx';
-import { Meaning, Modes, Own } from './Modes.tsx';
+import { Arrow, Away, Cross, Down, MicIcon, Paper, Plus } from './icons.tsx';
+import { paint, Sitter } from './Room.tsx';
+import { Meaning, Modes, Own, POSE } from './Modes.tsx';
 import type { Mode } from '../../shared/modes.ts';
 import { Choose } from './Choose.tsx';
 import { useHello } from './hello.ts';
@@ -75,10 +75,12 @@ export function Start({ begin, problem, said, first, back }: { begin: (a: Ask) =
   const how = <a className="how" href="#how" onClick={(e) => { e.preventDefault(); const h = document.getElementById('how')!; h.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' }); h.focus({ preventScroll: true }); }}><span lang={langTag(lang)}>{t.how}</span><Down /></a>;
   return (
     <>
-    <div className={`start hero way-${on}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={(e) => { if (!e.relatedTarget) setOver(false); }} onDrop={(e) => { e.preventDefault(); setOver(false); add(e.dataTransfer.files); }}>
+    <div className="start hero" onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={(e) => { if (!e.relatedTarget) setOver(false); }} onDrop={(e) => { e.preventDefault(); setOver(false); add(e.dataTransfer.files); }}>
       <main>
         <h1 lang={langTag(lang)}>{t.ask}</h1>
         <p className="what" lang={langTag(lang)}>{t.what}</p>
+        <Sitter who={who} mood={POSE[on]} hello={hello} />
+        <div className="bench">
         <form lang={langTag(lang)} onSubmit={(e) => { e.preventDefault(); go(); }}>
           <div className={over ? 'box over' : 'box'}>
             {files.length > 0 && (
@@ -110,16 +112,17 @@ export function Start({ begin, problem, said, first, back }: { begin: (a: Ask) =
         </form>
         <section className="ways" aria-labelledby="ways">
           <h2 id="ways" lang={langTag(lang)}>{t.howLearn}</h2>
-          <Modes who={who} lang={lang} on={on} pick={setWay} />
+          <Modes lang={lang} on={on} pick={setWay} />
           <Meaning lang={lang} on={on} />
           {choose && <Own who={who} lang={lang} film={film} on={on === 'self'} pick={() => setWay('self')} />}
         </section>
         {!choose && !voice && <div className="room-asks" lang={langTag(lang)}>
           <h2>{asks?.length ? t.yours : t.or}</h2>
-          {!asks ? <ul className="coming" aria-hidden>{[1, 2, 3].map((n) => <li key={n} />)}</ul> : <ul>{[...new Set([...asks, t.sky, t.ball, t.thunder])].slice(0, 3).map((q) => <li key={q}><button type="button" onClick={() => ask({ text: q })}>{q}</button></li>)}</ul>}
+          {!asks ? <ul className="coming" aria-hidden>{[1, 2, 3].map((n) => <li key={n} />)}</ul> : <ul>{[...new Set([...asks, t.sky, t.ball, t.thunder])].slice(0, 3).map((q) => <li key={q}><button type="button" onClick={() => ask({ text: q })}>{q}<Away /></button></li>)}</ul>}
         </div>}
+        {how}
+        </div>
       </main>
-      {how}
     </div>
     <Landing who={who} lang={lang} hello={hello} pickTeacher={pickTeacher} pickLang={pickLang} ask={ask} />
     </>

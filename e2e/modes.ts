@@ -7,7 +7,9 @@ import { LANGUAGES } from '../shared/languages.ts';
 import { kit, launch, rest, tally, world, type Kit } from './study-kit.ts';
 const [port, out, pdf, home] = process.argv.slice(2), url = `http://localhost:${port}`, w = world(Number(port)), b = await launch();
 const on = (k: Kit) => k.p.evaluate(() => [...document.querySelectorAll('.ways [aria-pressed=true]')].map((e) => /way-\w+/.exec(e.className)![0]).join());
-const page = (k: Kit) => k.p.evaluate(() => getComputedStyle(document.querySelector('.start')!).backgroundColor);
+const pose = (k: Kit) => k.p.evaluate(() => document.querySelector('.room-sitter .portrait')!.getAttribute('data-mood'));
+/** Where each icon sits in its button, and how big it is. */
+const icons = (k: Kit) => k.p.evaluate(() => new Set([...document.querySelectorAll('.ways .modes button')].map((b) => { const r = b.getBoundingClientRect(), s = b.querySelector('svg')!.getBoundingClientRect(); return [r.right - s.right, r.bottom - s.bottom, s.width].map(Math.round).join(); })).size);
 /** A saved lesson with six full slides, in the middle of being taught. */
 const inLesson = async (k: Kit) => { const l = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../evals/fixtures/light.json'), 'utf8')), id = `modes-${Math.random().toString(36).slice(2, 8)}`; fs.writeFileSync(`${home}/data/lessons/${id}.json`, JSON.stringify({ ...l, id, topic: 'light', teacher: 'meera', mode: 'exam', intro: [] })); await k.p.goto(`${url}/#/lesson/${id}`); await k.p.reload(); await k.p.waitForSelector('.start .big'); await k.p.click('.start .big'); await k.p.waitForSelector('.switch', { timeout: 20_000 }); return id; };
 const made = (k: Kit) => k.p.evaluate(async () => { const id = location.hash.split('/').pop()!; return id && id.length > 6 ? (await (await fetch(`/api/lessons/${id}`)).json()) as any : null; });
@@ -23,7 +25,7 @@ const fits = (k: Kit) => k.p.evaluate(() => { const bad: string[] = []; if (docu
 const jobs: (() => Promise<void>)[] = [
   async () => {
     const k = await open('topic'), got = sent(k); k.ok('the normal one is chosen at first', (await on(k)) === 'way-normal'); k.ok('no “by myself” without a PDF', !(await k.p.$('.own')));
-    const before = await page(k); await k.click('.way-exam:is(button)'); await rest(500); k.ok('a click chooses another and the page takes its colour', (await on(k)) === 'way-exam' && (await page(k)) !== before);
+    await k.click('.way-exam:is(button)'); await rest(500); k.ok('a click chooses another and the teacher takes up its thing', (await on(k)) === 'way-exam' && (await pose(k)) === 'marking'); k.ok('the icons stay in line', (await icons(k)) === 1);
     await k.p.type('.box textarea', 'friction'); await k.p.keyboard.press('Enter'); await k.until('Enter starts it, with the mode', async () => got[0] === 'exam -', 5000); await k.until('the lesson has it', async () => (await made(k))?.mode === 'exam', 20_000); k.ok('no errors in the page', !k.errors.length, k.errors);
   },
   async () => {
@@ -50,7 +52,7 @@ const jobs: (() => Promise<void>)[] = [
     const k = await open(name, { w: width, h: height }); await add(k); const wrong: unknown[] = [];
     for (const l of LANGUAGES) { await k.p.select('.start select', l.id); await rest(120); const x = await fits(k); if (x.length) { wrong.push([l.id, x]); await k.shot(l.id); } }
     k.ok('every language fits', !wrong.length, wrong); await k.p.select('.start select', 'hinglish');
-    for (const t of TEACHERS) { await k.p.evaluate((id) => localStorage.setItem('samjhao:teacher', id), t.id); await k.p.reload(); await k.p.waitForSelector('.modes'); await rest(400); await (await k.p.$('.ways'))!.screenshot({ path: `${out}/${name}-${t.id}.png` as `${string}.png` }); }
+    for (const t of TEACHERS) { await k.p.evaluate((id) => localStorage.setItem('samjhao:teacher', id), t.id); await k.p.reload(); await k.p.waitForSelector('.modes'); await rest(400); await k.p.screenshot({ path: `${out}/${name}-${t.id}.png` as `${string}.png` }); }
     k.ok('no errors in the page', !k.errors.length, k.errors);
   }),
 ];
