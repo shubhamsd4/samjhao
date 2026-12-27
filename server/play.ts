@@ -5,17 +5,19 @@ import type { Hono } from 'hono';
 import { stream } from 'hono/streaming';
 import { claude, SKETCH, SWIFT } from './claude.ts';
 import { ROOT, env } from './env.ts';
-import { BALL, RAIN } from '../shared/play/examples.ts';
+import { canDraw, picture, pictureOf } from './picture.ts';
+import { BOAT, CROP } from '../shared/play/examples.ts';
 import { KINDS, LOOKS, problems, readRow, type Row } from '../shared/play/scene.ts';
 
 export type PlayModel = 'haiku' | 'think' | 'swift' | 'sonnet' | 'opus';
 const by = (m: PlayModel): { eyes?: boolean; quick?: boolean; model?: typeof SKETCH | typeof SWIFT | 'claude-haiku-5-5'; effort?: 'low' } => (m === 'haiku' ? { eyes: true, quick: true } : m === 'think' ? { model: 'claude-haiku-5-5', effort: 'low' } : m === 'swift' ? { model: SWIFT, quick: true } : m === 'sonnet' ? { model: SKETCH } : {});
 
-export const PLAY_RULES = `You are the best teacher in the world. You make one small world on a screen that the learner plays with, so that one idea becomes obvious by trying it. An engine draws it, moves it and takes care of the layout of sliders, numbers and graphs. You only write rows.
+export const PLAY_RULES = `You are the best teacher in the world. You make one small world on a screen that the learner plays with, so that one idea becomes obvious by trying it. It looks like a film: a painter makes a photo-real picture of the place and of every real thing from your words, each cut out by itself, and an engine moves them and takes care of the layout of sliders, numbers and graphs. You only write rows.
 
-Reply with rows only: one JSON object on each line, nothing else, no blank lines, no code fence. Be brief: 14 to 24 rows. Write them in this order, because each is shown the moment it is written: scene, var, state, calc, thing (biggest first), number, graph, act, try, tell, when.
+Reply with rows only: one JSON object on each line, nothing else, no blank lines, no code fence. Be brief: 16 to 26 rows. Write them in this order, because each is shown the moment it is written: scene, pic, var, state, calc, thing (what is behind first), number, graph, act, try, tell, when.
 
-{"k":"scene","title":"","look":"table","mode":"live","ask":""}  look: ${LOOKS.join(' ')}. mode "live": always moving, and a slider works at once. Mode "go": it waits, and an act starts it from the beginning (a throw, a push, a fall, a race). ask: the question they will find out by playing, one short line.
+{"k":"scene","title":"","look":"table","mode":"live","ask":"","place":"","later":"","change":""}  place: what the painter paints behind everything, in English, one sentence: a real, beautiful, fitting place, empty in the middle. It must not show the main thing or anything else you put on the stage: for a volcano it is a wide empty plain, never a mountain. later and change: optional, only when the place itself changes with the idea (dry, flooded, night, polluted): what is then different, in English, and a formula from 0 (as place) to 1 (as later). look, the nearest of: ${LOOKS.join(' ')}. mode "live": always moving, and a slider works at once. Mode "go": it waits, and an act starts it from the beginning (a throw, a push, a fall, a race). ask: the question they will find out by playing, one short line.
+{"k":"pic","id":"","pic":"","later":""}  a picture the painter makes of one real thing. pic: in English, exact and concrete, such as "A blue Indian auto rickshaw facing right", one whole object with nothing around it. later: optional, for a thing that turns into another state: what is then different, such as wilted, melted, rusted, erupting. 1 to 4 of these rows, right after the scene. Things name them by their id.
 {"k":"var","id":"","label":"","min":0,"max":1,"value":0.5,"step":0.1,"unit":""}  a slider. 1 to 3 of them. Only what matters for the idea.
 {"k":"state","id":"","start":"","rate":"","min":"","max":""}  a number that changes with time: rate is how much it changes in one second. min and max are optional. When something lands or stops, its speed must stop too: make the rate 0 from then on.
 {"k":"calc","id":"","be":""}  a number that follows from others.
@@ -29,13 +31,16 @@ Reply with rows only: one JSON object on each line, nothing else, no blank lines
 
 FORMULAS are strings with numbers, ids, + - * / % ^ ( ) < > <= >= == && || ? : and min max abs sqrt exp log floor round sign sin cos tan atan2 clamp(x,a,b) mix(a,b,k). Angles are in degrees. t is the seconds since it began. Every id you use must be defined, and be unique. The numbers must be true: real laws and real values, scaled to the stage by a calc.
 THE STAGE is 100 wide and 56 high, y goes down, the floor is at y 48. A thing's x is its middle and y is its LOWER edge, so what stands on the floor has y 48. Keep everything between x 6 and 94 and y 6 and 50 for every slider value: scale and clamp for that. Leave room between things, because labels go under them.
-KINDS: icon (icon: the standard English name of an emoji, such as "seedling", "sun", "automobile", "bank", "person walking"; w 8 to 26), disc and box (color, w, h; for what has no emoji), tank (a glass that is filled: level 0 to 1, color, w, h), pile (count of an icon, stacked: icon, count 0 to 60, w), rod (a beam or a rope: x y x2 y2, color), arrow (a force or a direction: from x y to x2 y2, color, label), flow (things that travel all the time from one thing to another: "from":"id","to":"id", rate 0 to 10 in a second, and an icon or a color).
+KINDS: real (any real thing: pic is the id of its picture; w 8 to 50 and h in its true proportions; change, only when its picture has a later: a formula from 0, as pic, to 1, as later), water (a body of clear water in front of what is in it, such as a river, a sea or a flood: x its middle, y its lower edge, w, h; its surface is at y - h; color brown for mud; what floats is written before it), icon (only for a sign or an idea that is no real thing; icon: the standard English name of an emoji, such as "seedling", "sun", "automobile", "bank", "person walking"; w 8 to 26), disc and box (color, w, h; for what has no emoji), tank (a glass that is filled: level 0 to 1, color, w, h), pile (many of one small thing, stacked: pic, the id of a picture of a single one, count 0 to 60, w), rod (a beam or a rope: x y x2 y2, color), arrow (a force or a direction: from x y to x2 y2, color, label), flow (things that travel all the time from one thing to another: "from":"id","to":"id", rate 0 to 10 in a second, and a color, or a pic id when they are real things such as trucks).
 Any number of a thing can be a formula: x y w h turn (degrees) fade (0 to 1) level count rate. label is short and may hold numbers: "Speed {round(v)}". drag: the id of a var, when the learner can take hold of the thing itself to change it; its x or y must depend on that var. bob:true lets a living thing breathe.
+Things are drawn in the order they are written: what comes later is in front. What lies in a thing is written before it, so that the thing hides its lower part.
+PICTURES: things that look the same share one pic. Never a real person's likeness, a brand, or any writing in a pic. For what is inside something, ask for it cut open: "A human heart cut open from the front, showing its four chambers". For what can't be seen, such as molecules or cells, ask for a beautiful scientific model of it.
 Colours: ink blue sky red gold green brown purple white grey.
 
 WHAT MAKES IT GOOD
-- The idea is seen in the things themselves, not only in numbers: they grow, move, fill, wilt, pile up, race. Moving any slider must change something on the stage at once and clearly.
-- One world the learner knows from Indian daily life, 4 to 9 things. Two side by side are best when a difference is the idea.
+- It is beautiful: one large main thing (w 26 to 50) that carries the idea, and few others. No icons or boxes where a real thing can be.
+- The idea is seen in the things themselves, not only in numbers: they grow, move, fill, wilt, pile up, race. Moving any slider must change something on the stage at once and clearly: from one end to the other the main thing moves, grows or changes by a third of the stage or more.
+- One world the learner knows from Indian daily life, 3 to 7 things. Two side by side are best when a difference is the idea.
 - For what has no numbers of its own, such as a process or history, a slider can be time, distance or how much there is of something.
 - The extremes are worth trying: something surprising and true happens there.
 - What rests on something touches it: its y is the top of what it lies on. Every thing has a label, except boxes and rods that are only ground.
@@ -46,7 +51,28 @@ WHAT MAKES IT GOOD
 - Text is short, warm and simple.
 
 TWO GOOD ONES, in Hinglish. Yours is about something else, so make your own world.
-${[BALL, RAIN].map((x) => x.map((r) => JSON.stringify(r)).join('\n')).join('\n\n')}`;
+${[BOAT, CROP].map((x) => x.map((r) => JSON.stringify(r)).join('\n')).join('\n\n')}`;
+
+/** The most pictures one scene may have made. */
+const MOST = 8;
+/** Starts the pictures a row asks for, and tells where they will be. */
+export function dresser() {
+  let made = 0; const named = new Map<string, { src: string; src2?: string }>();
+  return (r: Row): Row | null => {
+    if (r.k === 'pic') {
+      if (r.pic.trim() && canDraw() && made < MOST) { const later = made + 1 < MOST ? r.later?.trim().slice(0, 300) : undefined; made += later ? 2 : 1; named.set(r.id, picture('thing', r.pic.trim().slice(0, 400), later || undefined)); }
+      return null;
+    }
+    if (r.k !== 'scene' && r.k !== 'thing') return r;
+    const { src: _a, src2: _b, ...own } = r, words = own.k === 'scene' ? own.place : own.pic, ready = own.k === 'thing' && own.pic ? named.get(own.pic) : undefined, later = own.later && own.change !== undefined ? own.later : undefined;
+    const at = (p: { src: string; src2?: string }) => ({ src: `/api/play/picture/${p.src}`, ...(p.src2 && own.change !== undefined ? { src2: `/api/play/picture/${p.src2}` } : {}) });
+    if (ready) return { ...own, ...at(ready) } as Row;
+    if (typeof words !== 'string' || !words.trim() || !canDraw() || made >= MOST) return own as Row;
+    made += later ? 2 : 1;
+    const p = picture(own.k === 'scene' ? 'place' : 'thing', words.trim().slice(0, 400), later ? String(later).trim().slice(0, 300) : undefined);
+    return { ...own, ...at(p) } as Row;
+  };
+}
 
 const inLang = (lang: string) => (lang === 'en' ? 'All text is in simple English.' : 'All text is in everyday Hinglish: Hindi as people speak it with the usual English words, written in Latin letters for title, ask, labels, and in Devanagari with English words in Latin letters for every say.');
 
@@ -71,8 +97,8 @@ export async function writePlay(topic: string, lang: string, onRow: (r: Row) => 
   };
   const ask = `The idea: ${topic}\n${inLang(lang)}`;
   await read(ask);
-  const merged = () => { const m = new Map<string, Row>(); rows.forEach((r, n) => m.set('id' in r ? `${r.k === 'thing'}${r.id}` : r.k === 'scene' || r.k === 'act' ? r.k : r.k === 'try' ? `try ${r.label}` : `${n}`, r)); return [...m.values()]; };
-  const bad = [...dropped.map((x) => `This row could not be read: ${x.slice(0, 200)}`), ...problems(merged(), lang)].slice(0, 8);
+  const merged = () => { const m = new Map<string, Row>(); rows.forEach((r, n) => m.set('id' in r ? `${r.k === 'thing' || r.k === 'pic' ? r.k : ''} ${r.id}` : r.k === 'scene' || r.k === 'act' ? r.k : r.k === 'try' ? `try ${r.label}` : `${n}`, r)); return [...m.values()]; };
+  const bad = [...dropped.map((x) => `This row could not be read: ${x.slice(0, 200)}`), ...problems(merged().filter((r) => r.k !== 'pic'), lang)].slice(0, 8);
   note?.({ bad, dropped });
   if (bad.some((b) => !b.endsWith('has no label.'))) await read(`${ask}\n\nThis was written:\n${rows.map((r) => JSON.stringify(r)).join('\n')}\n\nProblems:\n- ${bad.join('\n- ')}\n\nWrite only the rows that have to change or are missing, each complete. A row with the same id or label takes the place of the old one. If a when or a tell is wrong, write all the when and tell rows again: they take the place of all the old ones.`, true);
   return merged();
@@ -100,11 +126,15 @@ export function iconFor(wish: string): string | null {
 }
 
 /** What this demo has cost so far. `PLAY_USD` is the most it may cost, whatever is left of the whole budget. */
-const mine = () => { try { return fs.readFileSync(path.join(ROOT, '.data/spend.jsonl'), 'utf8').split('\n').reduce((n, l) => (l.includes('"claude:play') ? n + JSON.parse(l).usd : n), 0); } catch { return 0; } };
+const mine = () => { try { return fs.readFileSync(path.join(ROOT, '.data/spend.jsonl'), 'utf8').split('\n').reduce((n, l) => (/"(claude|openai):play/.test(l) ? n + JSON.parse(l).usd : n), 0); } catch { return 0; } };
 const full = () => mine() >= Number(env('PLAY_USD') || 1);
-const FULL = { error: 'Demo ka $1 ka limit poora ho gaya. Ready-made scenes abhi bhi chalte hain.' };
+const FULL = { error: 'Demo ka kharcha poora ho gaya. Ready-made scenes abhi bhi chalte hain.' };
 
 export function playRoutes(app: Hono) {
+  app.get('/api/play/picture/:id', async (c) => {
+    const b = await pictureOf(c.req.param('id'))?.catch(() => null);
+    return b ? c.body(new Uint8Array(b), 200, { 'content-type': 'image/webp', 'cache-control': 'max-age=86400' }) : c.json({ error: 'Not found.' }, 404);
+  });
   app.get('/api/play/icon/:name', (c) => {
     const file = iconFor(c.req.param('name').slice(0, 80));
     if (!file) return c.json({ error: 'Not found.' }, 404);
@@ -118,7 +148,8 @@ export function playRoutes(app: Hono) {
     return stream(c, async (out) => {
       let last: Promise<unknown> = Promise.resolve();
       const tell = (x: unknown) => { last = last.then(() => out.write(JSON.stringify(x) + '\n')).catch(() => {}); };
-      try { await writePlay(topic, lang, tell, model, (n) => tell({ k: 'ready', fixing: n.bad.length }), () => tell({ k: 'sweep' })); tell({ k: 'done' }); }
+      const dress = dresser();
+      try { await writePlay(topic, lang, (r) => { const x = dress(r); if (x) tell(x); }, model, (n) => tell({ k: 'ready', fixing: n.bad.length }), () => tell({ k: 'sweep' })); tell({ k: 'done' }); }
       catch (e) { console.error('play:', (e as Error).message); tell({ k: 'error', message: (e as Error).name === 'BudgetError' ? (e as Error).message : 'This scene could not be made. Please try again.' }); }
       await last;
     });

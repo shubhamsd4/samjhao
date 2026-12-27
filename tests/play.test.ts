@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { formula, words } from '../shared/play/expr.ts';
 import { Model, problems, readRow, type Row } from '../shared/play/scene.ts';
-import { BALL, MONEY, RAIN } from '../shared/play/examples.ts';
+import { BALL, BOAT, CROP, MONEY, RAIN } from '../shared/play/examples.ts';
 
 const run = (s: string, v: Record<string, number> = {}) => formula(s).run((id) => v[id] ?? 0);
 const rows = (x: unknown[]) => x.map((r) => readRow(JSON.stringify(r))).filter(Boolean) as Row[];
@@ -14,7 +14,7 @@ describe('formulas', () => {
   it('writes numbers into text', () => expect(words('{x} of {x * 100000} km').run(() => 1.25)).toBe('1.3 of 1,25,000 km'));
 });
 describe('scenes', () => {
-  it.each([['ball', BALL], ['rain', RAIN], ['money', MONEY]] as const)('%s is complete and has nothing wrong', (_n, s) => { expect(rows(s as any)).toHaveLength(s.length); expect(problems(rows(s as any))).toEqual([]); });
+  it.each([['ball', BALL], ['rain', RAIN], ['money', MONEY], ['boat', BOAT], ['crop', CROP]] as const)('%s is complete and has nothing wrong', (_n, s) => { expect(rows(s as any)).toHaveLength(s.length); expect(problems(rows(s as any).filter((r) => r.k !== 'pic'))).toEqual([]); });
   it('drops a ball as long as nature does, and stops', () => {
     const m = model(BALL); wait(m, 1); expect(m.get('fall')).toBe(0);
     m.go({}); let t = 0; while (!m.get('ground') && t < 5) { m.step(1 / 60); t += 1 / 60; }

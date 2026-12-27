@@ -6,7 +6,7 @@ import { Graph, View } from './view.ts';
 
 const root = document.getElementById('play')!, NAMES: Record<string, string> = { carrom: 'Carrom', plant: 'Paudha', interest: 'Byaaj', heart: 'Dil', price: 'Pyaaz', history: 'Silk Road' };
 root.innerHTML = `<header><b>Samjhao</b><form><input name="topic" aria-label="Kya samajhna hai?" placeholder="Kuch bhi likho: jaise, naav doobti kyun nahi?" maxlength="300" autocomplete="off"><button>Banao</button></form><nav aria-label="Bani hui duniya">${Object.entries(NAMES).map(([k, n]) => `<button data-n="${k}">${n}</button>`).join('')}</nav></header>
-<main><section class="world"><div class="top"><h1></h1><div class="chips"></div></div><svg class="stage" role="img"></svg><div class="wait" hidden></div></section>
+<main><section class="world"><svg class="stage" role="img"></svg><div class="top"><h1></h1><div class="chips"></div></div><div class="wait" hidden></div></section>
 <aside hidden><h2></h2><svg class="graph"></svg></aside>
 <section class="desk"><div class="say" aria-live="polite"><button class="sound" aria-pressed="false" title="Awaaz">Awaaz off</button><p></p></div><div class="hands"><div class="sliders"></div><button class="act" hidden></button></div><div class="tries"></div>
 <form class="ask" hidden><input name="q" aria-label="Teacher se poochho" placeholder="Teacher se poochho: agar dhoop na ho toh?" maxlength="300" autocomplete="off"><button>Poochho</button></form></section></main><footer></footer>`;

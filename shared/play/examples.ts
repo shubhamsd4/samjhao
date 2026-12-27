@@ -42,3 +42,33 @@ export const MONEY = [
   { k: 'graph', id: 'g', title: 'Saal ke saath', over: 'yr', lines: [{ be: 'day * 365 * yr', name: 'Bachat' }] },
   { k: 'try', label: '20 saal', say: 'बीस साल तक चलो।', set: { yr: 20 } }, { k: 'tell', if: 'sum > 1000000', say: 'दस लाख से ऊपर।' },
 ];
+/** These two show a model how a scene with real pictures is written. */
+export const BOAT = [
+  { k: 'scene', title: 'Naav kyun tairti hai', look: 'water', mode: 'live', ask: 'Kitne patthar par naav doobegi?', place: 'A wide calm river between low green hills under a soft blue sky, the water fills the lower half' },
+  { k: 'pic', id: 'boat', pic: 'An empty open wooden rowing boat, the whole hull down to its keel' }, { k: 'pic', id: 'stone', pic: 'One rounded grey granite stone' },
+  { k: 'var', id: 'n', label: 'Patthar', min: 0, max: 24, value: 6, step: 1 },
+  { k: 'calc', id: 'mass', be: '150 + n * 60' }, { k: 'calc', id: 'sunk', be: 'mass > 1300' }, { k: 'calc', id: 'goal', be: 'sunk ? 54 : 31 + 8 * mass / 1300' },
+  { k: 'state', id: 'low', start: 'goal', rate: '(goal - low) * 2.5' },
+  { k: 'thing', id: 'stones', kind: 'pile', pic: 'stone', x: 50, y: 'low - 4', w: 24, count: 'n', label: '{n * 60} kg patthar' },
+  { k: 'thing', id: 'boat', kind: 'real', pic: 'boat', x: 50, y: 'low', w: 46, h: 10, turn: 'sunk ? 5 : 0', bob: true, label: 'Naav' },
+  { k: 'thing', id: 'river', kind: 'water', x: 50, y: 56, w: 100, h: 25 },
+  { k: 'thing', id: 'weight', kind: 'arrow', x: 84, y: 14, x2: 84, y2: '16 + mass / 90', color: 'red', label: 'Wazan {mass} kg' },
+  { k: 'thing', id: 'push', kind: 'arrow', x: 14, y: 50, x2: 14, y2: '48 - min(mass, 1300) / 90', color: 'sky', label: 'Paani ka dhakka {min(mass, 1300)} kg' },
+  { k: 'number', id: 'left', label: 'Aur kitna utha sakti hai', be: '{max(0, 1300 - mass)} kg' },
+  { k: 'try', label: 'Khaali naav', say: 'खाली नाव को देखो, बस ज़रा सी पानी में है।', set: { n: 0 } }, { k: 'try', label: 'Poori bhari', say: 'अब इसे किनारे तक भर देते हैं।', set: { n: 19 } }, { k: 'try', label: 'Ek patthar zyada', say: 'और बस एक पत्थर और?', set: { n: 20 } },
+  { k: 'tell', if: 'sunk', say: 'डूब गई! नाव जितना पानी हटा सकती है, वज़न उससे ज़्यादा हो गया।' }, { k: 'tell', if: 'mass > 1100 && !sunk', say: 'किनारा बस पानी के पास है। नाव अब लगभग उतना ही पानी हटा रही है जितना हटा सकती है।' },
+];
+export const CROP = [
+  { k: 'scene', title: 'Paani aur fasal', look: 'grass', mode: 'live', ask: 'Bina paani ke paudha kitne din tikega?', place: 'A green Indian farm field with rich dark soil, a few trees far away and a soft morning sky', later: 'the soil is bone dry and deeply cracked, the grass is yellow and the sky is hazy and hot', change: 'dry' },
+  { k: 'pic', id: 'plant', pic: 'One healthy tomato plant with green leaves growing from a small mound of soil', later: 'the same plant is completely wilted, its leaves hang down brown and dry' },
+  { k: 'pic', id: 'can', pic: 'A metal watering can, its spout pointing to the left' }, { k: 'pic', id: 'tomato', pic: 'One ripe red tomato' },
+  { k: 'var', id: 'water', label: 'Roz ka paani', min: 0, max: 10, value: 5, step: 0.5, unit: 'litre' }, { k: 'var', id: 'day', label: 'Din', min: 0, max: 30, value: 6, step: 1 },
+  { k: 'calc', id: 'dry', be: 'clamp((4 - water) / 4 * day / 12, 0, 1)' }, { k: 'calc', id: 'grown', be: 'day / 30 * (1 - dry)' },
+  { k: 'thing', id: 'plant', kind: 'real', pic: 'plant', change: 'dry', x: 40, y: 49, w: '20 + grown * 14', h: '24 + grown * 16', bob: true, label: 'Din {day}' },
+  { k: 'thing', id: 'can', kind: 'real', pic: 'can', x: 78, y: 30, w: 20, h: 15, turn: 'water > 0.2 ? -22 : 0', fade: '0.45 + 0.55 * (water > 0.2)', label: '{water} litre roz' },
+  { k: 'thing', id: 'drops', kind: 'flow', from: 'can', to: 'plant', rate: 'water', color: 'sky', label: 'Paani' },
+  { k: 'thing', id: 'fruit', kind: 'pile', pic: 'tomato', x: 12, y: 49, w: 14, count: 'max(0, grown - 0.3) * 40', label: '{round(max(0, grown - 0.3) * 40)} tamatar' },
+  { k: 'number', id: 'wet', label: 'Mitti mein nami', be: '{round((1 - dry) * 100)}%' },
+  { k: 'try', label: 'Theek paani', say: 'रोज़ पाँच लीटर, और पूरा महीना। देखो कैसे बढ़ता है।', set: { water: 5, day: 30 } }, { k: 'try', label: 'Aadha paani', say: 'अब पानी आधा कर देते हैं।', set: { water: 2.5, day: 30 } }, { k: 'try', label: 'Bilkul nahi', say: 'और अगर पानी बिलकुल न मिले?', set: { water: 0, day: 14 } },
+  { k: 'tell', if: 'dry > 0.8', say: 'मिट्टी फट गई और पत्ते झुक गए। पानी ही पत्तों को सीधा रखता है।' }, { k: 'tell', if: 'grown > 0.8', say: 'पूरा पानी मिला, तो फल भी लगे!' },
+];

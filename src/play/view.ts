@@ -1,5 +1,5 @@
 /** Draws a scene and keeps it in step with its numbers. Every kind of thing is made once, with care, and then only moved. */
-import { boxOf, FLOOR, H, W, type Box, type Model, type Row, type Thing } from '../../shared/play/scene.ts';
+import { boxOf, FLOOR, H, LOOKS, W, type Box, type Model, type Row, type Thing } from '../../shared/play/scene.ts';
 import { tidy } from '../../shared/play/expr.ts';
 
 const NS = 'http://www.w3.org/2000/svg', S = 10;
@@ -12,6 +12,29 @@ type Attrs = Record<string, string | number>;
 function el(tag: string, a: Attrs = {}, into?: Element): SVGElement { const e = document.createElementNS(NS, tag) as SVGElement; for (const [k, v] of Object.entries(a)) e.setAttribute(k, String(v)); into?.append(e); return e; }
 const put = (e: Element, a: Attrs) => { for (const [k, v] of Object.entries(a)) { const s = typeof v === 'number' ? String(Math.round(v * 100) / 100) : v; if (e.getAttribute(k) !== s) e.setAttribute(k, s); } };
 const icon = (name: string) => `/api/play/icon/${encodeURIComponent(name)}`;
+
+/** A picture with the empty space around it taken off, so that it stands where the thing stands. */
+export interface Cut { url: string; w: number; h: number }
+const ours = (src?: string) => (src && /^\/(api\/play\/picture|made)\/[\w.-]+$/.test(src) ? src : undefined);
+const cuts = new Map<string, Promise<Cut>>();
+const load = async (src: string) => { const i = new Image(); i.src = src; await new Promise((ok, no) => { i.onload = ok; i.onerror = no; }); return i; };
+export function cut(src: string): Promise<Cut> {
+  let c = cuts.get(src);
+  if (!c) {
+    cuts.set(src, (c = (async () => {
+      const i = await load(src), k = Math.min(1, 256 / i.naturalWidth), w = Math.round(i.naturalWidth * k), h = Math.round(i.naturalHeight * k), small = new OffscreenCanvas(w, h).getContext('2d', { willReadFrequently: true })!;
+      small.drawImage(i, 0, 0, w, h);
+      const px = small.getImageData(0, 0, w, h).data; let l = w, r = 0, t = h, b = 0;
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (px[(y * w + x) * 4 + 3] > 60) { l = Math.min(l, x); r = Math.max(r, x + 1); t = Math.min(t, y); b = Math.max(b, y + 1); }
+      if (r <= l || b <= t) return { url: src, w: i.naturalWidth, h: i.naturalHeight };
+      const [x, y, W2, H2] = [l / k, t / k, (r - l) / k, (b - t) / k], fit = Math.min(1, 900 / Math.max(W2, H2)), out = new OffscreenCanvas(Math.round(W2 * fit), Math.round(H2 * fit));
+      out.getContext('2d')!.drawImage(i, x, y, W2, H2, 0, 0, out.width, out.height);
+      return { url: URL.createObjectURL(await out.convertToBlob({ type: 'image/webp', quality: 0.9 })), w: W2, h: H2 };
+    })()));
+    c.catch(() => cuts.delete(src));
+  }
+  return c;
+}
 
 /** The world behind the things: what is far, and the floor. */
 function backdrop(g: Element, look = 'plain') {
@@ -38,25 +61,41 @@ function backdrop(g: Element, look = 'plain') {
 
 interface Part { r: Thing; g: SVGElement; tag: SVGElement; box: Box; side?: string; move: (b: Box, now: number) => void }
 export class View {
-  private back; private low; private mid; private top; private names; private parts = new Map<string, Part>(); private look = ''; private trace: { t: number; y: number[] }[] = []; private held: string | null = null;
+  private back; private photo; private after: SVGElement | null = null; private wide: SVGElement[] = []; private low; private mid; private front; private top; private names; private parts = new Map<string, Part>(); private look = ''; private trace: { t: number; y: number[] }[] = []; private held: string | null = null;
   constructor(readonly svg: SVGSVGElement, readonly m: Model, private changed: (id: string, x: number) => void) {
-    put(svg, { viewBox: `0 0 ${W * S} ${H * S}`, preserveAspectRatio: 'xMidYMid meet' });
+    put(svg, { viewBox: `0 0 ${W * S} ${H * S}`, preserveAspectRatio: 'xMidYMax meet' });
     const defs = el('defs', {}, svg), grad = (id: string, stops: string[], o: Attrs = { x1: 0, y1: 0, x2: 0, y2: 1 }, tag = 'linearGradient') => { const g = el(tag, { id, ...o }, defs); stops.forEach((c, i) => el('stop', { offset: i / (stops.length - 1), 'stop-color': c }, g)); };
     for (const [n, [a, b, c]] of Object.entries(COLOURS)) { grad(`ball-${n}`, [a, b, c], { cx: 0.35, cy: 0.3, r: 0.8 }, 'radialGradient'); grad(`face-${n}`, [a, b, c]); }
+    grad('s-sea', ['#8fd8f0', '#2f8fc0', '#0d4f7d']); grad('s-mud', ['#c79a6b', '#96683c', '#5f3f22']);
     grad('s-day', ['#8fcdfb', '#dff3ff']); grad('s-space', ['#0d0b26', '#2a2360']); grad('s-water', ['#7cc9f5', '#1f6fb8']); grad('s-grass', ['#6fbf73', '#3f8f52']); grad('s-road', ['#7d7b92', '#55536b']);
     grad('s-room', ['#ffe9c9', '#fbd9a0']); grad('s-lab', ['#f3f5ff', '#dfe4fd']); grad('s-plain', ['#fdf6e4', '#f7e3b0']); grad('s-wood', ['#c98d5a', '#8f5a30']); grad('s-bench', ['#c9cdea', '#9ea4cf']); grad('s-sand', ['#eccb80', '#dcb562']);
     const soft = el('filter', { id: 'soft', x: '-50%', y: '-50%', width: '200%', height: '200%' }, defs); el('feGaussianBlur', { stdDeviation: 5 }, soft);
-    this.back = el('g', {}, svg); this.low = el('g', {}, svg); this.mid = el('g', {}, svg); this.top = el('g', {}, svg); this.names = el('g', {}, svg);
+    this.back = el('g', {}, svg); this.photo = el('g', {}, svg); this.low = el('g', {}, svg); this.mid = el('g', {}, svg); this.front = el('g', {}, svg); this.top = el('g', {}, svg); this.names = el('g', {}, svg);
   }
   /** Takes in a row that has just been written. */
   add(r: Row) {
     if (r.k === 'scene' && r.look !== this.look) backdrop(this.back, (this.look = r.look ?? 'plain'));
+    if (r.k === 'scene') this.place(r);
     if (r.k !== 'thing') return;
     const old = this.parts.get(r.id); old?.g.remove(); old?.tag.remove();
-    const g = el('g', { class: 'thing' }, ['arrow', 'flow'].includes(r.kind) ? this.top : r.kind === 'rod' ? this.low : this.mid), tag = el('g', { class: 'tag' }, this.names);
-    el('rect', { rx: 11, fill: '#fff', opacity: 0.88 }, tag); el('text', { 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 650, fill: '#17132e' }, tag);
+    const g = el('g', { class: 'thing' }, ['arrow', 'flow'].includes(r.kind) ? this.top : r.kind === 'rod' ? this.low : r.kind === 'water' ? this.front : this.mid), tag = el('g', { class: 'tag' }, this.names);
+    el('rect', { rx: 11, fill: '#0b1a26', opacity: 0.74 }, tag); el('text', { 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 620, fill: '#fff' }, tag);
     this.parts.set(r.id, { r, g, tag, box: { x: 0, y: 0, w: 0, h: 0 }, move: this.make(r, g) });
     if (r.drag) { g.classList.add('drag'); g.addEventListener('pointerdown', (e) => this.hold(e as PointerEvent, r)); }
+  }
+  /** The painted place takes the drawn one's room as soon as it is there. */
+  private place(r: Extract<Row, { k: 'scene' }>) {
+    const src = ours(r.src), src2 = ours(r.src2);
+    this.photo.replaceChildren(); this.wide = []; this.after = null;
+    const show = async (from: string, change?: Thing['change']) => {
+      const i = await load(from).catch(() => null);
+      if (!i) return;
+      const g = el('g', { class: 'come' }, this.photo);
+      this.wide.push(el('image', { href: from, preserveAspectRatio: 'xMidYMax slice' }, g));
+      if (change !== undefined) this.after = g;
+    };
+    // A place of that kind is there at once. The one made for this idea comes over it.
+    void show(`/play/${LOOKS.includes(r.look ?? '') ? r.look : 'plain'}.webp`).then(() => (src ? show(src) : undefined)).then(() => (src2 ? show(src2, r.change ?? 0) : undefined));
   }
   private hold(e: PointerEvent, r: Thing) {
     e.preventDefault(); this.held = r.id; this.svg.setPointerCapture(e.pointerId);
@@ -72,6 +111,34 @@ export class View {
   }
   private make(r: Thing, g: SVGElement): Part['move'] {
     const m = this.m, c = shade(r.color), v = (x: Thing['x'], or = 0) => m.value(x, or), shadow = () => el('ellipse', { fill: '#17132e', opacity: 0.22, filter: 'url(#soft)' }, g);
+    if (r.kind === 'real') {
+      const s = shadow(), body = el('g', {}, g), ghost = el('ellipse', { class: 'ghost', fill: '#fff', filter: 'url(#soft)' }, body), src = ours(r.src), src2 = ours(r.src2);
+      const pics: { e: SVGElement; c: Cut }[] = [];
+      const lost = () => { ghost.remove(); const e = el('image', { href: icon(r.icon ?? r.id) }, body); e.addEventListener('error', () => { e.remove(); }); pics[0] = { e, c: { url: '', w: 1, h: 1 } }; };
+      const come = (c: Cut) => { ghost.remove(); return { e: el('image', { href: c.url, preserveAspectRatio: 'none' }, el('g', { class: 'come' }, body)), c }; };
+      if (src) void cut(src).then(async (c) => { pics[0] = come(c); if (src2) { const d = await cut(src2).catch(() => null); if (d) pics[1] = come(d); } }, lost); else lost();
+      return (b, now) => {
+        const c = pics[0]?.c, k = c ? Math.min(b.w / c.w, b.h / c.h) : 0, x = b.x * S, y = b.y * S;
+        if (c) { b.w = c.w * k; b.h = c.h * k; }
+        const w = b.w * S, h = b.h * S, up = Math.max(0, FLOOR * S - y), wet = this.wet(b), sway = r.bob ? Math.sin(now / 620 + x) : 0, change = Math.min(1, Math.max(0, v(r.change)));
+        // A soft shadow where it stands. In the air or in water there is none.
+        put(s, { cx: x, cy: y - 2, rx: w * 0.44, ry: Math.max(4, Math.min(16, w * 0.045)), opacity: !wet && up < 20 && this.look !== 'space' ? 0.42 : 0 });
+        put(body, { transform: `translate(${x.toFixed(2)} ${(y - h / 2 + (wet ? sway * 2.5 : 0)).toFixed(2)}) rotate(${(v(r.turn) + (wet ? sway * 0.6 : 0)).toFixed(2)}) translate(0 ${(h / 2).toFixed(2)})${wet || !r.bob ? '' : ` skewX(${(sway * 0.5).toFixed(2)})`}` });
+        put(ghost, { cy: -h / 2, rx: w * 0.36, ry: h * 0.36 });
+        pics.forEach((p, n) => { const q = n ? Math.min((b.w / p.c.w) * 1.1, b.h / p.c.h) : k, pw = p.c.w * q * S, ph = p.c.h * q * S; put(p.e, { x: -pw / 2, y: -ph, width: pw, height: ph, opacity: n ? change : pics.length > 1 ? 1 - Math.max(0, change * 2 - 1) : 1 }); });
+      };
+    }
+    if (r.kind === 'water') {
+      const mud = r.color === 'brown', body = el('path', { fill: `url(#${mud ? 's-mud' : 's-sea'})`, opacity: mud ? 0.86 : 0.62 }, g), glow = [0, 1, 2, 3, 4, 5].map((i) => el('path', { fill: 'none', stroke: '#fff', 'stroke-width': 3 - i * 0.3, opacity: 0.16 - i * 0.015, 'stroke-linecap': 'round' }, g)), back = el('path', { fill: '#fff', opacity: 0.2 }, g), line = el('path', { fill: 'none', stroke: '#fff', 'stroke-width': 3, opacity: 0.75 }, g);
+      return (b, now) => {
+        const wide = b.w >= 96, x = wide ? -900 : (b.x - b.w / 2) * S, w = wide ? 2800 : b.w * S, y = (b.y - b.h) * S, low = wide ? H * S + 600 : b.y * S, n = Math.max(12, Math.round(w / 22));
+        const wave = (at: number, k: number, up: number) => Array.from({ length: n + 1 }, (_, i) => { const px = x + (w * i) / n; return `${(px).toFixed(1)} ${(at + Math.sin(px / 62 + now / 700 + k) * up + Math.sin(px / 27 - now / 480 + k * 2) * up * 0.45).toFixed(1)}`; }).join('L');
+        const on = b.h > 0.3 ? 'visible' : 'hidden'; put(g, { visibility: on });
+        put(body, { d: `M${wave(y, 0, 3)}L${x + w} ${low}L${x} ${low}z` }); put(line, { d: `M${wave(y, 0, 3)}` });
+        put(back, { d: `M${wave(y, 0, 3)}L${wave(y - Math.min(14, b.h * 3), 1.4, 2).split('L').reverse().join('L')}z` });
+        glow.forEach((e, i) => { const at = y + 26 + i * 34; put(e, { d: `M${wave(at, i * 1.9, 7)}`, 'stroke-dasharray': `${90 + i * 26} ${70 + i * 40}`, 'stroke-dashoffset': ((now / 50) * (i % 2 ? 1 : -1)).toFixed(1), visibility: at < Math.min(low, (H + 6) * S) - 6 ? on : 'hidden' }); });
+      };
+    }
     if (r.kind === 'icon' || r.kind === 'disc' || r.kind === 'box') {
       const s = shadow(), body = el('g', {}, g), round = r.kind === 'disc';
       const pic = r.kind === 'icon' ? el('image', { href: icon(r.icon ?? r.id) }, body) : round ? el('ellipse', { fill: `url(#ball-${c})` }, body) : el('rect', { fill: `url(#face-${c})`, rx: 10 }, body);
@@ -96,11 +163,12 @@ export class View {
       };
     }
     if (r.kind === 'pile') {
-      const s = shadow(), each: SVGElement[] = [], body = el('g', {}, g);
+      const s = shadow(), each: SVGElement[] = [], body = el('g', {}, g), src = ours(r.src); let href = src ? '' : icon(r.icon ?? 'coin');
+      if (src) void cut(src).then((c) => c.url, () => icon(r.icon ?? r.id)).then((u) => { href = u; each.forEach((e) => put(e, { href })); });
       return (b) => {
         const n = Math.min(60, Math.max(0, v(r.count, 5))), full = Math.ceil(n), cols = Math.max(1, Math.round(b.w / 5)), size = (b.w / cols) * S * 1.12;
         put(s, { cx: b.x * S, cy: b.y * S + 2, rx: (b.w * S) / 2, ry: 6, opacity: n > 0.1 ? 0.24 : 0 });
-        while (each.length < full) each.push(el('image', { href: icon(r.icon ?? 'coin') }, body));
+        while (each.length < full) each.push(el('image', { href }, body));
         each.forEach((e, i) => {
           const on = i < n, row = Math.floor(i / cols), step = Math.min(size * 0.42, ((b.y - 6) * S) / Math.max(1, Math.ceil(full / cols)));
           put(e, { width: size, height: size, x: (b.x - b.w / 2) * S + ((i % cols) + 0.5) * ((b.w * S) / cols) - size / 2 + ((row * 7) % 5) - 2, y: b.y * S - size - row * step, opacity: on ? (i === full - 1 ? Math.min(1, n - i + 0.001) : 1) : 0 });
@@ -127,22 +195,30 @@ export class View {
       };
     }
     // flow: they travel all the time, more of them when there is more of it
+    const pictured = !!ours(r.src) || !!r.icon, size = r.src ? 54 : 34;
     const path = el('path', { fill: 'none', stroke: COLOURS[c][1], 'stroke-width': 3, 'stroke-dasharray': '2 12', 'stroke-linecap': 'round', opacity: 0.55 }, g), bits: { e: SVGElement; k: number }[] = [];
-    for (let i = 0; i < 16; i++) bits.push({ e: r.icon ? el('image', { href: icon(r.icon), width: 34, height: 34 }, g) : el('circle', { r: 8, fill: `url(#ball-${c})`, stroke: '#fff', 'stroke-width': 1.5 }, g), k: -1 });
+    for (let i = 0; i < 16; i++) bits.push({ e: pictured ? el('image', { href: r.src ? '' : icon(r.icon!), width: size, height: size }, g) : el('circle', { r: 8, fill: `url(#ball-${c})`, stroke: '#fff', 'stroke-width': 1.5 }, g), k: -1 });
+    if (ours(r.src)) void cut(r.src!).then((c) => c.url, () => icon(r.icon ?? r.id)).then((href) => bits.forEach((b) => put(b.e, { href })));
     let due = 0, was = 0;
     return (_b, now) => {
-      const [x, y, x2, y2] = ends(), d = Math.hypot(x2 - x, y2 - y) || 1, lift = Math.min(60, d * 0.18), cx = (x + x2) / 2, cy = (y + y2) / 2 - lift, dt = Math.min(0.1, (now - was) / 1000), rate = Math.min(10, Math.max(0, v(r.rate, 3)));
+      const [x, y, x2, y2] = ends(), d = Math.hypot(x2 - x, y2 - y) || 1, lift = Math.min(60, d * 0.18), slow = pictured ? Math.min(1, d / (size * 5)) : 1, cx = (x + x2) / 2, cy = (y + y2) / 2 - lift, dt = Math.min(0.1, (now - was) / 1000), rate = Math.min(10, Math.max(0, v(r.rate, 3))) * (pictured ? Math.max(0.35, slow) : 1);
       was = now; put(path, { d: `M${x.toFixed(1)} ${y.toFixed(1)}Q${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}`, opacity: rate > 0.05 ? 0.5 : 0.15 });
       due += dt * rate; if (due >= 1) { due %= 1; const f = bits.find((b) => b.k < 0); if (f) f.k = 0; }
       for (const b of bits) {
         if (b.k >= 0) b.k += dt / 1.5; if (b.k > 1) b.k = -1;
         const k = Math.max(0, b.k), u = 1 - k, px = u * u * x + 2 * u * k * cx + k * k * x2, py = u * u * y + 2 * u * k * cy + k * k * y2;
-        put(b.e, { opacity: b.k < 0 ? 0 : Math.min(1, k * 8, (1 - k) * 8), transform: `translate(${(px - (r.icon ? 17 : 0)).toFixed(1)} ${(py - (r.icon ? 17 : 0)).toFixed(1)})` });
+        put(b.e, { opacity: b.k < 0 ? 0 : Math.min(1, k * 8, (1 - k) * 8), transform: `translate(${(px - (pictured ? size / 2 : 0)).toFixed(1)} ${(py - (pictured ? size / 2 : 0)).toFixed(1)})` });
       }
     };
   }
-  private middle(id: string) { const r = this.parts.get(id)?.r; if (!r) return null; const b = boxOf(this.m, r); return { x: b.x * S, y: (b.y - b.h / 2) * S, r: Math.min(b.w, b.h) * 0.55 * S }; }
+  /** Whether something stands in water just now. */
+  private wet(b: Box) { for (const p of this.parts.values()) if (p.r.kind === 'water') { const q = p.box; if (q.h > 0.5 && b.y > q.y - q.h + 0.3 && Math.abs(b.x - q.x) < q.w / 2) return true; } return false; }
+  private middle(id: string) { const p = this.parts.get(id); if (!p) return null; const b = p.box.w > 0 ? p.box : boxOf(this.m, p.r); return { x: b.x * S, y: (b.y - b.h / 2) * S, r: Math.min(b.w, b.h) * 0.55 * S }; }
   frame(now: number) {
+    // The place fills the whole room, however wide it is, and its ground stays at the bottom.
+    const cw = this.svg.clientWidth || 1, ch = this.svg.clientHeight || 1, k = Math.min(cw / (W * S), ch / (H * S)), pw = Math.max(cw / k, (ch / k) * (16 / 9));
+    for (const e of this.wide) put(e, { x: (W * S - pw) / 2, y: H * S - (pw * 9) / 16, width: pw, height: (pw * 9) / 16 });
+    if (this.after) put(this.after, { style: `opacity:${Math.min(1, Math.max(0, this.m.value(this.m.scene?.change, 0))).toFixed(3)}` });
     for (const p of this.parts.values()) {
       p.box = boxOf(this.m, p.r); p.move(p.box, now);
       const fade = this.m.value(p.r.fade, 1); put(p.g, { opacity: Math.min(1, Math.max(0, fade)) });
@@ -155,7 +231,7 @@ export class View {
     // On a small screen the words stay as large as they have to be.
     const big = Math.min(1.9, Math.max(1, 13 / (22 * Math.min(this.svg.clientWidth / (W * S), this.svg.clientHeight / (H * S)) || 1)));
     const taken: Box[] = [], hit = (a: Box, b: Box) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
-    const solid = [...this.parts.values()].filter((p) => !['arrow', 'flow', 'rod'].includes(p.r.kind)).map((p) => ({ p, b: { x: (p.box.x - p.box.w / 2) * S, y: (p.box.y - p.box.h) * S, w: p.box.w * S, h: p.box.h * S } }));
+    const solid = [...this.parts.values()].filter((p) => !['arrow', 'flow', 'rod', 'water'].includes(p.r.kind)).map((p) => ({ p, b: { x: (p.box.x - p.box.w / 2) * S, y: (p.box.y - p.box.h) * S, w: p.box.w * S, h: p.box.h * S } }));
     for (const p of this.parts.values()) {
       const say = p.r.label ? this.m.text(p.r.label) : '';
       put(p.tag, { visibility: say && this.m.value(p.r.fade, 1) > 0.15 ? 'visible' : 'hidden' }); if (!say) continue;
@@ -192,13 +268,13 @@ export class Graph {
     } else series = r.lines.map((l) => Array.from({ length: 61 }, (_, i) => { const x = from + ((to - from) * i) / 60; return [x, m.as(l.be, { [r.over]: x })]; }));
     const end = moving ? Math.max(to, m.t) : to, start = moving ? Math.max(from, end - (to - from)) : from, ys = series.flat().map((p) => p[1]), low = Math.min(0, ...ys), raw = Math.max(low + 1e-6, ...ys), mag = 10 ** Math.floor(Math.log10(raw - low)), top = low + Math.ceil(((raw - low) / mag) * 2 - 1e-9) / 2 * mag;
     const px = (x: number) => X + (PW * (x - start)) / (end - start), py = (y: number) => Y + PH - (PH * (y - low)) / (top - low);
-    let s = [0, 0.5, 1].map((k) => { const y = low + (top - low) * k; return `<path d="M${X} ${py(y)}H${X + PW}" stroke="#17132e" opacity=".12"/><text x="${X - 8}" y="${py(y) + 5}" text-anchor="end" font-size="14" fill="#4f4b68">${short(y)}</text>`; }).join('');
-    s += `<text x="${X}" y="${Y + PH + 20}" font-size="14" fill="#4f4b68">${short(start)}</text><text x="${X + PW}" y="${Y + PH + 20}" text-anchor="end" font-size="14" fill="#4f4b68">${short(end)}</text>`;
+    let s = [0, 0.5, 1].map((k) => { const y = low + (top - low) * k; return `<path d="M${X} ${py(y)}H${X + PW}" stroke="#fff" opacity=".16"/><text x="${X - 8}" y="${py(y) + 5}" text-anchor="end" font-size="14" fill="#b9c7d3">${short(y)}</text>`; }).join('');
+    s += `<text x="${X}" y="${Y + PH + 20}" font-size="14" fill="#b9c7d3">${short(start)}</text><text x="${X + PW}" y="${Y + PH + 20}" text-anchor="end" font-size="14" fill="#b9c7d3">${short(end)}</text>`;
     r.lines.forEach((l, i) => {
       const c = COLOURS[shade(l.color ?? ['blue', 'red', 'green'][i])], pts = series[i].filter((p) => p[0] >= start), at = moving ? pts.at(-1) : ([now, m.as(l.be, { [r.over]: now })] as [number, number]);
       if (pts.length > 1) s += `<path d="M${pts.map((p) => `${px(p[0]).toFixed(1)} ${py(p[1]).toFixed(1)}`).join('L')}" fill="none" stroke="${c[1]}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>`;
       if (at && at[0] >= start && at[0] <= end) s += `<circle cx="${px(at[0])}" cy="${py(at[1])}" r="8" fill="${c[1]}" stroke="#fff" stroke-width="3"/>`;
-      s += `<rect x="${X + i * 118}" y="${Y + PH + 34}" width="14" height="14" rx="4" fill="${c[1]}"/><text x="${X + 20 + i * 118}" y="${Y + PH + 46}" font-size="14" font-weight="600" fill="#17132e">${safe(l.name).slice(0, 40)}</text>`;
+      s += `<rect x="${X + i * 118}" y="${Y + PH + 34}" width="14" height="14" rx="4" fill="${c[1]}"/><text x="${X + 20 + i * 118}" y="${Y + PH + 46}" font-size="14" font-weight="600" fill="#fff">${safe(l.name).slice(0, 40)}</text>`;
     });
     this.svg.innerHTML = s;
   }
