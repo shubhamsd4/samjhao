@@ -80,7 +80,7 @@ export interface ApiLike {
   fit?(id: string, said: { asked: string; heard: string }[], each: (p: Progress) => void, signal: AbortSignal): Promise<void>;
   /** `tried` is what seemed to help or not, so the teacher learns how this learner learns. */
   went?(id: string, step: string, outcome: Outcome, answer?: Learner['answers'][0], tried?: Tried[]): void;
-  over?(id: string): void;
+  over?(id: string, done?: boolean): void;
   quiet?(id: string, at: Where): void;
   guess?(id: string, step: number, g: Guessed): Promise<Line | null>;
   stuck?(id: string, step: number, learner: Learner): Promise<{ think: Line; ask: Line } | null>;
@@ -599,7 +599,7 @@ export class Tutor {
   private async finish() {
     this.show({ kind: 'done' });
     await this.part(async () => { await this.cue('done'); await this.wonder('end'); });
-    this.api.over?.(this.state.lesson!.id);
+    this.api.over?.(this.state.lesson!.id, true);
     for (;;) await this.part(async () => { await this.hear('end'); });
   }
 

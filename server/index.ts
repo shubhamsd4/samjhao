@@ -50,6 +50,8 @@ import { forLesson, forPitch } from './context.ts';
 import { dropPicture, forgetSessions, newTurn, session, trace } from './session.ts';
 import { known, likes } from './lesson.ts';
 import { guestOf, login, userOf } from './login.ts';
+import { owner } from './owner.ts';
+import { jot } from './jot.ts';
 import { ASK_AT, FACT_TYPES, MOST_WORDS, OUTCOMES, WAYS, type Tried } from '../shared/student.ts';
 import type { Care, CheckPart, Learner, Lesson, Line, LookAsk, MadeSlide, Progress, ReplyPart, Source, Why } from '../shared/types.ts';
 
@@ -127,7 +129,7 @@ app.use('/api/*', (c, next) => payFor({ visitor: userOf(c)?.student ?? guestOf(c
 /** Every request is one trace. The camera's quick looks are left out, because there is one every few seconds. */
 app.use('/api/*', (c, next) => {
   const [, , first, id, last] = c.req.path.split('/'), name = first === 'lessons' ? last ?? 'new lesson' : first === 'speech' ? 'voice' : first;
-  return name === 'glance' || name === 'health' || name === 'net' ? next() : request(name, studentOf(c), first === 'lessons' && last ? id : undefined, next);
+  return ['glance', 'health', 'net', 'here', 'owner'].includes(name) ? next() : request(name, studentOf(c), first === 'lessons' && last ? id : undefined, next);
 });
 
 app.get('/api/health', (c) => c.json({ ok: true, sarvam: !!sarvamKey(), claude: !!env('ANTHROPIC_API_KEY'), spent: +spent().toFixed(3), limit: LIMIT, langsmith: tracing(), teacher: TWO ? `two, fast: ${FAST()}` : 'one' }));
@@ -269,6 +271,7 @@ app.post('/api/lessons', bodyLimit({ maxSize: MAX_ALL + 100_000, onError: (c) =>
       pdfs.forEach((f, i) => fs.writeFileSync(path.join(FILES, `${lesson.id}-s${i + 1}.pdf`), f.bytes));
       // The lesson is open from here on: questions work while later slides are still being written.
       open.set(lesson.id, lesson); inLesson(lesson.id);
+      if (!student.startsWith('nobody-')) accounts().visit(lesson.id, student);
       knowing(lesson, student, true);
       const plan = lesson.steps, material = sources.flatMap((s) => (s.moments.length ? s.moments.map((x) => x.text) : s.pages.slice(0, 4).flatMap((p) => p.blocks.map((x) => x.text)))).join(' ').slice(0, 2500);
       // Typed words were looked at before this. Here it is about what a PDF, a video or a recording would teach.
@@ -577,14 +580,20 @@ app.post('/api/lessons/:id/went', async (c) => {
   return c.json({ ok: true });
 });
 /** The lesson is over or was left: the deep teacher looks back at it, with nobody waiting. */
-app.post('/api/lessons/:id/over', (c) => { const l = load(c.req.param('id')); if (TWO) { const s = session(l.id, studentOf(c)); void noteLesson(l, s); void lookBack(l, s); } return c.json({ ok: true }); });
+app.post('/api/lessons/:id/over', async (c) => { const l = load(c.req.param('id')), who = studentOf(c); if ((await c.req.json<any>().catch(() => null))?.done === true && !who.startsWith('nobody-')) accounts().here(l.id, who, { done: true }); if (TWO) { const s = session(l.id, studentOf(c)); void noteLesson(l, s); void lookBack(l, s); } return c.json({ ok: true }); });
+/** They are still in the lesson, and how far they are. */
+app.post('/api/lessons/:id/here', async (c) => {
+  const id = load(c.req.param('id')).id, who = studentOf(c), b = await c.req.json<any>().catch(() => null), n = (x: unknown) => (Number.isInteger(x) && Number(x) > 0 && Number(x) < 100_000 ? Number(x) : undefined);
+  if (!who.startsWith('nobody-')) accounts().here(id, who, { n: n(b?.n), of: n(b?.of), done: b?.done === true });
+  return c.json({ ok: true });
+});
 /** Nobody has answered for a while. */
 app.post('/api/lessons/:id/quiet', async (c) => { const l = load(c.req.param('id')), b = await c.req.json<any>(); if (TWO && l.steps.length) void quiet(l, momentIn(b, stepIn(l, b)), session(l.id, studentOf(c))); return c.json({ ok: true }); });
 
 /** What was heard and what the tutor did about it. It stays on this computer, to find out why a reply went wrong. */
 app.post('/api/lessons/:id/log', async (c) => {
   const id = load(c.req.param('id')).id, b = await c.req.json<any>();
-  fs.appendFileSync(path.join(DATA, 'turns.jsonl'), JSON.stringify({ at: new Date().toISOString(), lesson: id, heard: text(b.heard, 500), did: text(b.did, 700) }) + '\n');
+  jot(id, text(b.heard, 500), text(b.did, 700));
   return c.json({ ok: true });
 });
 
@@ -606,7 +615,7 @@ app.post('/api/lessons/:id/look', bodyLimit({ maxSize: 1_000_000 }), async (c) =
   if (p) a.past = { seen: (Array.isArray(p.seen) ? p.seen : []).slice(-8).map((x: any) => ({ ago: n(x.ago), with: WITH.find((w) => w === x.with) ?? 'unsure', seems: SEEMS.find((w) => w === x.seems) ?? 'fine', here: !!x.here })), tries: n(p.tries), sinceTry: n(p.sinceTry), followed: words(p.followed), missed: (Array.isArray(p.missed) ? p.missed : []).slice(-4).map(words), mayChange: !!p.mayChange && a.stage === 'teach' };
   const seen = ['work', 'object', 'blur', 'stuck'].includes(a.why ?? '') ? await readWork(l.self ? { ...l, steps: [{ idea: l.title, about: 'They read or watch it by themselves, and this is what they show you.' }] as Lesson['steps'] } : l, a, memory().slips(studentOf(c))) : await look(l, a);
   // What was decided, never what was seen, so it can be found out why the teacher spoke or stayed quiet.
-  fs.appendFileSync(path.join(DATA, 'turns.jsonl'), JSON.stringify({ at: new Date().toISOString(), lesson: l.id, heard: '(look)', did: `${a.stage}, ${a.why ?? ''}: ${seen.with} ${seen.seems}, ${seen.do}${seen.line ? `: ${seen.line.caption}` : ''}` }) + '\n');
+  jot(l.id, '(look)', `${a.stage}, ${a.why ?? ''}: ${seen.with} ${seen.seems}, ${seen.do}${seen.line ? `: ${seen.line.caption}` : ''}`);
   return c.json(seen);
 });
 
@@ -632,6 +641,7 @@ function spoken(c: Context, key: string) {
 }
 
 studyRoutes(app, { load, save, studentOf, oops: (m) => new Oops(m), show: (l, s) => { extras.set(`${l.id}/${s.id}`, s); drawing(l, s); } });
+owner(app);
 app.all('/api/*', (c) => c.json({ error: 'Not found.' }, 404));
 
 const server = createServer();
