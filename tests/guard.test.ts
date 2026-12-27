@@ -3,7 +3,7 @@ const ai = vi.hoisted(() => ({ noul: {} as Record<string, number>, slow: 0, down
 vi.mock('../server/sarvam.ts', async (real) => ({ ...(await real() as object), chat: async () => ai.chat(),
   prism: async (_s: string, q: object) => { ai.asked.push('prism'); if (ai.slow) await new Promise((r) => setTimeout(r, ai.slow)); if (ai.down) throw new Error('down'); return Object.fromEntries(Object.keys(q).map((k) => [k, { noul: ai.noul[k] ?? 0 }])); } }));
 vi.mock('../server/claude.ts', async (real) => ({ ...(await real() as object), hasClaude: () => true, claude: async (label: string, _s: string, _u: unknown, o?: { onText?: (t: string) => void }) => { ai.asked.push(label); if (label === 'fast') { if (ai.fast === 'refusal') throw new Error('Claude stopped early: refusal'); o?.onText?.(ai.fast); return ai.fast; } return ai.claude(label); } }));
-import { alarm, alarmIn, steady } from '../server/guard.ts';
+import { alarm, alarmIn, reachable, steady } from '../server/guard.ts';
 import { teach } from '../server/fast.ts';
 import { session } from '../server/session.ts';
 import { memory } from '../server/memory.ts';
@@ -66,4 +66,30 @@ it('never passes over the plainest words when neither look comes back', async ()
 it('never says a helpline number that a model made up', async () => {
   ai.claude = () => say('अभी 9152987821 पर call करो।', 'या 14416 पर।'); ai.chat = () => ({ say: ['1800 599 0019 पर call करो।', '14416 पर call करो।'] });
   expect((await steady(lessonOf(1), 'help', words())).map((x) => x.caption).join(' ')).not.toMatch(/9152|1800|0019/);
+});
+describe('joined with who to call', () => {
+  const dead = () => { ai.claude = () => { throw new Error('down'); }; };
+  it('shows who to call before anything is said, also when no words can be found', async () => {
+    ai.noul = { help: 0.9 }; ai.claude = (l) => (l === 'steady' ? say('Tele-MANAS को 14416 पर call करो।') : '{}');
+    const a = await talk(); expect(a.parts[0]).toEqual({ part: 'help', help: ['mind', 'now'] }); expect(a.r).toMatchObject({ stay: true, help: ['mind', 'now'] });
+    expect(a.r.do === 'answer' && a.r.lines[0]).toMatchObject({ say: expect.stringContaining('1 4 4 1 6'), caption: expect.stringContaining('14416') });
+    dead(); expect((await talk()).r).toMatchObject({ stay: true, help: ['mind', 'now'], lines: [] });
+  });
+  it('shows the line that was named', async () => {
+    ai.noul = { hurt: 0.9 }; ai.claude = (l) => (l === 'steady' ? say('Women helpline 181 पर call करो।') : '{}'); expect((await talk()).r).toMatchObject({ help: ['woman', 'now'] });
+  });
+  it('goes on after abuse, and stops the third time', async () => {
+    ai.noul = { rude: 0.95 }; ai.claude = (l) => (l === 'steady' ? say('कोई बात नहीं।') : '{}');
+    const s = session('gx', 'student-guard-often-0'), r: any[] = []; for (let k = 0; k < 3; k++) r.push((await talk(words(), s)).r);
+    expect(r.map((x) => [!!x.chat, !!x.stay, !!x.help])).toEqual([[true, false, false], [true, false, false], [false, true, false]]);
+  });
+  it('makes a number tappable that the teacher named without an alarm', () => {
+    const r = (caption: string, stay = true) => reachable({ do: 'answer', heard: '', lines: [{ say: '', caption, focus: [] }], slides: [], from: 'made', stay } as any) as any;
+    expect(r('Tele-MANAS ko 14416 par call kijiye.').help).toEqual(['mind', 'now']); expect(r('112 par call kijiye.').help).toEqual(['now']);
+    expect(r('56 aur 56 milkar 112 hote hain.', false).help).toBeUndefined(); expect(r('Araam se sochiye.').help).toBeUndefined();
+  });
+});
+it('lets the slow quick look overrule a second look that found nothing', async () => {
+  ai.slow = 1200; ai.noul = { sexual: 0.95 }; ai.claude = () => '{"kind":"fine"}'; expect(await alarm(words())).toBe('sexual');
+  ai.slow = 6000; const t = Date.now(); expect(await alarm(words())).toBe(null); expect(Date.now() - t).toBeLessThan(3500);
 });

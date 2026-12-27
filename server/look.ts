@@ -1,4 +1,4 @@
-import { alarm, steady, WAITS } from './guard.ts';
+import { alarm, CALL, named, steady } from './guard.ts';
 import { claude, SKETCH } from './claude.ts';
 import { bareText, voiceRules, manner } from './lesson.ts';
 import { forScreen, forVoice } from './words.ts';
@@ -109,8 +109,8 @@ ${PRIVATE}`, [
   // A page can hold what someone does not dare to say aloud. Vulgar words on it are passed over.
   const bad = text ? await alarm(text) : null;
   if (bad) {
-    const said = WAITS.includes(bad) ? await steady(l, bad, `(written on a page they hold up) ${text}`) : [];
-    return { ...look, work: { text: '', state: 'none' }, ...(said.length ? { do: 'say' as const, line: { say: said.map((x) => x.say).join(' '), caption: said.map((x) => x.caption).join(' '), focus: [] } } : {}) };
+    const call = CALL[bad], said = CALL[bad] ? await steady(l, bad, `(written on a page they hold up) ${text}`) : [];
+    return { ...look, work: { text: '', state: 'none' }, ...(call ? { help: named(said).length ? named(said) : call } : {}), ...(said.length ? { do: 'say' as const, line: { say: said.map((x) => x.say).join(' '), caption: said.map((x) => x.caption).join(' '), focus: [] } } : {}) };
   }
   const say = forVoice(out.line.trim(), l.lang), caption = forScreen(say, l.lang);
   // The same page as before needs no second word, unless they are stuck on it. Then the slip is not counted twice either.

@@ -26,6 +26,7 @@ import { compare, guessOf, isGuess } from './guess.ts';
 import { diagnose, mend, type Doubt } from './stuck.ts';
 import { ahead, judge, relevant, reply, whichOption, type Ahead, type Moment } from './tutor.ts';
 import { cues } from './cues.ts';
+import { atDoor, welcome } from './door.ts';
 import { rememberAddresses } from './lookup.ts';
 import { net } from './net.ts';
 import { CUES, type Cue } from '../shared/cues.ts';
@@ -35,7 +36,7 @@ import { listen } from './listen.ts';
 import { language, type Lang } from '../shared/languages.ts';
 import { sameWords } from '../shared/same.ts';
 import { added } from '../shared/commands.ts';
-import { alarm, alarmAbout, steady } from './guard.ts';
+import { alarm, alarmAbout, reachable, steady } from './guard.ts';
 import { asksTutor, notAnExplanation } from './agent.ts';
 import { teach, thinkAhead, FAST, type Thinking } from './fast.ts';
 import { decide, quiet } from './deep.ts';
@@ -164,7 +165,8 @@ app.post('/api/lessons/:id/cues', async (c) => {
   if (!keys.length) return c.json({});
   // On the way to an answer that needs care, a cheerful "one moment" would be wrong.
   const bad = TWO && b.heard && keys.includes('moment') ? alarm(text(b.heard, 500)).catch(() => null) : null, out = await cues(l, keys, { guest: inviting(c), ...called(c), step: Number.isInteger(b.step) ? b.step : -1, line: text(b.line, 400), heard: text(b.heard, 500), recent: (Array.isArray(b.recent) ? b.recent : []).slice(-10).map((x: unknown) => text(x, 160)), ...(Number.isInteger(b.next) ? { next: b.next } : {}), ...(b.why === 'soon' || b.why === 'thinking' ? { why: b.why } : {}) });
-  if (await bad) { delete out.moment; delete out.still; delete out.back; }
+  // Only the quick look is waited for. A slow one must not leave them in silence.
+  if (await Promise.race([bad, new Promise((r) => setTimeout(r, 1200, null))])) { delete out.moment; delete out.still; delete out.back; }
   return c.json(out);
 });
 /** Who a lesson was written for is only a reading of them, so it isn't sent out. */
@@ -220,6 +222,10 @@ app.post('/api/lessons', bodyLimit({ maxSize: MAX_ALL + 100_000, onError: (c) =>
     let fit: Promise<unknown> = Promise.resolve();
     const tell = (p: Progress) => { last = last.then(() => (p.type === 'error' ? null : fit)).then((bad) => bad || out.write(JSON.stringify('lesson' in p ? { ...p, lesson: shown(p.lesson) } : p) + '\n')).catch(() => {}); };
     try {
+      // A hello or a joke gets an answer. It is not made into a lesson, and it doesn't use up a free one.
+      const focus = old ? old.topic ?? '' : link ? text.replace(link, '').trim() : text, kind = old || pcm ? null : await atDoor(focus, !!link || pdfs.length > 0);
+      if (kind) { giveBack(); tell({ type: 'ask', ...await welcome(kind, focus, lang, who) }); await last; return; }
+      tell({ type: 'in' });
       let sources: Source[] = [];
       if (old) sources = structuredClone(old.sources);
       else if (pcm) {
@@ -236,7 +242,6 @@ app.post('/api/lessons', bodyLimit({ maxSize: MAX_ALL + 100_000, onError: (c) =>
           return { id: `s${i + 1}`, kind: 'pdf', name: f.name, pages, moments: [], ...(total > pages.length ? { totalPages: total } : {}) };
         }));
       }
-      const focus = old ? old.topic ?? '' : link ? text.replace(link, '').trim() : text;
       const lesson = newLesson(sources, lang, who);
       if (old) for (const s of sources) { const f = path.join(FILES, `${old.id}-${s.id}.pdf`); if (fs.existsSync(f)) fs.copyFileSync(f, path.join(FILES, `${lesson.id}-${s.id}.pdf`)); }
       const cut = sources.filter((s) => s.totalPages);
@@ -246,7 +251,8 @@ app.post('/api/lessons', bodyLimit({ maxSize: MAX_ALL + 100_000, onError: (c) =>
       open.set(lesson.id, lesson); inLesson(lesson.id);
       knowing(lesson, student, true);
       const plan = lesson.steps, material = sources.flatMap((s) => (s.moments.length ? s.moments.map((x) => x.text) : s.pages.slice(0, 4).flatMap((p) => p.blocks.map((x) => x.text)))).join(' ').slice(0, 2500);
-      const about = TWO && !old ? alarmAbout(focus, material) : Promise.resolve(null);
+      // Typed words were looked at before this. Here it is about what a PDF, a video or a recording would teach.
+      const about = TWO && !old && material ? alarmAbout(focus, material) : Promise.resolve(null);
       fit = about;
       const stopped = about.then(async (bad) => {
         if (!bad) return new Promise<never>(() => {});
@@ -367,7 +373,7 @@ app.post('/api/lessons/:id/reply', async (c) => {
       mine.sees = TWO ? await sees?.catch(() => '') : undefined;
       // Telling the idea again was already decided when the teacher looked, so nobody has to decide it once more.
       const full = () => TWO && m.redo ? reply(l, m, heard, say) : TWO ? teach(l, m, heard, say, mine) : reply(l, m, heard, say, sees, more ? { both: Promise.resolve({ want: 'ask', web: false, fresh: false, brief: false, odd: true }) } : undefined);
-      tell({ part: 'end', reply: pick ?? await (use?.thinking ? teach(l, m, heard, say, session(l.id, studentOf(c)), use.thinking) : use?.made ? reply(l, m, heard, say, sees, use.made).catch((e) => { if (told || e.name === 'BudgetError') throw e; return full(); }) : full()) });
+      tell({ part: 'end', reply: pick ?? reachable(await (use?.thinking ? teach(l, m, heard, say, session(l.id, studentOf(c)), use.thinking) : use?.made ? reply(l, m, heard, say, sees, use.made).catch((e) => { if (told || e.name === 'BudgetError') throw e; return full(); }) : full())) });
       if (was !== JSON.stringify([l.wishes, l.lang, l.steps.map((s) => [s.id, s.state])])) save(l);
     } catch (e) { console.error(e); tell({ part: 'error' }); }
     // A camera picture is used for this one answer and then let go of.

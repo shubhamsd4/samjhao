@@ -44,6 +44,13 @@ At most once in a lesson it may offer something small and safe to try at home. S
 
 You can say: "ruko", "aage badho", "phir se bolo", "dheere bolo", "asli page dikhao", "iska diagram banao". Typing works too.
 
+### When it is not a question
+
+- "Hi", "asdfgh" or "book a cab" on the start page gets an answer in the teacher's voice. No lesson is made and no free lesson is used (`server/door.ts`).
+- In a lesson, swearing, flirting and unsafe requests get one calm sentence. The third time, the lesson waits (`server/guard.ts`). Someone who swears because they are stuck gets help.
+- Someone in danger or distress: the lesson stops and shows who to call, such as Tele-MANAS 14416, Childline 1098 or 112. The numbers come from `shared/help.ts`, never from a model.
+- Sarvam Prism takes the first look. The body, crime, poison or war as a subject are taught.
+
 ## Who does what
 
 | Job | Model |
@@ -69,6 +76,8 @@ Your PDFs, microphone audio, questions and, while the camera is on, pictures fro
 ```bash
 npm test                              # unit tests and simulated lessons, free
 npx tsx evals/reply.ts                # answers, intent, quiz (paid)
+npx tsx evals/door.ts                 # what is a topic and what is not, 230 cases (paid, about $0.05)
+npx tsx evals/door-says.ts            # what the teacher answers when it is not (paid, about $0.05)
 npx tsx evals/react.ts                # reacts to what learners really say back (paid, about $0.02)
 npx tsx evals/teach.ts <lesson> 2     # re-teaches one idea with drawings and times it (paid, about $0.10)
 npx tsx evals/look.ts                 # when the camera makes the tutor speak or stay quiet, on drawn pictures (paid, about $0.20)

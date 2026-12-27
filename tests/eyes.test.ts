@@ -407,3 +407,9 @@ describe('from the picture to the words', () => {
   it('stays quiet when a closer look finds that it was no phone', async () => { const x = await run(() => ({ doing: 'phone' }), async () => ({ ...look('nothing'), with: 'yes', seems: 'fine' })); await tick(9000); expect(count(x, /फ़ोन/)).toBe(0); x.eyes.off(); x.t.close(); });
   it('has its words in every language', async () => { const { ready } = await import('../shared/ready.ts'), { LANGUAGES } = await import('../shared/languages.ts'); for (const w of ['hand', 'phone'] as const) expect(new Set(LANGUAGES.map((l) => ready(w, l.id).caption)).size).toBe(LANGUAGES.length); });
 });
+it('waits, with who to call on screen, when a page says that someone is in danger', async () => {
+  const x = await start(); x.t.notice({ ...look('say', 'CALL THEM'), help: ['mind', 'now'] }); expect(x.t.state.help).toEqual(['mind', 'now']);
+  await x.upTo(() => x.voice.said.includes('CALL THEM') && x.t.state.paused, 'waiting'); const n = x.voice.said.length; await tick(30_000);
+  expect(x.voice.said.length).toBe(n); expect(x.t.state.help).toEqual(['mind', 'now']);
+  x.t.togglePause(); expect(x.t.state.help).toBe(null); await x.upTo(() => x.voice.said.length > n, 'going on');
+});

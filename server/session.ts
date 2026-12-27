@@ -17,6 +17,8 @@ export interface Session {
   answers: Map<string, Learner['answers'][0]>;
   /** Something was done since that note was last written. */
   news: boolean;
+  /** How often they were vulgar in this lesson. The third time the teacher stops and waits. */
+  rude?: number;
   /** What the deep teacher wants kept in mind for the next idea. */
   note: string;
   /** Facts that were given to the teacher in the last few replies. */

@@ -12,7 +12,7 @@ import { askedNow, slipped, forFast } from './context.ts';
 import { memory } from './memory.ts';
 import { bareId } from './lesson.ts';
 import { forScreen, forVoice } from './words.ts';
-import { alarm, steady, WAITS, type Alarm } from './guard.ts';
+import { ABUSE, alarm, CALL, named, steady, type Alarm } from './guard.ts';
 import { citeFor, dodges, sidestep, givesAway, revealsAnswer, worksOut, type Moment } from './tutor.ts';
 import { MOVES, possible, runTool, toolOf, type Hand, type Tool } from './tools.ts';
 import { newTurn, trace, type Session } from './session.ts';
@@ -78,6 +78,8 @@ export function readRow(row: string): { tag: 'SOURCE' | 'QUOTE' | 'SAY'; value: 
   if (tag === 'DO') { const [name, ...rest] = value.split('|'), n = name.trim().toLowerCase().replace(/[^a-z_]/g, ''); return !n || n === 'none' ? null : { tag: 'DO', wish: { name: n, input: rest.join('|').trim().replace(/^["“](.*)["”]$/, '$1') } }; }
   return { tag: tag as 'SAY', value: value.replace(/^["“](.*)["”]$/, '$1') };
 }
+/** The words of a question, in the languages it is mostly asked in. */
+const ASKS = /[?？]|(^|[^\p{L}\p{M}])(kya|kyun|kyu|kyon|kaise|kaun|kab|kahan|kitn[aei]|what|why|how|who|when|where|which|क्या|क्यों|कैसे|कौन|कब|कहाँ|कितन[ाेी])(?![\p{L}\p{M}])/iu;
 /** With these the learner's words were an answer or not for the teacher, so nothing is said. */
 const SILENT = ['their_answer', 'ignore', 'carry_on'];
 /** "A, and where is this used?": an answer together with something else. Only then words are wanted next to the answer. */
@@ -133,6 +135,12 @@ export async function teach(l: Lesson, m: Moment, heard: string, tell: (p: Reply
       extra = `\n\nYOU USED ${look.name}. WHAT CAME BACK:\n${r.text}\nNow write your reply with it. It is done, so do not name that tool again.`;
       continue;
     }
+    // A question about something else was taken for talk with someone in the room. Before it is met with silence, a second look.
+    if (!n && !held.length && wishes.length === 1 && wishes[0].name === 'ignore' && ASKS.test(heard)) {
+      extra = '\n\nYou took this as not meant for you. It is a question, and it may well be for you, even if it has nothing to do with the lesson. If so, answer it in a few words. Use ignore again only if it is plainly said to someone else in the room.';
+      if (hasClaude()) model = 'sonnet';
+      continue;
+    }
     if (dodged || (!held.length && !wishes.length)) {
       if (n >= 2) break;
       extra += '\n\nYour last reply did not deal with what they said. This time answer it directly, in the exact form.';
@@ -153,11 +161,16 @@ export async function teach(l: Lesson, m: Moment, heard: string, tell: (p: Reply
   }
   if (asked) asked.open = false;
   if (bad) {
-    const said = await steady(l, bad, heard, m);
+    // Who to call is on screen at once. The words take a few seconds more.
+    const call = CALL[bad], often = ABUSE.includes(bad) && (s.rude = (s.rude ?? 0) + 1) >= 3;
+    if (call) tell({ part: 'help', help: call });
+    const said = await steady(l, bad, heard, m, often);
     trace({ turn, lesson: l.id, who: 'fast', what: `guard: ${bad}`, ok: said.length > 0, ms: Date.now() - t0 });
-    if (!said.length) throw new Error('Nothing could be said.');
+    // Without words the numbers still stand there. Anything else needs some.
+    if (!said.length && !call) throw new Error('Nothing could be said.');
     said.forEach((line) => tell({ part: 'line', line }));
-    return { do: 'answer', heard, lines: said, slides: [], from: 'made', guard: true, ...(WAITS.includes(bad) ? { stay: true } : { chat: true }) };
+    const help = call && (named(said).length ? named(said) : call);
+    return { do: 'answer', heard, lines: said, slides: [], from: 'made', guard: true, ...(help ? { help } : {}), ...(call || often ? { stay: true } : { chat: true }) };
   }
 
   // One plain command needs no words and no answer around it.

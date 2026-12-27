@@ -1,3 +1,4 @@
+import type { HelpFor } from './help.ts';
 import type { Lang } from './languages.ts';
 import type { TeacherId } from './teachers.ts';
 import type { Pitch } from './level.ts';
@@ -119,6 +120,10 @@ export { wishesOf };
 
 /** Sent while a lesson is being made, so each part can be used as soon as it exists. */
 export type Progress =
+  /** What they asked for is something to learn, so a lesson is on its way. */
+  | { type: 'in' }
+  /** It isn't: a hello, nonsense, or something that is not taught. The teacher answers, and no lesson is made. */
+  | { type: 'ask'; line: Line | null; help?: HelpFor[] }
   | { type: 'read'; lesson: Lesson }
   | { type: 'idea'; index: number; step: Step }
   /** What the tutor opens with, written for this topic. */
@@ -132,12 +137,12 @@ export type Progress =
   | { type: 'error'; message: string };
 
 /** Sent while an answer is being written. */
-export type ReplyPart = { part: 'cite'; cite: Cite } | { part: 'line'; line: Line } | { part: 'making' } | { part: 'web'; sites: Site[] } | { part: 'steer'; wishes: string[]; steps: Step[]; lang: Lang } | { part: 'slide'; slide: MadeSlide } | { part: 'home'; activity: Activity } | { /** Something the lesson does in between, asked for together with other things. */ part: 'do'; act: 'slower' | 'faster' | 'page' | 'clip' } | { part: 'end'; reply: Reply };
+export type ReplyPart = /** Who to call, on screen before the teacher has finished speaking. */ { part: 'help'; help: HelpFor[] } | { part: 'cite'; cite: Cite } | { part: 'line'; line: Line } | { part: 'making' } | { part: 'web'; sites: Site[] } | { part: 'steer'; wishes: string[]; steps: Step[]; lang: Lang } | { part: 'slide'; slide: MadeSlide } | { part: 'home'; activity: Activity } | { /** Something the lesson does in between, asked for together with other things. */ part: 'do'; act: 'slower' | 'faster' | 'page' | 'clip' } | { part: 'end'; reply: Reply };
 
 /** What the learner's words mean, decided by the server when the browser can't tell on its own. */
 export type Reply =
   | { do: 'command'; command: Command }
-  | { do: 'answer'; heard: string; lines: Line[]; cite?: Cite; slides: MadeSlide[]; from: 'source' | 'made'; /** Where the lesson goes once this has been said. `to` is the idea or the option. */ then?: 'next' | 'quiz' | 'repeat' | 'goto' | 'pick'; to?: string; /** The backup agent dealt with it. */ agent?: boolean; /** Only a few words back to a remark, so the lesson goes on with nothing more said. */ chat?: boolean; /** The tutor asked something back, so it waits longer. */ asks?: boolean; /** The lesson stays paused, because they need time. */ stay?: boolean; /** What they said was vulgar, unsafe or about being in danger, so it is kept out of what the lesson is written from. */ guard?: true }
+  | { do: 'answer'; heard: string; lines: Line[]; cite?: Cite; slides: MadeSlide[]; from: 'source' | 'made'; /** Where the lesson goes once this has been said. `to` is the idea or the option. */ then?: 'next' | 'quiz' | 'repeat' | 'goto' | 'pick'; to?: string; /** The backup agent dealt with it. */ agent?: boolean; /** Only a few words back to a remark, so the lesson goes on with nothing more said. */ chat?: boolean; /** The tutor asked something back, so it waits longer. */ asks?: boolean; /** The lesson stays paused, because they need time. */ stay?: boolean; /** What they said was vulgar, unsafe or about being in danger, so it is kept out of what the lesson is written from. */ guard?: true; /** Who they can call now. */ help?: HelpFor[] }
   | { do: 'pick'; option: number }
   /** What they said was their guess, though it sounded like a question. */
   | { do: 'guess' }
@@ -156,7 +161,7 @@ export interface Learner { answers: { idea: string; quiz?: 'right' | 'wrong'; pi
 export type CheckPart = { part: 'line'; line: Line } | { part: 'slide'; slide: MadeSlide; more?: boolean } | { part: 'steps'; steps: Step[] } | { part: 'end'; missing?: string };
 
 /** What the teacher decides after looking at the learner. */
-export interface Look { sees: string; do: 'nothing' | 'say' | 'ask' | 'change' | 'wait' | 'go'; line?: Line; /** For "change": how the idea is told again. */ how?: string; with?: With; seems?: Seems; work?: Work }
+export interface Look { sees: string; do: 'nothing' | 'say' | 'ask' | 'change' | 'wait' | 'go'; line?: Line; /** For "change": how the idea is told again. */ how?: string; with?: With; seems?: Seems; work?: Work; /** What they wrote says that they are in danger. Who they can call; the lesson waits. */ help?: HelpFor[] }
 /** What the quick watcher makes of one picture. */
 export interface Glance { doing: 'lesson' | 'writing' | 'phone' | 'elsewhere' | 'person' | 'away' | 'dark'; seems: Seems; shows: 'nothing' | 'page' | 'object'; readable: boolean; /** A hand is up. */ hand: boolean; /** So plainly that nobody needs to look again. */ surely?: boolean; /** Thumbs up. */ good: boolean; /** Looks as if they are about to guess. Only asked during a quiz. */ unsure: boolean }
 /** Why the teacher looks closer. */
