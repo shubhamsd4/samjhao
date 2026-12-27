@@ -16,7 +16,7 @@ For production: `npm run build`, then `npm start`. It holds an open voice connec
 
 ### Logging in
 
-People can log in with Google to keep their lessons and what the teacher knows about them, on every device. Without the two keys below, everyone is a guest.
+People can log in with Google to keep their lessons and what the teacher knows about them, on every device. A guest whose free lesson is used is asked to log in when they begin another one; they can close that and look around. Without the two keys below, everyone is a guest.
 
 1. In the [Google Cloud console](https://console.cloud.google.com/auth/clients), make an OAuth client of the type "Web application".
 2. Add this redirect address: `http://localhost:3210/api/auth/google/back` (with your own port). Once it is online, add `https://your-address/api/auth/google/back` too, and set `SAMJHAO_URL=https://your-address`.
