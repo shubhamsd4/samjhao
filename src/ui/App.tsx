@@ -135,7 +135,7 @@ export function App() {
   if (session) return <>{drawer}<Live key={session.n} session={session} home={home} menu={() => menu.current()} /></>;
   return (
     <div className="shell">
-      {bar ? <Side {...side} /> : <>{drawer}<header className="top"><button className="menu" aria-label="Your lessons" title="Your lessons" onClick={() => menu.current()}><Menu /></button><b>Samjhao</b>{google && !user && <button className="enter" onClick={() => enter()}>Log in</button>}</header></>}
+      {bar ? <Side {...side} /> : <>{drawer}<header className="top"><button className="menu" aria-label="Your lessons" title="Your lessons" onClick={() => menu.current()}><Menu /></button><button className="name" aria-label="Samjhao, home page" onClick={home}>Samjhao</button>{google && !user && <button className="enter" onClick={() => enter()}>Log in</button>}</header></>}
       <div className="pane">
         {route.at === 'lesson' ? <Resume key={route.id} id={route.id} begin={(l, lang, who) => { if (lang === l.lang && who === teacher(l.teacher).id) begin(lang, who, null, l.id); else begin(lang, who, { text: '', files: [], lang, teacher: who, from: l.id }, null); }} problem={problem} />
           : route.at === 'known' ? <Known /> : <Start key={visit} problem={problem} said={said} first={last} back={kept && !!user} begin={(a) => { setLast(a); begin(a.lang, a.teacher, a, null); }} />}
