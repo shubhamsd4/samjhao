@@ -173,12 +173,12 @@ const justSlide = (s: { properties: Record<string, unknown> }) => obj({ slide: s
 const GUESS = obj({ before: num, ask: str });
 const STEP = obj({
   slide: MADE,
-  quiz: obj({ ask: str, right_option: str, wrong_options: list(str, 2, 2), why_right: str, why_wrong: str, picture: obj({ brief: str, labels: list(str, 0, 3) }) }),
+  quiz: obj({ ask: str, right_option: str, wrong_options: list(str, 2, 2), why_right: str, why_wrong: str, picture: obj({ brief: str, labels: list(str, 0, 3), real: { type: 'boolean' } }) }),
   explain: obj({ ask: str, must_say: list(str, 1, 3) }),
   again: MADE,
 });
 type Guess = { before: number; ask: string };
-interface RawStep { slide: RawMade & { guess?: Guess }; quiz: { ask: string; right_option: string; wrong_options: string[]; why_right: string; why_wrong: string; picture: { brief: string; labels: string[] } }; explain: { ask: string; must_say: string[] }; again: RawMade }
+interface RawStep { slide: RawMade & { guess?: Guess }; quiz: { ask: string; right_option: string; wrong_options: string[]; why_right: string; why_wrong: string; picture: { brief: string; labels: string[]; real?: boolean } }; explain: { ask: string; must_say: string[] }; again: RawMade }
 
 /** The guess comes before the lines, so the teaching never runs past the place where it has to stop. */
 const STEP_WITH_GUESS = { ...STEP, properties: { ...STEP.properties, slide: obj({ title: str, visual: VISUAL, guess: GUESS, lines: list(LINE, 2, 4) }) } };
@@ -208,7 +208,7 @@ focus = the number of the item each sentence is about (1, 2, 3).
 ${guess ? GUESS_RULES : ''}
 ${!check ? 'Write only the slide. Do not ask the learner anything.\n' : `quiz: one real situation in which the learner has to USE the takeaway to decide, work out or predict something. Speak to them as "you", in a situation they could truly be in: buying, cooking, travelling, studying, building, choosing. ask: at most 28 words, with every fact needed to work it out.
 Test before you write it: someone who only remembers the lesson's story must not be able to answer, and someone who understood the principle must. Never retell what was taught with another person, place or object in it, never "X does what Y did, so what does X do?", never ask for a name, date or amount. right_option is clearly and only correct. The two wrong_options are mistakes real learners make, and are clearly wrong. Options: at most 7 words each, similar length, no "all of these". why_right: one sentence about what the picture then shows. why_wrong: one sentence that gently names the likely mix-up, without giving a lecture.
-quiz.picture: brief = the situation in the question as a scene to draw, without any hint of the answer, and then what to add to it that shows why the right answer is right. labels = at most 3 short ones, none of which gives the answer away. If a picture could not help, brief = "".
+quiz.picture: brief = the situation in the question as a scene to draw, without any hint of the answer, and then what to add to it that shows why the right answer is right. labels = at most 3 short ones, none of which gives the answer away. If a picture could not help, brief = "". real = true when it shows a place, people's things, nature or anything else that could be photographed: it is then painted like a film still, first as the situation and later with the answer. real = false only when it needs exact shapes, arrows, forces, angles, a circuit, a graph or numbers.
 
 explain: ask the learner to explain the idea back in their own words (one short question). must_say = the 1 to 3 key points a correct answer needs, in English, each one short and checkable. Do not demand words the question doesn't ask for.
 
@@ -271,7 +271,7 @@ export async function writeStep(ideas: Idea[], i: number, sources: Source[], lan
   const line = (say: string): Line => ({ say, caption: say, focus: [] });
   const quiz: Quiz = { ask: raw.quiz.ask, say: raw.quiz.ask, options, answer, right: line(raw.quiz.why_right), wrong: line(raw.quiz.why_wrong) };
   const pic = raw.quiz.picture;
-  if (pic.brief.trim()) quiz.picture = { id: `q${i + 1}`, kind: 'made', title: quiz.ask, visual: { type: 'diagram', brief: `${pic.brief.trim()} The right answer is: ${raw.quiz.right_option}`, labels: pic.labels.map((x) => x.trim()).filter(Boolean).slice(0, 3) }, lines: [line(quiz.ask), line(raw.quiz.why_right)] };
+  if (pic.brief.trim()) quiz.picture = { id: `q${i + 1}`, kind: 'made', title: quiz.ask, visual: { type: 'diagram', ...(pic.real ? { film: true } : {}), brief: `${pic.brief.trim()} The right answer is: ${raw.quiz.right_option}`, labels: pic.labels.map((x) => x.trim()).filter(Boolean).slice(0, 3) }, lines: [line(quiz.ask), line(raw.quiz.why_right)] };
   const step: Step = { ...blank(i, idea, where(sources, idea.refs)), state: 'full', ...(clip ? { clip } : {}), quiz, again: toMade(raw.again, `a${i + 1}`), explain: { ask: line(raw.explain.ask), mustSay: raw.explain.must_say } };
   polishRest(step, lang);
   step.slide = show(raw.slide, false);
@@ -557,7 +557,7 @@ export async function draw(s: MadeSlide, onPart?: (svg: string) => void, used: s
   if (v.type !== 'diagram' || v.svg || v.failed) return !!(v.type === 'diagram' && v.svg);
   if (!hasClaude()) { v.failed = true; return false; }
   if (v.film) {
-    const rows = await film({ title: s.title, brief: v.brief, labels: v.labels, lines: s.lines.map((l) => l.caption), guess: s.guess?.before }, onPart).catch((e) => { if (e.name === 'BudgetError') throw e; console.error('scene:', e.message); return null; });
+    const rows = await film({ title: s.title, brief: v.brief, labels: v.labels, lines: s.lines.map((l) => l.caption), quiz: /^q/.test(s.id), guess: s.guess?.before }, onPart).catch((e) => { if (e.name === 'BudgetError') throw e; console.error('scene:', e.message); return null; });
     if (rows) { v.svg = rows; return true; }
     delete v.film;
   }

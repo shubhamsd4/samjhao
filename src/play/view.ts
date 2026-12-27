@@ -253,7 +253,7 @@ export class View {
     // The place fills the whole room, however wide it is, and its ground stays at the bottom.
     const cw = this.svg.clientWidth || 1, ch = this.svg.clientHeight || 1, k = Math.min(cw / (W * S), ch / (H * S)), pw = Math.max(cw / k, (ch / k) * (16 / 9));
     // Where the picture is wider than the room, it glides to what is being named.
-    const lit = [...this.parts.values()].find((p) => p.r.kind === 'spot' && p.r.line === this.line && p.r.x !== undefined), spare = Math.max(0, (pw - cw / k) / 2), to = lit && spare > 1 ? Math.max(-spare, Math.min(spare, pw * (0.5 - Number(lit.r.x) / 100))) : 0;
+    const lit = [...this.parts.values()].find((p) => p.r.kind === 'spot' && p.r.line === this.line && p.r.x !== undefined), spare = Math.max(0, (pw - cw / k) / 2), to = lit && spare > 1 ? Math.max(-spare, Math.min(spare, pw * (0.5 - Number(lit.r.x) / 100))) : this.pan;
     this.pan += (to - this.pan) * 0.05; this.pan = Math.max(-spare, Math.min(spare, this.pan));
     this.shot = { x: (W * S - pw) / 2 + this.pan, y: H * S - (pw * 9) / 16, w: pw, h: (pw * 9) / 16 };
     for (const e of this.wide) put(e, { x: this.shot.x, y: this.shot.y, width: pw, height: (pw * 9) / 16 });

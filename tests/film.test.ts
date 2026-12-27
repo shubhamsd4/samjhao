@@ -26,6 +26,9 @@ describe('scenes on lesson slides', () => {
   it('asks for one look for each sentence, and keeps the outcome for after the guess', () => {
     const p = filmPrompt({ title: 'T', brief: 'B', labels: ['Nadi'], lines: ['ek', 'do', 'teen'], guess: 3 }); expect(p).toContain('exactly 3 try rows'); expect(p).toContain('3. teen'); expect(p).toContain('before sentence 3');
   });
+  it('keeps the answer of a question out of its first look', () => {
+    const p = filmPrompt({ title: 'T', brief: 'B', labels: [], lines: ['Kya chunenge?', 'Mitti sokhti hai.'], quiz: true }); expect(p).toContain('change is 0 at sentence 1 and 1 at sentence 2'); expect(filmPrompt({ title: 'T', brief: 'B', labels: [], lines: ['a'] })).not.toContain('quiz question');
+  });
   it('can be moved only while it is on the screen', () => {
     const slide = toMade(raw), l = { id: 'film-test', title: 'T', lang: 'hi', teacher: 'meera', kind: 'topic', sources: [], steps: [{ id: 'a', idea: 'x', slide, state: 'full' }], keyterms: [], intro: [] } as any, m = { step: 0, stage: 'teach', line: '', history: [] } as any;
     expect(sceneNow(l, 0)).toBeNull(); expect(possible({ l, m }).some((t) => t.name === 'move_scene')).toBe(false);

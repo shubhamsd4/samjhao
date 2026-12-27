@@ -15,7 +15,7 @@ const NOT = ['box', 'disc', 'tank', 'rod', 'flow', 'icon'];
 const text = (rows: Iterable<Row>) => [...rows].map((r) => JSON.stringify(r)).join('\n');
 const isTry = (r: Row): r is Extract<Row, { k: 'try' }> => r.k === 'try';
 
-export interface FilmAsk { title: string; brief: string; labels: string[]; lines: string[]; guess?: number }
+export interface FilmAsk { title: string; brief: string; labels: string[]; lines: string[]; guess?: number; /** The first sentence is a question, and the second tells why its answer is right. */ quiz?: boolean }
 export const filmPrompt = (a: FilmAsk) => `The idea: ${a.title}
 What is seen: ${a.brief}
 THIS WORLD IS FOR A SLIDE IN A SPOKEN LESSON, and that changes some rules. The learner sees no sliders, numbers, graph or buttons: the teacher moves the world with each sentence. So:
@@ -28,7 +28,7 @@ THIS WORLD IS FOR A SLIDE IN A SPOKEN LESSON, and that changes some rules. The l
 - Only when the idea is a movement from one place to another, such as a throw, a fall or a race, leave whole out: one large thing (w 34 to 50) in an empty place, moved by x, y or turn, and at most 1 more thing. A thing that floats has its lower edge only a little below the surface, which is at the y - h of the water.
 - At most 2 pics. ask is "". A value the learner should read goes into the label of its thing.
 - Every label is short and is in the language and script of these: ${a.labels.join('; ') || a.title}
-${a.guess ? `- The learner guesses the outcome before sentence ${a.guess}. Nothing before it, in the vars or the labels, gives the outcome away.\n` : ''}THE SENTENCES
+${a.guess ? `- The learner guesses the outcome before sentence ${a.guess}. Nothing before it, in the vars or the labels, gives the outcome away.\n` : ''}${a.quiz ? `- Sentence 1 is a quiz question and sentence 2 its answer. The place is only the situation of the question: neither it nor any label shows, names or hints at an answer. later is the same view when the right answer has been done, and what it brings about is large and easy to see. change is 0 at sentence 1 and 1 at sentence 2. Every spot has line 1 and names what the question speaks of.\n` : ''}THE SENTENCES
 ${a.lines.map((l, i) => `${i + 1}. ${l}`).join('\n')}`;
 
 /** Writes the scene for a slide, row by row. Null when it can't be made well, so that something else is shown. */
