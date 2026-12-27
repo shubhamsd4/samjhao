@@ -7,12 +7,13 @@ export const world = (port: number) => { const call = async (at: string, b?: obj
 const PLAYER = `(() => { class Player { constructor(el, o) { this.o = o; this.t = o.playerVars.start || 0; this.s = 5; this.f = document.createElement('iframe'); el.replaceWith(this.f); window.__player = this; setTimeout(() => { if (o.videoId === 'blockedvid1') return o.events.onError({ data: 150 }); o.events.onReady({ target: this }); }, 50); this.i = setInterval(() => { if (this.s === 1) this.t += 0.25; }, 250); }
   getIframe() { return this.f; } playVideo() { this.s = 1; } pauseVideo() { this.s = 2; } seekTo(t) { this.t = t; } getCurrentTime() { return this.t; } getDuration() { return 1024; } getPlayerState() { return this.s; } mute() {} destroy() { clearInterval(this.i); this.f.remove(); } }
   window.YT = { Player }; })();`;
-export async function launch() {
-  return puppeteer.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required', '--mute-audio', /** Nothing outside this computer is reached. */ '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost'] });
+/** `live`: the real services and the real YouTube may be reached. That costs money. */
+export async function launch(live = false) {
+  return puppeteer.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', '--autoplay-policy=no-user-gesture-required', '--mute-audio', /** Nothing outside this computer is reached. */ ...(live ? [] : ['--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost'])] });
 }
 export interface Kit { p: Page; ok(what: string, yes: unknown, more?: unknown): void; until(what: string, f: () => Promise<unknown>, ms?: number): Promise<boolean>; shot(n: string): Promise<unknown>; text(sel: string): Promise<string>; click(sel: string): Promise<void>; press(label: string): Promise<void>; line(n?: number): Promise<{ x: number; y: number; text: string }>; errors: string[]; me: string; type(t: string): Promise<void>; caption(): Promise<string> }
 export const tally = { bad: 0, good: 0 };
-export async function kit(b: Awaited<ReturnType<typeof launch>>, url: string, out: string, name: string, o: { w?: number; h?: number; touch?: boolean; text?: boolean; lang?: string; who?: string; noMedia?: string; ls?: Record<string, string>; me?: string } = {}): Promise<Kit> {
+export async function kit(b: Awaited<ReturnType<typeof launch>>, url: string, out: string, name: string, o: { w?: number; h?: number; touch?: boolean; text?: boolean; lang?: string; who?: string; noMedia?: string; ls?: Record<string, string>; me?: string; /** The real YouTube player, and a microphone that hears only what `__hear` plays into it. */ live?: boolean; /** With `live`: the made-up player all the same. */ player?: boolean } = {}): Promise<Kit> {
   fs.mkdirSync(out, { recursive: true });
   const p = await (await b.createBrowserContext()).newPage(), errors: string[] = [], me = o.me ?? `study-${name}-${Date.now()}`;
   p.on('pageerror', (e: any) => errors.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_/.test(m.text())) errors.push(m.text()); });
@@ -20,7 +21,12 @@ export async function kit(b: Awaited<ReturnType<typeof launch>>, url: string, ou
   await p.evaluateOnNewDocument((set: Record<string, string>, none: string) => { (globalThis as any).__name = (f: unknown) => f; for (const [k, v] of Object.entries(set)) if (localStorage.getItem(k) === null) localStorage.setItem(k, v);
     const real = navigator.mediaDevices?.getUserMedia.bind(navigator.mediaDevices); if (none && real) navigator.mediaDevices.getUserMedia = (c) => ((none.includes('mic') && c?.audio) || (none.includes('cam') && c?.video) ? Promise.reject(new DOMException('no', none.includes('missing') ? 'NotFoundError' : 'NotAllowedError')) : real(c)); },
   { 'samjhao:student': me, 'samjhao:lang': o.lang ?? 'hinglish', 'samjhao:teacher': o.who ?? 'meera', ...(o.text ? { 'samjhao:text': '1' } : {}), ...o.ls }, o.noMedia ?? '');
-  await p.evaluateOnNewDocument(PLAYER);
+  if (!o.live || o.player) await p.evaluateOnNewDocument(PLAYER);
+  if (o.live) await p.evaluateOnNewDocument(() => {
+    let c: AudioContext, out: MediaStreamAudioDestinationNode; const real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    navigator.mediaDevices.getUserMedia = async (w) => { if (!w?.audio) return real(w); c ??= new AudioContext(); await c.resume(); out ??= c.createMediaStreamDestination(); return out.stream.clone(); };
+    (window as any).__hear = async (b64: string, loud = 1) => { const b = await c.decodeAudioData(Uint8Array.from(atob(b64), (x) => x.charCodeAt(0)).buffer), s = c.createBufferSource(), g = c.createGain(); g.gain.value = loud; s.buffer = b; s.connect(g).connect(out); s.start(); return b.duration; };
+  });
   const k: Kit = {
     p, errors, me,
     ok(what, yes, more = '') { if (yes) tally.good++; else tally.bad++; console.log(yes ? 'ok  ' : 'FAIL', `${name}: ${what}`, yes ? '' : JSON.stringify(more)); },
