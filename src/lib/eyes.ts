@@ -11,7 +11,7 @@ export type EyesState = 'off' | 'asking' | 'on' | 'blocked' | 'missing';
 
 const WIDE = 512, READ = 1024, SMALL = [32, 24] as const;
 /** `every` is how often a picture is taken, `rest` how long an unchanged one is not sent again, `late` when an answer no longer counts. */
-export const PACE = { every: 3000, rest: 5500, late: 20_000, page: 30_000, /** After something that may matter, the next picture is taken this soon, a few times in a row. */ soon: 900, times: 4,
+export const PACE = { every: 3000, rest: 5600, late: 20_000, page: 30_000, /** After something that may matter, the next picture is taken this soon, a few times in a row. */ soon: 500, times: 4,
   /** How often the browser itself looks whether anything moved. Nothing is sent for that. */ peek: 250, /** Two pictures are never sent closer together than this. */ least: 800, /** Somebody who moves all the time is still looked at no more often than this many times in half a minute. */ most: 18, /** A look that was begun early counts for this long. */ early: 6000 };
 /** How different two pictures are, 0 to 255. A person sitting still, with camera noise, is about 1 to 3. */
 export const change = (a: ArrayLike<number>, b: ArrayLike<number>) => { let n = 0; for (let i = 0; i < a.length; i++) n += Math.abs(a[i] - b[i]); return n / Math.max(1, a.length); };
@@ -55,7 +55,7 @@ export class Eyes {
   private read = '';
   private listeners = new Set<() => void>();
 
-  constructor(private tutor: Pick<Tutor, 'state' | 'place' | 'moment' | 'glimpse' | 'notice' | 'reading' | 'setCamera' | 'frame'> & { talking?(): boolean }, private ask: Sight, private open: (gone: () => void) => Promise<{ lens: Lens; stream: MediaStream | null }> = openCamera) {}
+  constructor(private tutor: Pick<Tutor, 'state' | 'place' | 'moment' | 'glimpse' | 'notice' | 'reading' | 'setCamera' | 'frame'> & Partial<Pick<Tutor, 'atOnce' | 'spent'>> & { talking?(): boolean }, private ask: Sight, private open: (gone: () => void) => Promise<{ lens: Lens; stream: MediaStream | null }> = openCamera) {}
 
   subscribe = (f: () => void) => { this.listeners.add(f); return () => { this.listeners.delete(f); }; };
   snapshot = () => `${this.state} ${this.closer ?? ''} ${this.sees ? JSON.stringify(this.sees) : ''}`;
@@ -91,7 +91,7 @@ export class Eyes {
     this.set(why);
   }
 
-  private soon() { clearTimeout(this.quick); this.quick = setTimeout(() => void this.tick(), PACE.soon); }
+  private soon() { clearTimeout(this.quick); this.quick = setTimeout(() => void this.tick(), Math.max(PACE.soon, this.took + PACE.least + 10 - Date.now())); }
   /** Looks for movement in the browser itself. When something has changed and come to rest, a picture is sent at once instead of at the next turn. */
   private peek() {
     const now = Date.now(), grey = this.lens?.peek?.(), k = this.known;
@@ -128,21 +128,24 @@ export class Eyes {
     // While the teacher is looking closely at one thing, only a raised hand is worth stopping for.
     if (this.looking) { if (m && !m.holding && g!.hand && g!.surely && this.notes.why({ holding: false, struggling: false, quietFor: m.quietFor, paused: m.paused }, now) === 'hand') { this.notes.took('hand', now); if (!this.callOut('hand')) this.notes.missed('hand', now); } return; }
     const state: Now | null = m && { holding: m.holding, struggling: !!m.struggling, quietFor: m.quietFor, paused: m.paused }, why = state && this.notes.why(state, now);
-    if (m && state && !why) this.ahead(id, m, state, key, [older ?? shot, shot], now);
+    if (m && state && !why) this.ahead(id, m, state, key, [older ?? shot, shot], now, g!);
     // At the end there is nothing to be called back to, but a question is still welcome. A clip is stopped only for what can't wait.
     if (!m || !why || (m.stage === 'done' && why !== 'hand') || (m.stage === 'clip' && !['hand', 'phone', 'gone', 'back'].includes(why))) return;
     // A hand that is plainly up needs no second opinion: a good teacher stops right away.
     if (why === 'hand' && (g!.surely || !g!.hand)) { this.notes.took(why, now); if (!this.callOut(why)) this.notes.missed(why, now); return; }
+    // So does anything else that is plain, when words for it are ready.
+    const kept = g!.plain ? this.tutor.atOnce?.(why) : null;
+    if (kept) { this.early = null; this.notes.took(why, now); if (this.tutor.notice(kept, why) === false) this.notes.missed(why, now); else this.tutor.spent?.(why); return; }
     await this.look(id, why, m, [older ?? shot, shot]);
   }
   /** Says the words that are always there. False when it can't be said now. */
   private callOut(why: 'hand' | 'phone') { return this.tutor.notice({ sees: '', do: 'ask', with: why === 'hand' ? 'yes' : 'drifting', seems: 'fine', line: ready(why, this.tutor.state.lesson?.lang ?? '') }, why) !== false; }
   /** Begins the closer look on the first sign of something that a second picture has to confirm. If it isn't confirmed, nobody hears of it, and it isn't tried again for a while. */
-  private ahead(id: string, m: NonNullable<ReturnType<Tutor['moment']>>, state: Now, key: string, [older, shot]: Shot[], now: number) {
+  private ahead(id: string, m: NonNullable<ReturnType<Tutor['moment']>>, state: Now, key: string, [older, shot]: Shot[], now: number, g: Glance) {
     if (this.early && now - this.early.at > PACE.early) { this.early = null; this.wasted = now; }
     if (this.early || now - this.wasted < 45_000 || m.stage === 'done') return;
     const why = this.notes.likely(state, now);
-    if (!why || !EARLY.includes(why) || (m.stage === 'clip' && !['phone', 'gone'].includes(why))) return;
+    if (!why || (g.plain && this.tutor.atOnce?.(why)) || !EARLY.includes(why) || (m.stage === 'clip' && !['phone', 'gone'].includes(why))) return;
     const answer = this.ask.look(id, this.asking(why, m, [older, shot]));
     answer.catch(() => {});
     this.looks++; this.early = { why, at: now, key, quietFor: m.quietFor, grey: shot.grey, answer };

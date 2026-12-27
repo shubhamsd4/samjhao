@@ -169,11 +169,24 @@ export type Seen = Question | { type: 'score'; instructions: string; criteria: s
 /** The same quick decisions about a text and pictures together. A late answer is of no use here, so it is tried only once. */
 /** A glance that takes longer than this is about a moment that has passed. The next one is worth more than waiting for it. */
 const SEEN_LATE = 2500;
+/** Most answers are there by now. Now and then one takes many times as long for no reason of its own, so then the same is asked once more, and whichever comes first counts. */
+const SEEN_SLOW = 650;
+/** The first good answer of one or two tries. It fails only when both do. */
+export function soonest<T>(ask: () => Promise<T>, slow: number, again: () => void = () => {}): Promise<T> {
+  return new Promise((ok, no) => {
+    let open = 0, more = true;
+    const go = () => { open++; ask().then((x) => { more = false; clearTimeout(t); ok(x); }, (e) => { open--; if (more) next(); else if (!open) no(e); }); };
+    const next = () => { if (!more) return; more = false; clearTimeout(t); again(); go(); }, t = setTimeout(next, slow);
+    go();
+  });
+}
 export const clef = (state: string, images: string[], questions: Record<string, Seen>): Promise<Record<string, any>> => step('clef', { kind: 'llm', by: 'sarvam', model: 'clef', in: { state, questions, images: images.length } }, async (end) => {
   guard();
-  const res = await call('/v2/systemone', json({ model: 'clef', state, images: images.map((x) => `data:image/jpeg;base64,${x}`), questions }), 1, SEEN_LATE);
-  const out = await res.json() as any;
-  end.inr = (out.usage.input_tokens * 20) / 1e6; end.tokens = { in: out.usage.input_tokens, out: 0 }; end.out = { answers: out.answers };
+  const body = json({ model: 'clef', state, images: images.map((x) => `data:image/jpeg;base64,${x}`), questions }), one = async () => (await call('/v2/systemone', body, 1, SEEN_LATE)).json() as Promise<any>;
+  let sent = 1;
+  const out = await soonest(one, SEEN_SLOW, () => { sent++; });
+  // One that was overtaken is paid for as well.
+  end.inr = (sent * out.usage.input_tokens * 20) / 1e6; end.tokens = { in: out.usage.input_tokens, out: 0 }; end.out = { answers: out.answers };
   record('sarvam:clef', { inr: end.inr });
   return out.answers;
 });

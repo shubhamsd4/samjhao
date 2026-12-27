@@ -405,6 +405,22 @@ describe('from the picture to the words', () => {
   });
   it('a phone is called out even when the bigger model fails', async () => { const x = await run(() => ({ doing: 'phone' }), broken); await tick(9000); expect(count(x, /फ़ोन/)).toBe(1); x.eyes.off(); x.t.close(); });
   it('stays quiet when a closer look finds that it was no phone', async () => { const x = await run(() => ({ doing: 'phone' }), async () => ({ ...look('nothing'), with: 'yes', seems: 'fine' })); await tick(9000); expect(count(x, /फ़ोन/)).toBe(0); x.eyes.off(); x.t.close(); });
+  const words = (over: object = {}) => ({ cues: async (_i: string, keys: string[]) => Object.fromEntries(keys.map((k) => [k, line(`KEPT ${k}`)])), ...over }) as Partial<ApiLike>;
+  it.each([['phone', { doing: 'phone', plain: true }, 'KEPT call'], ['empty chair', { doing: 'away', plain: true }, 'KEPT gone'], ['yawn', { seems: 'tired', plain: true }, 'KEPT sleepy'], ['thumb', { good: true, plain: true }, 'KEPT thumb']] as [string, Partial<Glance>, string][])('a plain %s gets words that were ready, without a closer look, and once', async (_n, g, say) => {
+    let on = false; const x = await run(() => (on ? g : {}), broken, words()); await tick(3000); on = true; await tick(9000);
+    expect(count(x, new RegExp(say))).toBe(1); expect(x.looks()).toBe(0); x.eyes.off(); x.t.close();
+  });
+  it('are written anew when the language changes, and the old ones are never said', async () => {
+    let on = false; const asked: string[] = []; const x = await run(() => (on ? { doing: 'phone', plain: true } : {}), async () => look('ask', 'LOOKED'), words({ cues: async (_i: string, keys: string[]) => { const lang = x.t.state.lesson!.lang; asked.push(lang); return Object.fromEntries(keys.map((k) => [k, line(`KEPT ${k} ${lang}`)])); } }));
+    await tick(3000); (x.t as any).set({ lesson: { ...x.t.state.lesson!, lang: 'ta' } }); on = true; await tick(9000); expect(asked).toContain('ta'); expect(count(x, /KEPT call hinglish/)).toBe(0); expect(count(x, /KEPT call ta|LOOKED/)).toBe(1); x.eyes.off(); x.t.close();
+  });
+  it('one picture alone is never enough for them', async () => {
+    let on = false; const x = await run(() => { const g = on ? { doing: 'phone', plain: true } as const : {}; on = false; return g; }, broken, words()); await tick(3000); on = true; await tick(9000); expect(count(x, /KEPT/)).toBe(0); x.eyes.off(); x.t.close();
+  });
+  it('looks closer when it is not plain, when no words are ready, and when calling once has not helped', async () => {
+    for (const [g, over] of [[{ doing: 'phone' }, words()], [{ doing: 'phone', plain: true }, {}]] as [Partial<Glance>, Partial<ApiLike>][]) { const x = await run(() => g, async () => look('ask', 'LOOKED'), over); await tick(9000); expect(count(x, /LOOKED/)).toBe(1); expect(count(x, /KEPT/)).toBe(0); x.eyes.off(); x.t.close(); }
+    const x = await run(() => ({ doing: 'phone', plain: true }), async () => ({ ...look('ask', 'SECOND WAY'), with: 'drifting' }), words()); await tick(60_000); expect(count(x, /KEPT call/)).toBe(1); expect(count(x, /SECOND WAY/)).toBeGreaterThan(0); x.eyes.off(); x.t.close();
+  });
   it('has its words in every language', async () => { const { ready } = await import('../shared/ready.ts'), { LANGUAGES } = await import('../shared/languages.ts'); for (const w of ['hand', 'phone'] as const) expect(new Set(LANGUAGES.map((l) => ready(w, l.id).caption)).size).toBe(LANGUAGES.length); });
 });
 it('waits, with who to call on screen, when a page says that someone is in danger', async () => {

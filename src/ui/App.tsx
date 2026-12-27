@@ -22,6 +22,7 @@ import { Language } from './Language.tsx';
 import { fill, langTag, words } from '../lib/words.ts';
 import { Drawer, Side, useWide, type SideProps } from './Side.tsx';
 import { Menu } from './icons.tsx';
+import { BEAT } from '../../shared/account.ts';
 import { beginStudy, videoIn, type StudySession } from '../lib/begin-study.ts';
 import { Study } from './Study.tsx';
 
@@ -155,6 +156,16 @@ export function App() {
     tutor.subscribe(() => { const s = tutor.state; if (s.lesson && !s.building && !gone() && (step >= 0 || s.view.kind === 'done')) keep(s.lesson, step, s.outcomes, s.view.kind === 'done'); });
     tutor.run(from, (i) => { step = i; }, first, words);
   }, [leave, beginSelf, turnAway]);
+
+  // Tells the server now and then that they are still in the lesson. A pause or another tab doesn't count.
+  useEffect(() => {
+    if (!session && !study) return;
+    const t = setInterval(() => {
+      const id = live.current, x = id ? lessons().find((l) => l.id === id) : undefined;
+      if (id && !document.hidden && !session?.tutor.state.paused) api.here(id, { n: x?.n, of: x?.of, done: !!x && (x.done || (!!x.self && x.of > 1 && x.n >= x.of)) });
+    }, BEAT * 1000);
+    return () => clearInterval(t);
+  }, [session, study]);
 
   // The teacher waits while the side bar covers the lesson, and carries on when it closes.
   const tutor = session?.tutor ?? null, held = useRef<Tutor | null>(null), menu = useRef(() => {});

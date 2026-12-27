@@ -12,6 +12,7 @@ import { session } from './session.ts';
 import { ask, inTheirs, mark, practice, sayings, readFrame } from './study.ts';
 import { isFrame } from './look.ts';
 import { heard as noted, told } from './smith.ts';
+import { jot } from './jot.ts';
 import { LONGEST, SCOPES, type AskPart, type Spot } from '../shared/study.ts';
 import { LEVELS } from '../shared/level.ts';
 import type { Lesson, MadeSlide } from '../shared/types.ts';
@@ -59,10 +60,11 @@ export function studyRoutes(app: Hono, { load, save, studentOf, show, oops }: Se
     const who = studentOf(c), was = upToDate(l, who)?.level;
     c.header('content-type', 'application/x-ndjson; charset=utf-8'); c.header('cache-control', 'no-store');
     return stream(c, async (out) => {
-      let last: Promise<unknown> = Promise.resolve();
-      const tell = (p: AskPart) => { if (p.part === 'slide') show(l, p.slide); if (p.part === 'line') told('said', p.line.caption); last = last.then(() => out.write(JSON.stringify(p) + '\n')).catch(() => {}); };
+      let last: Promise<unknown> = Promise.resolve(); const said: string[] = [];
+      const tell = (p: AskPart) => { if (p.part === 'slide') show(l, p.slide); if (p.part === 'line') { told('said', p.line.caption); said.push(p.line.caption); } last = last.then(() => out.write(JSON.stringify(p) + '\n')).catch(() => {}); };
       try { await ask(l, heard, at, history, b.typed === true, tell, session(l.id, who)); if (l.pitch?.level !== was) save(l); }
       catch (e) { console.error(e); tell({ part: 'error', ...((e as Error).name === 'BudgetError' ? { message: (e as Error).message } : {}) }); }
+      jot(l.id, text(heard, 500), said.length ? text(`answered: ${said.join(' ')}`, 700) : 'failed');
       await last;
     });
   });

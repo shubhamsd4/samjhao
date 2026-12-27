@@ -77,3 +77,16 @@ export function breakdown(): Record<string, number> {
   if (fs.existsSync(LEDGER)) for (const row of fs.readFileSync(LEDGER, 'utf8').split('\n')) if (row) { const r = JSON.parse(row); by[r.what] = (by[r.what] ?? 0) + r.usd; }
   return by;
 }
+/** What each of these people cost. Their marks are another one every day, so every day of the ledger is looked at. Someone without any mark is not in it. */
+export async function spentBy(students: string[]): Promise<Map<string, number>> {
+  const out = new Map<string, number>(), days = new Map<string, Map<string, string>>();
+  for (const row of (await fs.promises.readFile(LEDGER, 'utf8').catch(() => '')).split('\n')) {
+    let r: { at: string; usd: number; who?: string[] };
+    try { r = JSON.parse(row); } catch { continue; }
+    if (!r.who?.length) continue;
+    const d = today(Date.parse(r.at));
+    if (!days.has(d)) days.set(d, new Map(students.map((s) => [mark('visitor', s, d), s])));
+    for (const w of r.who) { const s = days.get(d)!.get(w); if (s) out.set(s, (out.get(s) ?? 0) + r.usd); }
+  }
+  return out;
+}
