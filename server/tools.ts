@@ -15,7 +15,7 @@ import { factText } from './context.ts';
 import { keepFacts } from './student.ts';
 import { accounts } from './accounts.ts';
 import { skillText } from './pitch.ts';
-import { rearrange, reply, makeSlides, steer, tellsAnswer, givesAway, type Moment } from './tutor.ts';
+import { reshape, reply, makeSlides, steer, tellsAnswer, givesAway, type Moment } from './tutor.ts';
 import { forScreen, forVoice } from './words.ts';
 import { voiceRules, manner } from './lesson.ts';
 import { noteText } from './notes.ts';
@@ -109,7 +109,7 @@ export const TOOLS: Tool[] = [
   { name: 'find_photo', speed: 'slow', takes: 'text', limit: 60, paid: true, input: words, can: () => hasClaude(), about: 'find a real photo of a real person, place, animal or thing and explain it. What it should show', run: (h, i) => draw(h, `Show a real photo of this, not a drawing: ${i.text}`) },
   { name: 'web_search', speed: 'slow', takes: 'text', limit: 25, paid: true, input: words, can: ({ m }) => hasClaude() && !waitingFor(m), about: 'look up a fact that changes or is recent: news, prices, scores, who holds an office now. The full question, with nothing about the learner in it', run: search },
   { name: 'teach_again', speed: 'slow', takes: 'text', limit: 40, paid: true, input: words, can: ({ l, m }) => !!l.steps[m.step] && !waitingFor(m), about: 'teach the idea on screen again in another way. How, in one English sentence, such as "with a cricket example" or "much shorter". Only for the idea on screen', run: async (h, i) => took(h, await reply(h.l, { ...h.m, paused: undefined, doing: undefined, redo: i.text }, h.heard, h.tell)) },
-  { name: 'change_plan', speed: 'slow', takes: 'text', limit: 30, paid: true, input: words, can: ({ l }) => l.steps.length > 0, about: 'change how you teach from now on, or which ideas come next: language, kind of examples, level, length, order, leaving something out. The full wish in one English sentence. It is heard at once, so do not add teach_again', run: change },
+  { name: 'change_plan', speed: 'slow', takes: 'text', limit: 30, paid: true, input: words, can: ({ l }) => l.steps.length > 0, about: 'change how you teach from now on, or what the rest of the lesson holds: language, kind of examples, level, order, leaving something out, making the lesson shorter, longer or deeper, only certain things, or for another purpose. The full wish in one English sentence. It is heard at once, so do not add teach_again', run: change },
   { name: 'try_at_home', speed: 'slow', takes: 'text', limit: 30, paid: true, input: words, can: ({ m }) => m.stage !== 'quiz' && hasClaude(), about: 'find something safe they can try with their own hands. What they asked for', run: async (h, i) => { const a = await activity(h.l, h.m.step, i.text); if (!a) return no('Nothing safe and simple fits this.'); h.lines.push(...a.lines); h.tell({ part: 'home', activity: a }); return ok(`Shown: ${a.title}`); } },
   { name: 'say', speed: 'slow', deep: true, takes: 'text', limit: 8, input: words, can: always, about: 'say one or two short sentences to the learner, for a part of their wish that no other tool covers, or to say plainly that something did not work', run: async (h, i) => (await speak(h, i.text)) ? ok('Said.') : no('That would give the quiz away, so it was not said.') },
   { name: 'save_memory', speed: 'slow', deep: true, quiet: true, takes: 'text', limit: 15, paid: true, can: always, about: 'keep facts about the learner for later lessons. Every fact is checked against what they really said',
@@ -190,10 +190,20 @@ async function change(h: Hand, i: { text: string }): Promise<Result> {
   if (!s.about_teaching || !s.clear) return no('It is not clear what should change.');
   if (s.lasts) l.wishes = s.wishes.map((w) => w.trim().slice(0, 200)).filter(Boolean).slice(-6);
   if (s.language !== 'same') l.lang = s.language;
-  rearrange(l.steps, m.step, s.order, s.leave_out);
+  const later = () => l.steps.filter((x, n) => n > m.step && !['dropped', 'known'].includes(x.state)), old = later();
+  const planning = reshape(l, m, s, (x) => h.s.went.has(x.id)).then((anew) => { if (anew) steered(h); return anew; });
+  planning.catch((e) => console.error('replan:', e.message));
   steered(h);
+  // The lesson goes on while the rest is planned, unless the very next thing depends on it.
+  const wait = !!s.rest?.trim() && (m.stage === 'done' || s.now === 'move' || !old.length || old.some((x) => x.state !== 'planned'));
   // They hear the change at once, not only from the next idea on.
-  if (l.steps[m.step] && !waitingFor(m) && !m.doing && (s.now === 'explain' || (s.lasts && s.now === 'nothing' && !s.order.length && !s.leave_out.length)) && !h.after.then) return took(h, await reply(l, { ...alone, redo: s.how || i.text }, h.heard, h.tell));
-  if (s.now === 'move' && !waitingFor(m)) h.after.then = 'next';
-  return ok(`Changed: ${[...(l.wishes ?? [])].join('; ') || i.text}`);
+  if (l.steps[m.step] && !waitingFor(m) && !m.doing && m.stage !== 'done' && (s.now === 'explain' || (s.lasts && s.now === 'nothing' && !s.order.length && !s.leave_out.length && !s.rest)) && !h.after.then) {
+    const [r] = await Promise.all([reply(l, { ...alone, redo: s.how || i.text }, h.heard, h.tell), wait && planning]);
+    return took(h, r);
+  }
+  if (wait && !(await planning)) return no('The rest of the lesson could not be changed that way.');
+  // After the end there is nothing to go on with, so what was added is begun.
+  if (m.stage === 'done' && wait && later()[0]) { h.after.then = 'goto'; h.after.to = later()[0].id; }
+  else if (s.now === 'move' && !waitingFor(m)) h.after.then = 'next';
+  return ok(`Changed: ${[...(l.wishes ?? []), s.rest?.trim()].filter(Boolean).join('; ') || i.text}`);
 }

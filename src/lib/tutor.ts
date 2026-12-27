@@ -297,6 +297,8 @@ export class Tutor {
           if (!this.settled(i)) this.set({ mode: 'think', caption: '' });
           await this.awaited(() => this.settled(i) || (!this.state.building && !this.pending));
         }
+        // The rest may have been planned anew meanwhile, with nothing left to teach.
+        if (!this.stepAt(i)) break;
         if (this.stepAt(i)!.state === 'known') { this.mark(i, 'known'); if (this.stepAt(i - 1)?.state !== 'known') await this.part(() => this.cue('known', { next: i })); continue; }
         if (!['slide', 'full'].includes(this.stepAt(i)!.state)) { if (this.failed.has(i)) this.trouble(); continue; }
         if (this.stepAt(i)!.basic) await this.part(() => this.cue('basic', { next: i }));

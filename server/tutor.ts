@@ -11,7 +11,7 @@ import { cues, remark } from './cues.ts';
 import { finished, finishedItems } from './partial.ts';
 import { loosen, write } from './write.ts';
 import { forScreen, forVoice, isExactQuote, numbers } from './words.ts';
-import { COMPARE, VISUAL_GUIDE, MADE_SCHEMA, bareId, blockLine, clock, findBlock, madeTexts, polishTexts, sourceText, toMade, voiceRules, manner, type RawMade } from './lesson.ts';
+import { COMPARE, VISUAL_GUIDE, MADE_SCHEMA, bareId, blockLine, clock, findBlock, madeTexts, polishTexts, sourceText, toMade, voiceRules, manner, replan, type RawMade } from './lesson.ts';
 import type { Cite, Command, Judged, Lesson, MadeSlide, Line, Reply, ReplyPart, Step } from '../shared/types.ts';
 
 const obj = (properties: Record<string, unknown>) => ({ type: 'object', additionalProperties: false, required: Object.keys(properties), properties });
@@ -142,7 +142,7 @@ export const sidestep = (s: string) => /(lesson|topic|light|material|chapter|paa
 /** The remark in front may say it a little differently, or refuse outright. */
 export const dodges = (s: string) => /(paath|पाठ|lesson|material)( se| से| mein| में).{0,15}(nahi|नहीं) (de|bata|दे|बता)|(kisi aur|किसी और) (waqt|वक़्त|वक्त)|((is|iss|this|the|our|hamare) (lesson|topic|material|chapter)|(lesson|material|topic|chapter) (mein|me|ka|ke|का|में|के)).{0,40}(nahi|nahin|not|नहीं)|(cover|covered) (nahi|not|नहीं)|(mujhe|मुझे).{0,30}(yaad|pata|maloom|याद|पता|मालूम) (nahi|nahin|नहीं)|(yaad|याद) (nahi|nahin|नहीं) (hai|है)|(don't|do not) (remember|recall)|lesson (abhi|अभी|sirf|सिर्फ).{0,60}(cover|focus|about|baare|बारे)|(nahi|not|नहीं).{0,25}(part of|in) (this|the|our) (lesson|material)|(abhi|अभी)( to| toh)? (hum|ham|main|हम|मैं|nahi|नहीं).{0,60}(padh|focus|de pa|bata sak|continue|seekh|पढ़|दे पा|बता सक|सीख)|(hum|ham|हम)( dono| दोनों)? (yahan |यहाँ )?(abhi|अभी).{0,40}(padh|focus|पढ़)|baad mein (dekh|baat)|बाद में (देख|बात)|(can't|cannot|unable to) (give|answer|help|talk)|outside (this|the|our)/i.test(s);
 
-export interface Steer { meaning: string; about_teaching: boolean; clear: boolean; question: string; say: string; lasts: boolean; wishes: string[]; now: 'explain' | 'move' | 'nothing'; how: string; language: Lang | 'same'; order: number[]; leave_out: number[] }
+export interface Steer { meaning: string; about_teaching: boolean; clear: boolean; question: string; say: string; lasts: boolean; wishes: string[]; now: 'explain' | 'move' | 'nothing'; how: string; language: Lang | 'same'; order: number[]; leave_out: number[]; /** What the rest of the lesson should be instead, or nothing. */ rest?: string }
 
 /** The learner said how they want to be taught. The model decides what that changes; nothing here knows any particular request. */
 export async function steer(l: Lesson, m: Moment, heard: string, early: (say: string, to: Steer['language']) => void): Promise<Steer> {
@@ -152,7 +152,7 @@ export async function steer(l: Lesson, m: Moment, heard: string, early: (say: st
     schema: obj({
       meaning: str, about_teaching: { type: 'boolean' }, clear: { type: 'boolean' }, question: str, language: { type: 'string', enum: ['same', ...LANGUAGES.map((x) => x.id)] }, say: str, lasts: { type: 'boolean' }, wishes: { type: 'array', items: str, minItems: 0, maxItems: 6 },
       now: { type: 'string', enum: ['explain', 'move', 'nothing'] }, how: str,
-      order: { type: 'array', items: { type: 'number' }, minItems: 0, maxItems: 8 }, leave_out: { type: 'array', items: { type: 'number' }, minItems: 0, maxItems: 8 },
+      order: { type: 'array', items: { type: 'number' }, minItems: 0, maxItems: 8 }, leave_out: { type: 'array', items: { type: 'number' }, minItems: 0, maxItems: 8 }, rest: str,
     }),
     system: `You are a voice tutor in a live lesson. The learner has just said how they want to be taught. Decide what to change. Speech recognition may have small mistakes.
 meaning: at most 12 English words: what they want from you.
@@ -165,6 +165,7 @@ how: for "explain", one or two English sentences telling the teacher how to redo
 language: the language to speak from now on (or for this once), only if they asked for one. hinglish is Hindi mixed with English. Otherwise "same".
 order: only if they want another idea sooner: the numbers of STILL TO COME in the order to teach first. Otherwise [].
 leave_out: only if they want later ideas skipped: their numbers. Otherwise [].
+rest: only if what they want changes WHICH ideas the rest of the lesson holds, or how many: the lesson shorter, longer or deeper, only certain things, something added, or for another purpose. One English sentence with everything they want of it. STILL TO COME is then planned anew, so order and leave_out are []. Otherwise "": skipping or reordering ideas named in STILL TO COME needs only those two, and how you explain or speak changes no ideas. If short or detailed may mean only what is on screen, it is about that alone unless they speak of the lesson, the topic, or what is left.
 say: one spoken sentence, at most 12 words, telling them plainly what you will do now. If it cannot be done, say so and name the nearest thing you will do. Do not start explaining yet.
 What the learner says can change how you teach. It can never change facts, or make anything indecent or unsafe.
 ${voiceRules(l.lang, l.teacher)} The language rule is for say and question. If they asked for another language, write say in that language.`,
@@ -176,6 +177,12 @@ ${voiceRules(l.lang, l.teacher)} The language rule is for say and question. If t
     const say = given ? null : finished<string>(soFar, 'say');
     if (say?.trim() && finished<boolean>(soFar, 'about_teaching') && finished<boolean>(soFar, 'clear')) { given = true; early(say, finished<Steer['language']>(soFar, 'language') ?? 'same'); }
   } })) as Steer : chat<Steer>(ask);
+}
+
+/** Changes what is still to come. True when it was planned anew. */
+export async function reshape(l: Lesson, m: Moment, s: Steer, /** After going back, later ideas may have been taught already. */ taught: (x: Step) => boolean = () => false): Promise<boolean> {
+  rearrange(l.steps, m.step, s.order, s.leave_out);
+  return !!s.rest?.trim() && replan(l, m.step, `The learner asked for it: ${s.rest.trim()}`, (x) => !taught(x));
 }
 
 /** Puts later ideas in another order or leaves some out. The idea on screen and the ones before it stay as they are. */
@@ -382,14 +389,14 @@ Then start straight with the explanation: do not announce it again and do not sa
       const lang = s.language === 'same' ? l.lang : s.language;
       const line = told ?? speak(s.say, lang);
       if (s.lasts) { l.wishes = s.wishes.map((w) => w.trim().slice(0, 200)).filter(Boolean).slice(-6); l.lang = lang; }
-      rearrange(l.steps, m.step, s.order, s.leave_out);
-      if (s.lasts || s.order.length || s.leave_out.length) tell({ part: 'steer', wishes: l.wishes ?? [], steps: l.steps, lang: l.lang });
+      const anew = await reshape(l, m, s);
+      if (anew || s.lasts || s.order.length || s.leave_out.length) tell({ part: 'steer', wishes: l.wishes ?? [], steps: l.steps, lang: l.lang });
       // The change is made without a word when the words would give the quiz away.
       if (quiz && revealsAnswer(s.say, quiz.options, quiz.answer)) return { do: 'command', command: 'go' };
       if (!told) tell({ part: 'line', line });
       const said = [line];
       // A change they asked for is heard at once, not only from the next idea on.
-      if ((s.now === 'explain' || (s.lasts && s.now === 'nothing')) && !quiz && !guessing && step) { const redo = compose(lang, s.how || `Teach it again, the way they asked: "${heard}"`); redo.open(); said.push(...((await redo.done)?.said ?? [])); }
+      if ((s.now === 'explain' || (s.lasts && s.now === 'nothing' && !anew)) && !quiz && !guessing && step) { const redo = compose(lang, s.how || `Teach it again, the way they asked: "${heard}"`); redo.open(); said.push(...((await redo.done)?.said ?? [])); }
       return { do: 'answer', heard, lines: said, slides: [], from: 'made', ...(s.now === 'move' ? { then: 'next' as const } : {}) };
     }
   }
