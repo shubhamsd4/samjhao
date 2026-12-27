@@ -160,8 +160,8 @@ export function playRoutes(app: Hono) {
     const b = await c.req.json<any>(), body = Object.hasOwn(BODIES, String(b.body)) ? BODIES[b.body] : null, heard = String(b.heard ?? '').trim().slice(0, 300);
     if (!body || !heard) return c.json({ error: 'Nothing was asked.' }, 400);
     if (full()) return c.json(FULL, 402);
-    const now = Object.fromEntries(body.knobs.map((k) => [k.id, Number.isFinite(b.now?.[k.id]) ? Number(b.now[k.id]) : k.value])), part = body.parts.some((p) => p.id === b.part) ? b.part : '';
-    return c.json(await askBody(body, now, part, heard, b.lang === 'en' ? 'Speak simple English.' : 'Speak everyday Hinglish. Write Hindi words in Devanagari script, such as देखो, never in Latin letters; only English words are in Latin letters.'));
+    const now = Object.fromEntries(body.knobs.filter((k) => !k.free || Number.isFinite(b.now?.[k.id])).map((k) => [k.id, Number.isFinite(b.now?.[k.id]) ? Number(b.now[k.id]) : k.value])), part = body.parts.some((p) => p.id === b.part) ? b.part : '';
+    return c.json(await askBody(body, { part, at: now, hide: body.parts.map((p) => p.id).filter((p) => Array.isArray(b.hide) && b.hide.includes(p)) }, heard, b.lang === 'en' ? 'Speak simple English.' : 'Speak everyday Hinglish. Write Hindi words in Devanagari script, such as देखो, never in Latin letters; only English words are in Latin letters.'));
   });
   app.post('/api/play/ask', async (c) => {
     const b = await c.req.json<any>(), rows = (Array.isArray(b.rows) ? b.rows : []).slice(0, 60).map((r: unknown) => readRow(JSON.stringify(r))).filter(Boolean) as Row[], heard = String(b.heard ?? '').trim().slice(0, 300);

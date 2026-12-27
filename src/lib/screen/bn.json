@@ -74,6 +74,8 @@
  "speedLabel": "গতি {n}×। গতি বদলাও",
  "captions": "ক্যাপশন",
  "hideCaptions": "ক্যাপশন লুকাও",
+ "hidePart": "সরাও",
+ "showAll": "সব ফিরিয়ে আনো",
  "showCaptions": "ক্যাপশন দেখাও",
  "pause": "থামাও",
  "carryOn": "চালিয়ে যাও",

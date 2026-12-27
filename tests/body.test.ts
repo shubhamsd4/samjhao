@@ -14,7 +14,7 @@ test.each(Object.values(BODIES).map((b) => [b.id, b] as const))('%s: the file ha
 });
 test('an answer keeps to what the model has', () => {
   const b = BODIES.heart;
-  expect(tidy(b, [{ say: ' देखो ', part: 'aorta', set: [{ id: 'beat', to: 900 }, { id: 'smoke', to: 1 }, { id: 'open', to: 'x' }] }, { say: '', part: 'lv', set: [] }])).toEqual([{ say: 'देखो', part: '', set: [{ id: 'beat', to: 190 }] }]);
+  expect(tidy(b, [{ say: ' देखो ', part: 'aorta', set: [{ id: 'beat', to: 900 }, { id: 'smoke', to: 1 }, { id: 'open', to: 'x' }] }, { say: '', part: 'lv', set: [] }])).toEqual([{ say: 'देखो', part: '', set: [{ id: 'beat', to: 190 }], hide: [], back: [] }]);
   expect(tidy(b, null)).toEqual([]);
 });
 test.each([40, 72, 120, 190])('at %i beats a minute the blood can only go one way', (bpm) => {
@@ -37,8 +37,9 @@ test('each line knows how the model is set, and a part inside is never lit in a 
   expect(s.map((x) => [x.part, x.at.open, x.at.beat])).toEqual([['', 0, 72], ['mitral', 100, 72], ['lv', 100, 150]]);
 });
 test('a faster beat is not left in slow motion', () => {
-  const b = BODIES.heart, slow = { beat: 72, open: 100, speed: 20 };
+  const b = BODIES.heart, slow = { part: '', at: { beat: 72, open: 100, speed: 20 }, hide: [] };
   expect(settle(b, [note(b, 'whole beat=160')], slow)[0].at).toEqual({ beat: 160, open: 100, speed: 100 });
+  expect(settle(b, [note(b, 'whole beat=160 speed=20')], slow)[0].at.speed).toBe(100);
   expect(settle(b, [note(b, 'whole beat=160 speed=30')], slow)[0].at.speed).toBe(30);
 });
 test('the lesson writer can choose the model, and an unknown one becomes a drawing', () => {
@@ -50,4 +51,14 @@ import { TOOLS } from '../server/tools.ts';
 import { readRow } from '../server/fast.ts';
 test('every tool can be called by the name it has', () => {
   for (const t of TOOLS) expect(readRow(`DO: ${t.name} | x`)).toMatchObject({ tag: 'DO', wish: { name: t.name } });
+});
+test('a part can be taken away and brought back, and a lit part is always there', () => {
+  const b = BODIES.heart, s = settle(b, [note(b, 'whole hide=rv,ra'), note(b, 'mitral'), note(b, 'rv'), note(b, 'la hide=la'), note(b, 'whole back=all')]);
+  expect(s.map((x) => [x.part, x.hide.join(' ')])).toEqual([['', 'ra rv'], ['mitral', 'ra rv'], ['rv', 'ra'], ['', 'ra la'], ['', '']]);
+  expect(note(b, 'whole hide=liver').hide).toEqual([]);
+});
+test('it turns to the angle asked for, and keeps it until another part is lit', () => {
+  const b = BODIES.heart, s = settle(b, [note(b, 'whole turn=180 tilt=20'), note(b, 'whole beat=150'), note(b, 'lv')]);
+  expect(s.map((x) => [x.at.turn, x.at.tilt])).toEqual([[180 - 360, 20], [180 - 360, 20], [undefined, undefined]]);
+  expect(note(b, 'whole turn=270').set[0].to).toBe(-90); expect(note(b, 'whole tilt=200').set[0].to).toBe(80);
 });

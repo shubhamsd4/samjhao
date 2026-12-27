@@ -2,7 +2,7 @@
 import '@fontsource-variable/schibsted-grotesk';
 import './play.css';
 import './body.css';
-import { BODIES, type Beat } from '../../shared/play/bodies.ts';
+import { BODIES, settle, type Beat, type View } from '../../shared/play/bodies.ts';
 import { moment, sounds } from '../../shared/play/beat.ts';
 import { Mic } from '../lib/mic.ts';
 import { Heart3D, probe } from './heart3d.ts';
@@ -15,13 +15,13 @@ root.innerHTML = `<header><b>Samjhao</b><a href="/play.html">Baaki scenes</a></h
 <footer>3D model: <a href="${body.source}" target="_blank" rel="noopener">${body.credit}</a> (${body.licence})</footer>`;
 const $ = <T extends Element = HTMLElement>(q: string) => root.querySelector(q) as T;
 const world = $('.world'), say = $('.say p'), form = $<HTMLFormElement>('.ask'), sound = $<HTMLButtonElement>('.sound'), micButton = $<HTMLButtonElement>('.mic'), wait = $('.wait'), names = $('.names'), lines = $<SVGSVGElement>('.lines'), ecg = $<HTMLCanvasElement>('.ecg');
-const view = new Heart3D($<HTMLCanvasElement>('canvas'), body), now: Record<string, number> = Object.fromEntries(body.knobs.map((k) => [k.id, k.value])), inputs = new Map<string, HTMLInputElement>();
+const view = new Heart3D($<HTMLCanvasElement>('canvas'), body), now: Record<string, number> = Object.fromEntries(body.knobs.filter((k) => !k.free).map((k) => [k.id, k.value])), inputs = new Map<string, HTMLInputElement>();
 
 function put(id: string, x: number) {
   now[id] = x; const k = body.knobs.find((k) => k.id === id)!, i = inputs.get(id)!; i.value = String(x); i.style.setProperty('--at', `${((x - k.min) / (k.max - k.min)) * 100}%`); i.parentElement!.querySelector('output')!.textContent = `${Math.round(x)}${k.unit}`;
   view.bpm = now.beat; view.open = now.open / 100; view.speed = now.speed / 100; $('.n-beat').textContent = `${Math.round(now.beat)} /min`; $('.n-flow').textContent = `${((now.beat * 70) / 1000).toFixed(1)} L/min`;
 }
-for (const k of body.knobs) {
+for (const k of body.knobs.filter((k) => !k.free)) {
   const l = document.createElement('label'), n = document.createElement('span'), o = document.createElement('output'), i = document.createElement('input'); n.textContent = k.label; i.type = 'range'; i.min = String(k.min); i.max = String(k.max); i.step = '1'; i.setAttribute('aria-label', k.label);
   i.oninput = () => { moves++; put(k.id, Number(i.value)); }; l.append(n, o, i); $('.sliders').append(l); inputs.set(k.id, i);
 }
@@ -67,11 +67,12 @@ function thump(first: boolean) {
 const voice = async (text: string) => { const r = await fetch('/api/speech', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, lang, teacher: '' }) }); if (!r.ok) throw new Error('voice'); return URL.createObjectURL(await r.blob()); };
 function hush() { turn++; clip?.pause(); clip = null; }
 /** Says an answer step by step. Each step moves the model as its words begin. */
+let seen: View = { part: '', at: { ...now }, hide: [] };
 async function teach(steps: Beat[]) {
   hush(); const mine = turn, clips = voiceOn ? steps.map((s) => voice(s.say).catch(() => '')) : [];
   for (const [n, s] of steps.entries()) {
     const src = await clips[n]; if (mine !== turn) return;
-    say.textContent = s.say; if (s.set.length) void glide(s.set); const open = s.set.find((x) => x.id === 'open'); if (open) view.open = open.to / 100; view.show(s.part);
+    say.textContent = s.say; seen = settle(body, [s], { ...seen, at: { ...seen.at, ...now } })[0]; void glide(Object.entries(seen.at).filter(([id]) => inputs.has(id)).map(([id, to]) => ({ id, to }))); view.open = seen.at.open / 100; view.hidden = new Set(seen.hide); view.show(seen.part, true, seen.at);
     if (src) await new Promise<void>((done) => { const a = (clip = new Audio(src)); a.onended = a.onerror = a.onpause = () => done(); a.play().catch(() => done()); });
     else await new Promise((done) => setTimeout(done, 1400 + s.say.length * 62));
     if (mine !== turn) return;
@@ -110,7 +111,7 @@ function tick(t: number) {
   requestAnimationFrame(tick);
 }
 new ResizeObserver(() => view.size(world.clientWidth, world.clientHeight)).observe(world);
-body.knobs.forEach((k) => put(k.id, k.value)); (window as any).heart = { view, ask, teach, put, pick, now, probe: () => probe(view) };
+body.knobs.filter((k) => !k.free).forEach((k) => put(k.id, k.value)); (window as any).heart = { view, ask, teach, put, pick, now, probe: () => probe(view) };
 view.size(world.clientWidth, world.clientHeight);
 view.load().then(() => { view.show(''); ready = true; wait.hidden = true; }, (e) => { console.error(e); wait.textContent = 'Model nahi khul paya. Page dobara kholo.'; });
 requestAnimationFrame(tick);

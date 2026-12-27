@@ -88,7 +88,7 @@ export const VISUAL_GUIDE = `Pick the one picture that explains the idea best. F
 /** The guide, with the 3D model from the library that fits these words, if there is one. */
 export function guideFor(text: string): string {
   const b = bodyFor(text);
-  return VISUAL_GUIDE + (b ? `\n- "model": a real 3D model of the ${b.id} that you turn, open and light up while you talk. The best choice, before a diagram, for every idea it can show; a diagram only for what it cannot show. search = "${b.id}"; items = what the learner sees at each spoken line, one item for each line, in the same order: the id of the part that lights up (or "whole"), then the knobs that change, such as "${b.parts[0].id} open=100". Knobs stay as they are until changed. Show the inside when the idea is inside, slow it down to show something quick. Also fill brief as for "diagram". Say only what it can show.\nTHE MODEL\n${sheet(b)}` : '');
+  return VISUAL_GUIDE + (b ? `\n- "model": a real 3D model of the ${b.id} that you turn, open and light up while you talk. The best choice, before a diagram, for every idea it can show; a diagram only for what it cannot show. search = "${b.id}"; items = what the learner sees at each spoken line, one item for each line, in the same order: the id of the part that lights up (or "whole"), then the knobs that change, such as "${b.parts[0].id} open=100". hide=${b.parts[1].id} takes a part away, back=all brings all back. Knobs and hidden parts stay as they are until changed. Show the inside when the idea is inside, slow it down to show something quick. Also fill brief as for "diagram". Say only what it can show.\nTHE MODEL\n${sheet(b)}` : '');
 }
 
 export function toVisual(v: RawVisual): Visual {

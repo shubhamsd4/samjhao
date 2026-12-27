@@ -74,6 +74,8 @@
  "speedLabel": "स्पीड {n}×। स्पीड बदलो",
  "captions": "कैप्शन",
  "hideCaptions": "कैप्शन छिपाओ",
+ "hidePart": "हटाओ",
+ "showAll": "सब वापस लाओ",
  "showCaptions": "कैप्शन दिखाओ",
  "pause": "रोको",
  "carryOn": "आगे बढ़ो",

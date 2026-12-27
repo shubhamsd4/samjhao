@@ -170,7 +170,7 @@ function Stage({ s, session: { files, tutor, names, text, voice }, home }: { s: 
     if (x.kind === 'video') return <div className="film-slide" key={x.id}><blockquote>“{x.quote.replace(/^["“]|["”]$/g, '')}”</blockquote><div className="screen"><img src={`https://i.ytimg.com/vi/${x.videoId}/hqdefault.jpg`} alt="" style={{ objectFit: 'cover' }} /></div></div>;
     // The real page is shown until the drawing has begun, so there is always something to look at.
     if (x.cite?.page && ((x.visual.type === 'diagram' && !x.visual.svg && !x.visual.failed) || (x.visual.type === 'photo' && !x.visual.photo && !s.photos[x.id])) && s.pictures[x.id] === undefined) return <PageSlide key={`p${x.id}`} lesson={l} cite={x.cite} focus={[]} files={files} />;
-    return <MadeSlide key={x.id} wait={t.drawing} slide={x} focus={s.focus} reached={s.reached} svg={s.pictures[x.id]} photo={s.photos[x.id]} head={g?.open ? g.ask.caption : undefined} note={g && <GuessNote guess={g} tutor={tutor} t={t} />} over={g && svgOn(s) && (g.open || g.marks.length > 0) && <Board guess={g} svg={svgOn(s)} tutor={tutor} label={g.open ? g.ask.caption : t.yourGuess} />} />;
+    return <MadeSlide key={x.id} wait={t.drawing} hide={t.hidePart} all={t.showAll} slide={x} focus={s.focus} reached={s.reached} svg={s.pictures[x.id]} photo={s.photos[x.id]} head={g?.open ? g.ask.caption : undefined} note={g && <GuessNote guess={g} tutor={tutor} t={t} />} over={g && svgOn(s) && (g.open || g.marks.length > 0) && <Board guess={g} svg={svgOn(s)} tutor={tutor} label={g.open ? g.ask.caption : t.yourGuess} />} />;
   }
   if (v.kind === 'quiz') {
     const q = l.steps[v.step].quiz, done = v.pick !== undefined, p = q.picture, art = p && p.visual.type === 'diagram' && !p.visual.failed && s.pictures[p.id] !== '';

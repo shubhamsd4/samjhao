@@ -6,3 +6,6 @@
 .model .rate { position: absolute; right: 4px; bottom: 6px; font-size: 18px; line-height: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .model figcaption { flex: none; font-size: 13px; line-height: 18px; text-align: center; } .model figcaption a { color: inherit; text-underline-offset: 3px; }
 @media (max-width: 760px) { .model .rate { right: auto; left: 4px; top: 0; bottom: auto; font-size: 15px; line-height: 20px; } }
+.model .tag { display: flex; align-items: center; gap: 12px; padding-right: 6px; } .model .tag button { pointer-events: auto; min-height: 32px; padding: 0 10px; border-radius: 7px; background: #ffffff2b; color: #fff; font-size: 14px; font-weight: 600; } .model .tag button:hover { background: #ffffff47; }
+.model .all { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); min-height: 40px; padding: 0 18px; border-radius: 20px; background: var(--ink); color: #fff; font-size: 15px; font-weight: 600; animation: seen .35s ease-out both; }
+.model .tag span { display: inline-block; } .model .tag span::first-letter { text-transform: uppercase; }

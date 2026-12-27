@@ -33,7 +33,7 @@ export type Visual =
   | { type: 'photo'; search: string; shows: string; brief: string; labels: string[]; photo?: Photo }
   /** A 3D model from the library. While line n is spoken, the learner sees `shows[n]`: which part is lit, and how the model is set. */
   | { type: 'model'; body: string; shows: Shown[] };
-export interface Shown { part: string; at: Record<string, number> }
+export interface Shown { part: string; at: Record<string, number>; /** Parts taken away, so what is behind them can be seen. */ hide?: string[] }
 
 /** A photo from an open collection, with everything its licence asks to be shown. */
 export interface Photo { file: string; title: string; by: string; license: string; licenseUrl: string; page: string; alt: string; w: number; h: number }

@@ -74,6 +74,8 @@
  "speedLabel": "वेग {n}×. वेग बदला",
  "captions": "कॅप्शन",
  "hideCaptions": "कॅप्शन लपवा",
+ "hidePart": "लपवा",
+ "showAll": "सगळं परत दाखवा",
  "showCaptions": "कॅप्शन दाखवा",
  "pause": "थांबवा",
  "carryOn": "पुढे चला",

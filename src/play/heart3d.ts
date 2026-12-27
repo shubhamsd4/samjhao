@@ -40,7 +40,7 @@ float vn(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(h31(i), h31(i + vec3(1,0,0)), f.x), mix(h31(i + vec3(0,1,0)), h31(i + vec3(1,1,0)), f.x), f.y), mix(mix(h31(i + vec3(0,0,1)), h31(i + vec3(1,0,1)), f.x), mix(h31(i + vec3(0,1,1)), h31(i + vec3(1,1,1)), f.x), f.y), f.z); }
 float fbm(vec3 p) { return 0.55 * vn(p) + 0.28 * vn(p * 2.1) + 0.17 * vn(p * 4.3); }`;
 
-interface Shape { mesh: THREE.Mesh; part: string; glow: { value: number }; dim: { value: number } }
+interface Shape { mesh: THREE.Mesh; part: string; glow: { value: number }; dim: { value: number }; gone: { value: number } }
 
 /** The way of the blood: through where it enters, the room, the valve, the next room, the other valve, and out. */
 const WAYS = [
@@ -54,6 +54,8 @@ const DOTS = 260;
 export class Heart3D {
   readonly renderer: THREE.WebGLRenderer; readonly scene = new THREE.Scene(); readonly camera = new THREE.PerspectiveCamera(32, 1, 0.1, 60); readonly look: OrbitControls;
   bpm = 72; open = 0; speed = 1; phase = 0; now: Moment = moment(0, 72); part = '';
+  /** Parts that are taken away. They dissolve, and come back the same way. */
+  hidden = new Set<string>();
   /** Called with a part when the learner presses on it, or '' beside the heart. */
   onPick: (part: string) => void = () => {};
   private shapes: Shape[] = []; private anchors = new Map<string, THREE.Vector3>();
@@ -84,7 +86,7 @@ export class Heart3D {
       file.scene.traverse((o) => {
         const m = o as THREE.Mesh; if (!m.isMesh || !(p.nodes.includes(m.name) || p.nodes.includes(m.parent?.name ?? ''))) return;
         const g = m.geometry.clone().applyMatrix4(m.matrixWorld).translate(-MID.x, -MID.y, -MID.z).scale(SIZE, SIZE, SIZE); g.computeBoundingBox(); box.union(g.boundingBox!);
-        const glow = { value: 0 }, dim = { value: 0 }, mesh = new THREE.Mesh(g, this.skin(p.id, glow, dim)); mesh.frustumCulled = false; this.scene.add(mesh); this.shapes.push({ mesh, part: p.id, glow, dim });
+        const glow = { value: 0 }, dim = { value: 0 }, gone = { value: 0 }, mesh = new THREE.Mesh(g, this.skin(p.id, glow, dim, gone)); mesh.frustumCulled = false; this.scene.add(mesh); this.shapes.push({ mesh, part: p.id, glow, dim, gone });
       });
       if (box.isEmpty()) throw new Error(`The model has no ${p.en}.`);
       this.anchors.set(p.id, box.getCenter(V(0, 0, 0)));
@@ -100,14 +102,15 @@ export class Heart3D {
   }
 
   /** Wet muscle: fibres, small differences in colour, a little fat in the groove. The inside of a wall that was cut is shown as cut flesh. */
-  private skin(part: string, glow: { value: number }, dim: { value: number }) {
+  private skin(part: string, glow: { value: number }, dim: { value: number }, gone: { value: number }) {
     const valve = ['tricuspid', 'pulmonary', 'mitral', 'aortic'].includes(part);
     const m = new THREE.MeshPhysicalMaterial({ color: COLOURS[part] ?? '#a63c3a', roughness: valve ? 0.45 : 0.5, clearcoat: 0.55, clearcoatRoughness: 0.28, sheen: 0.4, sheenColor: new THREE.Color('#ff8a7a'), sheenRoughness: 0.5, side: THREE.DoubleSide, clippingPlanes: [this.cut] });
     m.onBeforeCompile = (s) => {
-      Object.assign(s.uniforms, this.bent, { uGlow: glow, uDim: dim });
+      Object.assign(s.uniforms, this.bent, { uGlow: glow, uDim: dim, uGone: gone });
       s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${BEND}\nvarying vec3 vAt;`).replace('#include <begin_vertex>', 'vAt = position; vec3 transformed = bend(position);');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec3 uBase, uAxis; uniform float uLong, uGlow, uDim; varying vec3 vAt;\n${NOISE}`)
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec3 uBase, uAxis; uniform float uLong, uGlow, uDim, uGone; varying vec3 vAt;\n${NOISE}`)
         .replace('#include <color_fragment>', `#include <color_fragment>
+          if (uGone > 0.001 && fbm(vAt * 5.0) < uGone * 1.05) discard;
           vec3 dd = vAt - uBase; float along = dot(dd, uAxis) / uLong; vec3 swirl = vAt + cross(uAxis, dd) * 0.35;
           float fibre = fbm(vec3(swirl.x * 9.0, swirl.y * 26.0, swirl.z * 9.0)), blotch = fbm(vAt * 2.6 + 4.0);
           diffuseColor.rgb *= 0.72 + 0.42 * blotch + 0.22 * (fibre - 0.5);
@@ -126,7 +129,7 @@ export class Heart3D {
 
   private under(x: number, y: number) {
     const b = this.canvas.getBoundingClientRect(), ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(((x - b.left) / b.width) * 2 - 1, 1 - ((y - b.top) / b.height) * 2), this.camera);
-    const hit = ray.intersectObjects(this.shapes.map((s) => s.mesh), false).find((h) => this.cut.distanceToPoint(h.point) > 0);
+    const hit = ray.intersectObjects(this.shapes.filter((s) => !this.hidden.has(s.part)).map((s) => s.mesh), false).find((h) => this.cut.distanceToPoint(h.point) > 0);
     return hit ? this.shapes.find((s) => s.mesh === hit.object)!.part : '';
   }
   /** Where a part is on the screen, and whether it is on the side that is seen. */
@@ -136,11 +139,17 @@ export class Heart3D {
     return { x: ((q.x + 1) / 2) * this.canvas.clientWidth, y: ((1 - q.y) / 2) * this.canvas.clientHeight, hidden: this.shownOpen < 0.35 && !['ra', 'rv', 'la', 'lv'].includes(part) };
   }
   /** Lights a part up and turns it towards the learner. '' is the whole heart. */
-  show(part: string, turn = true) {
+  show(part: string, turn = true, at: Record<string, number> = {}) {
     this.part = part; if (!turn) return;
-    const a = part ? this.anchors.get(part)! : V(0, 0, 0), out = this.open > 0.35 ? SEE.clone() : V(a.x * 0.9, a.y * 0.7 + 0.12, part ? a.z * 1.6 + 0.55 : 1), small = ['tricuspid', 'pulmonary', 'mitral', 'aortic', 'papillary'].includes(part);
+    const a = part ? this.anchors.get(part) : V(0, 0, 0); if (!a) return;
+    const out = this.open > 0.35 ? SEE.clone() : V(a.x * 0.9, a.y * 0.7 + 0.12, part ? a.z * 1.6 + 0.55 : 1), small = ['tricuspid', 'pulmonary', 'mitral', 'aortic', 'papillary'].includes(part);
     const wide = this.open > 0.35, far = (small ? (wide ? 5.4 : 3.7) : part ? (wide ? 6 : 4.9) : wide ? 6.5 : 5.7) * Math.max(1, 1.25 / this.camera.aspect);
-    const to = a.clone().multiplyScalar(small ? 0.75 : 0.35); if (this.open > 0.35) to.addScaledVector(FACE, -Math.max(0, to.dot(FACE))); this.goal = { to, eye: to.clone().addScaledVector(out.normalize(), far) };
+    const to = a.clone().multiplyScalar(small ? 0.75 : 0.35); if (this.open > 0.35) to.addScaledVector(FACE, -Math.max(0, to.dot(FACE))); 
+    // An angle that was asked for wins over the best view of the part. Half of it given, the other half stays as it would be.
+    const s = new THREE.Spherical().setFromVector3(out), rad = Math.PI / 180;
+    if (at.turn !== undefined) { s.theta = at.turn * rad; if (at.tilt === undefined) s.phi = (this.open > 0.35 ? 50 : 84) * rad; }
+    if (at.tilt !== undefined) s.phi = (90 - at.tilt) * rad;
+    s.radius = far; this.goal = { to, eye: V(0, 0, 0).setFromSpherical(s).add(to) };
   }
   size(w: number, h: number) { this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
 
@@ -148,13 +157,17 @@ export class Heart3D {
     const step = (dt * this.speed * this.bpm) / 60; this.phase = (this.phase + step) % 1; const m = (this.now = moment(this.phase, this.bpm)); this.bent.uA.value = m.atria; this.bent.uV.value = m.ventricles;
     this.shownOpen += (this.open - this.shownOpen) * (1 - Math.exp(-dt * 4)); this.cut.constant = 1.45 - this.shownOpen * 1.45;
     const k = 1 - Math.exp(-dt * 5);
-    for (const s of this.shapes) { const mine = s.part === this.part; s.glow.value += ((mine ? 1 : 0) - s.glow.value) * k; s.dim.value += ((this.part && !mine ? 1 : 0) - s.dim.value) * k; }
-    if (this.goal) { const g = 1 - Math.exp(-dt * 2.6); this.camera.position.lerp(this.goal.eye, g); this.look.target.lerp(this.goal.to, g); if (this.camera.position.distanceTo(this.goal.eye) < 0.02) this.goal = null; }
+    for (const s of this.shapes) { const mine = s.part === this.part; s.glow.value += ((mine ? 1 : 0) - s.glow.value) * k; s.dim.value += ((this.part && !mine ? 1 : 0) - s.dim.value) * k; s.gone.value += ((this.hidden.has(s.part) ? 1 : 0) - s.gone.value) * k; s.mesh.visible = s.gone.value < 0.95; }
+    if (this.goal) { const g = 1 - Math.exp(-dt * 2.6); 
+      // Round the model, never through it.
+      const a = new THREE.Spherical().setFromVector3(this.camera.position.clone().sub(this.look.target)), b = new THREE.Spherical().setFromVector3(this.goal.eye.clone().sub(this.goal.to)), way = Math.atan2(Math.sin(b.theta - a.theta), Math.cos(b.theta - a.theta));
+      a.theta += way * g; a.phi += (b.phi - a.phi) * g; a.radius += (b.radius - a.radius) * g;
+      this.look.target.lerp(this.goal.to, g); this.camera.position.setFromSpherical(a).add(this.look.target); if (this.camera.position.distanceTo(this.goal.eye) < 0.02) this.goal = null; }
     this.look.update(); this.blood(dt, m);
     this.renderer.render(this.scene, this.camera);
   }
   private blood(dt: number, m: Moment) {
-    const pos = this.dots.geometry.getAttribute('position') as THREE.BufferAttribute, seen = this.dots.geometry.getAttribute('seen') as THREE.BufferAttribute, show = smooth(0.25, 0.7, this.shownOpen), beat = (this.bpm / 60) * this.speed * dt, p = V(0, 0, 0);
+    const pos = this.dots.geometry.getAttribute('position') as THREE.BufferAttribute, seen = this.dots.geometry.getAttribute('seen') as THREE.BufferAttribute, show = Math.max(smooth(0.25, 0.7, this.shownOpen), ...this.shapes.filter((s) => s.part in ROOMS).map((s) => s.gone.value)), beat = (this.bpm / 60) * this.speed * dt, p = V(0, 0, 0);
     this.flow.forEach((f, i) => {
       const w = WAYS[f.w], next = f.u < w.inlet ? w.inlet : f.u < w.outlet ? w.outlet : 2;
       // Blood waits at a shut valve. It can never go back.

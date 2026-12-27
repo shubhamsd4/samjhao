@@ -74,6 +74,8 @@
  "speedLabel": "Speed {n}×. Change speed",
  "captions": "Captions",
  "hideCaptions": "Hide captions",
+ "hidePart": "Hide",
+ "showAll": "Show everything",
  "showCaptions": "Show captions",
  "pause": "Pause",
  "carryOn": "Carry on",
