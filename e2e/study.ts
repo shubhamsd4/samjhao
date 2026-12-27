@@ -51,6 +51,21 @@ const GROUPS: Record<string, () => Promise<void>> = {
     await k.p.evaluate(() => (window as any).__player.seekTo(100)); await rest(500); await w.say('20 second peeche'); await k.until('“20 second peeche” goes back', async () => { const t = await k.p.evaluate(() => (window as any).__player.t); return t < 90 && t > 75; }); clean(k);
   },
 
+  /** Run it alone: what the fake world knows about them is the same for every page. */
+  async level() {
+    await w.set({ newcomer: true }); const bodies = async () => (await w.calls()).filter((c) => /anthropic|completions/.test(c.to)).map((c) => JSON.stringify(c.body)), tell = async (k: Kit) => k.until('she asks how much they know', () => has(k, '.prompts button'), 20_000);
+    const k = await kit(b, url, out, 'level'); await read(k, url, [A]); await ready(k); await tell(k); await k.shot('1-asked'); k.ok('in her words too', /naya|nayi/i.test(await spoken(k)), await spoken(k));
+    await quiet(k); await rest(5000);
+    await w.say('thoda aata hai'); await k.until('an answer in words is taken', async () => (await student(k)).skills?.some((x: any) => x.subject === 'Physics' && x.level === 'some' && x.said)); await k.until('the buttons go', async () => !(await has(k, '.prompts'))); await quiet(k); await k.shot('2-taken');
+    await w.calls(); await w.say('what is friction'); await k.until('she answers', () => has(k, '.drawing')); k.ok('at their level', (await bodies()).some((x) => /Knows the basics of this subject/.test(x)));
+    await quiet(k, 25_000); await w.say('main expert hoon seedha batao'); await k.until('what they say later changes it', async () => (await student(k)).skills?.some((x: any) => x.level === 'strong')); await rest(3000);
+    await w.calls(); await k.press('Quiz me'); await k.until('a quiz', () => has(k, '.practice .q ol')); k.ok('is as hard as they are good', (await bodies()).some((x) => /They know this well/.test(x)));
+    await w.say('B'); await k.until('answered', () => has(k, '.practice .why')); await k.until('and what it was about is kept', async () => (await student(k)).skills?.some((x: any) => x.knows.length + x.gaps.length > 0)); clean(k);
+    const t = await kit(b, url, out, 'levelphone', { text: true, w: 390, h: 844, touch: true, me: k.me }); await read(t, url, [A]); await ready(t); await rest(5000); k.ok('who is known already is not asked', !(await has(t, '.prompts')), await t.text('.beside'));
+    const n = await kit(b, url, out, 'levelnew', { text: true, w: 390, h: 844, touch: true }); await read(n, url, [A]); await ready(n); await tell(n); await n.shot('1'); n.ok('all three fit on a phone', await n.p.evaluate(() => [...document.querySelectorAll('.prompts button')].every((e) => { const r = e.getBoundingClientRect(); return r.right <= innerWidth && r.height >= 44; }))); await n.press('Know it well'); await n.until('a tap is taken', async () => (await student(n)).skills?.some((x: any) => x.level === 'strong' && x.said)); clean(n);
+    const v = await kit(b, url, out, 'levelvideo'); await watch(v, url); await v.until('the transcript is there', () => has(v, '.script li')); await v.p.click('.bar button'); await rest(6000); v.ok('a video that plays is left alone', !(await has(v, '.prompts'))); await v.p.click('.bar button'); await tell(v); await w.say('what is a derivative'); await v.until('a question instead is answered', () => has(v, '.drawing')); clean(v); await w.set({});
+  },
+
   // ---------- Writing ----------
   async text() {
     const k = await kit(b, url, out, 'text', { text: true }); await read(k, url, [BOOK]); await ready(k); k.ok('nobody listens in Text', !(await has(k, '.live-on')));

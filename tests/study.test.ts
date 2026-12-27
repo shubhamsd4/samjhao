@@ -14,7 +14,7 @@ function make(over: Over = {}) {
   vi.useFakeTimers();
   const voice = new FakeVoice(), asked: { heard: string; spot: any; typed: boolean }[] = [], went: [string, boolean][] = [], had: string[][] = [], mem = { it: over.kept ?? null as Kept | null };
   const api: StudyApi = {
-    sayings: async () => said, practised: (_i, x, r) => { went.push([x.id, r]); }, draw: async (_i, _s, each) => { each('<svg/>'); }, translate: async (_i, l) => line(`T:${l}`), frame: async () => 'Three cards: Prompt, Context, Harness.',
+    sayings: async () => said, practised: (_i, x, r) => { went.push([x.id, r]); }, draw: async (_i, _s, each) => { each('<svg/>'); }, translate: async (_i, l) => line(`T:${l}`), asksLevel: async () => false, saysLevel: async () => true, frame: async () => 'Three cards: Prompt, Context, Harness.',
     ask: async (_i, heard, spot, _h, typed, each) => { asked.push({ heard, spot, typed }); await new Promise((r) => setTimeout(r, 300)); each({ part: 'cite', cite }); each({ part: 'line', line: line(`ANSWER ${heard}`) }); each({ part: 'line', line: line('second') }); each({ part: 'end' }); },
     practice: async (_i, a) => { had.push(a.had); await new Promise((r) => setTimeout(r, 500)); return Array.from({ length: a.n }, (_, i) => item(i, a.kind === 'quiz')); }, mark: async (_i, _x, h) => { await new Promise((r) => setTimeout(r, 200)); return { right: h === 'good', line: line(h === 'good' ? '<right>' : '<wrong>') }; }, ...over,
   };
@@ -177,4 +177,24 @@ describe('short commands', () => {
   it('tells a no from a question', () => { expect(isNo('nahi')).toBe(true); expect(isNo('नहीं')).toBe(true); expect(isNo('nahi samjha')).toBe(false); expect(isNo('not now')).toBe(true); });
   it('knows an echo', () => { expect(isEcho('friction stops', 'Friction stops the box.')).toBe(true); expect(isEcho('what is friction', 'Friction stops the box.')).toBe(false); expect(isEcho('', 'x')).toBe(false); });
   it('has every sentence, said by a man or a woman', () => { for (const who of ['meera', 'kabir', 'rao']) for (const l of ['hi', 'hinglish', 'en']) for (const k of SAY) { const t = written(l, who)![k]; expect(t.length, k).toBeGreaterThan(4); expect(t).not.toMatch(/[{}|]/); } expect(written('hi', 'kabir')!.watch).toMatch(/रहा/); expect(written('hi', 'meera')!.watch).toMatch(/रही/); expect(written('ta', 'meera')).toBeNull(); });
+});
+
+describe('how much they know', () => {
+  const with_ = (told = true, over: Over = {}) => { const sent: any[] = []; return { sent, ...make({ asksLevel: async () => true, saysLevel: async (_i, x) => { sent.push(x); return told; }, ...over }) }; };
+  it('is asked once after the greeting, and an answer in words is passed on', async () => {
+    const { s, voice, say, sent, asked } = with_(); await tick(6000); expect(voice.said).toEqual(['<read>', '<level>']); expect(s.state.offer).toBe('level');
+    await say('thoda bahut aata hai'); await tick(3000); expect(sent).toEqual([{ asked: '<level>', heard: 'thoda bahut aata hai' }]); expect(voice.said.at(-1)).toBe('<fit>'); expect(asked).toHaveLength(0); expect(s.state.mode).toBe('quiet');
+    await tick(60_000); expect(voice.said.filter((x) => x === '<level>')).toHaveLength(1);
+  });
+  it('hears an answer made of her own words, but not her own question', async () => {
+    const q = 'Yeh topic tumhare liye naya hai, ya thoda aata hai?', { say, sent } = with_(true, { sayings: async () => ({ ...said, level: line(q) }) }); await tick(9000);
+    await say(q); await tick(500); expect(sent).toHaveLength(0); await say('thoda aata hai'); await tick(500); expect(sent).toHaveLength(1);
+  });
+  it('can be tapped, also in Text', async () => { const { s, voice, sent } = with_(true, { text: true }); await tick(6000); expect(s.state.offer).toBe('level'); s.chooseLevel('strong'); await tick(100); expect(sent).toEqual([{ level: 'strong' }]); expect(s.state.offer).toBeNull(); expect(s.state.caption).toBe('<fit>'); expect(voice.said).toEqual([]); });
+  it('a question instead of an answer is answered', async () => { const { say, asked } = with_(false); await tick(6000); await say('what is friction'); await tick(1000); expect(asked.map((a) => a.heard)).toEqual(['what is friction']); });
+  it('a bare no is let go', async () => { const { s, say, asked } = with_(false); await tick(6000); await say('nahi'); await tick(1000); expect(asked).toHaveLength(0); expect(s.state.mode).toBe('quiet'); });
+  it('still answers when the server cannot be reached', async () => { const { say, asked } = with_(false, { saysLevel: async () => { throw new Error('down'); } }); await tick(6000); await say('what is friction'); await tick(1000); expect(asked).toHaveLength(1); });
+  it('never talks over a video, and waits until it stops', async () => { const { voice, watch } = with_(true, { video: true }); await watch(1); await tick(8000); expect(voice.said).not.toContain('<level>'); await watch(9, false); await tick(3000); expect(voice.said).toContain('<level>'); });
+  it('is not asked after they have asked something', async () => { const { s, voice, say } = with_(); await say('what is friction'); await tick(8000); s.clear(); await tick(5000); expect(voice.said).not.toContain('<level>'); });
+  it('is not asked again when they come back', async () => { const a = with_(); await tick(6000); a.s.close(); expect(a.mem.it?.level).toBe(true); const b = with_(true, { kept: a.mem.it! }); await tick(8000); expect(b.voice.said).not.toContain('<level>'); });
 });

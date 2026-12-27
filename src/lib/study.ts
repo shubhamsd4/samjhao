@@ -1,5 +1,6 @@
 import type { Box, Cite, Lesson, Line, Look, MadeSlide, Photo, Why } from '../../shared/types.ts';
 import type { AskPart, Item, Kind, Marked, PracticeAsk, Say, Scope, Spot, Turn } from '../../shared/study.ts';
+import type { Level } from '../../shared/level.ts';
 import { isFiller, isNod, isUnderstood, spokenOption } from '../../shared/commands.ts';
 import { roman } from '../../shared/roman.ts';
 import { isEcho, soundsLike, surelyNot, isKnown, isNo, isOn, simple, type Simple } from './simple.ts';
@@ -15,7 +16,7 @@ export const howMany = (text: string) => { const n = text.trim().split(/\s+/).le
 export interface Answer { ask: string; lines: Line[]; /** The line she is at. Everything up to it is on the picture. */ now: number; /** How many of the lines about the picture have been said. */ shown?: number; slide?: MadeSlide; cite?: Cite; over: boolean }
 export interface Practice { kind: Kind; scope: Scope; items: Item[]; i: number; at: 'loading' | 'ask' | 'marking' | 'shown' | 'done' | 'empty'; /** For each question: the option they picked, or null. */ picks: (number | null)[]; right: (boolean | undefined)[]; /** The card was turned by hand, so they say themselves whether they knew it. */ self?: boolean }
 export interface Player { play(): void; pause(): void; seek(s: number): void; time(): number }
-export type Offer = 'line' | 'stuck' | 'fast' | 'camera' | 'clear' | 'last';
+export type Offer = 'line' | 'stuck' | 'fast' | 'camera' | 'clear' | 'last' | 'level';
 
 export interface StudyState {
   lesson: Lesson | null;
@@ -48,12 +49,16 @@ export interface StudyApi {
   mark(id: string, i: Item, heard: string): Promise<Marked>;
   practised(id: string, i: Item, right: boolean): void;
   translate(id: string, line: string): Promise<Line>;
+  /** Whether she should ask how much they know. */
+  asksLevel(id: string): Promise<boolean>;
+  /** False when what they said was no answer to that. */
+  saysLevel(id: string, x: { level: Level } | { asked: string; heard: string }): Promise<boolean>;
   /** What can be seen in a picture of the video, in words. */
   frame(id: string, frame: string): Promise<string>;
   draw(id: string, slide: string, each: (svg: string | null, photo?: Photo) => void): Promise<void>;
 }
 /** Kept in this browser, so they come back to where they were. */
-export interface Kept { page: number; time: number; read: number[]; missed: Item[]; had: string[]; last: Chosen | null }
+export interface Kept { page: number; time: number; read: number[]; missed: Item[]; had: string[]; last: Chosen | null; /** She has asked how much they know. */ level?: boolean }
 export interface Memory { get(id: string): Kept | null; set(id: string, k: Kept): void }
 export const local: Memory = {
   get: (id) => { try { const k = JSON.parse(localStorage.getItem(`samjhao:study:${id}`) ?? 'null'); return k && Array.isArray(k.read) && Array.isArray(k.missed) && Array.isArray(k.had) ? k : null; } catch { return null; } },
@@ -105,7 +110,8 @@ export class Study {
     this.restored = !!k;
     // It was opened in the middle: they come from a lesson that had got to here.
     if (!k && lesson.from) { if (this.video) this.set({ time: lesson.from }); else if (this.state.page === 1) this.set({ page: lesson.from, go: { page: lesson.from, n: this.state.go.n + 1 } }); }
-    if (k) { this.missed = k.missed; this.had = k.had; this.last = k.last; }
+    if (k) { this.missed = k.missed; this.had = k.had; this.last = k.last; this.askedLevel = !!k.level; }
+    if (!this.askedLevel) void this.api.asksLevel(lesson.id).then((ask) => { this.wantsLevel = ask; }, (e: Error) => console.warn('level:', e.message));
     this.set({ lesson, ...(k ? { read: [...new Set([...k.read, ...this.state.read])], ...(this.state.page === 1 && k.page > 1 ? { page: k.page, go: { page: k.page, n: this.state.go.n + 1 } } : {}), ...(k.time > 5 && this.state.time < 2 ? { time: k.time } : {}) } : {}) });
     void this.api.sayings(lesson.id).then((s) => {
       if (this.closed) return;
@@ -120,6 +126,29 @@ export class Study {
       else this.words(this.restored ? 'back' : this.video ? 'watch' : 'read');
     }, (e: Error) => { console.warn('sayings:', e.message); this.ready(); });
   }
+  /** She asks once, at a quiet moment. Whoever has asked something already has shown it by that. */
+  private wantsLevel = false;
+  private askLevel(): boolean {
+    if (!this.wantsLevel) return false;
+    this.wantsLevel = false;
+    if (this.history.length || !this.say_.level) return false;
+    this.askedLevel = true; this.keep(); this.nudge('level', 'level'); return true;
+  }
+  private askedLevel = false;
+  /** They tapped it. */
+  chooseLevel(level: Level) { this.interrupt(); this.set({ offer: null }); this.api.saysLevel(this.id, { level }).catch((e: Error) => console.warn('level:', e.message)); this.words('fit'); }
+  /** They said it in their own words, or they asked something instead. Then that is answered. */
+  private async tellLevel(text: string, typed: boolean) {
+    this.hush(); this.asking?.abort();
+    const mine = this.asking = new AbortController(), asked = this.say_.level?.caption ?? '';
+    this.set({ mode: 'think', offer: null, caption: '' });
+    const told = await this.api.saysLevel(this.id, { asked, heard: text }).catch(() => false);
+    if (this.asking !== mine || mine.signal.aborted || this.closed) return;
+    this.asking = null;
+    if (told) return this.words('fit');
+    if (isNod(text) || isNo(text)) return this.quietly();
+    void this.ask(text, typed);
+  }
   setPages(pages: PageRef[]) { this.set({ pages, page: Math.min(this.state.page, pages.length || 1) }); }
   get id() { return this.state.lesson?.id ?? ''; }
   close() {
@@ -128,7 +157,7 @@ export class Study {
     clearInterval(this.clock); clearTimeout(this.finalTimer);
     this.abort.abort(); this.asking?.abort(); this.turn++; this.voice.close(); this.listeners.clear();
   }
-  private keep() { if (this.id) this.memory.set(this.id, { page: this.state.page, time: this.state.time, read: this.state.read, missed: this.missed.slice(-20), had: this.had.slice(-40), last: this.last }); }
+  private keep() { if (this.id) this.memory.set(this.id, { page: this.state.page, time: this.state.time, read: this.state.read, missed: this.missed.slice(-20), had: this.had.slice(-40), last: this.last, ...(this.askedLevel ? { level: true } : {}) }); }
 
   // ---------- Speaking ----------
 
@@ -235,6 +264,12 @@ export class Study {
     if (p && this.answering(p, text)) return;
     const s = simple(text, this.video), offer = this.state.offer;
     if (s) return this.act(s);
+    if (offer === 'level') {
+      // The microphone may bring her own question late. A real answer is made of the same words, but shorter.
+      const asked = this.say_.level?.caption ?? '';
+      if (!typed && isEcho(text, asked) && text.split(/\s+/).length * 2 > asked.split(/\s+/).length) return this.set({ mode: 'quiet', heard: '', caption: asked });
+      return void this.tellLevel(text, typed);
+    }
     if (offer) {
       const yes = isNod(text) || isUnderstood(text), no = isNo(text);
       if (yes && offer !== 'clear' && offer !== 'last') return this.accept(offer, text);
@@ -508,6 +543,7 @@ export class Study {
     if (!this.video && s.pages.length && !s.practice && now - this.since >= PATIENCE.read && !s.read.includes(s.page)) { this.set({ read: [...s.read, s.page] }); this.keep(); }
     if (this.video && s.playing && Math.floor(now) % 10 === 0) this.keep();
     if (!s.lesson || s.mode !== 'quiet' || s.practice || s.answer || s.offer || s.line || document_hidden() || this.draining) return;
+    if (!s.playing && this.askLevel()) return;
     if (!s.camera && !this.hadCamera && now - this.began > PATIENCE.camera && !s.playing && this.askCamera()) { this.nudge('camera', 'camera'); return; }
     if (this.video || now - this.lastNudge < PATIENCE.gap) return;
     if (this.turns.length === 3 && now - this.turns[0] < PATIENCE.fast && now - this.turns[2] > 2) { this.turns = []; this.nudge('fast', 'fast'); return; }
@@ -517,7 +553,7 @@ export class Study {
   /** Whoever has had it on knows where it is. */
   private hadCamera = false;
   /** What she offered by herself is over when they turn the page or say nothing to it. A "yes" much later means something else. */
-  private expire(turned = false) { const o = this.state.offer; if ((o === 'stuck' || o === 'fast' || o === 'camera') && (turned || (this.state.mode === 'quiet' && this.now() - this.offeredAt > 40))) { if (turned) this.hush(); this.set({ offer: null, caption: '', ...(this.state.mode === 'speak' ? { mode: 'quiet' as const } : {}) }); } }
+  private expire(turned = false) { const o = this.state.offer; if ((o === 'stuck' || o === 'fast' || o === 'camera' || o === 'level') && (turned || (this.state.mode === 'quiet' && this.now() - this.offeredAt > 40))) { if (turned) this.hush(); this.set({ offer: null, caption: '', ...(this.state.mode === 'speak' ? { mode: 'quiet' as const } : {}) }); } }
   private nudge(k: Say, offer: Offer | null = null) { this.lastNudge = this.now(); this.words(k, offer); }
 
   /** What the camera told her. False when this isn't the moment for it. */

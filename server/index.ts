@@ -246,7 +246,7 @@ app.post('/api/lessons', bodyLimit({ maxSize: MAX_ALL + 100_000, onError: (c) =>
       open.set(lesson.id, lesson); inLesson(lesson.id);
       knowing(lesson, student, true);
       if (self) {
-        Object.assign(lesson, { self: true, title: sources[0].name.replace(/\.pdf$/i, ''), ...(focus ? { topic: focus } : {}) });
+        Object.assign(lesson, { self: true, title: sources[0].name.replace(/\.pdf$/i, ''), ...(focus ? { topic: focus } : {}), ...(old?.pitch ? { pitch: old.pitch } : {}) });
         save(lesson); tell({ type: 'read', lesson }); tell({ type: 'ready', lesson });
         await last;
         return;
@@ -256,7 +256,8 @@ app.post('/api/lessons', bodyLimit({ maxSize: MAX_ALL + 100_000, onError: (c) =>
         tell(p);
         // The first picture is started at once, because it is the only one the learner could be left waiting for.
         if (p.type === 'step' && p.index === 0 && !p.step.more && p.step.slide.kind === 'made') drawing(lesson, p.step.slide);
-      });
+        // Whoever read it by themselves until here has shown or said how much they know.
+      }, false, old?.self && old.pitch?.sure ? old.pitch : undefined);
       // It was made anew for what they said about themselves. That one is sent to them where they said it.
       if (lesson.steps !== plan) return;
       save(lesson);
@@ -586,7 +587,7 @@ function spoken(c: Context, key: string) {
   return stream(c, async (out) => { try { for await (const b of bits) await out.write(new Uint8Array(b)); } catch { c.env?.outgoing?.destroy?.(); } });
 }
 
-studyRoutes(app, { load, studentOf, oops: (m) => new Oops(m), show: (l, s) => { extras.set(`${l.id}/${s.id}`, s); drawing(l, s); } });
+studyRoutes(app, { load, save, studentOf, oops: (m) => new Oops(m), show: (l, s) => { extras.set(`${l.id}/${s.id}`, s); drawing(l, s); } });
 app.all('/api/*', (c) => c.json({ error: 'Not found.' }, 404));
 
 const server = createServer();

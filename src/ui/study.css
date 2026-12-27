@@ -242,3 +242,4 @@
 @media (max-width: 385px) { .study .teach { width: 44px; padding: 0; justify-content: center; } .study .teach .short { display: none; } .study .teach svg { display: block; } }
 /* On a short phone there is no page left to float over, so it takes the teacher's place. */
 @media (max-width: 900px) and (max-height: 700px) { .study:has(.mirror) .me { display: none; } .study .mirror .self { inset: 10px 0 auto auto; width: 76px; height: 57px; } }
+@media (max-width: 480px) { .prompts button { padding: 0 11px; font-size: 14px; } }

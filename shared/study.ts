@@ -26,12 +26,12 @@ export type AskPart =
   | { part: 'error'; message?: string };
 
 /** One quiz question or flashcard. A card has no options. */
-export interface Item { id: string; ask: Line; options: string[]; answer: number; /** What is right, in a few words: the back of a card, and what is said after a quiz answer. */ back: Line; cite: Cite }
+export interface Item { id: string; ask: Line; options: string[]; answer: number; /** What is right, in a few words: the back of a card, and what is said after a quiz answer. */ back: Line; cite: Cite; /** What it is about, in a few English words, for what is kept about what they know. */ idea?: string }
 export type Kind = 'quiz' | 'cards';
 export interface PracticeAsk { kind: Kind; scope: Scope; spot: Spot; n: number; /** Questions they had before, so that new ones come. */ had: string[] }
 export interface Marked { right: boolean; line: Line }
 
-export const SAY = ['read', 'watch', 'line', 'stuck', 'fast', 'phone', 'good', 'tired', 'gone', 'back', 'last', 'camera', 'seen', 'open', 'right', 'wrong', 'card', 'finish', 'none', 'failed', 'again', 'forgot', 'screen', 'over'] as const;
+export const SAY = ['read', 'watch', 'line', 'stuck', 'fast', 'phone', 'good', 'tired', 'gone', 'back', 'last', 'camera', 'seen', 'open', 'right', 'wrong', 'card', 'finish', 'none', 'failed', 'again', 'forgot', 'screen', 'over', 'level', 'fit'] as const;
 /** What the teacher says at moments that come up again and again. It is written down, so it is said at once and costs nothing. */
 export type Say = (typeof SAY)[number];
 
@@ -61,6 +61,8 @@ const HINDI: Record<Say, string> = {
   forgot: 'ठीक है, यह याद नहीं रखा।',
   screen: 'Video के नीचे frame वाला button दबाओ। फिर मैं भी देख {सकता|सकती} हूँ।',
   over: 'ठीक है, अब यहाँ से मैं {समझाता|समझाती} हूँ।',
+  level: 'यह topic तुम्हारे लिए नया है, या थोड़ा आता है?',
+  fit: 'ठीक है, उसी हिसाब से {समझाऊँगा|समझाऊँगी}।',
 };
 export const ENGLISH: Record<Say, string> = {
   read: 'Take your time. When you get stuck, ask me or pick a line.',
@@ -87,6 +89,8 @@ export const ENGLISH: Record<Say, string> = {
   forgot: 'All right, I won’t remember that.',
   screen: 'Press the frame button under the video. Then I can see it too.',
   over: 'All right, I’ll take it from here.',
+  level: 'Is this topic new to you, or do you know some of it already?',
+  fit: 'Got it. I’ll explain it to suit that.',
 };
 /** Null for a language in which they still have to be translated. */
 export function written(lang: string, who: string): Record<Say, string> | null {

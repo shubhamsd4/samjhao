@@ -30,6 +30,8 @@ const moodOf = (s: StudyState): Mood => {
 
 /** What can be tapped instead of typed. Only in writing: aloud, they just say it. */
 function Prompts({ study, s, name }: { study: Store; s: StudyState; name: string }) {
+  // Three taps are quicker than finding words for it, so these are there in Voice too.
+  if (s.offer === 'level' && !s.practice && s.mode !== 'think' && s.mode !== 'listen') return <div className="prompts">{([['new', 'New to me'], ['some', 'Know the basics'], ['strong', 'Know it well']] as const).map(([k, label]) => <button key={k} onClick={() => study.chooseLevel(k)}>{label}</button>)}</div>;
   if (!s.text || s.practice || s.mode === 'think' || (s.answer && !s.answer.over)) return null;
   const reply = (label: string, text = label) => <button key={label} onClick={() => study.type(text)}>{label}</button>;
   const list = s.offer === 'clear' ? [reply('Got it'), reply('Explain another way')] : s.offer === 'last' ? [reply('Yes'), reply('Not yet', 'No')] : s.offer === 'stuck' || s.offer === 'fast' || s.offer === 'camera' ? [reply('Yes'), reply('Not now')]

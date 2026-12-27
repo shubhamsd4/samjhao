@@ -12,7 +12,7 @@ import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { sentences } from '../src/lib/sentences.ts';
 
 const PORT = Number(process.env.FAKE_PORT ?? 3399), video = JSON.parse(fs.readFileSync(new URL('../evals/fixtures/video.json', import.meta.url), 'utf8')).sources[0], sound = fs.readFileSync(process.env.FAKE_SOUND!);
-const set: { down?: string[]; slow?: number; glance?: Record<string, unknown>; look?: string; rows?: string; right?: number; captions?: boolean; vague?: boolean } = {}, calls: { to: string; body: any }[] = [], wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const set: { down?: string[]; slow?: number; glance?: Record<string, unknown>; look?: string; rows?: string; right?: number; captions?: boolean; vague?: boolean; newcomer?: boolean } = {}, calls: { to: string; body: any }[] = [], wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const json = (x: unknown, status = 200) => new Response(JSON.stringify(x), { status, headers: { 'content-type': 'application/json' } });
 
 // ---------- What a model would write ----------
@@ -35,6 +35,7 @@ function answer(system: string, user: string): string {
   if (/mujhse nahi|talking to mom/.test(h)) return 'DO: ignore';
   if (/teach me all|poora padhao/.test(h)) return 'DO: teach';
   if (/translate|hindi mein bolo/.test(h)) return 'DO: translate';
+  if (/expert hoon/.test(h)) return `${head}DO: level | strong | said\nSAY: ठीक है, सीधे गहरी बात करते हैं।`;
   if (/test my brain/.test(h)) return 'DO: quiz | page';
   if (/yeh slide|this slide/.test(h) && /- screen:/.test(system)) return 'DO: screen';
   if (/WHAT CAN BE SEEN IN IT/.test(user)) return `${head}SAY: इस slide में तीन cards हैं।\nSAY: पहला Prompt है।\nSAY: आखिरी Harness है।`;
@@ -44,7 +45,7 @@ function answer(system: string, user: string): string {
 function fill(schema: any, user: string, key = ''): any {
   if (schema?.properties?.items && /MATERIAL|CHOSEN/.test(user) && schema.properties.items.items?.properties?.quote) {
     const material = user.split('MATERIAL\n')[1] ?? '', had = (user.match(/^- /gm) ?? []).length;
-    return { items: Array.from({ length: 6 }, (_, i) => { const p = piece(material, '', i + had); return { source: p.id, quote: set.vague ? 'words that are not on the page at all' : p.quote, ask: `Question ${had + i + 1}: what does this part mean?`, options: schema.properties.items.items.properties.options && /quiz questions/.test(SYSTEM) ? ['The right answer', 'A usual mistake', 'Something else'] : [], answer: 0, back: 'It means the two surfaces hold each other.' }; }) };
+    return { items: Array.from({ length: 6 }, (_, i) => { const p = piece(material, '', i + had); return { source: p.id, quote: set.vague ? 'words that are not on the page at all' : p.quote, ask: `Question ${had + i + 1}: what does this part mean?`, options: schema.properties.items.items.properties.options && /quiz questions/.test(SYSTEM) ? ['The right answer', 'A usual mistake', 'Something else'] : [], answer: 0, back: 'It means the two surfaces hold each other.', idea: `friction part ${had + i + 1}` }; }) };
   }
   if (schema?.properties?.ideas) { const o = Object.fromEntries(Object.entries<any>(schema.properties).filter(([k]) => k !== 'ideas').map(([k, v]) => [k, fill(v, user, k)])); return { ...o, title: 'Friction', keyterms: ['friction', 'force', 'surface'], ideas: [0, 1].map((i) => ({ title: `Idea ${i + 1}`, about: 'How two surfaces hold each other.', refs: [piece(user, '', i).id].filter((x) => x !== 'none'), guess_first: false, takeaway: '', check: false })) }; }
   if (!schema) return null;
@@ -54,7 +55,7 @@ function fill(schema: any, user: string, key = ''): any {
   return t === 'object' ? Object.fromEntries(Object.entries(schema.properties ?? {}).map(([k, v]) => [k, fill(v, user, k)])) : t === 'array' ? [] : t === 'boolean' ? false : t === 'integer' || t === 'number' ? 0 : key === 'line' || key === 'say' ? set.look ?? 'ठीक है।' : key || 'x';
 }
 let SYSTEM = '';
-const write = (system: string, user: string, schema: any) => { SYSTEM = system; if (/shown one picture from the video/.test(system)) return 'Three cards on a dark slide: Prompt, Context, Harness, joined by arrows from left to right.'; if (/take over\.\nask:/.test(system)) return JSON.stringify({ ask: 'यहाँ तक पहुँचे थे। सीधे आगे चलें, या पहले छोटा recap?' }); if (/go on from exactly there/.test(system)) return JSON.stringify({ say: 'तो अब यहीं से आगे देखते हैं।' }); return schema ? JSON.stringify(fill(schema, user)) : /<svg|svg/i.test(system) ? SVG : answer(system, user); };
+const write = (system: string, user: string, schema: any) => { SYSTEM = system; if (/Work out who they are as a learner/.test(system)) return JSON.stringify({ subject: 'Physics', level: 'new', age: 'adult', aim: '', sure: !set.newcomer }); if (/decide who the lesson is for/.test(system)) { const t = /aata hai|padha hai/.test(user.split('LEARNER:')[1] ?? ''); return JSON.stringify({ told: t, said_level: t, level: 'some', age: 'adult', aim: '', knows: [], gaps: [], other_plan: false }); } if (/shown one picture from the video/.test(system)) return 'Three cards on a dark slide: Prompt, Context, Harness, joined by arrows from left to right.'; if (/take over\.\nask:/.test(system)) return JSON.stringify({ ask: 'यहाँ तक पहुँचे थे। सीधे आगे चलें, या पहले छोटा recap?' }); if (/go on from exactly there/.test(system)) return JSON.stringify({ say: 'तो अब यहीं से आगे देखते हैं।' }); return schema ? JSON.stringify(fill(schema, user)) : /<svg|svg/i.test(system) ? SVG : answer(system, user); };
 
 const stream = (events: string[], ms = 15) => new Response(new ReadableStream({ async start(c) { for (const e of events) { c.enqueue(new TextEncoder().encode(e)); await wait(ms); } c.close(); } }), { headers: { 'content-type': 'text/event-stream' } });
 const cutUp = (t: string) => t.match(/[\s\S]{1,60}/g) ?? [''];
