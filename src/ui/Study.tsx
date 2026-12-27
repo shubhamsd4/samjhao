@@ -39,7 +39,7 @@ export function Study({ session, home, menu, teach }: { session: StudySession; h
   const { study, files, eyes, loud, who } = session, s = useSyncExternalStore(study.subscribe, study.snapshot), field = useRef<HTMLInputElement>(null), wave = useRef<HTMLDivElement>(null), [text, setText] = useState('');
   useSyncExternalStore(eyes.subscribe, eyes.snapshot);
   const lang = s.lesson?.lang ?? session.lang, tag = langTag(lang), p = s.practice, name = words(lang).named(who), noMic = s.mic === 'blocked', silent = s.text || s.muted || noMic, cam = eyes.state === 'on' || eyes.state === 'asking';
-  study.onTeach = () => teach(study.video ? Math.floor(s.time) : s.pages[s.page - 1]?.page ?? 1);
+  study.onTeach = () => teach(study.video ? Math.floor(s.time) : s.page);
   study.onMenu = menu;
   useEffect(() => { loud.set = (x) => { if (study.state.mode === 'listen') wave.current?.style.setProperty('--loud', String(Math.min(1, 0.35 + x * 2.2))); }; return () => { loud.set = () => {}; }; }, [loud, study]);
   const size = s.mode === 'speak' ? 0.7 : s.mode === 'listen' ? 0.6 : s.mode === 'think' ? 0.3 : 0.12;

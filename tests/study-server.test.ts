@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { alike, pieces } from '../server/indic.ts';
-import { chosen, isHere, material, mixed, parts, sound } from '../server/study.ts';
+import { chosen, isHere, material, mixed, pageOnScreen, parts, place, sound } from '../server/study.ts';
 import { spotIn } from '../server/study-routes.ts';
 import type { Spot } from '../shared/study.ts';
 import type { Lesson } from '../shared/types.ts';
@@ -44,6 +44,12 @@ describe('finding the passage', () => {
     vi.stubGlobal('fetch', async () => new Response('no', { status: 400 })); vi.spyOn(console, 'error').mockImplementation(() => {});
     const t = await material(long, at({ page: 3 }), 'what is photosynthesis'); expect(t).toContain('Photosynthesis'); expect(t).toContain('Filler number 2 '); expect(t.length).toBeLessThan(17_000);
   });
+});
+
+describe('page numbers', () => {
+  const two = book(['One.', 'Two.', 'Three.']); two.sources[0].pages.forEach((p, i) => { p.label = String(49 + i); }); two.sources[0].totalPages = 10; two.sources.push({ ...book(['Second file.']).sources[0], id: 's2', name: 'more.pdf' });
+  it('are the ones on the screen for the teacher who sits beside them', async () => { const t = await material(two, at(), 'x'); expect(t).toContain('book.pdf, page 2 ---'); expect(t).not.toContain('page 50'); expect(t).toContain('more.pdf, page 11 ---'); expect(pageOnScreen(two.sources, 's2', 1)).toBe(11); });
+  it('are the printed ones for the lesson that goes on from there', () => { expect(place(two.sources, 2)).toBe('page 50 of book.pdf'); expect(place(two.sources, 11)).toBe('page 1 of more.pdf'); expect(place(two.sources, 7)).toBe('page 51 of book.pdf'); expect(place(two.sources, 99)).toBe('page 99'); });
 });
 
 describe('small things', () => {

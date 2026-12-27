@@ -26,6 +26,7 @@ import { compare, guessOf, isGuess } from './guess.ts';
 import { diagnose, mend, type Doubt } from './stuck.ts';
 import { ahead, judge, relevant, reply, whichOption, type Ahead, type Moment } from './tutor.ts';
 import { cues } from './cues.ts';
+import { place } from './study.ts';
 import { studyRoutes } from './study-routes.ts';
 import { rememberAddresses } from './lookup.ts';
 import { net } from './net.ts';
@@ -233,7 +234,7 @@ app.post('/api/lessons', bodyLimit({ maxSize: MAX_ALL + 100_000, onError: (c) =>
           return { id: `s${i + 1}`, kind: 'pdf', name: f.name, pages, moments: [], ...(total > pages.length ? { totalPages: total } : {}) };
         }));
       }
-      const from = old && Number.isFinite(at) && at > 0 ? `They have read by themselves up to here. Begin with what comes at ${old.kind === 'pdf' ? `page ${Math.round(at)}` : clock(at)} and go on from there.` : '';
+      const from = old && Number.isFinite(at) && at > 0 ? `They have read by themselves up to here. Begin with what comes at ${old.kind === 'pdf' ? place(old.sources, Math.round(at)) : clock(at)} and go on from there.` : '';
       const focus = old ? [old.topic ?? '', from].filter(Boolean).join(' ') : link ? text.replace(link, '').trim() : text;
       const lesson = newLesson(sources, lang, who);
       if (old) for (const s of sources) { const f = path.join(FILES, `${old.id}-${s.id}.pdf`); if (fs.existsSync(f)) fs.copyFileSync(f, path.join(FILES, `${lesson.id}-${s.id}.pdf`)); }

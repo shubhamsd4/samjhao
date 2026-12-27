@@ -53,10 +53,15 @@ export function sayings(lang: Lang, who: TeacherId): Promise<Record<Say, Line>> 
 
 // ---------- Finding the right passage ----------
 
+/** The pages as the screen counts them: from 1, and on through the next file. What is printed on a page may be another number. */
+export const pageOnScreen = (sources: Source[], id: string, page: number) => { let n = page; for (const s of sources) { if (s.id === id) break; n += s.totalPages ?? s.pages.length; } return n; };
+export const pageInFile = (sources: Source[], n: number): { source: Source; page: number } | undefined => { let left = n; for (const s of sources) { const all = s.totalPages ?? s.pages.length; if (left <= all) return { source: s, page: left }; left -= all; } return undefined; };
+/** That page as the lesson planner knows it: by the file and by what is printed on it. */
+export const place = (sources: Source[], n: number) => { const x = pageInFile(sources, n), p = x?.source.pages.find((p) => p.num === x.page) ?? x?.source.pages.at(-1); return p ? `page ${p.label || p.num} of ${x!.source.name}` : `page ${n}`; };
 interface Part { head: string; text: string; page?: number; source: string; start?: number; end?: number }
 export function parts(sources: Source[]): Part[] {
   return sources.flatMap((s): Part[] => {
-    if (s.kind === 'pdf') return s.pages.filter((p) => p.blocks.length).map((p) => ({ head: `--- ${s.name}, page ${p.label || p.num} ---`, text: p.blocks.map(blockLine).join('\n'), page: p.num, source: s.id }));
+    if (s.kind === 'pdf') return s.pages.filter((p) => p.blocks.length).map((p) => ({ head: `--- ${s.name}, page ${pageOnScreen(sources, s.id, p.num)} ---`, text: p.blocks.map(blockLine).join('\n'), page: p.num, source: s.id }));
     return Array.from({ length: Math.ceil(s.moments.length / 8) }, (_, i) => s.moments.slice(i * 8, i * 8 + 8)).map((ms) => ({ head: `--- ${clock(ms[0].start)} ---`, text: ms.map((m) => `[${m.id}] ${m.text}`).join('\n'), source: s.id, start: ms[0].start, end: ms.at(-1)!.end }));
   });
 }
@@ -70,7 +75,7 @@ const vectors = (l: Lesson, all: Part[]) => {
 };
 /** What the teacher reads before answering. A short text is read whole. In a long one, the parts that mean the same as the question are found, whatever language it was asked in. */
 export async function material(l: Lesson, at: Spot, question: string, limit = 14_000): Promise<string> {
-  const whole = sourceText(l.sources);
+  const whole = l.kind === 'pdf' ? parts(l.sources).map((p) => `${p.head}\n${p.text}`).join('\n\n') : sourceText(l.sources);
   if (whole.length <= limit) return whole;
   const all = parts(l.sources), want = words(`${question} ${at.line ?? ''}`);
   const near = await Promise.all([vectors(l, all), embed([`${question} ${at.line ?? ''}`.trim()], 'query')]).then(([v, [q]]) => v.map((x) => alike(x, q)), (e) => { if (e.name === 'BudgetError') throw e; console.error('embed:', e.message); return null; });
@@ -91,8 +96,8 @@ const hereCite = (l: Lesson, at: Spot): Cite | undefined => {
   return m && { sourceId: s.id, name: s.name, blocks: [], quote: m.text, start: m.start, end: m.end };
 };
 const placeText = (l: Lesson, at: Spot) => {
-  const s = l.sources.find((x) => x.id === at.source) ?? l.sources[0], p = s?.pages.find((x) => x.num === at.page);
-  return s?.kind === 'pdf' ? `They are reading page ${p?.label || at.page} of "${s.name}".` : `They are watching "${s?.name}" and stopped it at ${clock(at.time ?? 0)}. Just said in it: "${(s?.moments ?? []).filter((m) => m.start <= (at.time ?? 0)).slice(-4).map((m) => m.text).join(' ')}"`;
+  const s = l.sources.find((x) => x.id === at.source) ?? l.sources[0];
+  return s?.kind === 'pdf' ? `They are reading page ${s ? pageOnScreen(l.sources, s.id, at.page ?? 1) : at.page} of "${s.name}".` : `They are watching "${s?.name}" and stopped it at ${clock(at.time ?? 0)}. Just said in it: "${(s?.moments ?? []).filter((m) => m.start <= (at.time ?? 0)).slice(-4).map((m) => m.text).join(' ')}"`;
 };
 
 // ---------- Answering ----------
@@ -126,6 +131,7 @@ const BRIEF = `HOW YOU HELP
 - Stay with what the MATERIAL says. When it holds the fact you use, you must give SOURCE and QUOTE, even if it is in another language. When it does not, say in passing that it is not in their PDF or video, and answer from what you are sure of.
 - After explaining something hard, the last SAY line asks shortly whether it is clear or whether you should tell it another way. Not after a small fact.
 - When they say they still do not understand, explain it another way than before, with another example.
+- Every SAY line is in the language of this lesson, the first one too, whatever language the MATERIAL is in. Do not send them to a page nobody asked about.
 - A thank you or a small remark gets one short friendly line.`;
 
 const SILENT = ['ignore', ...ACTS];
@@ -138,7 +144,7 @@ ${SAFETY}
 ${BRIEF}
 
 ${voiceRules(l.lang, l.teacher)}
-${manner(l)}
+${manner(l)}${l.lang === 'ta' ? '\nNever write "yaar" in Tamil letters: there it means "who".' : ''}
 
 ${FORM}
 
