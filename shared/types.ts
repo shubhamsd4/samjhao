@@ -30,7 +30,10 @@ export type Visual =
   | { type: 'formula'; formula: string; parts: string[] }
   | { type: 'diagram'; brief: string; labels: string[]; svg?: string; failed?: boolean }
   /** A real photo. `brief` is the drawing to make instead when no suitable photo is found. */
-  | { type: 'photo'; search: string; shows: string; brief: string; labels: string[]; photo?: Photo };
+  | { type: 'photo'; search: string; shows: string; brief: string; labels: string[]; photo?: Photo }
+  /** A 3D model from the library. While line n is spoken, the learner sees `shows[n]`: which part is lit, and how the model is set. */
+  | { type: 'model'; body: string; shows: Shown[] };
+export interface Shown { part: string; at: Record<string, number> }
 
 /** A photo from an open collection, with everything its licence asks to be shown. */
 export interface Photo { file: string; title: string; by: string; license: string; licenseUrl: string; page: string; alt: string; w: number; h: number }

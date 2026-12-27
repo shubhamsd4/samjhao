@@ -1,0 +1,53 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { expect, test } from 'vitest';
+import { BODIES, tidy } from '../shared/play/bodies.ts';
+import { moment, sounds } from '../shared/play/beat.ts';
+
+test.each(Object.values(BODIES).map((b) => [b.id, b] as const))('%s: the file has every part, and says who made it', (_id, b) => {
+  const f = fs.readFileSync(path.join(import.meta.dirname, '../public', b.file)); expect(f.toString('latin1', 0, 4)).toBe('glTF');
+  const names = JSON.parse(f.toString('utf8', 20, 20 + f.readUInt32LE(12))).nodes.map((n: any) => n.name);
+  for (const p of b.parts) for (const n of p.nodes) expect(names).toContain(n);
+  expect(new Set(b.parts.map((p) => p.id)).size).toBe(b.parts.length);
+  for (const k of b.knobs) expect(k.value >= k.min && k.value <= k.max).toBe(true);
+  expect(b.credit && b.source && b.licence).toBeTruthy();
+});
+test('an answer keeps to what the model has', () => {
+  const b = BODIES.heart;
+  expect(tidy(b, [{ say: ' देखो ', part: 'aorta', set: [{ id: 'beat', to: 900 }, { id: 'smoke', to: 1 }, { id: 'open', to: 'x' }] }, { say: '', part: 'lv', set: [] }])).toEqual([{ say: 'देखो', part: '', set: [{ id: 'beat', to: 190 }] }]);
+  expect(tidy(b, null)).toEqual([]);
+});
+test.each([40, 72, 120, 190])('at %i beats a minute the blood can only go one way', (bpm) => {
+  let atria = 0, ventricles = 0, a = 0, v = 0;
+  for (let i = 0; i < 1000; i++) { const m = moment(i / 1000, bpm); expect(m.inlet && m.outlet).toBe(false); if (m.atria > atria) { atria = m.atria; a = i; } if (m.ventricles > ventricles) { ventricles = m.ventricles; v = i; } }
+  expect(atria).toBeGreaterThan(0.95); expect(ventricles).toBeGreaterThan(0.95); expect(a).toBeLessThan(v);
+  const [lub, dub] = sounds(bpm); expect(0 < lub && lub < dub && dub < 1).toBe(true);
+});
+import { bodyFor, note, settle } from '../shared/play/bodies.ts';
+import { guideFor, toMade, VISUAL_GUIDE } from '../server/lesson.ts';
+test('a lesson about the heart gets the model, another one does not', () => {
+  expect(bodyFor('Dil kaise dhadakta hai?')?.id).toBe('heart'); expect(bodyFor('दिल कैसे काम करता है')?.id).toBe('heart'); expect(bodyFor('Dilli ka itihaas, hearty food')).toBeNull();
+  expect(guideFor('Newton')).toBe(VISUAL_GUIDE); expect(guideFor('human heart')).toContain('"model"');
+});
+test('each line knows how the model is set, and a part inside is never lit in a shut heart', () => {
+  const b = BODIES.heart;
+  expect(note(b, 'mitral open=100 speed=25')).toMatchObject({ part: 'mitral', set: [{ id: 'open', to: 100 }, { id: 'speed', to: 25 }] });
+  expect(note(b, 'whole beat=150')).toMatchObject({ part: '', set: [{ id: 'beat', to: 150 }] });
+  const s = settle(b, [note(b, 'whole'), note(b, 'mitral'), note(b, 'lv beat=150')]);
+  expect(s.map((x) => [x.part, x.at.open, x.at.beat])).toEqual([['', 0, 72], ['mitral', 100, 72], ['lv', 100, 150]]);
+});
+test('a faster beat is not left in slow motion', () => {
+  const b = BODIES.heart, slow = { beat: 72, open: 100, speed: 20 };
+  expect(settle(b, [note(b, 'whole beat=160')], slow)[0].at).toEqual({ beat: 160, open: 100, speed: 100 });
+  expect(settle(b, [note(b, 'whole beat=160 speed=30')], slow)[0].at.speed).toBe(30);
+});
+test('the lesson writer can choose the model, and an unknown one becomes a drawing', () => {
+  const raw = (search: string) => ({ title: 'T', visual: { type: 'model' as const, items: ['ra open=100', 'rv'], values: [], values2: [], names: [], unit: '', formula: '', brief: 'A heart', search, shows: '' }, lines: [{ say: 'a', focus: [] }, { say: 'b', focus: [] }] });
+  const s = toMade(raw('heart')); expect(s.visual).toMatchObject({ type: 'model', body: 'heart' }); expect(s.lines.map((l) => l.focus)).toEqual([['1'], ['2']]);
+  expect(toMade(raw('dragon')).visual).toMatchObject({ type: 'diagram', brief: 'A heart' });
+});
+import { TOOLS } from '../server/tools.ts';
+import { readRow } from '../server/fast.ts';
+test('every tool can be called by the name it has', () => {
+  for (const t of TOOLS) expect(readRow(`DO: ${t.name} | x`)).toMatchObject({ tag: 'DO', wish: { name: t.name } });
+});

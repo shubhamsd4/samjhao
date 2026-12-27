@@ -1,0 +1,54 @@
+/** The library of 3D models. A model is kept here once and used in every lesson: a file in public/models and one entry below. */
+export interface Part { id: string; name: string; en: string; /** The model file's own names for it. */ nodes: string[] }
+export interface Knob { id: string; label: string; min: number; max: number; value: number; unit: string; means: string }
+export interface Body { id: string; /** Words that a lesson about it has in it. */ words: string[]; /** Parts that can only be seen when it is open. */ inside: string[]; name: string; ask: string; file: string; credit: string; source: string; licence: string; parts: Part[]; knobs: Knob[]; facts: string; tries: string[] }
+
+export const HEART: Body = {
+  id: 'heart', words: ['heart', 'hearts', 'heartbeat', 'cardiac', 'ventricle', 'ventricles', 'atrium', 'atria', 'dil', 'dhadkan', 'दिल', 'हृदय', 'धड़कन'], inside: ['septum', 'tricuspid', 'pulmonary', 'mitral', 'aortic', 'papillary'], name: 'Dil', ask: 'Dil khoon ko ek hi taraf kaise dhakelta hai?', file: '/models/heart.glb',
+  credit: 'Human Reference Atlas, heart-female v1.3', source: 'https://humanatlas.io/3d-reference-library', licence: 'CC BY 4.0, rang aur harkat humne jodi',
+  parts: [
+    { id: 'ra', name: 'Right atrium', en: 'right atrium', nodes: ['VH_F_right_cardiac_atrium'] },
+    { id: 'rv', name: 'Right ventricle', en: 'right ventricle', nodes: ['VH_F_right_ventricle'] },
+    { id: 'la', name: 'Left atrium', en: 'left atrium', nodes: ['VH_F_left_cardiac_atrium'] },
+    { id: 'lv', name: 'Left ventricle', en: 'left ventricle', nodes: ['VH_F_left_ventricle'] },
+    { id: 'septum', name: 'Beech ki deewar', en: 'interventricular septum', nodes: ['VH_F_interventricular_septum'] },
+    { id: 'tricuspid', name: 'Tricuspid valve', en: 'tricuspid valve', nodes: ['VH_F_tricuspid_valve'] },
+    { id: 'pulmonary', name: 'Pulmonary valve', en: 'pulmonary valve', nodes: ['VH_F_pulmonary_valve'] },
+    { id: 'mitral', name: 'Mitral valve', en: 'mitral valve', nodes: ['VH_F_mitral_valve'] },
+    { id: 'aortic', name: 'Aortic valve', en: 'aortic valve', nodes: ['VH_F_aortic_valve'] },
+    { id: 'papillary', name: 'Papillary muscles', en: 'papillary muscles', nodes: ['VH_F_papillary_muscle_of_heart_ant', 'VH_F_papillary_muscle_of_heart_antlat', 'VH_F_papillary_muscle_of_heart_med', 'VH_F_papillary_muscle_of_heart_pos', 'VH_F_papillary_muscle_of_heart_posmed'] },
+  ],
+  knobs: [
+    { id: 'beat', label: 'Dhadkan', min: 40, max: 190, value: 72, unit: '/min', means: 'heartbeats a minute: about 60 asleep, 72 at rest, 110 walking fast, 160 running hard' },
+    { id: 'open', label: 'Andar dekho', min: 0, max: 100, value: 0, unit: '%', means: 'how far the front is cut away: 0 is the whole heart from outside, 100 shows the inside, with the blood moving through it' },
+    { id: 'speed', label: 'Raftaar', min: 10, max: 100, value: 100, unit: '%', means: 'speed of time: 100 is real, 20 is slow motion, best to see valves open and shut' },
+  ],
+  facts: 'Blue dots are blood with little oxygen: body, right atrium, tricuspid valve, right ventricle, pulmonary valve, lungs. Red dots are blood full of oxygen: lungs, left atrium, mitral valve, left ventricle, aortic valve, body. The atria squeeze first, then both ventricles together. The model has no large blood vessels and no coronary arteries: say so if asked to show them. One beat moves about 70 ml.',
+  tries: ['Khoon ka poora raasta dikhao', 'Daudne par dil mein kya hota hai?', 'Valve ulta khoon kaise rokta hai?', 'Left side ki deewar moti kyun hai?'],
+};
+export const BODIES: Record<string, Body> = { heart: HEART };
+
+/** The model a text is about, if the library has one. */
+export const bodyFor = (text: string): Body | null => { const has = new Set(text.toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? []); return Object.values(BODIES).find((b) => b.words.some((w) => has.has(w))) ?? null; };
+export const rest = (b: Body): Record<string, number> => Object.fromEntries(b.knobs.map((k) => [k.id, k.value]));
+/** Each step's changes, added up, so every line knows by itself how the model is set. A part inside is never lit in a shut model, and a new heart rate is shown at its real speed, not in slow motion. */
+export function settle(b: Body, steps: Pick<Beat, 'part' | 'set'>[], from = rest(b)): { part: string; at: Record<string, number> }[] {
+  let at = from;
+  return steps.map((s) => { at = { ...at, ...Object.fromEntries(s.set.map((x) => [x.id, x.to])) }; if (s.set.some((x) => x.id === 'beat') && !s.set.some((x) => x.id === 'speed') && 'speed' in at) at = { ...at, speed: 100 }; if (b.inside.includes(s.part) && 'open' in at && at.open < 60) at = { ...at, open: 100 }; return { part: s.part, at }; });
+}
+/** What a teacher needs to know to use the model. */
+export const sheet = (b: Body) => `PARTS\n${b.parts.map((p) => `${p.id}: ${p.en}`).join('\n')}\nKNOBS\n${b.knobs.map((k) => `${k.id}: ${k.min} to ${k.max}. ${k.means}`).join('\n')}\nFACTS\n${b.facts}`;
+/** One line's view, as a lesson writer notes it: "mitral open=100 speed=25". */
+export function note(b: Body, text: string): Pick<Beat, 'part' | 'set'> {
+  const ids = text.toLowerCase().match(/[a-z]+(?!\w*\s*=)/g) ?? [], step = known(b, { part: ids.find((w) => b.parts.some((p) => p.id === w)), set: [...text.matchAll(/([a-z]+)\s*=\s*(-?[\d.]+)/gi)].map((m) => ({ id: m[1].toLowerCase(), to: Number(m[2]) })) });
+  return step;
+}
+
+/** One moment of an answer: what is said, and what the learner sees while it is said. */
+export interface Beat { say: string; part: string; set: { id: string; to: number }[] }
+/** Keeps to what the model has: known parts, known knobs, values within their range. */
+function known(b: Body, s: any): Pick<Beat, 'part' | 'set'> {
+  const set = (Array.isArray(s?.set) ? s.set : []).flatMap((x: any) => { const k = b.knobs.find((k) => k.id === x?.id), to = Number(x?.to); return k && Number.isFinite(to) ? [{ id: k.id, to: Math.min(k.max, Math.max(k.min, to)) }] : []; });
+  return { part: b.parts.some((p) => p.id === s?.part) ? s.part : '', set };
+}
+export const tidy = (b: Body, steps: unknown): Beat[] => (Array.isArray(steps) ? steps : []).slice(0, 6).flatMap((s: any) => { const say = String(s?.say ?? '').trim(); return say ? [{ say, ...known(b, s) }] : []; });

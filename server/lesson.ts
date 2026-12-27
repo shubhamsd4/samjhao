@@ -1,3 +1,4 @@
+import { BODIES, bodyFor, note, settle, sheet } from '../shared/play/bodies.ts';
 import { fits, wishesOf } from '../shared/types.ts';
 import { randomUUID } from 'node:crypto';
 import { chat, prism } from './sarvam.ts';
@@ -70,7 +71,7 @@ You sit next to one learner. Short sentences, at most 18 words each, one idea pe
 }
 
 const VISUAL = obj({
-  type: { type: 'string', enum: ['points', 'compare', 'steps', 'chart', 'formula', 'diagram', 'photo'] },
+  type: { type: 'string', enum: ['points', 'compare', 'steps', 'chart', 'formula', 'diagram', 'photo', 'model'] },
   items: list(str, 0, 6), values: list(num, 0, 12), values2: list(num, 0, 12), names: list(str, 0, 2), unit: str, formula: str, brief: str, search: str, shows: str,
 });
 type RawVisual = { type: Visual['type']; items: string[]; values: number[]; values2: number[]; names: string[]; unit: string; formula: string; brief: string; search?: string; shows?: string };
@@ -84,7 +85,16 @@ export const VISUAL_GUIDE = `Pick the one picture that explains the idea best. F
 - "formula": formula in plain symbols such as "A = P (1 + r)^t", items = what each symbol means, like "P: starting amount".
 - "points": 2 to 4 short facts, a last resort when nothing can be drawn. items at most 7 words each.`;
 
+/** The guide, with the 3D model from the library that fits these words, if there is one. */
+export function guideFor(text: string): string {
+  const b = bodyFor(text);
+  return VISUAL_GUIDE + (b ? `\n- "model": a real 3D model of the ${b.id} that you turn, open and light up while you talk. The best choice, before a diagram, for every idea it can show; a diagram only for what it cannot show. search = "${b.id}"; items = what the learner sees at each spoken line, one item for each line, in the same order: the id of the part that lights up (or "whole"), then the knobs that change, such as "${b.parts[0].id} open=100". Knobs stay as they are until changed. Show the inside when the idea is inside, slow it down to show something quick. Also fill brief as for "diagram". Say only what it can show.\nTHE MODEL\n${sheet(b)}` : '');
+}
+
 export function toVisual(v: RawVisual): Visual {
+  const body = v.type === 'model' && Object.hasOwn(BODIES, v.search?.trim() ?? '') ? BODIES[v.search!.trim()] : null;
+  if (body && v.items.length) return { type: 'model', body: body.id, shows: settle(body, v.items.slice(0, 6).map((x) => note(body, x))) };
+  if (v.type === 'model') v = { ...v, type: 'diagram', items: [] };
   const items = v.items.map((i) => i.trim()).filter(Boolean), n = items.length;
   const nums = v.values.filter(Number.isFinite), nums2 = v.values2.filter(Number.isFinite);
   if (v.type === 'compare' && n >= 2 && nums.length === n && nums.every((x) => x >= 0) && Math.max(...nums) > 0) return { type: 'compare', unit: v.unit, items: items.map((label, i) => ({ label, value: nums[i], display: nums[i].toLocaleString('en-IN') })) };
@@ -111,9 +121,9 @@ export const MADE_SCHEMA = MADE;
 /** For a slide the tutor makes, focus is the number of the item being talked about. */
 export function toMade(raw: RawMade, id = randomUUID().slice(0, 8)): MadeSlide {
   const visual = toVisual(raw.visual);
-  const count = visual.type === 'formula' ? visual.parts.length : visual.type === 'chart' ? visual.series.length : visual.type === 'diagram' || visual.type === 'photo' ? raw.lines.length : visual.items.length;
+  const count = visual.type === 'formula' ? visual.parts.length : visual.type === 'chart' ? visual.series.length : visual.type === 'diagram' || visual.type === 'photo' || visual.type === 'model' ? raw.lines.length : visual.items.length;
   const lines = raw.lines.map((l, i): Line => {
-    if (visual.type === 'diagram' || visual.type === 'photo') return { say: l.say, caption: l.say, focus: [String(i + 1)] };
+    if (visual.type === 'diagram' || visual.type === 'photo' || visual.type === 'model') return { say: l.say, caption: l.say, focus: [String(i + 1)] };
     const focus = l.focus.map((f) => f.replace(/\D/g, '')).filter((f) => f && +f >= 1 && +f <= count);
     return { say: l.say, caption: l.say, focus: focus.length ? focus : i < count && raw.lines.length <= count ? [String(i + 1)] : [] };
   });
@@ -174,16 +184,16 @@ const GUESS_RULES = `slide.guess: most people guess wrong about this idea, so st
 - before = the number of the line that first shows the outcome, 2 or 3. The lines before it only set the scene. That line and the ones after it show what really happens, and why.
 - ask = one short question, at most 14 words, about what will happen in the picture. It can be answered in a few words, or by drawing on the picture: which way, where to, how far, which one, how high. Do not hint at the answer, and do not say that it is surprising.
 - The title, the lines before the outcome and the labels must not give the outcome away.
-- The visual must be a "diagram". Its brief says what is there before the outcome, and what is added by the line that shows it.
+- The visual must be a "diagram", or the "model" if there is one. A diagram's brief says what is there before the outcome, and what is added by the line that shows it.
 - If the outcome cannot be seen in one picture, use before = 0 and ask = "".
 `;
 
-function stepPrompt(lang: Lang, who: TeacherId, kind: Lesson['kind'], guess = false, check = true) {
+function stepPrompt(lang: Lang, who: TeacherId, kind: Lesson['kind'], guess = false, check = true, about = '') {
   const from = { pdf: 'The learner sees your drawing, not the page. ', video: 'The learner has just watched the clip; your drawing now makes it clear. ', voice: '', topic: '' }[kind];
   return `You are the best teacher this learner has ever had, teaching ONE idea of a live lesson. Your aim: the most understanding in the least time.
 ${voiceRules(lang, who)}
 
-slide: one picture that is drawn while you talk. ${from}${VISUAL_GUIDE}
+slide: one picture that is drawn while you talk. ${from}${guideFor(about)}
 slide.title: at most 5 words. slide.lines: 3 or 4 sentences, at most 14 words each, that talk ABOUT the picture as it appears.
 How to explain:
 - Line 1 starts from something the learner has seen or done, and names what is on the picture. No definition first.
@@ -239,7 +249,7 @@ export async function writeStep(ideas: Idea[], i: number, sources: Source[], lan
   const user = `${topic ? `The learner asked for: ${topic}\n` : ''}Idea ${i + 1}: ${idea.title}\nWhat to understand: ${idea.about}\n${idea.takeaway ? `TAKEAWAY: ${idea.takeaway}\n` : ''}Already taught: ${before || 'nothing yet'}\n${fit}\n${shown}${conflict}`;
   let given = 0, whole = false;
   const show = (r: RawStep['slide'], more: boolean) => { const s: MadeSlide = { ...toMade(r, `s${i + 1}`), ...(cite ? { cite } : {}) }; const g = toGuess(r.guess, s); if (g) s.guess = g; polishSlide(s, lang); onSlide?.(s, more, clip); return s; };
-  const raw = await write<RawStep>({ label: 'step', system: stepPrompt(lang, who, kind, guess, check), user, schema: check ? (guess ? STEP_WITH_GUESS : STEP) : justSlide(guess ? STEP_WITH_GUESS : STEP), maxTokens: 3500 }, (soFar) => {
+  const raw = await write<RawStep>({ label: 'step', system: stepPrompt(lang, who, kind, guess, check, `${topic} ${idea.title} ${idea.about}`), user, schema: check ? (guess ? STEP_WITH_GUESS : STEP) : justSlide(guess ? STEP_WITH_GUESS : STEP), maxTokens: 3500 }, (soFar) => {
     // Each sentence is handed over as soon as it is complete, so the teaching starts with the first one.
     if (whole) return;
     const at = inside(soFar, 'slide'), lines = finishedItems<RawMade['lines'][0]>(at, 'lines'), title = finished<string>(at, 'title'), visual = finished<RawVisual>(at, 'visual'), stop = finished<Guess>(at, 'guess');
@@ -269,7 +279,7 @@ export async function writeStep(ideas: Idea[], i: number, sources: Source[], lan
 /** The place to stop and let the learner guess, if there is a picture that can wait. */
 function toGuess(g: Guess | undefined, s: MadeSlide): MadeSlide['guess'] {
   const before = Math.round(g?.before ?? 0);
-  return g?.ask.trim() && before >= 2 && before <= 4 && s.visual.type === 'diagram' ? { before, ask: { say: g.ask.trim(), caption: g.ask.trim(), focus: [] } } : undefined;
+  return g?.ask.trim() && before >= 2 && before <= 4 && (s.visual.type === 'diagram' || s.visual.type === 'model') ? { before, ask: { say: g.ask.trim(), caption: g.ask.trim(), focus: [] } } : undefined;
 }
 
 /** A step before anything is written for it. */
@@ -297,6 +307,7 @@ export function madeTexts(s: MadeSlide): { lines: Line[]; screen: Slot[] } {
   if (v.type === 'compare') v.items.forEach((x) => screen.push(slot(x, 'label')));
   else if (v.type === 'formula') v.parts.forEach((_, i) => screen.push(slot(v.parts, i)));
   else if (v.type === 'diagram' || v.type === 'photo') v.labels.forEach((_, i) => screen.push(slot(v.labels, i)));
+  else if (v.type === 'model') { /* The names of its parts are in the library. */ }
   else if (v.type === 'chart') v.series.forEach((x) => screen.push(slot(x, 'name')));
   else v.items.forEach((_, i) => screen.push(slot(v.items, i)));
   return { lines: s.lines, screen };
