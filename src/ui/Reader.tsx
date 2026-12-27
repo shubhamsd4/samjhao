@@ -2,24 +2,26 @@ import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type P
 import type { Box, Cite, Lesson } from '../../shared/types.ts';
 import type { Chosen, PageRef, Study, StudyState } from '../lib/study.ts';
 import { paint, type Files } from '../lib/pdf.ts';
-import { at, broken, fromBlocks, quoted, sentences, type Sentence } from '../lib/sentences.ts';
+import { LONGEST } from '../../shared/study.ts';
+import { at, between, broken, fromBlocks, outside, quoted, sentences, type Sentence } from '../lib/sentences.ts';
+import { BlankPage, Ghost } from './Waiting.tsx';
 import { Next, Prev } from './icons.tsx';
 
 interface Shape extends PageRef { ratio: number }
 const px = (b: Box) => ({ left: `${b[0] * 100}%`, top: `${b[1] * 100}%`, width: `${(b[2] - b[0]) * 100}%`, height: `${(b[3] - b[1]) * 100}%` });
-const range = (page: number, list: Sentence[], a: number, b: number): Chosen => { const from = Math.min(a, b), to = Math.max(a, b), some = list.slice(from, to + 1); return { page, from, to, text: some.map((x) => x.text).join(' ').slice(0, 900), boxes: some.flatMap((x) => x.boxes) }; };
+const range = (page: number, list: Sentence[], a: number, b: number): Chosen => ({ page, ...between(list, a, b, LONGEST) });
 
 /** One page. It is drawn when it comes near, and forgotten when it is far away again, so a long book stays light. */
 const Sheet = memo(({ p, n, near, files, lesson, study, line, cite, width, tell }: { p: Shape; n: number; near: boolean; files: Files; lesson: Lesson | null; study: Study; line: Chosen | null; cite: Cite | null; width: number; tell: (n: number, s: Sentence[]) => void }) => {
-  const canvas = useRef<HTMLCanvasElement>(null), [own, setOwn] = useState<Sentence[] | null>(null), [over, setOver] = useState(-1), [bad, setBad] = useState(false), from = useRef(-1), [drag, setDrag] = useState<Chosen | null>(null);
+  const canvas = useRef<HTMLCanvasElement>(null), [own, setOwn] = useState<Sentence[] | null>(null), [over, setOver] = useState(-1), [bad, setBad] = useState(false), [drawn, setDrawn] = useState(false), from = useRef(-1), [drag, setDrag] = useState<Chosen | null>(null);
   const read = lesson?.sources.find((s) => s.id === p.source)?.pages.find((x) => x.num === p.page);
   const list = own?.length ? own : read ? fromBlocks(read.blocks) : own ?? [];
   useEffect(() => {
     const c = canvas.current;
     if (!c) return;
-    if (!near) { c.width = c.height = 0; return; }
+    if (!near) { c.width = c.height = 0; setDrawn(false); return; }
     let on = true;
-    files.sheet(p.source, p.page, Math.min(2400, Math.round(width * Math.min(devicePixelRatio || 1, 2)))).then((s) => { if (on) { paint(c, s, [0, 0, 1, 1], width); setBad(false); } }, () => on && setBad(true));
+    files.sheet(p.source, p.page, Math.min(2400, Math.round(width * Math.min(devicePixelRatio || 1, 2)))).then((s) => { if (on) { paint(c, s, [0, 0, 1, 1], width); setBad(false); setDrawn(true); } }, () => on && setBad(true));
     return () => { on = false; };
   }, [near, width, p, files]);
   useEffect(() => {
@@ -49,10 +51,10 @@ const Sheet = memo(({ p, n, near, files, lesson, study, line, cite, width, tell 
       }}
       onClick={(e) => { if ((e.nativeEvent as unknown as { pointerType?: string }).pointerType !== 'touch') return; const i = where(e as unknown as PointerEvent); if (i < 0) { if (line) study.choose(null); return; } const c = range(n, list, i, i); study.choose(line && line.page === n && line.from === i && line.to === i ? null : c); }}>
       <canvas ref={canvas} aria-hidden />
+      {near && !drawn && !bad && <Ghost />}
       {bad && <p className="bad">This page could not be shown.</p>}
       {lit.map((b, i) => <i key={`c${i}`} className="lit" style={px(b)} />)}
-      {over >= 0 && !drag && list[over]?.boxes.map((b, i) => <i key={`o${i}`} className="hover" style={px(b)} />)}
-      {!(lit.length && !drag) && shown?.boxes.map((b, i) => <i key={`l${i}`} className="mark" style={px(b)} />)}
+      {shown && (drag ? shown.boxes : outside(shown.boxes, lit)).map((b, i) => <i key={`l${i}`} className="mark" style={{ ...px(b), animationDelay: `${i * 0.11}s` }} />)}
       <div className="hidden">{list.map((s) => s.text).join(' ')}</div>
     </div>
   );
@@ -110,7 +112,7 @@ export function Reader({ study, s, files, count }: { study: Study; s: StudyState
       <div className="pages" ref={area} tabIndex={0} role="group" aria-label="Pages. Press Enter to choose a line, then the up and down arrows to change it." onScroll={scrolled}
         onKeyDown={(e) => { if (e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === 'Enter' && !s.line) { e.preventDefault(); step(1); } else if (s.line && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); step(e.key === 'ArrowDown' ? 1 : -1); } }}>
         {shapes?.map((p, i) => <Sheet key={`${p.source}/${p.page}`} p={p} n={i + 1} near={!!width && Math.abs(i + 1 - s.page) <= 2} files={files} lesson={s.lesson} study={study} line={s.line?.page === i + 1 ? s.line : null} cite={here === i + 1 ? cite : null} width={width} tell={tell} />)}
-        {!shapes && !bad && <div className="sheet empty" style={{ aspectRatio: '1 / 1.414' }} role="status"><span>Opening your PDF</span></div>}
+        {!shapes && !bad && <BlankPage />}
         {bad && <div className="sheet empty" style={{ aspectRatio: '1 / 1.414' }} role="alert"><span>This PDF could not be opened. It may be damaged or locked with a password.</span></div>}
       </div>
       {total > 0 && <nav className="turner" aria-label="Pages"><button aria-label="Previous page" disabled={s.page <= 1} onClick={() => study.act({ act: 'back' })}><Prev /></button><span aria-live="polite">Page {s.page} of {total}</span><button aria-label="Next page" disabled={s.page >= total} onClick={() => study.act({ act: 'next' })}><Next /></button></nav>}

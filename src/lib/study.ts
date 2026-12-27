@@ -57,7 +57,7 @@ export const local: Memory = {
 
 /** All in seconds. */
 export const PATIENCE = { /** On one page without a word. */ stuck: 150, /** Between two things she says by herself. */ gap: 240, /** After this the camera is offered, once. */ camera: 60, /** A page counts as read after this. */ read: 3, /** Three new pages within this is too quick. */ fast: 18, /** No final words after this: what was heard so far has to do. */ final: 2.5 };
-const PROMPTS = { line: 'Explain this line simply.', example: 'Give me an example of this line from everyday life.', stuck: 'Explain the hardest idea on this page simply.', last: 'I still do not understand this line. Explain it another way.' };
+const PROMPTS = { line: 'Explain simply what I selected.', example: 'Give me an example of what I selected, from everyday life.', stuck: 'Explain the hardest idea on this page simply.', last: 'I still do not understand what I selected. Explain it another way.' };
 
 /** Reading or watching by oneself, with the teacher next to you. She speaks only when asked, or when there is a good reason. */
 export class Study {

@@ -97,6 +97,16 @@ export function terms(text: string, most = 50): string[] {
 /** Some files have letters that no program can read, often in Hindi: they look right but come out with holes. */
 export const broken = (bits: Bit[]) => { const all = bits.map((b) => b.text).join(''), bad = all.match(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\ufffd\ue000-\uf8ff]/g)?.length ?? 0; return bad > Math.max(2, all.length * 0.01); };
 const letters = (s: string) => s.toLowerCase().normalize('NFC').replace(/[^\p{L}\p{M}\p{N}]+/gu, '');
+/** The sentences from one to another, as many as fit in `most` letters, counted from where they began to pull. */
+export function between(list: Sentence[], a: number, b: number, most: number): { from: number; to: number; text: string; boxes: Box[] } {
+  const by = b < a ? -1 : 1;
+  let end = a, n = list[a].text.length;
+  while (end !== b && n + 1 + list[end + by].text.length <= most) { end += by; n += 1 + list[end].text.length; }
+  const from = Math.min(a, end), to = Math.max(a, end), some = list.slice(from, to + 1);
+  return { from, to, text: some.map((x) => x.text).join(' ').slice(0, most), boxes: some.flatMap((x) => x.boxes) };
+}
+/** What is left of the boxes they chose when some of it is marked in another colour. Two colours on one line would make a third. */
+export const outside = (boxes: Box[], marked: Box[]) => boxes.filter((b) => { const x = (b[0] + b[2]) / 2, y = (b[1] + b[3]) / 2; return !marked.some((m) => x > m[0] && x < m[2] && y > m[1] && y < m[3]); });
 /** The boxes of the sentences that a quote is from, or null when it isn't in them. */
 export function quoted(list: Sentence[], quote: string): Box[] | null {
   const q = letters(quote);

@@ -28,11 +28,10 @@
 .pages::-webkit-scrollbar { display: none; }
 .sheet { position: relative; width: 100%; margin: 0 0 16px; background: #fff; border-radius: 6px; box-shadow: 0 12px 40px rgba(23, 19, 46, .14); overflow: hidden; user-select: none; -webkit-user-select: none; }
 .sheet:last-child { margin-bottom: 96px; }
-.sheet.on { cursor: pointer; }
+.sheet.on { cursor: text; }
 .sheet canvas { display: block; width: 100%; height: 100%; }
 .sheet i { position: absolute; border-radius: 3px; mix-blend-mode: multiply; pointer-events: none; }
 .sheet .mark { background: var(--line); }
-.sheet .hover { background: #ecebfc; }
 .sheet .lit { background: #ffe08a; }
 .sheet .hidden { position: absolute; inset: 0; overflow: hidden; opacity: 0; pointer-events: none; }
 .sheet.empty, .sheet .bad { display: grid; place-items: center; color: var(--muted); text-align: center; padding: 24px; }
@@ -128,12 +127,14 @@
 .pair { flex: none; display: flex; gap: 12px; margin-left: auto; }
 .stack { position: relative; width: min(600px, 100%); margin: 0 auto 20px; }
 .stack::before, .stack::after { content: ''; position: absolute; border-radius: 28px; inset: 0; display: none; }
-.stack.two::before { display: block; background: #f9e2ab; transform: translate(10px, 12px) rotate(1.500deg); }
-.stack.three::after { display: block; background: #fbeac2; transform: translate(-8px, 18px) rotate(-1.500deg); z-index: -1; }
+.stack.two::before { display: block; background: #4b4668; transform: translate(10px, 12px) rotate(1.500deg); }
+.stack.three::after { display: block; background: #8b87a3; transform: translate(-8px, 18px) rotate(-1.500deg); z-index: -1; }
 .stack { z-index: 0; }
-.flash { position: relative; z-index: 1; width: 100%; min-height: min(380px, 46vh); padding: 28px 36px; display: flex; flex-direction: column; border-radius: 28px; background: #f7d98f; text-align: left; }
-.flash.turned { background: var(--gold); cursor: default; animation: show .25s ease-out; }
-.flash small { font-size: 15px; font-weight: 600; }
+.flash { position: relative; z-index: 1; width: 100%; min-height: min(380px, 46vh); padding: 28px 36px; display: flex; flex-direction: column; border-radius: 28px; background: var(--ink); color: #fff; text-align: left; }
+@keyframes flip { from { transform: perspective(1400px) rotateY(-88deg); } }
+.flash.turned { background: var(--gold); color: var(--ink); cursor: default; animation: flip .4s cubic-bezier(.2, .8, .3, 1); }
+.flash small { font-size: 15px; font-weight: 600; } .flash:not(.turned) small { color: #cfcdf7; }
+.flash em { margin-top: 12px; padding-bottom: 16px; border-bottom: 2px solid rgba(23, 19, 46, .22); font-style: normal; font-size: 18px; line-height: 26px; overflow-wrap: anywhere; }
 .flash span { margin: auto 0; padding: 12px 0; font-size: 34px; line-height: 42px; font-weight: 600; letter-spacing: -.015em; overflow-wrap: anywhere; }
 .practice .tip { margin: 32px 0 0; text-align: center; color: var(--muted); }
 .result { margin: auto 0; padding-top: 20px; }

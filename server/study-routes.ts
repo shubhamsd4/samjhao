@@ -9,7 +9,7 @@ import { memory } from './memory.ts';
 import { session } from './session.ts';
 import { ask, inTheirs, mark, practice, sayings } from './study.ts';
 import { heard as noted, told } from './smith.ts';
-import { SCOPES, type AskPart, type Spot } from '../shared/study.ts';
+import { LONGEST, SCOPES, type AskPart, type Spot } from '../shared/study.ts';
 import type { Lesson, MadeSlide } from '../shared/types.ts';
 
 interface Server { load(id: string): Lesson; studentOf(c: Context): string; /** Keeps a slide where its picture can be asked for, and starts drawing it. */ show(l: Lesson, s: MadeSlide): void; oops(message: string): Error }
@@ -19,7 +19,7 @@ export function spotIn(b: any, l: Lesson): Spot {
   const s = l.sources.find((x) => x.id === b?.source) ?? l.sources[0], page = Number(b?.page), time = Number(b?.time);
   return {
     source: s?.id ?? 's1', ...(s?.kind === 'pdf' && Number.isInteger(page) && page > 0 && page < 5000 ? { page } : {}), ...(s?.kind !== 'pdf' && Number.isFinite(time) ? { time: Math.max(0, time) } : {}),
-    ...(text(b?.line, 1) ? { line: text(b.line, 900) } : {}), ...(text(b?.text, 1) ? { text: text(b.text, 5000) } : {}), read: (Array.isArray(b?.read) ? b.read : []).slice(0, 500).map(Number).filter(Number.isFinite),
+    ...(text(b?.line, 1) ? { line: text(b.line, LONGEST) } : {}), ...(text(b?.text, 1) ? { text: text(b.text, 5000) } : {}), read: (Array.isArray(b?.read) ? b.read : []).slice(0, 500).map(Number).filter(Number.isFinite),
   };
 }
 
@@ -65,7 +65,7 @@ export function studyRoutes(app: Hono, { load, studentOf, show, oops }: Server) 
     return c.json({ ok: true });
   });
   app.post('/api/lessons/:id/translate', async (c) => {
-    const l = lesson(c), line = text((await c.req.json<any>()).line, 1500);
+    const l = lesson(c), line = text((await c.req.json<any>()).line, LONGEST);
     if (!line) throw oops('Choose a line first.');
     return c.json({ line: await inTheirs(l, line) });
   });

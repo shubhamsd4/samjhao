@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import type { Scope } from '../../shared/study.ts';
 import type { Practice as State, Study, StudyState } from '../lib/study.ts';
 import { clockOf } from '../lib/words.ts';
+import { Dots, Making } from './Waiting.tsx';
 import { Close, Down, Next, Tick } from './icons.tsx';
 
-const NAMES = (video: boolean): Record<Scope, string> => ({ line: 'This line', page: video ? 'This minute' : 'This page', read: video ? 'Watched so far' : 'Read so far', all: video ? 'Whole video' : 'Whole PDF' });
+const NAMES = (video: boolean): Record<Scope, string> => ({ line: 'This selection', page: video ? 'This minute' : 'This page', read: video ? 'Watched so far' : 'Read so far', all: video ? 'Whole video' : 'Whole PDF' });
 export const placeOf = (study: Study, x: { start?: number; label?: string; page?: number; sourceId: string; name: string }) => { if (x.start !== undefined) return clockOf(x.start); const n = study.pageOf({ ...x, blocks: [] }); return `Page ${n || (x.label ?? x.page)}`; };
 
 function Scopes({ study, s, p }: { study: Study; s: StudyState; p: State }) {
@@ -37,16 +38,16 @@ export function Practice({ study, s, p }: { study: Study; s: StudyState; p: Stat
       <header><h2>{cards ? 'Flashcards' : 'Quiz'}</h2><Scopes study={study} s={s} p={p} />
         {item && p.at !== 'done' && <><span className="count">{p.i + 1} of {p.items.length}</span><div className="bars-row" aria-hidden>{p.items.map((x, i) => <i key={x.id} className={i < p.i || (i === p.i && shown) ? 'did' : i === p.i ? 'now' : ''} />)}</div></>}
         <button className="round" aria-label="Close" onClick={() => study.clear()}><Close /></button></header>
-      {p.at === 'loading' && <div className="middle" role="status"><h3>{cards ? 'Making your cards' : 'Making your questions'}</h3></div>}
+      {p.at === 'loading' && <Making key={p.kind + p.scope} cards={cards} from={(p.scope === 'line' && s.line?.text) || (study.video ? (s.lesson?.sources[0]?.moments ?? []).filter((m) => m.end > s.time - 20).slice(0, 4).map((m) => m.text).join(' ') : study.textOf(s.page))} />}
       {p.at === 'empty' && <div className="middle"><h3>{s.caption || 'No questions came from this part.'}</h3><div className="next-row"><button className="ink" onClick={() => study.again()}>Try again</button></div></div>}
       {item && !cards && (p.at === 'ask' || shown) && <div className="q" key={item.id}>
         <h3>{item.ask.caption}</h3>
-        <ol>{item.options.map((o, i) => { const good = shown && i === item.answer, mine = shown && i === p.picks[p.i] && !good; return <li key={i}><button disabled={shown} className={good ? 'right' : mine ? 'mine' : shown ? 'off' : ''} onClick={() => study.pick(i)}><b>{'ABC'[i]}</b><span>{o}</span>{good && <em><Tick size={24} />Correct</em>}{mine && <em>Your answer</em>}</button></li>; })}</ol>
+        <ol>{item.options.map((o, i) => { const good = shown && i === item.answer, mine = shown && i === p.picks[p.i] && !good; return <li key={i}><button disabled={shown} className={good ? 'right' : mine ? 'mine' : shown ? 'off' : ''} onClick={() => study.pick(i)}><b>{'ABC'[i]}</b><span>{o}</span>{good && <em><Tick size={24} color="#17132e" />Correct</em>}{mine && <em>Your answer</em>}</button></li>; })}</ol>
         {shown && <><p className="why">{item.back.caption}</p><div className="next-row">{source}<button className="ink" autoFocus onClick={() => study.next()}>{p.i + 1 < p.items.length ? 'Next' : 'See result'}</button></div></>}
       </div>}
       {item && cards && (p.at === 'ask' || p.at === 'marking' || shown) && <div className="q" key={item.id}>
-        <div className={`stack${p.items.length - p.i > 1 ? ' two' : ''}${p.items.length - p.i > 2 ? ' three' : ''}`}><button className={shown ? 'flash turned' : 'flash'} disabled={p.at === 'marking'} onClick={() => (shown ? undefined : study.flip())}><small>{shown ? 'Answer' : 'Question'}</small><span>{shown ? item.back.caption : item.ask.caption}</span></button></div>
-        {!shown && <p className="tip" role="status">{p.at === 'marking' ? 'Checking your answer' : silent ? 'Think of the answer, then tap the card' : 'Say your answer, or tap the card'}</p>}
+        <div className={`stack${p.items.length - p.i > 1 ? ' two' : ''}${p.items.length - p.i > 2 ? ' three' : ''}`}><button className={shown ? 'flash turned' : 'flash'} disabled={p.at === 'marking'} onClick={() => (shown ? undefined : study.flip())}><small>{shown ? 'Answer' : 'Question'}</small>{shown && <em>{item.ask.caption}</em>}<span>{shown ? item.back.caption : item.ask.caption}</span></button></div>
+        {!shown && <p className="tip" role="status">{p.at === 'marking' ? <>Checking your answer<Dots /></> : silent ? 'Think of the answer, then tap the card' : 'Say your answer, or tap the card'}</p>}
         {shown && <div className="next-row">{source}{p.self ? <div className="pair"><button className="white" onClick={() => study.knew(false)}>Show again</button><button className="ink" onClick={() => study.knew(true)}>I know this</button></div> : <button className="ink" autoFocus onClick={() => study.next()}>{p.i + 1 < p.items.length ? 'Next' : 'See result'}</button>}</div>}
       </div>}
       {p.at === 'done' && <div className="result">

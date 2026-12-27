@@ -3,6 +3,8 @@ import type { Cite, Line, MadeSlide } from './types.ts';
 
 /** Where the learner is in what they read or watch by themselves. `text` is what stands on that page, for a page that was not read by the server. */
 export interface Spot { source: string; page?: number; time?: number; /** The line they chose. */ line?: string; text?: string; /** The furthest they have got: the pages they were on, or the second they reached. */ read?: number[] }
+/** The most letters they can choose at once: about a full page. What is marked on the page is all sent to her, so it ends at the same place. */
+export const LONGEST = 4000;
 export interface Turn { heard: string; said: string }
 
 export const ACTS = ['quiz', 'cards', 'next', 'back', 'page', 'play', 'pause', 'rewind', 'teach', 'translate', 'clear'] as const;
@@ -36,7 +38,7 @@ export type Say = (typeof SAY)[number];
 const HINDI: Record<Say, string> = {
   read: 'आराम से पढ़ो। जहाँ अटको, बताओ या line चुनो।',
   watch: 'मैं भी देख {रहा|रही} हूँ। सवाल आते ही video रुक जाएगा।',
-  line: 'यह वाली line? समझाऊँ?',
+  line: 'यह वाला हिस्सा? समझाऊँ?',
   stuck: 'इस page पर थोड़ा समय हो गया। कोई line समझाऊँ?',
   fast: 'थोड़ा तेज़ जा रहे हैं। एक छोटा quiz लेकर देखें?',
   phone: 'Phone थोड़ी देर बाद। पहले यह page साथ में खत्म करते हैं।',
@@ -44,7 +46,7 @@ const HINDI: Record<Say, string> = {
   tired: 'पाँच minute का break ले लो। यह page यहीं मिलेगा।',
   gone: 'आराम से आओ। मैं यहीं हूँ।',
   back: 'आ गए? चलो, यहीं से आगे पढ़ते हैं।',
-  last: 'पिछली बार यह line पूछी थी। अब समझ आ गई?',
+  last: 'पिछली बार यह हिस्सा पूछा था। अब समझ आ गया?',
   camera: 'Camera on करें? फिर पता चलेगा कि कब रुककर समझाना है।',
   seen: 'अब मैं देख {सकता|सकती} हूँ। आराम से पढ़ो।',
   open: 'बताओ, मैं सुन {रहा|रही} हूँ।',
@@ -60,7 +62,7 @@ const HINDI: Record<Say, string> = {
 export const ENGLISH: Record<Say, string> = {
   read: 'Take your time. When you get stuck, ask me or pick a line.',
   watch: 'I’m watching too. The video stops as soon as you ask.',
-  line: 'This line? Shall I explain it?',
+  line: 'This part? Shall I explain it?',
   stuck: 'You’ve been on this page a while. Shall I explain a line?',
   fast: 'You’re going quite fast. Shall we try a short quiz?',
   phone: 'The phone can wait a little. Let’s finish this page together first.',
@@ -68,7 +70,7 @@ export const ENGLISH: Record<Say, string> = {
   tired: 'Take a five-minute break. This page will be right here.',
   gone: 'Take your time. I’m right here.',
   back: 'Welcome back. Let’s read on from here.',
-  last: 'Last time you asked about this line. Is it clear now?',
+  last: 'Last time you asked about this part. Is it clear now?',
   camera: 'Shall we turn your camera on? Then I’ll know when to stop and explain.',
   seen: 'I can see you now. Take your time.',
   open: 'Go on, I’m listening.',

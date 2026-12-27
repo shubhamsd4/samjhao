@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { alike, pieces } from '../server/indic.ts';
 import { chosen, isHere, material, mixed, pageOnScreen, parts, place, sound } from '../server/study.ts';
+import { LONGEST } from '../shared/study.ts';
 import { spotIn } from '../server/study-routes.ts';
 import type { Spot } from '../shared/study.ts';
 import type { Lesson } from '../shared/types.ts';
@@ -57,6 +58,6 @@ describe('small things', () => {
   it('compares directions', () => { expect(alike([1, 0], [1, 0])).toBe(1); expect(alike([1, 0], [0, 1])).toBe(0); });
   it('makes what the browser sends safe', () => {
     expect(spotIn({ source: '../x', page: -4, time: 'soon', read: ['1', 'x', 2], line: 7 }, l)).toEqual({ source: 's1', line: '7', read: [1, 2] });
-    expect(spotIn(null, l)).toEqual({ source: 's1', read: [] }); expect(spotIn({ line: 'x'.repeat(5000) }, l).line).toHaveLength(900);
+    expect(spotIn(null, l)).toEqual({ source: 's1', read: [] }); expect(spotIn({ line: 'x'.repeat(5000) }, l).line).toHaveLength(LONGEST);
   });
 });

@@ -10,6 +10,7 @@ import { Picture } from './MadeSlide.tsx';
 import { Practice } from './Practice.tsx';
 import { Reader } from './Reader.tsx';
 import type { Mood } from './rig.ts';
+import { Bars, Dots } from './Waiting.tsx';
 import { Watch } from './Watch.tsx';
 import { Edge } from './Wave.tsx';
 import './study.css';
@@ -71,12 +72,12 @@ export function Study({ session, home, menu, teach }: { session: StudySession; h
 
   const a = p ? null : s.answer, svg = a?.slide ? s.pictures[a.slide.id] : undefined, art = !!a?.slide && svg !== null, focus = a && a.now >= 0 ? a.lines[a.now]?.focus ?? [] : [];
   const heard = s.mode === 'listen' || s.mode === 'think' ? (language(lang).roman ? roman(s.heard) : s.heard) : '', caption = heard || (p?.at === 'empty' ? '' : s.caption), written = !!a && s.text;
-  const status = s.mode === 'think' ? 'Thinking' : p?.at === 'loading' || s.text ? '' : noMic ? 'Your microphone is off. You can type.' : s.mic === 'offline' ? 'No connection. You can keep reading.' : s.muted ? 'You are muted' : s.mic === 'asking' ? '' : 'Listening';
+  const status = s.mode === 'think' ? (written && !a!.lines.length ? '' : 'Thinking') : p?.at === 'loading' || s.text ? '' : noMic ? 'Your microphone is off. You can type.' : s.mic === 'offline' ? 'No connection. You can keep reading.' : s.muted ? 'You are muted' : s.mic === 'asking' ? '' : 'Listening';
   const camera = eyes.state === 'blocked' ? 'Your camera is blocked. Allow it in the browser.' : eyes.state === 'missing' ? 'No camera was found.' : eyes.state !== 'off' ? 'Pictures leave your device. They are not saved.' : s.offer === 'camera' ? 'Pictures leave your device. They are not saved.' : '';
-  const hint = p ? (p.kind === 'quiz' ? 'Type A, B or C' : 'Type your answer') : s.line ? 'Ask about this line' : silent ? `Type to ${name}` : 'Or type here';
+  const hint = p ? (p.kind === 'quiz' ? 'Type A, B or C' : 'Type your answer') : s.line ? 'Ask about this selection' : silent ? `Type to ${name}` : 'Or type here';
   const send = () => { const t = text.trim(); if (!t) return; setText(''); study.type(t); };
   return (
-    <div className={`study${study.video ? ' film' : ''}${p ? ' practising' : ''}${art || written ? ' answering' : ''}`} lang="en">
+    <div className={`study${study.video ? ' film' : ''}${p ? ' practising' : ''}${art || written ? ' answering' : ''}${s.mode === 'think' ? ' thinking' : ''}`} lang="en">
       <header className="study-top">
         <button className="menu" aria-label="Your lessons" title="Your lessons" onClick={menu}><Menu /></button>
         <h1 lang={tag}>{s.lesson?.title || session.name || 'Samjhao'}</h1>
@@ -98,14 +99,14 @@ export function Study({ session, home, menu, teach }: { session: StudySession; h
         <div className="says">
           {(art || written) && <div className={`answer${written ? ' written' : ''}`} key={a!.ask + (a!.slide?.id ?? '')}>
             {written && a!.ask && <p className="asked" lang={tag}>{a!.ask}</p>}
-            {written && <div className="lines" lang={tag} aria-live="polite">{a!.lines.map((l, i) => <p key={i}>{l.caption}</p>)}{!a!.lines.length && <p className="dim">{name} is writing</p>}</div>}
+            {written && <div className="lines" lang={tag} aria-live="polite">{a!.lines.map((l, i) => <p key={i}>{l.caption}</p>)}{!a!.lines.length && <div className="writes"><p className="dim">{name} is writing<Dots /></p><Bars n={3} /></div>}</div>}
             {art && <div className="drawing"><Picture visual={a!.slide!.visual} focus={focus} reached={a!.now + 1} svg={svg ?? undefined} photo={s.photos[a!.slide!.id]} title={a!.slide!.title} wait="Drawing" /></div>}
             {written && a!.cite && <button className="from" onClick={() => study.show(a!.cite!)}><b>{study.video ? clockOf(a!.cite.start ?? 0) : `Page ${study.pageOf(a!.cite) || a!.cite.page}`}</b>{a!.cite.quote && <q>{a!.cite.quote}</q>}</button>}
           </div>}
           {!written && caption && <p className={heard ? 'line heard' : 'line'} lang={tag} aria-live="polite">{caption}</p>}
           {!written && !heard && a?.cite && !study.video && study.pageOf(a.cite) > 0 && study.pageOf(a.cite) !== s.page && <button className="link" onClick={() => study.show(a.cite!)}>Page {study.pageOf(a.cite)}</button>}
           {s.saved && <p className="saved" role="status">Saved. {s.text ? 'Type' : 'Say'} “bhool jao” to remove it.</p>}
-          {s.error ? <p className="status bad" role="alert">{s.error}</p> : status && <p className={`status${status === 'Listening' ? ' live-on' : ''}`} role="status">{status === 'Listening' ? <Sound /> : s.muted && status === 'You are muted' ? <MicIcon off /> : null}{status}</p>}
+          {s.error ? <p className="status bad" role="alert">{s.error}</p> : status && <p className={`status${status === 'Listening' ? ' live-on' : ''}`} role="status">{status === 'Listening' ? <Sound /> : s.muted && status === 'You are muted' ? <MicIcon off /> : null}{status}{status === 'Thinking' && <Dots />}</p>}
           {camera && <p className="camera-line" role="status">{camera}</p>}
         </div>
         <div className="me"><Face name={name} id={who} mouth={session.mouth} mood={moodOf(s)} said={s.caption} talking={s.mode === 'speak' && !s.text} at={a?.cite || s.playing ? 'slide' : 'learner'} /></div>

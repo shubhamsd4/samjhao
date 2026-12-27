@@ -1,3 +1,4 @@
+import { BlankScript } from './Waiting.tsx';
 import { useEffect, useRef, useState } from 'react';
 import type { Study, StudyState } from '../lib/study.ts';
 import { clockOf } from '../lib/words.ts';
@@ -53,7 +54,7 @@ export function Watch({ study, s, videoId }: { study: Study; s: StudyState; vide
       </div>
       <div className="script">
         <h2>Transcript</h2>
-        {!s.lesson ? <p role="status">Getting the transcript</p> : !moments.length ? <p>This video has no transcript.</p> :
+        {!s.lesson ? <BlankScript /> : !moments.length ? <p>This video has no transcript.</p> :
           <ol ref={rows} tabIndex={0} aria-label="Transcript" onWheel={mine} onTouchMove={mine} onPointerDown={mine}>{moments.map((m, i) => {
             const on = s.line?.from === i;
             return <li key={m.id} className={i === now ? 'now' : ''}><button aria-label={`Go to ${clockOf(m.start)}`} onClick={() => study.seek(m.start)}>{clockOf(m.start)}</button><button className={on ? 'mark' : ''} aria-pressed={on} onClick={() => study.choose(on ? null : { page: 0, time: m.start, from: i, to: i, text: m.text, boxes: [] })}>{m.text}</button></li>;
