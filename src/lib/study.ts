@@ -2,7 +2,7 @@ import type { Box, Cite, Lesson, Line, Look, MadeSlide, Photo, Why } from '../..
 import type { AskPart, Item, Kind, Marked, PracticeAsk, Say, Scope, Spot, Turn } from '../../shared/study.ts';
 import { isFiller, isNod, isUnderstood, spokenOption } from '../../shared/commands.ts';
 import { roman } from '../../shared/roman.ts';
-import { isEcho, isKnown, isNo, isOn, simple, type Simple } from './simple.ts';
+import { isEcho, soundsLike, surelyNot, isKnown, isNo, isOn, simple, type Simple } from './simple.ts';
 import type { VoiceLike } from './tutor.ts';
 
 /** A page of one of the files. All files together are counted as one long book. */
@@ -157,6 +157,8 @@ export class Study {
   onStart = () => { if (this.deaf) return; if (this.voice.playing) this.voice.duck(true); };
   onPartial = (text: string) => {
     if (this.deaf || (this.saying && isEcho(text, this.saying)) || this.noise(text) || this.fromVideo(text)) return;
+    // The first scraps of a sentence can't be told from the video. It goes on until two words are surely not its own.
+    if (this.state.playing && !surelyNot(text, this.inVideo()) && !simple(text, true)) return;
     this.partial = text; this.lastWord = this.now();
     this.interrupt();
     this.set({ mode: 'listen', heard: this.shown(text) });
@@ -177,7 +179,8 @@ export class Study {
   private noise(text: string) { const p = this.state.practice; return isFiller(text) && !(p?.kind === 'quiz' && p.at === 'ask' && /^\W*[a-c]\W*$/i.test(text)); }
   private lastFinal = ''; private finalAt = -1e9;
   /** The microphone may hear the video as well. What is being said in it right now is not the learner. */
-  private fromVideo(text: string) { const { playing, time, lesson } = this.state; if (!playing) return false; return isEcho(text, (lesson?.sources[0]?.moments ?? []).filter((m) => m.start < time + 6 && m.end > time - 10).map((m) => m.text).join(' ')); }
+  private fromVideo(text: string) { const { playing } = this.state; return playing && (isEcho(text, this.inVideo()) || soundsLike(text, this.inVideo())); }
+  private inVideo() { const { time, lesson } = this.state; return (lesson?.sources[0]?.moments ?? []).filter((m) => m.start < time + 6 && m.end > time - 25).map((m) => m.text).join(' '); }
   private get deaf() { return this.state.text || this.state.muted || this.closed; }
   private shown(t: string) { return this.state.lesson?.lang === 'hinglish' || !this.state.lesson ? roman(t) : t; }
   /** They want to say something: she stops, and so does the video. */

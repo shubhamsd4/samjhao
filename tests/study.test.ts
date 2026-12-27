@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FakeVoice, line, tick } from './fake.ts';
 import { PATIENCE, Study, type Kept, type StudyApi } from '../src/lib/study.ts';
-import { isEcho, isNo, simple } from '../src/lib/simple.ts';
+import { isEcho, isNo, simple, soundsLike } from '../src/lib/simple.ts';
 import { SAY, written, type AskPart, type Item, type Say } from '../shared/study.ts';
 import type { Cite, Lesson, Line } from '../shared/types.ts';
 
@@ -95,6 +95,20 @@ describe('watching by oneself', () => {
   it('isn’t stopped by its own sound', async () => { const { player, watch, s, asked } = make({ video: true }); await tick(3000); await watch(10); s.onStart(); s.onPartial('how fast something'); s.onFinal('how fast something changes'); await tick(500); expect(player.pause).not.toHaveBeenCalled(); expect(asked).toHaveLength(0); });
   it('stays stopped if they stopped it before asking', async () => { const { say, watch, isPlaying, s } = make({ video: true }); await tick(3000); await watch(10); s.act({ act: 'pause' }); await watch(10, false); await say('what is a limit'); await tick(8000); expect(isPlaying()).toBe(false); });
   it('goes back ten seconds when asked, never before the start', async () => { const { say, watch, player } = make({ video: true }); await tick(3000); await watch(25); await say('10 second peeche'); expect(player.seek).toHaveBeenLastCalledWith(15); await say('60 second peeche jao'); expect(player.seek).toHaveBeenLastCalledWith(0); });
+  it('knows the video’s own words when the speech service writes them in Hindi letters', () => {
+    const said = 'Feel reasonable that you could have stumbled across these truths yourself in this initial video I want to show you how the area of a circle';
+    for (const h of ['फील रीज़नेबल दैट यू कुड हैव स्टम्बल्ड अक्रॉस दीज़ ट्रूथ्स योर सेल्फ इन दिस इनिशियल वीडियो आई वांट टू शो', 'Feel reeznebal dait yu kud haiv stambald akros deej trooths yor self in dis inishiyal weediyo']) expect(soundsLike(h, said)).toBe(true);
+    for (const h of ['यह area वाला idea समझाओ', 'ruko ek minute', 'iska matlab kya hai', 'quiz lo', 'circle ka area pi r square kyun hota hai', 'mujhe samajh nahi aaya, phir se batao', 'what is a derivative']) expect(soundsLike(h, said), h).toBe(false);
+  });
+  it('goes on through scraps of its own sound, and stops for a command or a real question', async () => { const { player, watch, s } = make({ video: true }); await tick(3000); await watch(10); s.onStart(); s.onPartial('मे बी'); s.onPartial('मे बी यह'); await tick(300); expect(player.pause).not.toHaveBeenCalled(); s.onPartial('मुझे samajh नहीं आया'); expect(player.pause).toHaveBeenCalledTimes(1); await watch(11); s.onPartial('ruko'); expect(player.pause).toHaveBeenCalledTimes(2); });
+  it('goes on while the microphone hears the video, word by half word, as it was recorded', async () => {
+    const { s, player, watch } = make({ video: true }), all = 'मे बी यू स्टार्ट बाय इमेजिनिंग स्ट्रेटनिंग आउट दिस रिंग एंड यू कुड ट्राई थिंकिंग थ्रू एग्जैक्टली व्हाट दिस न्यू शेप इज एंड व्हाट इट्स एरिया शुड बी बट फॉर सिंप्लिसिटी लेट्स जस्ट अप्रॉक्सिमेट इट', saying = "Maybe you start by imagining straightening out this ring. And you could try thinking through exactly what this new shape is and what its area should be, but for simplicity, let's just approximate it as a rectangle.";
+    await tick(3000); s.state.lesson!.sources[0].moments = [{ id: 'm1', start: 0, end: 30, text: saying }]; await watch(5);
+    for (let i = 2; i <= all.length; i++) { s.onPartial(all.slice(0, i)); expect(player.pause, all.slice(0, i)).not.toHaveBeenCalled(); }
+    s.onFinal(all); await tick(500); expect(player.pause).not.toHaveBeenCalled();
+    s.onPartial('मुझे samajh'); expect(player.pause).not.toHaveBeenCalled(); s.onPartial('मुझे samajh नहीं आया'); expect(player.pause).toHaveBeenCalledTimes(1);
+  });
+  it('stops at once for a command', async () => { const { s, player, watch } = make({ video: true }); await tick(3000); await watch(10); s.onPartial('ruko'); expect(player.pause).toHaveBeenCalled(); });
   it('stops for the quiz even when it had only just begun', async () => { const { s, watch, player } = make({ video: true, text: true }); await tick(100); await watch(10, false); s.start('quiz'); await watch(10.3); expect(player.pause).toHaveBeenCalled(); expect(s.state.playing).toBe(false); expect(s.state.practice).toBeTruthy(); });
   it('stops for the quiz and goes on when it is closed', async () => { const { s, watch, isPlaying } = make({ video: true, text: true }); await tick(100); await watch(10); s.start('quiz'); expect(isPlaying()).toBe(false); await watch(10, false); await tick(600); expect(s.state.practice?.scope).toBe('read'); s.clear(); await tick(1500); expect(isPlaying()).toBe(true); });
 });

@@ -29,6 +29,23 @@ export function simple(heard: string, video: boolean): Simple | null {
 export const isNo = (heard: string) => /^ (nahi|nahin|na|no|nope|abhi nahi|not now|rehne do|baad mein|later|mat karo|zaroorat nahi)( (nahi|nahin|abhi|yaar|thanks|thank you|rehne do|baad mein))* $/.test(norm(heard));
 export const isKnown = (heard: string) => /^ (pata nahi|pata nahin|nahi pata|don t know|dont know|i don t know|no idea|palto|palat do|dikhao|jawab dikhao|show (me|it|the answer)|flip( it)?|turn( it)?) $/.test(norm(heard));
 export const isOn = (heard: string) => /^ (next|agla|agli|agla wala|aage|aage badho|aage chalo|haan|haan next|ok|okay|ok next|continue|chalo)( (chalo|sawal|question|card|please))* $/.test(norm(heard));
+/** What is left of a word when it is written the way it sounds. The speech service writes an English video in Hindi letters: "reasonable" comes back as "reeznebal". */
+const sound = (w: string) => w.replace(/gh/g, '').replace(/ph/g, 'f').replace(/g(?=[eiy])/g, 's').replace(/c(?=[eiy])/g, 's').replace(/ch|sh|th/g, (x) => (x === 'th' ? 'd' : 's')).replace(/[ckq]+/g, 'k').replace(/[zjx]/g, 's').replace(/t/g, 'd').replace(/w/g, 'v').replace(/[aeiouhy]/g, '').replace(/(.)\1+/g, '$1');
+const sounds = (s: string) => norm(s).trim().split(' ').map(sound).filter((w) => w.length > 1);
+/** Alike but for one sound, which only a longer word can afford. */
+function near(a: string, b: string): boolean {
+  if (a === b) return true;
+  if (Math.min(a.length, b.length) < 4 || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0; while (i < a.length && a[i] === b[i]) i++;
+  const x = a.slice(i), y = b.slice(i);
+  return x.slice(1) === y.slice(1) || x.slice(1) === y || x === y.slice(1);
+}
+/** How many of the words are, and how many are not, in what the video says there. */
+function shared(heard: string, saying: string) { const b = [...new Set(sounds(saying))], all = sounds(heard), of = all.filter((w) => b.some((v) => near(w, v))).length; return { of, not: all.length - of }; }
+/** The same as an echo, for a video, whose words are never written just as they were said. */
+export const soundsLike = (heard: string, saying: string) => { const { of, not } = shared(heard, saying); return of > 0 && of >= (of + not) * 0.65; };
+/** While it is still being heard, the last word is only half there, and one or two words prove nothing. */
+export const surelyNot = (partial: string, saying: string) => shared(partial.trim().split(/\s+/).slice(0, -1).join(' '), saying).not >= 2;
 const plain = (s: string) => norm(s).trim().split(' ').filter((w) => w.length > 1);
 /** The microphone sometimes hears the teacher. Those words are nearly all in the line that is being said. */
 export const isEcho = (heard: string, saying: string) => { const a = plain(heard), b = new Set(plain(saying)); return a.length > 0 && a.filter((w) => b.has(w)).length >= a.length * 0.8; };
