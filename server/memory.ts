@@ -149,6 +149,13 @@ export class Memory {
     this.meet(student);
     this.db.prepare('INSERT INTO ideas (student, lesson, step, title, idea, outcome, at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (student, lesson, step) DO UPDATE SET outcome = excluded.outcome, at = excluded.at').run(student, w.lesson, w.step, w.title, w.idea, w.outcome, Date.now());
   }
+  /** Whose each lesson was and how every idea went, for the owner's page only. */
+  all() {
+    return {
+      took: this.db.prepare('SELECT student, lesson FROM ideas UNION SELECT student, lesson FROM turns UNION SELECT student, lesson FROM notes').all() as unknown as { student: string; lesson: string }[],
+      ideas: this.db.prepare('SELECT student, lesson, step, idea, outcome, at FROM ideas ORDER BY at').all() as unknown as { student: string; lesson: string; step: string; idea: string; outcome: Outcome; at: number }[],
+    };
+  }
   record(student: string, limit = 200): Went[] { return this.db.prepare('SELECT lesson, title, idea, outcome, at FROM ideas WHERE student = ? ORDER BY at DESC LIMIT ?').all(student, limit) as unknown as Went[]; }
   /** The learner deleted or rewrote something that was noticed about them, so it is never noticed again. */
   private turnOff(student: string, ids: number[]) { for (const f of this.facts(student)) if (f.source && ids.includes(f.id)) this.db.prepare('INSERT OR IGNORE INTO off (student, source) VALUES (?, ?)').run(student, f.source); }

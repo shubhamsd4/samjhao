@@ -26,7 +26,7 @@ export const ready = (c: Context) => !!(key('GOOGLE_CLIENT_ID') && key('GOOGLE_C
 const secret = () => randomBytes(32).toString('base64url');
 const same = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
 /** Only our own places, so a link can't send anyone elsewhere after logging in. */
-const place = (s: unknown) => (typeof s === 'string' && /^#\/(you|lesson\/[\w-]{1,40})?$/.test(s) ? s : '#/');
+const place = (s: unknown) => (typeof s === 'string' && /^#\/(you|dashboard|lesson\/[\w-]{1,40})?$/.test(s) ? s : '#/');
 
 export const userOf = (c: Context): User | null => accounts().who(getCookie(c, COOKIE));
 /** The id a browser made for itself, if it sent one. */
@@ -67,7 +67,8 @@ export function login(app: Hono) {
       // It comes straight from Google over a safe connection, so its signature doesn't need checking. Who it is for does.
       const id = JSON.parse(Buffer.from(String((await res.json()).id_token).split('.')[1] ?? '', 'base64url').toString());
       if (!['https://accounts.google.com', 'accounts.google.com'].includes(id.iss) || id.aud !== key('GOOGLE_CLIENT_ID') || !(id.exp * 1000 > Date.now()) || !same(String(id.nonce), going.nonce) || typeof id.sub !== 'string' || !id.sub) return failed('the answer was not for us');
-      const email = String(id.email ?? '').slice(0, 200), user = accounts().enter(id.sub, String(id.name || email.split('@')[0] || 'You').slice(0, 80), email);
+      // An address that Google has not checked could be anyone's.
+      const email = id.email_verified === false ? '' : String(id.email ?? '').slice(0, 200), user = accounts().enter(id.sub, String(id.name || email.split('@')[0] || 'You').slice(0, 80), email);
       accounts().logout(getCookie(c, COOKIE));
       setCookie(c, COOKIE, accounts().login(user.id), { path: '/', httpOnly: true, sameSite: 'Lax', secure: at.startsWith('https:'), maxAge: STAY / 1000 });
       return c.redirect(`/${to}`);
@@ -80,7 +81,7 @@ export function login(app: Hono) {
     const u = userOf(c), guest = guestOf(c);
     if (!u) return c.json({ error: 'Please log in again.' }, 401);
     const b = await c.req.json<any>().catch(() => null);
-    if (guest) memory().move(guest, u.student);
+    if (guest) { memory().move(guest, u.student); accounts().moved(guest, u.student); }
     return c.json({ rows: accounts().sync(u.id, rowsIn(b?.rows)) });
   });
   app.delete('/api/me', (c) => {

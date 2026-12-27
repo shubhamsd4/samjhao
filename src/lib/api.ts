@@ -77,7 +77,9 @@ export const api = {
   fit: async (id: string, said: { asked: string; heard: string }[], each: (p: Progress) => void, signal: AbortSignal) => read<Progress>(await fetch(`/api/lessons/${id}/fit`, { ...post({ said }), signal }), each),
   went: (id: string, step: string, outcome: Outcome, answer?: Learner['answers'][0], tried: Tried[] = []) => { fetch(`/api/lessons/${id}/went`, post({ step, outcome, answer, tried })).catch(() => {}); },
   /** The lesson is over or was left. It still arrives when the page is being closed. */
-  over: (id: string) => { fetch(`/api/lessons/${id}/over`, { ...post({}), keepalive: true }).catch(() => {}); },
+  over: (id: string, done = false) => { fetch(`/api/lessons/${id}/over`, { ...post({ done }), keepalive: true }).catch(() => {}); },
+  /** They are still here, and how far they are. */
+  here: (id: string, x: { n?: number; of?: number; done?: boolean }) => { fetch(`/api/lessons/${id}/here`, post(x)).catch(() => {}); },
   quiet: (id: string, at: Where) => { fetch(`/api/lessons/${id}/quiet`, post(at)).catch(() => {}); },
   /** Questions for the start page, chosen for this learner. */
   offers: async (lang: string) => { const x = (await (await check(await fetch(`/api/asks/${lang}`, { headers: me() }))).json() as { asks?: string[] }).asks; return Array.isArray(x) ? x : []; },

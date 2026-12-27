@@ -40,6 +40,11 @@ services:
         sync: false
       - key: GOOGLE_CLIENT_SECRET
         sync: false
+      # The Google email that may open the owner's page (#/dashboard), and people to leave out of its numbers: emails, or one lesson of a guest.
+      - key: SAMJHAO_OWNER
+        sync: false
+      - key: SAMJHAO_LEAVE_OUT
+        sync: false
       # Reads YouTube videos, because YouTube refuses servers.
       - key: GEMINI_API_KEY
         sync: false
