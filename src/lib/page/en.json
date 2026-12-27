@@ -32,6 +32,16 @@
   ],
   "people": "You pick a teacher and a language",
   "peopleSub": "Tap a face to hear them. The rest of this page changes to match your choice.",
+  "how": "You choose how to learn",
+  "howSub": "You get this choice with a PDF or a YouTube video.",
+  "ways": [
+   "The teacher teaches",
+   "Read or watch it yourself"
+  ],
+  "waysMore": [
+   "It picks out what matters and explains it step by step.",
+   "Go at your own speed. Select any words, or stop at any frame, and ask about it."
+  ],
   "lesson": "It plans your lesson, then draws as it talks",
   "lessonSub": "Your question becomes a few small ideas. Keep scrolling to follow the first one.",
   "ideas": [
@@ -46,6 +56,19 @@
    "Flame",
    "Steam"
   ],
+  "clip": "It plays a video clip when you need one",
+  "clipSub": "Paste a YouTube link, and the teacher builds the lesson from that video.",
+  "clips": [
+   "Plays the right part",
+   "Then explains it",
+   "Plays it again when you ask"
+  ],
+  "clipsMore": [
+   "Not the whole video, only the clip for this idea.",
+   "The teacher draws what the clip showed.",
+   "Just say it, even in the middle of the lesson."
+  ],
+  "clipAsk": "Show me that clip again.",
   "talk": "You can stop it any time",
   "talkSub": "Just speak, even in the middle of a sentence. The teacher stops, answers you, and goes back to the lesson.",
   "heard": [

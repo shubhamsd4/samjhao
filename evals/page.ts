@@ -17,8 +17,11 @@ const EN = {
   rows: ['A question', 'Your PDFs', 'A YouTube video', 'A voice note'],
   more: ['Try “{question}”', 'Up to 5 at once. It teaches from the real pages and shows them.', 'Paste the link. It plays the part it is explaining.', 'A recorded class or a friend’s explanation becomes a lesson.'],
   people: 'You pick a teacher and a language', peopleSub: 'Tap a face to hear them. The rest of this page follows your choice.',
+  how: 'You choose how to learn', howSub: 'You get this choice with a PDF or a YouTube video.', ways: ['The teacher teaches', 'Read or watch it yourself'], waysMore: ['It picks out what matters and explains it step by step.', 'Go at your own speed. Select any words, or stop at any frame, and ask about it.'],
   lesson: 'It plans your lesson, then draws as it talks', lessonSub: 'Your question becomes a few small ideas. Keep scrolling to follow the first one.',
   ideas: ['Boiling water gets no hotter', 'Pressure changes the boiling point', 'What steam does in a closed cooker', 'Why 20 degrees more matters so much'], title: 'Boiling water and a bigger flame', labels: old.visual.labels,
+  clip: 'It plays a video clip when you need one', clipSub: 'Paste a YouTube link, and the teacher builds the lesson from that video.',
+  clips: ['Plays the right part', 'Then explains it', 'Plays it again when you ask'], clipsMore: ['Not the whole video, only the clip for this idea.', 'The teacher draws what the clip showed.', 'Just say it, even in the middle of the lesson.'], clipAsk: 'Show me that clip again.',
   talk: 'You stop it whenever you like', talkSub: 'Just speak, in the middle of a sentence. The teacher stops, answers you, and goes back to the lesson.',
   heard: ['One second, so more gas won’t make my tea faster?', 'I just need a two-minute break.', 'Wait, wait. Where is Bijapur?'],
   quiz: 'It checks that you got it', quizSub: 'This is the question from that same lesson. Try it.',
@@ -37,7 +40,7 @@ HOW TO WRITE
 - Say it the way a native speaker really would. Do not translate word for word. Short, plain words. No em dashes. Digits as 0-9.
 - ${l.roman ? 'Hinglish in Latin letters, except "cut", "before" and "answer": those are read aloud, so Hindi words there are in Devanagari and English words in Latin letters.' : l.id === 'en' ? 'Simple Indian English.' : `Everything in the ${l.script} script, common English words too (written the way people say them), except AI, PDF, YouTube, Samjhao and {question}. Say "degrees" as a word, without C.`}
 - The learner is spoken to as in these texts of the same app: ${JSON.stringify(Object.fromEntries(['ask', 'what', 'tapFace', 'noSound', 'stop', 'explain'].map((k) => [k, (SCREEN[l.id] as any)[k]])))}
-PAGE: every text below in this language, the same number of items in each list. "can": at most 22 characters each. "wait": one word shouted to stop someone, at most 8 characters, and "cut" starts with it. "labels": one word each. "told", "heard", "cut" are the learner speaking. Keep {question} as it is.
+PAGE: every text below in this language, the same number of items in each list. "can": at most 22 characters each. "wait": one word shouted to stop someone, at most 8 characters, and "cut" starts with it. "labels": one word each. "told", "heard", "cut", "clipAsk" are the learner speaking. Keep {question} as it is.
 BY: the same teaching in the words of each of these five teachers. Keep the facts exactly the same for all five; what changes is how they talk.
 ${TEACHERS.map((t) => `- ${t.id} (${t.man ? 'a man' : 'a woman'}): ${t.manner}`).join('\n')}
 For each teacher:

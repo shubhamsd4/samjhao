@@ -43,7 +43,7 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as [str
   ok('the chat box is on the first screen', box[0] > 0 && box[1] < h, box);
   ok('and the cursor is in it', await p.evaluate(() => document.activeElement?.matches('.box input') ?? false));
   ok('what comes next shows at the bottom', (await top(p, '.concept .card')) < h - 30 && (await top(p, '.concept .card')) > box[1]);
-  const order = await p.$$eval('.landing h2', (e) => e.map((x) => x.querySelector('i')?.textContent ?? 'card')); ok('the card comes first, then the journey from 1 to 6', order.join() === 'card,1,2,3,4,5,6', order);
+  const order = await p.$$eval('.landing h2', (e) => e.map((x) => x.querySelector('i')?.textContent ?? 'card')); ok('the card comes first, then the journey from 1 to 8', order.join() === 'card,1,2,3,4,5,6,7,8', order);
   ok('no side bar for someone new, but a menu and a way to log in', !(await p.$('.side-bar')) && !!(await p.$('.top .menu')) && !!(await p.$('.top .enter')));
   ok('looking costs nothing', !asked.some((x) => /speech|hello|lessons/.test(x)), asked);
   await p.click('.how'); await rest(1100);
@@ -75,12 +75,18 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as [str
   ok('the drawing stays in view meanwhile', await p.$eval('.stage .art', (e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight && r.width > 200 && r.height > 150; }));
   ok('nothing overlaps on the lesson', await p.evaluate(() => { const b = (s: string) => document.querySelector(s)!.getBoundingClientRect(), a = b('.stage .say > p'), c = b('.stage .pic'), d = b('.stage .lines li.now'); return innerWidth > 860 || (b('.stage h2').top >= 0 && a.bottom <= c.top && c.bottom <= d.top); }));
   ok('and the words do too', await p.$eval('.stage .lines li.now', (e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }));
+  await to(p, '.lead'); await shot('2-lead'); ok('step 3 shows both ways to learn', (await p.$$('.lead li svg.way')).length === 2);
+  await to(p, '.clips .in', -20); await shot('2-clips-1'); const clip = () => p.evaluate(() => [[...document.querySelectorAll('.clips li button')].findIndex((x) => x.ariaPressed === 'true'), !!document.querySelector('.tv .head'), document.querySelector('.tv .ask')?.textContent ?? '', (document.querySelector('.clips') as HTMLElement).offsetHeight] as const), first = await clip();
+  ok('step 5 starts with the clip playing', first[0] === 0 && first[1] && !first[2], first);
+  await p.waitForFunction(() => document.querySelectorAll('.clips li button')[1].ariaPressed === 'true'); const drawn = await clip(); await shot('2-clips-2'); ok('then the teacher draws it, by itself', !drawn[1] && drawn[3] === first[3], drawn);
+  await p.evaluate(() => document.querySelectorAll<HTMLElement>('.clips li button')[2].click()); await rest(400); const again = await clip(); await shot('2-clips-3'); ok('and a tap shows the clip played again because they asked', again[0] === 2 && again[1] && /phir se/.test(again[2]) && again[3] === first[3], again);
+  await p.evaluate(() => document.querySelectorAll<HTMLElement>('.clips li button')[0].click()); await rest(4600); ok('after a tap it no longer moves on by itself', (await clip())[0] === 0, await clip());
   await to(p, '.talk'); await shot('3-talk');
   await to(p, '.check'); await shot('4-quiz');
   const pick = (i: number) => p.evaluate((n) => document.querySelectorAll<HTMLElement>('.check .options button')[n].click(), i);
   await pick(0); await rest(300); await shot('5-quiz-wrong');
   ok('a wrong answer says why and shows the right one', /^Shaayad laga/.test(await p.$eval('.check .after', (e) => e.textContent!)) && (await p.$$eval('.check .options button', (b) => b.map((x) => x.className).join())) === 'mine,right,off');
-  const all = () => p.evaluate(() => ['.scene .tags', '.stage .lines', '.talk .said', '.next .said', '.start h1', '.concept h2', '.play h2', '.check h3', '.bring', '.stage .plan', '.stage svg'].map((s) => document.querySelector(s)!.textContent)); const meera = await all();
+  const all = () => p.evaluate(() => ['.scene .tags', '.stage .lines', '.talk .said', '.next .said', '.start h1', '.concept h2', '.play h2', '.check h3', '.bring', '.lead', '.clips', '.stage .plan', '.stage svg'].map((s) => document.querySelector(s)!.textContent)); const meera = await all();
   await to(p, '.people'); await p.evaluate(() => [...document.querySelectorAll<HTMLElement>('.faces button')][3].click()); await rest(700); await shot('6-teachers');
   ok('a face says hello and is chosen', (await p.$eval('.people .line', (e) => e.textContent)) === 'Namaste from rao' && asked.includes('/api/speech') && /Rao/.test(await p.$eval('.start .by', (e) => e.textContent!)), await p.$eval('.people .line', (e) => e.textContent));
   { const rao = await all(), faces = await p.$$eval('.talk .said .sr, .next .said .sr', (e) => e.map((x) => x.textContent).join()); ok('a teacher changes the face and the words all the way down', [1, 2, 3].every((i) => rao[i] !== meera[i]) && !/Meera/.test(faces) && !/Meera/.test(rao.join()), faces); }
@@ -91,7 +97,7 @@ await p.waitForFunction(() => document.querySelector('.landing')!.getAttribute('
   const tamil = await all(); ok('a language changes every part of the page', tamil.every((x, i) => x !== meera[i] && /[\u0B80-\u0BFF]/.test(x!)), tamil.map((x) => x!.slice(0, 40)));
   ok('a language changes the page and the chat box', (await p.$eval('.start h1', (e) => e.textContent)) === 'என்ன புரியணும்?' && (await p.$eval('.start select', (e) => (e as HTMLSelectElement).value)) === 'ta');
   await to(p, '.tongues', -200); await shot('7-languages'); await p.evaluate(() => document.querySelector<HTMLElement>('.tongues [lang=hi-Latn]')!.click());
-  await to(p, '.next'); await shot('11-next'); ok('step 6 shows three things the teacher remembered', (await p.$$('.told li mark')).length === 3 && !/bhool/i.test(await p.$eval('.next', (e) => e.textContent!))); await to(p, '.bring'); await shot('8-start-with');
+  await to(p, '.next'); await shot('11-next'); ok('step 8 shows three things the teacher remembered', (await p.$$('.told li mark')).length === 3 && !/bhool/i.test(await p.$eval('.next', (e) => e.textContent!))); await to(p, '.bring'); await shot('8-start-with');
   await p.evaluate(() => document.querySelector<HTMLElement>('.bring li button')!.click()); await rest(1300);
   ok('the example goes into the chat box, ready to send', /^Pressure cooker/.test(await typed(p)) && (await p.evaluate(() => scrollY)) < 2 && !!(await p.$('.box .go')), [await typed(p), await p.evaluate(() => scrollY)]);
   await to(p, '.bring'); const [files] = await Promise.all([p.waitForFileChooser(), p.evaluate(() => document.querySelectorAll<HTMLElement>('.bring li button')[1].click())]);
@@ -104,7 +110,7 @@ await p.waitForFunction(() => document.querySelector('.landing')!.getAttribute('
     await p.evaluate((q) => document.querySelector<HTMLElement>(`.tongues [lang="${q}"]`)!.click(), l); await p.waitForFunction((q) => document.querySelector('.landing')!.getAttribute('lang') === q, {}, l); await rest(80);
     const off = await p.evaluate(() => {
       const out: string[] = []; if (document.documentElement.scrollWidth > innerWidth) out.push('page');
-      for (const x of document.querySelectorAll('.faces .who, .options b, .plan li, .bring b')) if (x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).display !== 'inline') out.push(x.className || x.textContent!);
+      for (const x of document.querySelectorAll('.faces .who, .options b, .plan li, .bring b, .lead b, .clips b, .lead h2, .clips h2, .clips .ask')) if (x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).display !== 'inline') out.push(x.className || x.textContent!);
       const card = document.querySelector('.concept .card')!.getBoundingClientRect(); if (card.height > innerHeight) out.push(`card ${card.height}`);
       const tags = [...document.querySelectorAll<SVGTextElement>('.scene .tags text')].map((x) => x.getBoundingClientRect()).filter((r) => r.width); tags.forEach((r, i) => { if (r.left < card.left + 4 || r.right > card.right - 4 || (i % 3 && tags[i - 1].right > r.left - 4)) out.push(`tag ${i}`); });
       const svg = document.querySelector('.stage .art svg')! as SVGSVGElement, v = svg.viewBox.baseVal; svg.querySelectorAll('text').forEach((x) => { const b = x.getBBox(); if (b.x < v.x || b.x + b.width > v.width) out.push(`label ${x.textContent}`); });
