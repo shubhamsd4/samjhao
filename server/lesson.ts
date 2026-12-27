@@ -1,3 +1,4 @@
+import { carryOver, pickup, toCome } from './pickup.ts';
 import { fits, wishesOf } from '../shared/types.ts';
 import { randomUUID } from 'node:crypto';
 import { chat, prism } from './sarvam.ts';
@@ -420,20 +421,21 @@ export async function buildLesson(lesson: Lesson, topic: string, say: (p: Progre
   tell({ type: 'read', lesson });
   const asked = kind === 'topic' && !lesson.web && !given && hasClaude() ? isRecent(topic) : Promise.resolve(false), after = <T>(ms: number, x: T) => new Promise<T>((r) => { setTimeout(() => r(x), ms); });
   // A lesson without its opening is still a lesson, so a failure here is passed over.
-  const opened = hasClaude() ? Promise.race([asked, after(800, true)]).then((careful) => { const like = likes.get(lesson.id); likes.delete(lesson.id); return opening(lesson, topic, careful, like); }).catch((e) => { console.error('opening:', e.message); return [] as Line[]; }).then((x) => { if (mine()) lesson.intro = x; tell({ type: 'intro', lines: x }); }) : Promise.resolve(tell({ type: 'intro', lines: [] }));
+  const opened = hasClaude() ? Promise.race([asked, after(800, true)]).then((careful) => { const like = likes.get(lesson.id); likes.delete(lesson.id); return lesson.from !== undefined ? carryOver(lesson) : opening(lesson, topic, careful, like); }).catch((e) => { console.error('opening:', e.message); return [] as Line[]; }).then((x) => { if (mine()) lesson.intro = x; tell({ type: 'intro', lines: x }); }) : Promise.resolve(tell({ type: 'intro', lines: [] }));
   // The first words never wait for this. Until it is known, they state no facts that could be out of date.
   const recent = await Promise.race([asked, after(5000, false)]);
   const looking = recent ? searchWeb('look up', 'You collect facts for a teacher who is about to plan a short lesson. Write 5 to 10 short plain English sentences with the facts that matter most, with names, dates and numbers.', `Topic of the lesson: ${topic}`).catch((e) => { if (e.name === 'BudgetError') throw e; console.error('web:', e.message); return null; }).then((w) => (w?.sites.length ? w : undefined)) : null;
   if (looking) { searches.set(lesson.id, looking.catch(() => undefined)); try { lesson.web = await looking; } finally { searches.delete(lesson.id); } }
   const work: Promise<void>[] = [];
-  const o = await outline(sources, topic, lang, lesson.teacher, (idea) => {
+  let arrived = () => {}; const plan = new Promise<void>((r) => { arrived = r; }); firstPlan.set(lesson.id, plan);
+  const o = await outline(toCome(lesson), [topic, pickup(lesson)].filter(Boolean).join('\n'), lang, lesson.teacher, (idea) => {
     if (!mine() || !hasSource(sources, kind, idea)) return;
     idea.title = forScreen(forVoice(idea.title, lang), lang);
     const i = steps.length;
     steps[i] = { ...blank(i, idea, where(sources, idea.refs), 'planned'), ...(given ? { rev: 1 } : {}) };
     tell({ type: 'idea', index: i, step: steps[i] });
     if (all || i === 0) work.push(fill(lesson, i, tell, about));
-  }, webFacts(lesson), about + who, (p) => { if (mine()) lesson.pitch = p; }, given);
+  }, webFacts(lesson), about + who, (p) => { if (mine()) lesson.pitch = p; }, given).finally(() => { if (firstPlan.get(lesson.id) === plan) firstPlan.delete(lesson.id); setTimeout(arrived); });
   if (!mine()) { await Promise.all(work); return lesson; }
   lesson.title = forScreen(forVoice(o.title, lang), lang);
   lesson.keyterms = [...new Set(o.keyterms.map((k) => k.trim().slice(0, 60)).filter(Boolean))].slice(0, 40);
@@ -444,6 +446,8 @@ export async function buildLesson(lesson: Lesson, topic: string, say: (p: Progre
   return lesson;
 }
 
+/** First plans that are still arriving. */
+const firstPlan = new Map<string, Promise<void>>();
 /** Web searches for lessons that are being made. */
 const searches = new Map<string, Promise<Lesson['web']>>();
 /** Makes the lesson anew for someone who turned out to be another person than their question suggested. If that fails, the first one stays. */
@@ -576,12 +580,13 @@ export function replan(lesson: Lesson, after: number, why: string, /** Which of 
 /** Plans being made while the lesson goes on, and lessons whose learner has not been told of the new one. The next idea waits for both. */
 const planning = new Map<string, Promise<boolean>>(), unseen = new Set<string>();
 async function planRest(lesson: Lesson, after: number, why: string, which: (s: Step) => boolean): Promise<boolean> {
+  // What they ask for while the first plan is still arriving changes that plan once it is there.
+  await firstPlan.get(lesson.id);
   const { steps, sources, kind, lang } = lesson, may = (s: Step) => isOpen(s) && !s.basic && which(s);
   const old = steps.slice(after + 1).filter(may).map((s) => s.id), stay = steps.filter((s, i) => isOpen(s) && !(i > after && old.includes(s.id))), room = MOST - stay.length;
-  // While the first plan is still arriving there is nothing to change yet.
   if (room < 1 || !lesson.title) return false;
   try {
-    const o = await outline(sources, lesson.topic ?? '', lang, lesson.teacher, undefined, webFacts(lesson), known.get(lesson.id)?.() ?? '', undefined, lesson.pitch, { now: steps[after]?.idea ?? '', taught: stay.map((s) => s.idea), planned: steps.filter((s) => old.includes(s.id)).map((s) => s.idea), why });
+    const o = await outline(toCome(lesson), lesson.topic ?? '', lang, lesson.teacher, undefined, webFacts(lesson), known.get(lesson.id)?.() ?? '', undefined, lesson.pitch, { now: steps[after]?.idea ?? '', taught: stay.map((s) => s.idea), planned: steps.filter((s) => old.includes(s.id)).map((s) => s.idea), why });
     const ideas = o.ideas.filter((x) => hasSource(sources, kind, x)).slice(0, room);
     // Ideas that had nothing to show are a failed plan. None at all is a lesson that is complete.
     if (lesson.steps !== steps || (o.ideas.length && !ideas.length)) return false;

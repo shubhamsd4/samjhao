@@ -197,6 +197,9 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .live > header .menu:hover { background: color-mix(in srgb, currentColor 9%, transparent); }
 .live > header .menu svg { width: 22px; height: 22px; }
 .live > header .place { color: var(--quiet); }
+.live > header .head-end { flex: none; display: flex; align-items: center; gap: 16px; }
+.live > header .myself { height: 44px; padding: 0 12px; border-radius: 22px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.live > header .myself:hover { background: color-mix(in srgb, currentColor 9%, transparent); }
 .live > header div:first-child span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .origin span { white-space: nowrap; }
 .origin { display: flex; align-items: center; gap: 8px; text-align: right; }

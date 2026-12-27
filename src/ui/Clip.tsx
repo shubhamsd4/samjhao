@@ -3,7 +3,8 @@ import type { Tutor } from '../lib/tutor.ts';
 
 declare global { interface Window { YT?: any; onYouTubeIframeAPIReady?: () => void } }
 let loading: Promise<any> | null = null;
-const youtube = () => (loading ??= new Promise((ok, no) => {
+export const youtube = () => (loading ??= new Promise((ok, no) => {
+  if (window.YT?.Player) return ok(window.YT);
   window.onYouTubeIframeAPIReady = () => ok(window.YT);
   const s = document.createElement('script');
   s.src = 'https://www.youtube.com/iframe_api';

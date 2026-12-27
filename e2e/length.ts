@@ -3,8 +3,8 @@ import fs from 'node:fs';
 import puppeteer from 'puppeteer-core';
 const [url, out] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true });
 let bad = 0; const rest = (ms: number) => new Promise((r) => setTimeout(r, ms));
-async function lesson(name: string, topic: string, play: (x: Awaited<ReturnType<typeof open>>) => Promise<void>) { const x = await open(name, topic); try { await play(x); } catch (e) { bad++; console.log(name, 'FAIL', (e as Error).message); await x.p.screenshot({ path: `${out}/${name}-stuck.png` }); } await x.close(); }
-async function open(name: string, topic: string) {
+async function lesson(name: string, topic: string, early: string, play: (x: Awaited<ReturnType<typeof open>>) => Promise<void>) { const x = await open(name, topic, early); try { await play(x); } catch (e) { bad++; console.log(name, 'FAIL', (e as Error).message); await x.p.screenshot({ path: `${out}/${name}-stuck.png` }); } await x.close(); }
+async function open(name: string, topic: string, /** Said while the lesson is still being planned. */ early: string) {
   const browser = await puppeteer.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--disable-background-timer-throttling', '--disable-renderer-backgrounding'] });
   const p = await browser.newPage(), errors: string[] = [], t0 = Date.now(); await p.setViewport({ width: 1440, height: 900 }); p.on('pageerror', (e: any) => errors.push(e.message));
   // The room is silent: typing takes the place of the voice.
@@ -17,26 +17,30 @@ async function open(name: string, topic: string) {
   const until = async (what: string, f: () => Promise<unknown>, ms: number) => { const end = Date.now() + ms; while (!(await f())) { if (Date.now() > end) throw new Error(`never got to: ${what}`); await rest(250); } };
   /** Answers whatever is asked until the lesson ends. */
   const through = async (ms = 240_000) => { let done = ''; await until('the end', async () => {
-    if (await p.$('.end')) return true; const mode = await p.$eval('.live', (e) => e.className).catch(() => ''), h = await p.$eval('h1', (e) => (e as HTMLElement).innerText).catch(() => ''), key = mode + h;
+    if (await p.$('div.end')) return true; const mode = await p.$eval('.live', (e) => e.className).catch(() => ''), h = await p.$eval('h1', (e) => (e as HTMLElement).innerText).catch(() => ''), key = mode + h;
     if (key !== done && await p.$('.quiz-slide button')) { await rest(1500); const st = (await saved()).steps.find((s: any) => s.quiz?.options && [...h].length && h.includes(s.quiz.question?.slice(0, 12) ?? '~')); await p.evaluate((o) => { const b = [...document.querySelectorAll<HTMLElement>('.quiz-slide button')]; (b.find((x) => o && x.innerText.includes(o)) ?? b[0]).click(); }, st?.quiz.options[st.quiz.answer]); done = key; }
     else if (key !== done && await p.$('.turn')) { await rest(1500); await say('Kyunki yeh cheez apni natural timing par energy leti hai aur isliye asar bada hota jaata hai'); done = key; }
     return false; }, ms); };
   await p.goto(url); await p.evaluate(() => localStorage.setItem('samjhao:lang', 'hinglish')); await p.reload(); await p.waitForSelector('.row input[type=text]'); await p.type('.row input[type=text]', topic); await p.click('form .go');
-  await until('the first slide', async () => (await p.$('.live')) && !/prep/.test(await p.$eval('.live', (e) => e.className)) && (await p.$('.live h1')), 90_000); await rest(4000);
+  if (early) { await until('the first idea', async () => (await ideas()).length > 0, 60_000); await say(early); }
+  await until('the first slide', async () => (await p.$('.live:not(.opening-up) h1')), 90_000); await rest(4000);
   return { p, at, ok, say, ideas, until, through, errors, shot: (n: string) => p.screenshot({ path: `${out}/${name}-${n}.png` }), close: async () => { on = false; ok('nothing broke', !errors.length, errors); await browser.close(); } };
 }
 await Promise.all([
-  lesson('short', 'aasman neela kyun hota hai, ek minute mein', async (x) => {
+  lesson('short', 'aasman neela kyun hota hai, ek minute mein', '', async (x) => {
     const a = await x.ideas(); x.ok('one minute is one idea', a.length === 1, a); await x.shot('slide');
     await x.through(); x.ok('it comes to its end', true); await rest(1500); await x.shot('end');
     await x.say('Isko thoda aur detail mein padhao, sunset ke baare mein bhi'); await x.until('new ideas', async () => (await x.ideas()).length > 1, 45_000); x.ok('asked for more after the end, it goes on', true, await x.ideas());
-    await x.until('a new slide', async () => !(await x.p.$('.end')) && (await x.p.$('.live h1')), 60_000); await rest(5000); await x.shot('more'); x.ok('and teaches it', !(await x.p.$('.end')));
+    await x.until('a new slide', async () => !(await x.p.$('div.end')) && (await x.p.$('.live:not(.opening-up) h1')), 60_000); await rest(5000); await x.shot('more'); x.ok('and teaches it', !(await x.p.$('div.end')));
   }),
-  lesson('cut', 'Resonance', async (x) => {
+  lesson('cut', 'Resonance', '', async (x) => {
     const a = await x.ideas(); x.ok('a topic gets a few ideas', a.length >= 2, a); await x.shot('slide');
     await x.say('Poora lesson bahut lamba hai, bas ek formula aur ek example do, baaki sab chhod do'); await x.until('a new plan', async () => JSON.stringify(await x.ideas()) !== JSON.stringify(a), 45_000);
     const b = await x.ideas(); x.ok('the rest is planned anew and is no longer', b.length <= 3, b); await rest(3000); await x.shot('changed');
     await x.through(300_000); x.ok('it comes to its end', true, await x.ideas()); await rest(1500); await x.shot('end');
+  }),
+  lesson('early', 'French Revolution', 'Poora lesson chhota rakhna, sirf do main baatein', async (x) => {
+    await x.until('a short plan', async () => (await x.ideas()).length <= 3, 40_000); await rest(3000); await x.shot('slide'); const a = await x.ideas(); x.ok('said while it was being planned, it still counts', a.length <= 3, a);
   }),
 ]);
 console.log(bad ? `${bad} failed` : 'All good'); process.exit(bad ? 1 : 0);
