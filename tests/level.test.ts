@@ -56,6 +56,13 @@ describe('questions at the start', () => {
     s.asked.push({ topic: 'level', text: '?', at: 'start', open: true }); expect(wonder(s, 'start', m, Date.now(), 'Shares', pitch())).toBeNull(); expect(wonder(s, 'start', m, Date.now(), 'Shares', pitch(), true)?.topic).toBe('aim');
     s.asked.push({ topic: 'aim', text: '?', at: 'start', open: true }); expect(wonder(s, 'start', m, Date.now(), 'Shares', pitch(), true)).toBeNull();
   });
+  it('never asks what the picked way of learning has told already', () => {
+    for (const mode of ['fast', 'exam'] as const) {
+      const m = new Memory(':memory:'), s = session(`qm-${mode}`, who()), ask = (at: 'start' | 'end', p?: ReturnType<typeof pitch>, second = false) => wonder(s, at, m, Date.now(), 'Shares', p, second, mode)?.topic;
+      expect(ask('start', pitch())).toBe('level'); expect(ask('start', pitch({ sure: true }))).toBeUndefined(); expect(ask('start')).toBeUndefined(); expect(ask('end')).not.toBe('coming');
+      s.asked.push({ topic: 'level', text: '?', at: 'start', open: true }); expect(ask('start', pitch(), true)).toBeUndefined();
+    }
+  });
   it('does not ask what the question or an earlier lesson already told', () => {
     const m = new Memory(':memory:'), s = session('q2', who()); expect(wonder(s, 'start', m, Date.now(), 'Shares', pitch({ sure: true }))?.topic).toBe('why');
     m.learn(s.student, 'Investing', { level: 'some' }); expect(wonder(s, 'start', m, Date.now(), 'Shares', pitch())?.topic).not.toBe('level');
