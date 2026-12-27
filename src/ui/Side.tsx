@@ -32,7 +32,7 @@ export function Side({ at, id, tutor, reading, fresh, about, open, idea, close }
   const options = (l: Shelved) => <Options l={l} rename={() => setNaming(l.id)} drop={() => setGoing(l)} />;
   return (
     <nav className="side-bar" aria-label="Lessons" ref={bar}>
-      <div className="brand"><b>Samjhao</b>{close && <button className="dot" aria-label="Close" title="Close" onClick={close}><Cross /></button>}</div>
+      <div className="brand"><button className="name" aria-label="Samjhao, home page" onClick={fresh}>Samjhao</button>{close && <button className="dot" aria-label="Close" title="Close" onClick={close}><Cross /></button>}</div>
       <div className="shelf">
         {top && <section className="last" aria-label={live ? 'This lesson' : 'Your last lesson'}>
           {naming === top.id ? <div className="go">{named(top)}<Progress l={top} /><span><small>{place(top)}</small></span></div> : <>

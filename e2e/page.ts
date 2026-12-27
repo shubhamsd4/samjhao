@@ -49,7 +49,7 @@ try {
   await who('above1'); await until(() => glances.at(-1)?.doing === 'writing', 8000); await rest(2500); const n = said.length, step = () => p.evaluate(() => document.querySelector('.caption')?.textContent ?? ''), at = await step(); await rest(5000);
   ok('while they write, the teacher waits and says nothing', !looks.length && (await step()) === at, [at, await step()]); await p.screenshot({ path: `${out}/${phone ? 'phone' : 'desk'}-1-writing.png` });
   await who('above2');
-  let note = ''; const took = await until(async () => { note ||= await p.evaluate(() => (document.querySelector('.camera-note')?.textContent ?? '').match(/closer look|dhyaan se/)?.[0] ?? ''); return looks.length > 0; }, 20_000), x = looks[0];
+  let note = ''; const took = await until(async () => { note ||= await p.evaluate(() => [...document.querySelectorAll('.camera-note')].map((x) => x.textContent).join(' ').match(/closer look|dhyaan se/)?.[0] ?? ''); return looks.length > 0; }, 20_000), x = looks[0];
   if (note) await p.screenshot({ path: `${out}/${phone ? 'phone' : 'desk'}-2-reading.png` });
   ok(`they stop: it is read (${took.toFixed(1)} s later)`, x?.work?.state === 'wrong' && x.do === 'ask', x); ok('the screen says that the teacher is looking', !!note);
   const shown = x?.line ? await until(() => seen(x.line.caption.slice(0, 25)), 9000) : 0;

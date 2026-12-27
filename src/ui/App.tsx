@@ -16,7 +16,7 @@ import { Live } from './Live.tsx';
 import { teacher, type TeacherId } from '../../shared/teachers.ts';
 import { Teachers } from './Teachers.tsx';
 import { Known } from './Known.tsx';
-import { Start, type Ask } from './Start.tsx';
+import { Start, type Ask, type Said } from './Start.tsx';
 import { paint } from './Room.tsx';
 import { Language } from './Language.tsx';
 import { fill, langTag, words } from '../lib/words.ts';
@@ -28,6 +28,9 @@ import { Study } from './Study.tsx';
 export interface Session { n: number; who: TeacherId; tutor: Tutor; files: Files; loud: { set: (x: number) => void }; names: string[]; text: string; voice: boolean; mouth: () => Lips }
 /** After the free lessons nothing opens without logging in, except a lesson they are still in the middle of. */
 const barred = (id: string | null) => mustEnter() && !lessons().some((x) => x.id === id && !x.done);
+/** How long the login waits for the look at what they wrote. When it takes longer, help still takes its place. */
+const LOOK = 1500;
+const NO_TOPIC = 'Type a topic or a question you want to learn.';
 type Route = { at: 'start' | 'known'; id: null } | { at: 'lesson'; id: string };
 /** Every place has its own address, so back, forward and reload all land where they should. */
 const here = (): Route => { const id = location.hash.match(/^#\/lesson\/([\w-]+)$/)?.[1]; return id ? { at: 'lesson', id } : { at: location.hash === '#/you' ? 'known' : 'start', id: null }; };
@@ -38,18 +41,18 @@ export function App() {
   const [study, setStudy] = useState<StudySession | null>(null);
   const [route, setRoute] = useState(here);
   const [problem, setProblem] = useState(() => (new URLSearchParams(location.search).get('login') === 'failed' ? 'You could not be logged in. Please try again.' : ''));
-  const [last, setLast] = useState<Ask | null>(null);
+  const [last, setLast] = useState<Ask | null>(null), [said, setSaid] = useState<Said | null>(null);
   const [open, setOpen] = useState(false), [visit, setVisit] = useState(0), wide = useWide();
   // Someone new sees the page on its own. The side bar comes once there is a lesson to keep in it.
   const { user, google } = useAccount(), some = useSyncExternalStore(watch, lessons).length > 0, bar = wide && (some || !!user || route.at !== 'start');
-  const [asking, setAsking] = useState<Ask | null>(null), [kept, setKept] = useState(false);
+  const [asking, setAsking] = useState<{ ask: Ask | null } | null>(null), [kept, setKept] = useState(false);
   const stop = useRef<() => void>(() => {}), run = useRef(0), live = useRef<string | null>(null);
 
   /** Ends the open lesson: its voice, its microphone and anything it was still waiting for. */
   const leave = useCallback(() => { run.current++; live.current = null; stop.current(); setSession(null); setStudy(null); }, []);
   const arrive = useCallback(() => {
     const r = here();
-    setRoute(r); setProblem('');
+    setRoute(r); setProblem(''); setSaid(null); setAsking(null);
     if (r.at !== 'lesson' || r.id !== live.current) leave();
   }, [leave]);
   const go = useCallback((to: string) => { if (location.hash !== to) history.pushState(null, '', to); arrive(); }, [arrive]);
@@ -61,32 +64,52 @@ export function App() {
   // Lessons begun before there was a list are added to it once.
   useEffect(() => { unlisted().forEach((id) => api.lesson(id).then((l) => add(l, 0), () => {})); }, []);
 
+  /** Their free lesson is used, so they log in first. Someone in danger is told who to call instead, and is asked for nothing. */
+  const turnAway = useCallback((ask: Ask | null, voice: Voice | null) => {
+    if (!ask?.text.trim() || ask.voice || !voice) { voice?.close(); setAsking({ ask }); void load(); return; }
+    const mine = run.current, gone = () => mine !== run.current;
+    let cared = false;
+    const wall = () => { if (!cared && !gone()) setAsking({ ask }); }, late = setTimeout(wall, LOOK);
+    setProblem(''); setSaid(null);
+    api.care(ask.text, ask.lang, ask.teacher, ({ line, help }) => {
+      if (gone() || !help?.length) return;
+      if (!cared) { cared = true; setAsking(null); setLast({ ...ask, text: '' }); setVisit((n) => n + 1); }
+      setSaid({ line, help, voice });
+    }).catch(() => {}).finally(() => { clearTimeout(late); wall(); if (!cared) voice.close(); void load(); });
+  }, []);
+
   /** The same for reading or watching by oneself. `film` says which of the two. */
   const beginSelf = useCallback((lang: string, who: TeacherId, ask: Ask | null, id: string | null, film: boolean) => {
-    if (barred(id ?? ask?.from ?? null)) { leave(); setAsking(ask); return; }
-    leave(); setKept(false); setProblem('');
+    // Only a tap can allow sound, so the voice for an answer on the start page is made ready here too.
+    const aside = ask ? new Voice(lang, who) : null; aside?.unlock();
+    if (barred(id ?? ask?.from ?? null)) { leave(); turnAway(ask, aside); return; }
+    leave(); setKept(false); setProblem(''); setSaid(null);
     const mine = run.current, gone = () => mine !== run.current;
     const s = beginStudy(mine, lang, who, ask, film, {
-      ready: (l) => { if (gone()) return; void load(); live.current = l.id; history.pushState(null, '', `#/lesson/${l.id}`); setRoute(here()); },
-      failed: (e) => { if (gone()) return; leave(); if (e instanceof LogInFirst) { setAsking(ask); void load(); } else setProblem(e.message); },
+      ready: (l) => { aside?.close(); if (gone()) return; void load(); live.current = l.id; history.pushState(null, '', `#/lesson/${l.id}`); setRoute(here()); },
+      failed: (e) => { if (gone()) return; leave(); if (e instanceof LogInFirst) turnAway(ask, aside); else { aside?.close(); setProblem(e.message); } },
+      asked: (p) => { if (gone()) return; leave(); setSaid({ line: p.line, help: p.help, voice: aside! }); setLast({ ...ask!, text: '' }); setVisit((n) => n + 1); },
     });
     const quiet = api.net(() => {});
     stop.current = () => { quiet(); s.stop(); stop.current = () => {}; };
     live.current = id; setStudy(s.session);
     if (id) api.lesson(id).then((l) => { if (!gone()) s.open(l); }, () => { if (!gone()) leave(); });
-  }, [leave]);
+  }, [leave, turnAway]);
 
   /** Everything that needs a tap (sound and the microphone) starts here, inside the tap. */
   const begin = useCallback(async (lang: string, who: TeacherId, ask: Ask | null, id: string | null, idea?: number) => {
     const kept = id ? lessons().find((x) => x.id === id) : undefined;
     if (ask?.how === 'self') return beginSelf(lang, who, ask, null, !!videoIn(ask.text));
     if (kept?.self) return beginSelf(lang, who, null, id, kept.kind === 'video');
-    if (barred(id)) { leave(); setAsking(ask); return; }
+    if (barred(id)) { leave(); const v = ask ? new Voice(lang, who) : null; v?.unlock(); turnAway(ask, v); return; }
     leave(); setKept(false);
     const mine = run.current, gone = () => mine !== run.current;
-    setProblem('');
+    setProblem(''); setSaid(null);
     const voice = new Voice(lang, who), files = new Files(ask?.files ?? []);
     voice.unlock();
+    // Only a tap can allow sound, so the voice for an answer on the start page is made ready here too.
+    const aside = id ? null : new Voice(lang, who); aside?.unlock();
+    let letIn = () => {}; const allowed = new Promise<void>((y) => { letIn = y; });
     const loud = { set: (_: number) => {} };
     const tutor = new Tutor(voice, api);
     const mic = new Mic(lang, {
@@ -102,8 +125,8 @@ export function App() {
     setSession({ n: mine, who: teacher(who).id, tutor, files, loud, names: ask?.files.map((f) => f.name) ?? [], text: ask?.text ?? '', voice: !!ask?.voice, mouth: () => voice.mouth });
 
     // They were in the middle of it, so nothing is said that belongs to the beginning of a lesson.
-    const words = id ? null : ask?.over ? Promise.resolve(ask.over) : takeWords(lang, teacher(who).id).then((x) => { if (x) voice.adopt(x.line.say, x.live, x.sound); return x?.line ?? null; });
-    const heard = mic.open();
+    const words = id ? null : ask?.over ? Promise.resolve(ask.over) : Promise.all([takeWords(lang, teacher(who).id), allowed]).then(([x]) => { if (x) voice.adopt(x.line.say, x.live, x.sound); return x?.line ?? null; });
+    const heard = mic.open(), first = !id && isNew(teacher(who).id);
     let from = 0;
     if (id) {
       try {
@@ -117,6 +140,8 @@ export function App() {
       } catch { if (!gone()) leave(); return; } // The page for this lesson says why.
     } else {
       const arrived = (p: Parameters<Tutor['progress']>[0]) => {
+        if (p.type === 'in') { if (first) met(teacher(who).id); letIn(); }
+        if (p.type === 'ask') { const words = ask!.text; leave(); if (p.line || p.help) setSaid({ line: p.line, help: p.help, voice: aside! }); else setProblem(NO_TOPIC); setLast({ ...ask!, text: p.line || p.help ? '' : words }); setVisit((n) => n + 1); }
         if (p.type === 'read') files.lesson = p.lesson.id;
         if (p.type === 'title') heard.then((ok) => ok && mic.terms([...p.keyterms, p.title]));
         // The address changes only once the lesson is saved, so a reload never lands on something unfinished.
@@ -124,14 +149,12 @@ export function App() {
         if (p.type === 'error' && !tutor.state.lesson?.steps.some((s) => s?.state === 'slide' || s?.state === 'full')) { leave(); setProblem(p.message); }
       };
       tutor.onAnew = arrived;
-      api.create(ask!, (p) => { tutor.progress(p); arrived(p); }, abort.signal).catch((e: Error) => { if (e.name === 'AbortError' || gone()) return; leave(); if (e instanceof LogInFirst) { setAsking(ask); void load(); } else setProblem(e.message); });
+      api.create(ask!, (p) => { tutor.progress(p); arrived(p); }, abort.signal).catch((e: Error) => { if (e.name === 'AbortError' || gone()) return; leave(); if (e instanceof LogInFirst) turnAway(ask, aside); else setProblem(e.message); });
     }
     let step = -1;
     tutor.subscribe(() => { const s = tutor.state; if (s.lesson && !s.building && !gone() && (step >= 0 || s.view.kind === 'done')) keep(s.lesson, step, s.outcomes, s.view.kind === 'done'); });
-    const first = !id && isNew(teacher(who).id);
-    if (first) met(teacher(who).id);
     tutor.run(from, (i) => { step = i; }, first, words);
-  }, [leave, beginSelf]);
+  }, [leave, beginSelf, turnAway]);
 
   // The teacher waits while the side bar covers the lesson, and carries on when it closes.
   const tutor = session?.tutor ?? null, held = useRef<Tutor | null>(null), menu = useRef(() => {});
@@ -140,10 +163,10 @@ export function App() {
   useEffect(() => { if (open && tutor) return tutor.subscribe(() => { if (!tutor.state.paused) { held.current = null; setOpen(false); } }); }, [open, tutor]);
   useEffect(() => { setOpen(false); }, [route.at, route.id]);
 
-  const home = () => { shut(); setLast(null); setKept(false); setVisit((n) => n + 1); go('#/'); };
+  const home = () => { shut(); setLast(null); setSaid(null); setKept(false); setVisit((n) => n + 1); go('#/'); };
   const side: SideProps = {
     at: route.at, id: session || study ? live.current : route.id, tutor, reading: !!study, fresh: home, about: () => { held.current = null; setOpen(false); go('#/you'); },
-    idea: (i) => { if (barred(live.current)) return home(); held.current = null; setOpen(false); tutor?.goTo(i); },
+    idea: (i) => { if (barred(live.current)) { home(); return setAsking({ ask: null }); } held.current = null; setOpen(false); tutor?.goTo(i); },
     open: (l, i) => {
       if (study && live.current === l.id) return shut();
       if (tutor && live.current === l.id) return i === undefined ? shut() : side.idea(i);
@@ -156,12 +179,12 @@ export function App() {
   if (session) return <>{drawer}<Live key={session.n} session={session} home={home} menu={() => menu.current()} self={(l, at) => beginSelf(l.lang, teacher(l.teacher).id, { text: '', files: [], lang: l.lang, teacher: teacher(l.teacher).id, from: l.id, how: 'self', ...(at ? { at } : {}) }, null, l.kind === 'video')} /></>;
   return (
     <div className="shell">
-      {bar ? <Side {...side} /> : <>{drawer}<header className="top"><button className="menu" aria-label="Your lessons" title="Your lessons" onClick={() => menu.current()}><Menu /></button><b>Samjhao</b>{google && !user && <button className="enter" onClick={() => enter()}>Log in</button>}</header></>}
+      {bar ? <Side {...side} /> : <>{drawer}<header className="top"><button className="menu" aria-label="Your lessons" title="Your lessons" onClick={() => menu.current()}><Menu /></button><button className="name" aria-label="Samjhao, home page" onClick={home}>Samjhao</button>{google && !user && <button className="enter" onClick={() => enter()}>Log in</button>}</header></>}
       <div className="pane">
         {route.at === 'lesson' ? <Resume key={route.id} id={route.id} begin={(l, lang, who) => { if (l.self) { if (lang === l.lang && who === teacher(l.teacher).id) beginSelf(lang, who, null, l.id, l.kind === 'video'); else beginSelf(lang, who, { text: '', files: [], lang, teacher: who, from: l.id, how: 'self' }, null, l.kind === 'video'); } else if (lang === l.lang && who === teacher(l.teacher).id) begin(lang, who, null, l.id); else begin(lang, who, { text: '', files: [], lang, teacher: who, from: l.id }, null); }} problem={problem} />
-          : route.at === 'known' ? <Known /> : <Start key={visit} problem={problem} first={last} back={kept && !!user} begin={(a) => { setLast(a); begin(a.lang, a.teacher, a, null); }} />}
+          : route.at === 'known' ? <Known /> : <Start key={visit} problem={problem} said={said} first={last} back={kept && !!user} begin={(a) => { setLast(a); begin(a.lang, a.teacher, a, null); }} />}
       </div>
-      {(asking || barred(route.id)) && !user && <LogIn ask={asking ?? (kept ? last : null)} problem={problem} />}
+      {asking && !user && <LogIn ask={asking.ask} problem={problem} close={() => setAsking(null)} />}
     </div>
   );
 }

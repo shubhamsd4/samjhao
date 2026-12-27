@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import { alarm } from './guard.ts';
 import { memory } from './memory.ts';
 import { answered, forQuestions, heardLevel, reader, setLevel, upToDate } from './learner.ts';
 import { session } from './session.ts';
@@ -41,6 +42,8 @@ export function studyRoutes(app: Hono, { load, save, studentOf, show, oops }: Se
   app.get('/api/lessons/:id/level', async (c) => { const p = await reader(lesson(c), studentOf(c), save); return c.json({ ask: !!p && !p.sure }); });
   app.post('/api/lessons/:id/level', async (c) => {
     const l = lesson(c), b = await c.req.json<any>(), who = studentOf(c), level = LEVELS.find((x) => x === b.level), heard = text(b.heard, 500);
+    // Then it is no answer to that, and it is asked again like any other question, where it is answered with care.
+    if (heard && await alarm(heard)) return c.json({ told: false });
     await reader(l, who, save);
     const told = level ? !!l.pitch : !!heard && await heardLevel(l, who, text(b.asked, 300), heard).catch((e) => { if (e.name === 'BudgetError') throw e; console.error('level:', e.message); return false; });
     if (level) setLevel(l, who, level, true);
@@ -77,7 +80,8 @@ export function studyRoutes(app: Hono, { load, save, studentOf, show, oops }: Se
   app.post('/api/lessons/:id/mark', async (c) => {
     const l = lesson(c), b = await c.req.json<any>(), heard = text(b.heard, 500);
     if (!heard) throw oops('Nothing was heard.');
-    return c.json(await mark(l, { ask: text(b.ask, 300), back: text(b.back, 300), quote: text(b.quote, 400) }, heard));
+    const [r, bad] = await Promise.all([mark(l, { ask: text(b.ask, 300), back: text(b.back, 300), quote: text(b.quote, 400) }, heard), alarm(heard)]);
+    return c.json(bad ? { ...r, right: false, other: true } : r);
   });
   /** How a question went, for the lessons that come later. */
   app.post('/api/lessons/:id/practised', async (c) => {

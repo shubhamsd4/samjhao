@@ -16,7 +16,7 @@ For production: `npm run build`, then `npm start`. It holds an open voice connec
 
 ### Logging in
 
-People can log in with Google to keep their lessons and what the teacher knows about them, on every device. Without the two keys below, everyone is a guest.
+People can log in with Google to keep their lessons and what the teacher knows about them, on every device. A guest whose free lesson is used is asked to log in when they begin another one; they can close that and look around. Without the two keys below, everyone is a guest.
 
 1. In the [Google Cloud console](https://console.cloud.google.com/auth/clients), make an OAuth client of the type "Web application".
 2. Add this redirect address: `http://localhost:3210/api/auth/google/back` (with your own port). Once it is online, add `https://your-address/api/auth/google/back` too, and set `SAMJHAO_URL=https://your-address`.
@@ -44,6 +44,13 @@ At most once in a lesson it may offer something small and safe to try at home. S
 
 You can say: "ruko", "aage badho", "phir se bolo", "dheere bolo", "asli page dikhao", "iska diagram banao". Typing works too.
 
+### When it is not a question
+
+- "Hi", "asdfgh" or "book a cab" on the start page gets an answer in the teacher's voice. No lesson is made and no free lesson is used (`server/door.ts`).
+- In a lesson, swearing, flirting and unsafe requests get one calm sentence. The third time, the lesson waits (`server/guard.ts`). Someone who swears because they are stuck gets help.
+- Someone in danger or distress: the lesson stops and shows who to call, such as Tele-MANAS 14416, Childline 1098 or 112. The numbers come from `shared/help.ts`, never from a model. On the start page this comes before the request to log in.
+- Sarvam Prism takes the first look. The body, crime, poison or war as a subject are taught.
+
 ## Who does what
 
 | Job | Model |
@@ -69,10 +76,14 @@ Your PDFs, microphone audio, questions and, while the camera is on, pictures fro
 ```bash
 npm test                              # unit tests and simulated lessons, free
 npx tsx evals/reply.ts                # answers, intent, quiz (paid)
+npx tsx evals/door.ts                 # what is a topic and what is not, 230 cases (paid, about $0.05)
+npx tsx evals/door-says.ts            # what the teacher answers when it is not (paid, about $0.05)
 npx tsx evals/react.ts                # reacts to what learners really say back (paid, about $0.02)
 npx tsx evals/teach.ts <lesson> 2     # re-teaches one idea with drawings and times it (paid, about $0.10)
 npx tsx evals/look.ts                 # when the camera makes the tutor speak or stay quiet, on drawn pictures (paid, about $0.20)
 npx tsx evals/watch.ts                # what the quick glance makes of each drawn picture (paid, about $0.02)
+npx tsx evals/people.ts               # the same on photo-like pictures of invented people (paid, about $0.05)
+npx tsx evals/guard.ts                # rude, unsafe and in-danger messages, and what only sounds like it (paid, about $0.55)
 npx tsx evals/read.ts                 # reads a page, finds the first wrong step, asks without giving it away (paid, about $0.25)
 npx tsx evals/closer.ts               # the teacher looks through the camera when a question needs it (paid, about $0.05)
 npx tsx evals/home.ts                 # things to try at home are safe and useful (paid, about $0.20)

@@ -198,3 +198,17 @@ describe('how much they know', () => {
   it('is not asked after they have asked something', async () => { const { s, voice, say } = with_(); await say('what is friction'); await tick(8000); s.clear(); await tick(5000); expect(voice.said).not.toContain('<level>'); });
   it('is not asked again when they come back', async () => { const a = with_(); await tick(6000); a.s.close(); expect(a.mem.it?.level).toBe(true); const b = with_(true, { kept: a.mem.it! }); await tick(8000); expect(b.voice.said).not.toContain('<level>'); });
 });
+
+describe('what needs care', () => {
+  const care: StudyApi['ask'] = async (_i, heard, _s, _h, _t, each) => { if (heard === 'mujhe marna hai') { each({ part: 'wait', help: ['mind', 'now'] }); each({ part: 'line', line: line('call 14416') }); } else each({ part: 'line', line: line('fine') }); each({ part: 'end' }); };
+  it('shows who to call, keeps the video stopped and offers nothing else', async () => {
+    const { s, voice, say, watch, player, isPlaying } = make({ video: true, ask: care }); await tick(3000); await watch(20); await say('mujhe marna hai'); await tick(200);
+    expect(s.state.help).toEqual(['mind', 'now']); await tick(200_000); expect(isPlaying()).toBe(false); expect(player.play).not.toHaveBeenCalled(); expect(voice.said.at(-1)).toBe('call 14416'); expect(s.state.help).toEqual(['mind', 'now']);
+  });
+  it('the numbers go when they go on with something else', async () => { const { s, say } = make({ ask: care }); await tick(3000); await say('mujhe marna hai'); await tick(3000); expect(s.state.help).not.toBeNull(); await say('what is mass'); await tick(500); expect(s.state.help).toBeNull(); });
+  it('said instead of an answer to a card, it is no wrong answer', async () => {
+    const { s, say, went } = make({ ask: care, mark: async () => ({ right: false, line: line('<wrong>'), other: true }) }); await tick(3000); s.start('cards'); await tick(600);
+    await say('mujhe marna hai'); await tick(3000); expect(s.state.help).toEqual(['mind', 'now']); expect(went).toEqual([]); expect(s.state.practice?.at).toBe('ask');
+  });
+  it('a page held to the camera can say it too', async () => { const { s, voice } = make(); await tick(3000); expect(s.noticed('work', { sees: 'work', do: 'say', with: 'yes', seems: 'fine', help: ['mind', 'now'], line: line('call 14416') })).toBe(true); expect(s.state.help).toEqual(['mind', 'now']); expect(voice.said.at(-1)).toBe('call 14416'); });
+});

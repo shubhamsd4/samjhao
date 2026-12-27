@@ -40,7 +40,7 @@ async function tab(w: number, h: number, shelf: unknown[] | null, me: unknown = 
     if (u.pathname === '/api/speech') return r.respond({ status: 200, contentType: 'audio/wav', body: wav });
     if (id && /\/draw\//.test(u.pathname)) return json({ svg: null });
     if (id && u.pathname.endsWith(id)) return LESSONS[id] ? json(LESSONS[id]) : json({ error: 'This lesson was not found.' }, 404);
-    if (u.pathname === '/api/student' && r.method() === 'GET') return json({ facts: [{ id: 1, type: 'plan', fact: 'Has a board exam coming up.', at: 1 }, { id: 2, type: 'interest', fact: 'Plays a lot of cricket.', at: 2 }], ideas: 0 });
+    if (u.pathname === '/api/student' && r.method() === 'GET') return json({ facts: [{ id: 1, type: 'plan', fact: 'Has a board exam coming up.', at: 1 }, { id: 2, type: 'interest', fact: 'Plays a lot of cricket.', at: 2 }], ideas: 0, skills: [], notes: [] });
     return json({ ok: true });
   });
   return { p, errors };
@@ -114,6 +114,10 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as [str
   await p.keyboard.press('Escape'); await rest(150); ok('Cancel keeps it', !(await p.$('.sure')) && (await text(p, '.shelf')).includes('Neela aasman') && !!(await p.$('.side-bar')));
   await dots('Neela aasman'); await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter'); await p.waitForSelector('.sure[open]'); await p.click('.sure .danger'); await rest(200);
   ok('deletes only that one', !(await text(p, '.shelf')).includes('Neela aasman') && (await text(p, '.shelf')).includes('Light'));
+  // The name at the top left goes home from everywhere, also out of a running lesson.
+  await p.goto(`${url}/#/you`); { const name = phone ? '.top .name' : '.side-bar .name'; await p.waitForSelector(name); await rest(300); await p.click(name); } await p.waitForSelector('.start form'); ok('the name opens the home page', (await hash(p)) === '#/');
+  await openBar(); await click(p, 'Light and refraction'); await p.waitForSelector('.live .made-slide'); await p.click('.menu'); await p.waitForSelector('.side-bar .name'); await rest(300); await p.click('.side-bar .name'); await p.waitForSelector('.start form'); await rest(400);
+  ok('also from a lesson, which stops', (await hash(p)) === '#/' && !(await p.$('.live')) && (await mics(p)) === 0, await hash(p)); await shot(p, '8-home');
   await p.goto(`${url}/#/lesson/zzz`); await rest(500); ok('a missing lesson says so', (await text(p, 'h1')).includes('ab nahi'));
   ok('no errors in the page', !errors.length, errors); await p.close();
 
@@ -129,7 +133,7 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as [str
   for (const [what, me, both] of [['a guest with none left', { user: null, google: true, left: 0 }, false], ['a guest with one left', { user: null, google: true, left: 1 }, true]] as const) {
     const g = (await tab(w, h, [...SHELF, entry('ccc', 0, 1)], me)).p; g.setDefaultTimeout(12_000); await g.goto(`${url}/#/lesson/ccc`); await g.waitForSelector('.pane .big'); await g.click('.pane .big'); await g.waitForSelector('.join .big');
     const says = await g.$$eval('.join button', (b) => b.map((x) => (x as HTMLElement).innerText.trim())); ok(`the end, for ${what}`, says[0].includes('Google') && says.length === (both ? 2 : 1), says); await shot(g, `11-end-${both ? 'one' : 'none'}`);
-    if (!both) { await g.click('.menu'); await g.waitForSelector('.side-bar'); await click(g, 'New lesson'); ok('and nothing else opens after it', !!(await g.waitForSelector('dialog.log[open]').catch(() => null))); await shot(g, '12-closed'); await g.goto(`${url}/#/lesson/aaa`); await rest(400); await g.reload(); await rest(1200); ok('an unfinished lesson can still be finished', !(await g.$('dialog.log')) && !!(await g.$('.pane .big'))); } await g.close();
+    if (!both) { await g.click('.menu'); await g.waitForSelector('.side-bar'); await click(g, 'New lesson'); await g.waitForSelector('.start form'); await rest(500); ok('a new page opens without asking', !(await g.$('dialog.log'))); await g.type('.row input[type=text]', 'Why is grass green?'); await g.waitForSelector('form .go'); await g.click('form .go'); ok('and a new lesson asks them to log in', !!(await g.waitForSelector('dialog.log[open]').catch(() => null))); await shot(g, '12-closed'); await g.goto(`${url}/#/lesson/aaa`); await rest(400); await g.reload(); await rest(1200); ok('an unfinished lesson can still be finished', !(await g.$('dialog.log')) && !!(await g.$('.pane .big'))); } await g.close();
   }
 
   // Keyboard only.

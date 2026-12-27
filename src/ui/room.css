@@ -8,6 +8,13 @@
 .hero .box:focus-within { border-color: var(--you); box-shadow: 0 0 0 1px var(--you), 0 12px 32px #17132e1f; }
 .hero :is(.by, select, .how):hover, .hero .by[aria-expanded=true] { background: #ffffff80; }
 .hero .by > i { box-shadow: 0 0 0 2px #fff; }
+/* What the teacher answers to a hello, or to something that is not taught. */
+.hero .answer { margin-top: 12px; padding: 0 6px; animation: show .25s; }
+.hero .answer p { max-width: 34em; font-size: 18px; line-height: 26px; font-weight: 500; text-wrap: pretty; overflow-wrap: anywhere; }
+.helplines { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.helplines a { min-height: 44px; display: flex; align-items: center; gap: 8px; padding: 8px 16px 8px 14px; border-radius: 22px; background: #fff; color: var(--ink); font-size: 16px; line-height: 24px; text-decoration: none; }
+.helplines a b { font-weight: 700; }
+.helplines a:hover { text-decoration: underline; }
 .room-asks { margin-top: 28px; }
 .room-asks h2 { margin-bottom: 8px; padding-left: 6px; font-size: 14px; line-height: 20px; font-weight: 600; }
 .room-asks ul { display: flex; flex-wrap: wrap; gap: 8px; }

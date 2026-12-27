@@ -167,9 +167,11 @@ export const prism = (state: string, questions: Record<string, Question>): Promi
 
 export type Seen = Question | { type: 'score'; instructions: string; criteria: string[] };
 /** The same quick decisions about a text and pictures together. A late answer is of no use here, so it is tried only once. */
+/** A glance that takes longer than this is about a moment that has passed. The next one is worth more than waiting for it. */
+const SEEN_LATE = 2500;
 export const clef = (state: string, images: string[], questions: Record<string, Seen>): Promise<Record<string, any>> => step('clef', { kind: 'llm', by: 'sarvam', model: 'clef', in: { state, questions, images: images.length } }, async (end) => {
   guard();
-  const res = await call('/v2/systemone', json({ model: 'clef', state, images: images.map((x) => `data:image/jpeg;base64,${x}`), questions }), 1, 8000);
+  const res = await call('/v2/systemone', json({ model: 'clef', state, images: images.map((x) => `data:image/jpeg;base64,${x}`), questions }), 1, SEEN_LATE);
   const out = await res.json() as any;
   end.inr = (out.usage.input_tokens * 20) / 1e6; end.tokens = { in: out.usage.input_tokens, out: 0 }; end.out = { answers: out.answers };
   record('sarvam:clef', { inr: end.inr });

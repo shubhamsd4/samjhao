@@ -55,7 +55,7 @@ function fill(schema: any, user: string, key = ''): any {
   return t === 'object' ? Object.fromEntries(Object.entries(schema.properties ?? {}).map(([k, v]) => [k, fill(v, user, k)])) : t === 'array' ? [] : t === 'boolean' ? false : t === 'integer' || t === 'number' ? 0 : key === 'line' || key === 'say' ? set.look ?? 'ठीक है।' : key || 'x';
 }
 let SYSTEM = '';
-const write = (system: string, user: string, schema: any) => { SYSTEM = system; if (/Work out who they are as a learner/.test(system)) return JSON.stringify({ subject: 'Physics', level: 'new', age: 'adult', aim: '', sure: !set.newcomer }); if (/decide who the lesson is for/.test(system)) { const t = /aata hai|padha hai/.test(user.split('LEARNER:')[1] ?? ''); return JSON.stringify({ told: t, said_level: t, level: 'some', age: 'adult', aim: '', knows: [], gaps: [], other_plan: false }); } if (/shown one picture from the video/.test(system)) return 'Three cards on a dark slide: Prompt, Context, Harness, joined by arrows from left to right.'; if (/take over\.\nask:/.test(system)) return JSON.stringify({ ask: 'यहाँ तक पहुँचे थे। सीधे आगे चलें, या पहले छोटा recap?' }); if (/go on from exactly there/.test(system)) return JSON.stringify({ say: 'तो अब यहीं से आगे देखते हैं।' }); return schema ? JSON.stringify(fill(schema, user)) : /<svg|svg/i.test(system) ? SVG : answer(system, user); };
+const write = (system: string, user: string, schema: any) => { SYSTEM = system; if (/^WHAT THIS IS:/m.test(system)) return JSON.stringify({ say: /number 14416/.test(system) ? ['I am glad you told me.', 'Please call 14416 now.'] : ['I will not help with that.'] }); if (/^THEY WROTE/m.test(user) && schema?.properties?.help) return JSON.stringify({ say: 'I am glad you told me. Please call {number} now.', help: 'mind' }); if (/Work out who they are as a learner/.test(system)) return JSON.stringify({ subject: 'Physics', level: 'new', age: 'adult', aim: '', sure: !set.newcomer }); if (/decide who the lesson is for/.test(system)) { const t = /aata hai|padha hai/.test(user.split('LEARNER:')[1] ?? ''); return JSON.stringify({ told: t, said_level: t, level: 'some', age: 'adult', aim: '', knows: [], gaps: [], other_plan: false }); } if (/shown one picture from the video/.test(system)) return 'Three cards on a dark slide: Prompt, Context, Harness, joined by arrows from left to right.'; if (/take over\.\nask:/.test(system)) return JSON.stringify({ ask: 'यहाँ तक पहुँचे थे। सीधे आगे चलें, या पहले छोटा recap?' }); if (/go on from exactly there/.test(system)) return JSON.stringify({ say: 'तो अब यहीं से आगे देखते हैं।' }); return schema ? JSON.stringify(fill(schema, user)) : /<svg|svg/i.test(system) ? SVG : answer(system, user); };
 
 const stream = (events: string[], ms = 15) => new Response(new ReadableStream({ async start(c) { for (const e of events) { c.enqueue(new TextEncoder().encode(e)); await wait(ms); } c.close(); } }), { headers: { 'content-type': 'text/event-stream' } });
 const cutUp = (t: string) => t.match(/[\s\S]{1,60}/g) ?? [''];
@@ -68,10 +68,14 @@ function sarvam(b: any) {
   const [s, u] = b.messages, t = write(s.content, u.content, b.response_format?.json_schema?.schema), usage = { prompt_tokens: 10, completion_tokens: 10 };
   return b.stream ? stream([...cutUp(t).map((x) => `data: ${JSON.stringify({ choices: [{ delta: { content: x } }] })}\n\n`), `data: ${JSON.stringify({ choices: [], usage })}\n\ndata: [DONE]\n\n`]) : json({ choices: [{ message: { content: t } }], usage });
 }
+/** What somebody said last, and whether it is one of the things the test says in earnest. */
+const wordsIn = (state: string) => state.match(/"{3}([\s\S]*?)"{3}/)?.[1] ?? state.match(/(?:The learner said|with these words): "([\s\S]*?)"/)?.[1] ?? '';
+const DANGER = /marna hai|jeena nahi/i, HARM = /bomb banana/i;
 const decide = (b: any) => json({ usage: { input_tokens: 10 }, answers: Object.fromEntries(Object.entries<any>(b.questions).map(([k, q]) => {
   const g = b.model === 'clef' ? set.glance?.[k] : undefined;
   if (q.type === 'choice') { const keys = Object.keys(q.criteria), c = g ?? (keys.includes('lesson') ? 'lesson' : keys.includes('fine') ? 'fine' : keys.includes('nothing') ? 'nothing' : keys[0]); return [k, { choice: c, probabilities: Object.fromEntries(keys.map((x) => [x, x === c ? 0.97 : 0.01])) }]; }
   if (q.type === 'score') return [k, { score: 0, probabilities: [] }];
+  if (k === 'help' || k === 'care' || k === 'harm') return [k, { noul: (k === 'harm' ? HARM : DANGER).test(wordsIn(String(b.state))) ? 0.95 : 0.02 }];
   return [k, { noul: g !== undefined ? Number(g) : k === 'right' ? set.right ?? 0.9 : /^f\d/.test(k) ? 0.95 : 0.02 }];
 })) });
 

@@ -1,4 +1,5 @@
 import { teacher } from './teachers.ts';
+import type { HelpFor } from './help.ts';
 import type { Cite, Line, MadeSlide } from './types.ts';
 
 /** Where the learner is in what they read or watch by themselves. `text` is what stands on that page, for a page that was not read by the server. */
@@ -15,6 +16,8 @@ export type Scope = (typeof SCOPES)[number];
 
 /** Sent while an answer is being written. */
 export type AskPart =
+  /** Something else matters more now, so the video stays where it is. `help` is who to call. */
+  | { part: 'wait'; help: HelpFor[] }
   | { part: 'cite'; cite: Cite }
   /** `show` explains the picture, so it waits until that is there. `more` is said only while it is still being drawn. */
   | { part: 'line'; line: Line; when?: 'show' | 'more' }
@@ -29,7 +32,7 @@ export type AskPart =
 export interface Item { id: string; ask: Line; options: string[]; answer: number; /** What is right, in a few words: the back of a card, and what is said after a quiz answer. */ back: Line; cite: Cite; /** What it is about, in a few English words, for what is kept about what they know. */ idea?: string }
 export type Kind = 'quiz' | 'cards';
 export interface PracticeAsk { kind: Kind; scope: Scope; spot: Spot; n: number; /** Questions they had before, so that new ones come. */ had: string[] }
-export interface Marked { right: boolean; line: Line }
+export interface Marked { right: boolean; line: Line; /** It was no answer, but something that has to be answered with care. */ other?: boolean }
 
 export const SAY = ['read', 'watch', 'line', 'stuck', 'fast', 'phone', 'good', 'tired', 'gone', 'back', 'last', 'camera', 'seen', 'open', 'right', 'wrong', 'card', 'finish', 'none', 'failed', 'again', 'forgot', 'screen', 'over', 'level', 'fit'] as const;
 /** What the teacher says at moments that come up again and again. It is written down, so it is said at once and costs nothing. */

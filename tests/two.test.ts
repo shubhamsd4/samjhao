@@ -8,7 +8,7 @@ const ai = vi.hoisted(() => ({
 }));
 vi.mock('../server/sarvam.ts', async (real) => ({ ...(await real() as object),
   lines: async (a: { system: string; user: string }, on: (r: string) => void) => { ai.asked.push(a); const r = ai.fast.shift(); if (!r) throw new Error('no reply set'); for (const x of r) { await Promise.resolve(); on(x); } },
-  prism: async (s: string, q: Record<string, any>) => ai.prism(s, q), startSpeech: () => '' }));
+  chat: async () => { throw new Error('no other writer'); }, prism: async (s: string, q: Record<string, any>) => ai.prism(s, q), startSpeech: () => '' }));
 vi.mock('../server/claude.ts', async (real) => ({ ...(await real() as object), hasClaude: () => true,
   claude: async (label: string, system: string, user: string, o?: { onText?: (t: string) => void }) => { if (label === 'fast') { ai.asked.push({ system, user }); const t = (ai.fast.shift() ?? []).join('\n'); o?.onText?.(t); return t; } return ai.claude(label, system, user); },
   loop: async (label: string, _s: string, user: string, tools: { name: string }[], run: (t: any) => Promise<{ ok: boolean; text: string; stop?: boolean }>) => {
@@ -78,7 +78,7 @@ describe('memory', () => {
 describe('what is kept', () => {
   const f = (fact: string, quote: string) => ({ type: 'interest' as const, fact, quote });
   it('needs words that were really said', async () => {
-    const m = new Memory(':memory:'); ai.prism = (_s, q) => Object.fromEntries(Object.keys(q).map((k) => [k, { noul: k[0] === 't' ? 1 : 0 }]));
+    const m = new Memory(':memory:'); ai.prism = (_s, q) => Object.fromEntries(Object.keys(q).map((k) => [k, { noul: /^t\d/.test(k) ? 1 : 0 }]));
     const r = await keepFacts('a', [f('Enjoys cricket.', 'mujhe cricket pasand hai'), f('Enjoys chess.', 'chess is great')], m, ['Haan, mujhe cricket pasand hai yaar']);
     expect(m.facts('a').map((x) => x.fact)).toEqual(['Enjoys cricket.']); expect(r.left).toHaveLength(1);
   });
@@ -143,7 +143,11 @@ describe('the fast teacher', () => {
     const { r, parts } = await talk([['SOURCE: none', 'QUOTE: none', 'SAY: Light मुड़ती है।', 'SAY: दूसरी बात।']]);
     expect(ai.asked).toHaveLength(1); expect(parts.filter((p) => p.part === 'line')).toHaveLength(2); expect(r).toMatchObject({ do: 'answer' });
   });
-  it.each([['next', { do: 'command', command: 'next' }], ['repeat', { do: 'command', command: 'repeat' }], ['carry_on', { do: 'command', command: 'go' }], ['ignore', { do: 'aside' }], ['slower', { do: 'command', command: 'slower' }]])('%s alone needs no words', async (t, want) => { expect((await talk([[`DO: ${t}`]])).r).toEqual(want); });
+  it.each([['next', { do: 'command', command: 'next' }], ['repeat', { do: 'command', command: 'repeat' }], ['carry_on', { do: 'command', command: 'go' }], ['slower', { do: 'command', command: 'slower' }]])('%s alone needs no words', async (t, want) => { expect((await talk([[`DO: ${t}`]])).r).toEqual(want); });
+  it('looks twice before it meets a question with silence', async () => {
+    expect((await talk([['DO: ignore'], ['DO: ignore']])).r).toEqual({ do: 'aside' }); expect(ai.asked).toHaveLength(2);
+    expect((await talk([['DO: ignore'], ['SAY: यह ज़हर साँस रोक देता है।']])).r).toMatchObject({ do: 'answer' });
+  });
   it('does several things, and the move comes last', async () => {
     const { r, parts } = await talk([['DO: next', 'DO: slower', 'SAY: ठीक है, धीरे।']]);
     expect(parts.map((p) => p.part)).toEqual(['line', 'do']); expect(r).toMatchObject({ do: 'answer', then: 'next' });
@@ -177,7 +181,7 @@ describe('the fast teacher', () => {
   });
   it('answers what they say about themselves, and the question is closed', async () => {
     const s = session('l', student()); s.asked.push({ topic: 'enjoys', text: 'क्या पसंद है?', at: 'start', open: true });
-    ai.prism = (_s, q) => Object.fromEntries(Object.keys(q).map((k) => [k, { noul: k[0] === 't' ? 1 : 0 }]));
+    ai.prism = (_s, q) => Object.fromEntries(Object.keys(q).map((k) => [k, { noul: /^t\d/.test(k) ? 1 : 0 }]));
     ai.claude = (label) => (label === 'remember' ? JSON.stringify({ facts: [{ type: 'interest', fact: 'Enjoys football.', quote: 'football', days: 0, replaces: 0 }] }) : '{}');
     const { r } = await talk([['DO: just_talk', 'SAY: अरे वाह, football!']], { step: 0 }, 'mujhe football pasand hai', s, { ...lessonOf(1), steps: [] });
     expect(ai.asked[0].user).toContain('ASKED THEM ABOUT THEMSELVES'); expect(r).toMatchObject({ chat: true }); expect(s.asked[0].open).toBe(false);
@@ -191,7 +195,7 @@ describe('tools and the deep teacher', () => {
     expect((await runTool('fly', {}, hand())).text).toContain('no tool'); expect((await runTool('pick', { option: 'A' }, hand())).ok).toBe(false); expect((await runTool('draw', { text: '' }, hand())).text).toContain('not right');
   });
   it('writes down each tool with its turn, without what is remembered', async () => {
-    ai.prism = (_s, q) => Object.fromEntries(Object.keys(q).map((k) => [k, { noul: k[0] === 't' ? 1 : 0 }]));
+    ai.prism = (_s, q) => Object.fromEntries(Object.keys(q).map((k) => [k, { noul: /^t\d/.test(k) ? 1 : 0 }]));
     const h = hand(); memory().heard(h.s.student, 't', 'I like secretsport', ''); await runTool('save_memory', { facts: [{ type: 'interest', fact: 'Enjoys secretsport.', quote: 'I like secretsport' }] }, h);
     expect(seen.at(-1)).toMatchObject({ turn: 't', what: 'save_memory', ok: true }); expect(JSON.stringify(seen)).not.toContain('secretsport');
   });
@@ -215,7 +219,7 @@ describe('tools and the deep teacher', () => {
   });
   it('looks back once, keeps what helps, and throws the words away', async () => {
     const s = session('t', student()); await lookBack(lessonOf(1), s); expect(ai.loops).toEqual([]);
-    ai.prism = (_s, q) => Object.fromEntries(Object.keys(q).map((k) => [k, { noul: k[0] === 't' ? 1 : 0 }]));
+    ai.prism = (_s, q) => Object.fromEntries(Object.keys(q).map((k) => [k, { noul: /^t\d/.test(k) ? 1 : 0 }]));
     memory().heard(s.student, 't', 'kal mera maths ka exam hai', ''); ai.loop = [[{ name: 'save_memory', input: { facts: [{ type: 'plan', fact: 'Has a maths exam.', quote: 'kal mera maths ka exam hai', days: 1 }] } }], [{ name: 'write_profile', input: { text: 'Has a maths exam soon.' } }]];
     await lookBack(lessonOf(1), s); expect(memory().facts(s.student)).toHaveLength(1); expect(memory().profile(s.student)).toContain('maths'); expect(memory().unread(s.student)).toEqual([]);
   });

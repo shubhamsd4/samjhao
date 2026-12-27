@@ -1,5 +1,5 @@
 import type { Lips } from './lips.ts';
-import type { Lesson } from '../../shared/types.ts';
+import type { Lesson, Progress } from '../../shared/types.ts';
 import { teacher, type TeacherId } from '../../shared/teachers.ts';
 import type { Ask } from '../ui/Start.tsx';
 import { api } from './api.ts';
@@ -18,7 +18,7 @@ const TEXT = 'samjhao:text', CAMERA = import.meta.env.VITE_CAMERA !== 'off', ASK
 export const videoIn = (text: string) => { const u = text.match(/\S*(?:youtube\.com|youtu\.be)\/\S+/i)?.[0]; return u?.match(/(?:v=|youtu\.be\/|\/(?:shorts|embed|live|v)\/)([\w-]{11})(?![\w-])/)?.[1]; };
 
 /** Everything that needs a tap (sound and the microphone) starts here, inside the tap. */
-export function beginStudy(n: number, lang: string, who: TeacherId, ask: Ask | null, video: boolean, on: { ready(l: Lesson): void; failed(e: Error): void }): { session: StudySession; open(l: Lesson): void; stop(): void } {
+export function beginStudy(n: number, lang: string, who: TeacherId, ask: Ask | null, video: boolean, on: { ready(l: Lesson): void; failed(e: Error): void; /** What they wrote needed an answer instead. */ asked(p: Extract<Progress, { type: 'ask' }>): void }): { session: StudySession; open(l: Lesson): void; stop(): void } {
   const voice = new Voice(lang, who), files = new Files(ask?.files ?? []), text = localStorage.getItem(TEXT) === '1', videoId = videoIn(ask?.text ?? '');
   voice.unlock();
   if (ask?.from) files.lesson = ask.from;
@@ -55,7 +55,7 @@ export function beginStudy(n: number, lang: string, who: TeacherId, ask: Ask | n
     study.subscribe(tell);
   };
   const abort = new AbortController();
-  if (ask) api.create({ ...ask, how: 'self' }, (p) => { if (over) return; if (p.type === 'ready') { open(p.lesson); on.ready(p.lesson); } else if (p.type === 'error') on.failed(new Error(p.message)); }, abort.signal).catch((e: Error) => { if (e.name !== 'AbortError' && !over) on.failed(e); });
+  if (ask) api.create({ ...ask, how: 'self' }, (p) => { if (over) return; if (p.type === 'ready') { open(p.lesson); on.ready(p.lesson); } else if (p.type === 'ask') on.asked(p); else if (p.type === 'error') on.failed(new Error(p.message)); }, abort.signal).catch((e: Error) => { if (e.name !== 'AbortError' && !over) on.failed(e); });
   const session: StudySession = { n, who: teacher(who).id, lang, study, files, eyes, count: ask?.files.length ?? 0, name: ask?.files[0]?.name.replace(/\.pdf$/i, '') ?? '', videoId, loud, mouth: () => voice.mouth, listenFor: (t) => { words = terms(t); mic?.terms(words); } };
   return { session, open, stop: () => { over = true; abort.abort(); eyes.off(); mic?.close(); const id = study.id; study.close(); files.close(); if (id) api.over(id); } };
 }

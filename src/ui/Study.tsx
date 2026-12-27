@@ -6,6 +6,7 @@ import type { Study as Store, StudyState } from '../lib/study.ts';
 import { langTag, words, clockOf } from '../lib/words.ts';
 import { Face } from './Face.tsx';
 import { Mirror } from './Eyes.tsx';
+import { Helplines } from './Helplines.tsx';
 import { CameraIcon, CardsIcon, Cross, EndCall, Menu, MicIcon, Next, QuizIcon, Send, Sound } from './icons.tsx';
 import { Picture } from './MadeSlide.tsx';
 import { Practice } from './Practice.tsx';
@@ -109,6 +110,7 @@ export function Study({ session, home, menu, teach }: { session: StudySession; h
           </div>}
           {!written && caption && <p className={heard ? 'line heard' : 'line'} lang={tag} aria-live="polite">{caption}</p>}
           {!written && !heard && a?.cite && !study.video && study.pageOf(a.cite) > 0 && study.pageOf(a.cite) !== s.page && <button className="link" onClick={() => study.show(a.cite!)}>Page {study.pageOf(a.cite)}</button>}
+          {s.help && <Helplines who={s.help} />}
           {s.saved && <p className="saved" role="status">Saved. {s.text ? 'Type' : 'Say'} “bhool jao” to remove it.</p>}
           {s.error ? <p className="status bad" role="alert">{s.error}</p> : status && <p className={`status${status === 'Listening' ? ' live-on' : ''}`} role="status">{status === 'Listening' ? <Sound /> : s.muted && status === 'You are muted' ? <MicIcon off /> : null}{status}{status === 'Thinking' && <Dots />}</p>}
           {camera && <p className="camera-line" role="status">{camera}</p>}

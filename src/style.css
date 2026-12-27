@@ -35,6 +35,7 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .side-bar { --row: 36px; flex: none; position: sticky; top: 0; width: 288px; height: 100dvh; padding: 12px; display: flex; flex-direction: column; background: var(--tint); transition: background-color .35s; color: var(--ink); font-size: 14px; line-height: 20px; }
 .side-bar :focus-visible { outline-width: 2px; outline-color: var(--you); outline-offset: -2px; }
 .side-bar .new:focus-visible { outline-offset: 2px; }
+.name { height: 44px; padding: 0 8px; margin-left: -8px; border-radius: 10px; font-weight: 700; letter-spacing: inherit; }
 .brand { display: flex; justify-content: space-between; align-items: center; min-height: 40px; padding: 0 0 0 4px; margin-bottom: 8px; font-size: 18px; letter-spacing: -.02em; }
 .side-bar .new { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 40px; margin-top: 12px; border-radius: 10px; background: var(--room); color: color-mix(in srgb, var(--you) 70%, var(--ink)); font-weight: 600; transition: background-color .15s; }
 .side-bar .new:hover { background: var(--deep); }

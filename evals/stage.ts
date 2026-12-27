@@ -10,7 +10,7 @@ import { fixture } from './lib.ts';
 export const OUT = path.join(import.meta.dirname, 'out');
 const DATA = path.join(OUT, `unusual-data-${process.env.EVAL_PORT || 3271}`);
 /** The build of the two teachers may use about 8 dollars, and began at 39.63. */
-export const STOP = 47;
+export const STOP = Number(process.env.STOP || 47);
 export const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** Starts a server of its own, which stops again with this process. */
@@ -21,7 +21,7 @@ export async function open() {
   globalThis.fetch = ((u: any, o: any) => real(typeof u === 'string' && u.startsWith('/') ? base + u : u, o)) as typeof fetch;
   const server = spawn(process.execPath, ['--import', 'tsx', 'server/index.ts'], { cwd: path.join(import.meta.dirname, '..'), env: { ...process.env, PORT: String(port), SAMJHAO_DATA: DATA, NODE_ENV: 'production' }, stdio: ['ignore', 'ignore', process.env.SHOW ? 'inherit' : 'ignore'] });
   process.on('exit', () => server.kill());
-  for (let n = 0; ; n++) { if (await real(base + '/api/health').then((r) => r.ok, () => false)) return; if (n > 60) throw new Error('The server did not start.'); await wait(250); }
+  for (let n = 0; ; n++) { if (await real(base + '/api/health').then((r) => r.ok, () => false)) return; if (n > 240) throw new Error('The server did not start.'); await wait(250); }
 }
 
 /** Speaks in no time, except a line that is held so that the learner can interrupt it. */

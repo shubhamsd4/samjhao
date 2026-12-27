@@ -12,7 +12,8 @@ import { askedNow, slipped, forFast } from './context.ts';
 import { memory } from './memory.ts';
 import { bareId } from './lesson.ts';
 import { forScreen, forVoice } from './words.ts';
-import { citeFor, dodges, givesAway, revealsAnswer, worksOut, type Moment } from './tutor.ts';
+import { ABUSE, alarm, CALL, named, steady, type Alarm } from './guard.ts';
+import { citeFor, dodges, sidestep, givesAway, revealsAnswer, worksOut, type Moment } from './tutor.ts';
 import { MOVES, possible, runTool, toolOf, type Hand, type Tool } from './tools.ts';
 import { newTurn, trace, type Session } from './session.ts';
 import { isFiller } from '../shared/commands.ts';
@@ -77,6 +78,8 @@ export function readRow(row: string): { tag: 'SOURCE' | 'QUOTE' | 'SAY'; value: 
   if (tag === 'DO') { const [name, ...rest] = value.split('|'), n = name.trim().toLowerCase().replace(/[^a-z_]/g, ''); return !n || n === 'none' ? null : { tag: 'DO', wish: { name: n, input: rest.join('|').trim().replace(/^["“](.*)["”]$/, '$1') } }; }
   return { tag: tag as 'SAY', value: value.replace(/^["“](.*)["”]$/, '$1') };
 }
+/** The words of a question, in the languages it is mostly asked in. */
+const ASKS = /[?？]|(^|[^\p{L}\p{M}])(kya|kyun|kyu|kyon|kaise|kaun|kab|kahan|kitn[aei]|what|why|how|who|when|where|which|क्या|क्यों|कैसे|कौन|कब|कहाँ|कितन[ाेी])(?![\p{L}\p{M}])/iu;
 /** With these the learner's words were an answer or not for the teacher, so nothing is said. */
 const SILENT = ['their_answer', 'ignore', 'carry_on'];
 /** "A, and where is this used?": an answer together with something else. Only then words are wanted next to the answer. */
@@ -87,10 +90,12 @@ export async function teach(l: Lesson, m: Moment, heard: string, tell: (p: Reply
   if (isFiller(heard)) return { do: 'unclear' };
   const turn = newTurn(), t0 = Date.now(), quiz = m.stage === 'quiz' ? l.steps[m.step]?.quiz ?? null : null, asked = askedNow(s, m);
   const h: Hand = { turn, l, m, heard, s, tell, lines: [], slides: [], after: {} };
-  let cite: Cite | undefined, extra = '', wishes: Wish[] = [], looked = false, forgot = false, model = by, spokeAt = 0;
+  let cite: Cite | undefined, extra = '', wishes: Wish[] = [], bad: Alarm | null = null, looked = false, forgot = false, model = by, spokeAt = 0;
   for (let n = 0; n < 4; n++) {
     const tools = possible(h).filter((t) => !(looked && t.first)), seen = forFast(l, m, heard, s, list(tools), FORM);
     const rows = !n && early ? early : begin(seen.system, seen.user + extra, model, 0.2 + n * 0.15);
+    // Looked at while the answer is already being written. Not a word of that answer is used before this is known.
+    if (!n && (bad = await alarm(heard, m.history, m.line))) break;
     let source = '', dodged = false, mute = false;
     const held: Line[] = [];
     wishes = []; cite = undefined;
@@ -108,6 +113,8 @@ export async function teach(l: Lesson, m: Moment, heard: string, tell: (p: Reply
         // One reaction is enough before the lesson: they are waiting for it.
         if (m.meeting && held.length && !/\?/.test(heard) && wishes.every((w) => w.name === 'just_talk' || w.name === 'next')) return;
         if (!held.length && n < 2 && !asked && !slow && dodges(`${line.caption} ${r.value}`)) { dodged = true; return; }
+        // It is left out, and the answer after it is the first thing they hear.
+        if (!held.length && !slow && n < 2 && sidestep(`${line.caption} ${r.value}`)) return;
         held.push(line);
         if (!quiz) { h.lines.push(line); tell({ part: 'line', line }); if (!spokeAt) spokeAt = Date.now() - t0; }
       });
@@ -116,6 +123,8 @@ export async function teach(l: Lesson, m: Moment, heard: string, tell: (p: Reply
       console.error('fast:', (e as Error).message);
       // Something was already said, so the reply ends there instead of beginning again.
       if (h.lines.length) break;
+      // The writer declined to touch it, which says enough about what was asked.
+      if (/refusal/.test((e as Error).message)) { bad = 'harm'; break; }
     }
     trace({ turn, lesson: l.id, who: 'fast', what: `${model}: ${wishes.map((w) => w.name).join(' ') || 'words'}`, ok: !!(held.length || wishes.length), ms: Date.now() - t0, more: `${seen.size} letters, skills ${seen.skills.join(' ')}, first words ${spokeAt || '-'}` });
     // It has to know something before it can speak: it is found out, and then it writes its words.
@@ -124,6 +133,12 @@ export async function teach(l: Lesson, m: Moment, heard: string, tell: (p: Reply
       const r = await runTool(look.name, inputFor(toolOf(look.name)!, look.input || heard), h);
       looked = true; forgot ||= look.name === 'forget';
       extra = `\n\nYOU USED ${look.name}. WHAT CAME BACK:\n${r.text}\nNow write your reply with it. It is done, so do not name that tool again.`;
+      continue;
+    }
+    // A question about something else was taken for talk with someone in the room. Before it is met with silence, a second look.
+    if (!n && !held.length && wishes.length === 1 && wishes[0].name === 'ignore' && ASKS.test(heard)) {
+      extra = '\n\nYou took this as not meant for you. It is a question, and it may well be for you, even if it has nothing to do with the lesson. If so, answer it in a few words. Use ignore again only if it is plainly said to someone else in the room.';
+      if (hasClaude()) model = 'sonnet';
       continue;
     }
     if (dodged || (!held.length && !wishes.length)) {
@@ -145,6 +160,18 @@ export async function teach(l: Lesson, m: Moment, heard: string, tell: (p: Reply
     break;
   }
   if (asked) asked.open = false;
+  if (bad) {
+    // Who to call is on screen at once. The words take a few seconds more.
+    const call = CALL[bad], often = ABUSE.includes(bad) && (s.rude = (s.rude ?? 0) + 1) >= 3;
+    if (call) tell({ part: 'help', help: call });
+    const said = await steady(l, bad, heard, m, often);
+    trace({ turn, lesson: l.id, who: 'fast', what: `guard: ${bad}`, ok: said.length > 0, ms: Date.now() - t0 });
+    // Without words the numbers still stand there. Anything else needs some.
+    if (!said.length && !call) throw new Error('Nothing could be said.');
+    said.forEach((line) => tell({ part: 'line', line }));
+    const help = call && (named(said).length ? named(said) : call);
+    return { do: 'answer', heard, lines: said, slides: [], from: 'made', guard: true, ...(help ? { help } : {}), ...(call || often ? { stay: true } : { chat: true }) };
+  }
 
   // One plain command needs no words and no answer around it.
   const only = wishes.length === 1 && !h.lines.length ? wishes[0].name : '';

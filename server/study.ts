@@ -5,6 +5,7 @@ import path from 'node:path';
 import { DATA } from './env.ts';
 import { BudgetError } from './budget.ts';
 import { hasClaude, claude } from './claude.ts';
+import { ABUSE, alarm, CALL, named, steady, type Alarm } from './guard.ts';
 import { image } from './look.ts';
 import { aboutThem, SAFETY } from './context.ts';
 import { begin, readRow, whoAnswers } from './fast.ts';
@@ -181,7 +182,11 @@ THE LEARNER SAYS: "${heard}"`;
       tell({ part: 'slide', slide: { id: randomUUID().slice(0, 8), kind: 'made', title: (!at.seen && at.line?.slice(0, 80)) || heard.slice(0, 80), visual: { type: 'diagram', brief: drawing, labels: [] }, lines: showing.length ? showing : said, ...(cite ? { cite } : {}) } });
     };
     try {
-      await begin(system, user + extra, model, 0.2 + n * 0.15).each((row) => {
+      const rows = begin(system, user + extra, model, 0.2 + n * 0.15);
+      // Looked at while the answer is already being written. Not a word of that answer is used before this is known.
+      const bad = n ? null : await alarm(heard, history, at.line);
+      if (bad) return await withCare(l, bad, heard, history, tell, s, turn);
+      await rows.each((row) => {
         const late = row.match(/^\W*(SHOW|MORE)\W*?:[\s*_]*(.*)$/i);
         if (late && drawing) {
           const more = late[1].toUpperCase() === 'MORE', words = late[2].trim().replace(/^["“](.*)["”]$/, '$1');
@@ -238,6 +243,19 @@ THE LEARNER SAYS: "${heard}"`;
   // It is looked at after they leave, for what is worth remembering, and then thrown away.
   if (!forgot && !private_ && said.length && heard.split(/\s+/).length > 2) memory().heard(s.student, l.id, heard, at.line ?? said.at(-1)!.caption);
   tell({ part: 'end', ...(/[?？]\s*$/.test((showing.at(-1) ?? said.at(-1))?.caption ?? '') ? { asks: true } : {}) });
+}
+/** Someone in danger, abuse or something harmful. It is answered like in a lesson, and nothing of it is drawn, looked up or kept. */
+async function withCare(l: Lesson, bad: Alarm, heard: string, history: Turn[], tell: (p: AskPart) => void, s: Session, turn: string): Promise<void> {
+  const t0 = Date.now(), call = CALL[bad], often = ABUSE.includes(bad) && (s.rude = (s.rude ?? 0) + 1) >= 3;
+  // Who to call is on screen at once. The words take a few seconds more.
+  if (call || often) tell({ part: 'wait', help: call ?? [] });
+  const said = await steady(l, bad, heard, { history }, often);
+  trace({ turn, lesson: l.id, who: 'fast', what: `guard: ${bad}`, ok: said.length > 0, ms: Date.now() - t0 });
+  // Without words the numbers still stand there. Anything else needs some.
+  if (!said.length && !call) throw new Error('Nothing could be said.');
+  said.forEach((line) => tell({ part: 'line', line }));
+  if (call && named(said).length) tell({ part: 'wait', help: named(said) });
+  tell({ part: 'end' });
 }
 function keepFact(s: Session, input: string, heard: string): { id: number; fact: string } | null {
   const [a, ...b] = input.split(/[|:]/), type = FACT_TYPES.find((t) => t === a.trim().toLowerCase()) ?? 'life', fact = (b.length ? b.join(':') : a).replace(/\s+/g, ' ').trim().slice(0, 160);

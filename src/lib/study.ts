@@ -1,5 +1,6 @@
 import type { Box, Cite, Lesson, Line, Look, MadeSlide, Photo, Why } from '../../shared/types.ts';
 import type { AskPart, Item, Kind, Marked, PracticeAsk, Say, Scope, Spot, Turn } from '../../shared/study.ts';
+import type { HelpFor } from '../../shared/help.ts';
 import type { Level } from '../../shared/level.ts';
 import { isFiller, isNod, isUnderstood, spokenOption } from '../../shared/commands.ts';
 import { roman } from '../../shared/roman.ts';
@@ -37,6 +38,8 @@ export interface StudyState {
   go: { page: number; n: number };
   time: number; length: number; playing: boolean;
   saved: string;
+  /** Who they can call. It stays until they go on. */
+  help: HelpFor[] | null;
   error: string;
   pictures: Record<string, string | null>;
   photos: Record<string, Photo>;
@@ -94,7 +97,7 @@ export class Study {
   private closed = false;
 
   constructor(private voice: VoiceLike, private api: StudyApi, readonly video: boolean, text = false, private memory: Memory = local, private now = () => Date.now() / 1000, private askCamera = () => false) {
-    this.state = { lesson: null, text, mode: 'quiet', caption: '', heard: '', line: null, answer: null, practice: null, offer: null, muted: false, mic: text ? 'on' : 'asking', camera: false, page: 1, pages: [], read: [], go: { page: 1, n: 0 }, time: 0, length: 0, playing: false, saved: '', error: '', pictures: {}, photos: {} };
+    this.state = { lesson: null, text, mode: 'quiet', caption: '', heard: '', line: null, answer: null, practice: null, offer: null, muted: false, mic: text ? 'on' : 'asking', camera: false, page: 1, pages: [], read: [], go: { page: 1, n: 0 }, time: 0, length: 0, playing: false, saved: '', help: null, error: '', pictures: {}, photos: {} };
     this.began = this.since = this.lastWord = this.now();
     this.clock = setInterval(() => this.tick(), 1000);
   }
@@ -307,7 +310,7 @@ export class Study {
   }
   /** One of the lines that are always there, for whoever goes on from here. */
   sayOf(k: Say): Line | undefined { return this.say_[k]; }
-  clear() { this.interrupt(); this.hush(); this.set({ practice: null, answer: null, line: null, offer: null, mode: 'quiet', heard: '', caption: '' }); this.rested(); }
+  clear() { this.interrupt(); this.hush(); this.set({ help: null, practice: null, answer: null, line: null, offer: null, mode: 'quiet', heard: '', caption: '' }); this.rested(); }
 
   // ---------- The line they chose ----------
 
@@ -374,6 +377,7 @@ export class Study {
     this.hush(); this.asking?.abort();
     const mine = this.asking = new AbortController(), here = () => this.asking === mine && !this.closed;
     const p = this.state.practice;
+    let waits = false;
     this.set({ mode: 'think', heard: this.shown(shown), caption: '', offer: null, error: '', answer: { ask: this.shown(shown), lines: [], now: -1, over: false } });
     if (this.state.line && this.state.line.page) this.last = this.state.line;
     await this.isReady;
@@ -389,6 +393,7 @@ export class Study {
         if (x.part === 'line' && x.when === 'more') this.spare.push(x.line);
         else if (x.part === 'line' && x.when === 'show') { said.push(x.line); const line = x.line; if (this.state.answer?.shown === undefined) this.answered({ shown: 0 }); this.speak(line, () => this.add(line, true), false, true); }
         else if (x.part === 'line') { said.push(x.line); this.answerLine(x.line); }
+        else if (x.part === 'wait') { waits = true; this.resume = false; this.set({ help: x.help.length ? x.help : null }); }
         else if (x.part === 'cite') this.source(x.cite);
         else if (x.part === 'slide') { this.answered({ slide: x.slide }); this.picture(x.slide); }
         else if (x.part === 'do') acted = { act: x.act, ...(x.n !== undefined ? { n: x.n } : {}), ...(x.scope ? { scope: x.scope } : {}) };
@@ -398,6 +403,7 @@ export class Study {
       }, AbortSignal.any([mine.signal, this.abort.signal]));
       if (!here()) return;
       this.asking = null;
+      if (!waits && this.state.help) this.set({ help: null });
       if (acted) { this.set({ answer: null }); return (acted as Simple).act === 'screen' ? void this.look({ text, typed }) : this.act(acted); }
       if (!said.length) { this.set({ answer: null }); return this.quietly(); }
       this.remember(shown, said);
@@ -508,6 +514,7 @@ export class Study {
     try { r = await this.api.mark(this.id, item, text); } catch { if (this.state.practice?.i === p.i && mine === this.turn) { this.practise({ at: 'shown', self: true }); this.set({ mode: 'quiet' }); } return; }
     const now = this.state.practice;
     if (!now || now.items !== p.items || now.i !== p.i || now.at !== 'marking') return;
+    if (r.other) { this.practise({ at: 'ask' }); return void this.ask(text, this.state.text); }
     this.practise({ at: 'shown' }); this.scored(r.right); this.set({ mode: 'quiet' }); this.told(r.line, item.back);
   }
 
@@ -526,7 +533,7 @@ export class Study {
     // It had only just begun when they asked for the quiz, or it was still loading. Nothing plays behind the questions.
     if (playing && this.state.practice) { this.resume = true; this.player?.pause(); playing = false; }
     if (Math.abs(time - this.state.time) < 0.2 && length === this.state.length && playing === this.state.playing) return;
-    if (playing && !this.state.playing) { this.resume = false; if (this.state.mode === 'speak' && !this.state.answer) this.hush(); this.set({ caption: '', offer: null, mode: 'quiet', answer: this.asking ? this.state.answer : null }); }
+    if (playing && !this.state.playing) { this.resume = false; if (this.state.help) this.set({ help: null }); if (this.state.mode === 'speak' && !this.state.answer) this.hush(); this.set({ caption: '', offer: null, mode: 'quiet', answer: this.asking ? this.state.answer : null }); }
     const stopped = this.state.playing && !playing;
     this.set({ time, length, playing });
     // A reload right after stopping comes back to this second.
@@ -542,7 +549,7 @@ export class Study {
     const s = this.state, now = this.now();
     if (!this.video && s.pages.length && !s.practice && now - this.since >= PATIENCE.read && !s.read.includes(s.page)) { this.set({ read: [...s.read, s.page] }); this.keep(); }
     if (this.video && s.playing && Math.floor(now) % 10 === 0) this.keep();
-    if (!s.lesson || s.mode !== 'quiet' || s.practice || s.answer || s.offer || s.line || document_hidden() || this.draining) return;
+    if (!s.lesson || s.mode !== 'quiet' || s.practice || s.answer || s.offer || s.line || s.help || document_hidden() || this.draining) return;
     if (!s.playing && this.askLevel()) return;
     if (!s.camera && !this.hadCamera && now - this.began > PATIENCE.camera && !s.playing && this.askCamera()) { this.nudge('camera', 'camera'); return; }
     if (this.video || now - this.lastNudge < PATIENCE.gap) return;
@@ -560,7 +567,8 @@ export class Study {
   noticed(why: Why, look?: Look): boolean {
     const s = this.state;
     if (s.mode !== 'quiet' || s.practice || !s.lesson) return false;
-    if (look?.line && (why === 'work' || why === 'object' || why === 'blur')) { if (look.do === 'nothing') return true; this.interrupt(); this.hush(); this.set({ offer: null }); this.speak(look.line); return true; }
+    if (look?.help) { this.interrupt(); this.resume = false; this.set({ help: look.help }); }
+    if (look?.line && (why === 'work' || why === 'object' || why === 'blur')) { if (look.do === 'nothing') return true; this.interrupt(); this.hush(); this.set({ offer: null }); if (look.help) this.resume = false; this.speak(look.line); return true; }
     if (why === 'hand') { this.interrupt(); this.resume = this.resume || s.playing; this.words('open'); return true; }
     if (why === 'thumb' || why === 'clicked') { if (s.answer || s.offer) { this.set({ answer: null, line: null }); this.words('good'); } return true; }
     if (why === 'gone') { this.away = true; if (s.playing) { this.resume = true; this.player?.pause(); } return true; }
