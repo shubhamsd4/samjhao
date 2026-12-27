@@ -31,7 +31,8 @@ for (const [size, w, h, lang] of [['desktop', 1280, 800, 'hinglish'], ['phone', 
   console.log(`\n${size}`); const errors: string[] = [], p = await (await browser.createBrowserContext()).newPage(); p.setDefaultTimeout(8000); await p.setViewport({ width: w, height: h }); p.on('pageerror', (e: any) => errors.push(e.message));
   await p.goto(url); await p.evaluate((l) => localStorage.setItem('samjhao:lang', l), lang); await p.reload(); await p.waitForSelector('.start form'); await rest(500);
   const guest = (await p.evaluate(() => localStorage.getItem('samjhao:student')))!, before = counted();
-  const start = async () => { await p.waitForSelector('.go'); await p.click('form .go'); };
+  // With a PDF there are two cards in place of the button, and the first is the teacher.
+  const start = async () => { const by = '.start form .go, .how-learn button:nth-of-type(1)'; await p.waitForSelector(by); await p.click(by); };
   await p.type('.row input[type=text]', 'Why is the sky blue?'); await start(); await rest(1200);
   ok('the first lesson is not held back, and one that fails is not counted', !(await p.$('dialog.log')) && counted() === before, [counted(), before]);
   // The page doesn't know yet that the free lesson is used, so the server says it, and what they asked for is kept.

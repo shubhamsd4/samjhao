@@ -18,7 +18,7 @@ import { activity } from './home.ts';
 import { describe, isFrame, look, readWork } from './look.ts';
 import { watch } from './watch.ts';
 import { learnWays } from './ways.ts';
-import { advance, buildLesson, diagramSlides, draw, newLesson, rebuild, whoIs } from './lesson.ts';
+import { advance, buildLesson, diagramSlides, draw, newLesson, rebuild, replan, whoIs } from './lesson.ts';
 import { allSkills, refit, skillsLine, skillsOn, type Asked } from './pitch.ts';
 import { LEVELS } from '../shared/level.ts';
 import { accounts } from './accounts.ts';
@@ -559,10 +559,12 @@ app.post('/api/lessons/:id/fit', async (c) => {
       const keep = (x: string[]) => x.filter((t) => !NEVER.test(t));
       if (!student.startsWith('nobody-') && (r.said || r.knows.length || r.gaps.length)) memory().learn(student, r.pitch.subject, { ...(r.said ? { level: r.pitch.level, said: true } : {}), knows: keep(r.knows), gaps: keep(r.gaps) });
       trace({ turn: newTurn(), lesson: l.id, who: 'fast', what: 'refit', ok: true, ms: 0, more: `${l.pitch.level} ${l.pitch.age} to ${r.pitch.level} ${r.pitch.age}, ${r.changed ? 'made anew' : 'kept'}` });
+      // The lesson begins meanwhile, and its second idea waits for the new plan.
+      const wish = () => { if (r.rest) replan(l, 0, `The learner asked for it before the lesson began: ${r.rest}`).then((anew) => { if (anew) save(l); }).catch((e) => console.error('replan:', e.message)); };
       // They have left, or the first idea is already being taught.
-      if (c.req.raw.signal.aborted) return;
-      if (!r.changed) { l.pitch = r.pitch; return; }
-      await rebuild(l, r.pitch, tell);
+      if (c.req.raw.signal.aborted) return wish();
+      if (!r.changed) { l.pitch = r.pitch; return wish(); }
+      await rebuild(l, r.pitch, tell); wish();
       save(l);
       tell({ type: 'ready', lesson: l });
     } catch (e) { console.error('refit:', e); tell({ type: 'error', message: (e as Error).name === 'BudgetError' ? (e as Error).message : 'The lesson could not be made. Please try again.' }); }

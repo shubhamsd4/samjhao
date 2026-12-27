@@ -615,7 +615,7 @@ export class Tutor {
   onAnew: (p: Progress) => void = () => {};
   /** One or two short questions, so that the lesson fits who is listening. It is being made all the while, and is only made anew when the answers call for it. */
   private async meet() {
-    this.aboutThem = []; this.handed = false;
+    this.handed = false;
     try {
       await this.wonder('start');
       if (this.aboutThem.length) { await this.wonder('start', true); this.fit(); }
@@ -929,7 +929,7 @@ export class Tutor {
   }
   /** Where the learner is in the lesson, and what they may be replying to. */
   private where(v: View): Where {
-    return { step: this.stepNow, stage: v.kind === 'quiz' && v.pick === undefined ? 'quiz' : v.kind === 'explain' ? 'explain' : this.guessing(v) ? 'guess' : v.kind === 'check' && !v.answered ? 'check' : 'teach', line: v.kind === 'check' ? v.ask.caption : this.resumeView?.caption ?? this.state.caption, history: this.history.slice(-4), ...this.pickedNow(), ...this.sight() };
+    return { step: this.stepNow, stage: v.kind === 'done' ? 'done' : v.kind === 'quiz' && v.pick === undefined ? 'quiz' : v.kind === 'explain' ? 'explain' : this.guessing(v) ? 'guess' : v.kind === 'check' && !v.answered ? 'check' : 'teach', line: v.kind === 'check' ? v.ask.caption : this.resumeView?.caption ?? this.state.caption, history: this.history.slice(-4), ...this.pickedNow(), ...this.sight() };
   }
   /** What they chose in the quiz about this idea, so that "why?" is understood. */
   private pickedNow() { const s = this.stepAt(this.stepNow), a = this.learner.answers.find((x) => x.idea === s?.idea && x.picked !== undefined), n = a ? s!.quiz?.options.indexOf(a.picked!) ?? -1 : -1; return n >= 0 ? { picked: n } : {}; }
@@ -1170,7 +1170,7 @@ export class Tutor {
   private answering = false;
   private async answer(heard: string, mine: number, paused = false) {
     const lesson = this.state.lesson;
-    if (!lesson || (!lesson.steps.length && !this.wondering)) { this.learner.said.push(heard); await this.sayNowFrom(this.write(['noted'], { heard }), 'noted', mine); this.release(); return; }
+    if (!lesson || (!lesson.steps.length && !this.wondering)) { this.learner.said.push(heard); this.aboutThem.push({ asked: '', heard }); await this.sayNowFrom(this.write(['noted'], { heard }), 'noted', mine); this.release(); return; }
     this.log(heard, 'answering');
     // Before the lesson, what they say about themselves gets one short reaction, and then the lesson or the next question.
     const meeting = this.wondering && this.current < 0;

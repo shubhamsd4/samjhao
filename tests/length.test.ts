@@ -6,7 +6,7 @@ vi.mock('../server/write.ts', async (real) => ({ ...(await real() as object), wr
   box.asked = a.user; box.during(); if (box.fail) throw new Error('down');
   return { title: 'New', keyterms: [], ideas: box.ideas.map((title) => ({ title, about: 'about', refs: [] })) };
 } }));
-import { advance, newLesson, replan } from '../server/lesson.ts';
+import { advance, buildLesson, newLesson, replan } from '../server/lesson.ts';
 import { reshape, type Moment, type Steer } from '../server/tutor.ts';
 import type { Step } from '../shared/types.ts';
 
@@ -39,6 +39,11 @@ describe('while the lesson goes on', () => {
   it('tells of a plan that was ready before it was asked for, once', async () => {
     box.ideas = []; const l = lesson(['full', 'planned']), told: string[] = [], tell = (p: { type: string }) => { told.push(p.type); };
     await replan(l, 0, 'only this'); await advance(l, 0, { answers: [], said: [] }, tell); await advance(l, 0, { answers: [], said: [] }, tell); expect(told).toEqual(['plan']);
+  });
+  it('a wish said before the first plan is there waits for it', async () => {
+    const l = newLesson([], 'en', 'zoya' as never); let wish: Promise<boolean> | null = null; box.ideas = ['One', 'Two', 'Three'];
+    box.during = () => { if (!wish) { wish = replan(l, 0, 'shorter'); box.during = () => { box.ideas = []; }; } };
+    await buildLesson(l, 'light', () => {}).catch(() => {}); expect(await wish).toBe(true); expect(box.asked).toMatch(/PLANNED NEXT[^\n]*Two[^\n]*Three/); expect(open(l)).not.toContain('Two'); expect(open(l)).not.toContain('Three');
   });
   it('a second wish changes what the first one made', async () => { const l = lesson(['full', 'planned']); void replan(l, 0, 'one'); await replan(l, 0, 'two'); expect(box.asked).toMatch(/PLANNED NEXT until now: A\n/); expect(open(l)).toEqual(['Idea 0', 'A']); });
 });
