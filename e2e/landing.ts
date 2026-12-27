@@ -31,7 +31,7 @@ async function tab(w: number, h: number, shelf: unknown[] | null, calm = false) 
 }
 const top = (p: Page, s: string) => p.$eval(s, (e) => e.getBoundingClientRect().top);
 const to = async (p: Page, s: string, by = 0) => { await p.evaluate((q, d) => scrollTo(0, document.querySelector(q)!.getBoundingClientRect().top + scrollY + d), s, by); await rest(700); };
-const typed = (p: Page) => p.$eval('.box input[type=text]', (e) => (e as HTMLInputElement).value);
+const typed = (p: Page) => p.$eval('.box textarea', (e) => (e as unknown as HTMLInputElement).value);
 const focus = (p: Page) => p.evaluate(() => (document.activeElement as HTMLElement)?.ariaLabel || (document.activeElement as HTMLElement)?.innerText || '');
 
 for (const [name, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as [string, number, number][]) {
@@ -41,7 +41,7 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as [str
   await shot('1-top');
   const box = await p.$eval('.box', (e) => { const r = e.getBoundingClientRect(); return [r.top, r.bottom]; });
   ok('the chat box is on the first screen', box[0] > 0 && box[1] < h, box);
-  ok('and the cursor is in it', await p.evaluate(() => document.activeElement?.matches('.box input') ?? false));
+  ok('and the cursor is in it', await p.evaluate(() => document.activeElement?.matches('.box textarea') ?? false));
   ok('what comes next shows at the bottom', (await top(p, '.concept .card')) < h - 30 && (await top(p, '.concept .card')) > box[1]);
   const order = await p.$$eval('.landing h2', (e) => e.map((x) => x.querySelector('i')?.textContent ?? 'card')); ok('the card comes first, then the journey from 1 to 8', order.join() === 'card,1,2,3,4,5,6,7,8', order);
   ok('no side bar for someone new, but a menu and a way to log in', !(await p.$('.side-bar')) && !!(await p.$('.top .menu')) && !!(await p.$('.top .enter')));
@@ -125,7 +125,7 @@ await p.waitForFunction(() => document.querySelector('.landing')!.getAttribute('
 
   const k = await tab(w, h, null, true); await k.p.keyboard.press('Tab'); const way: string[] = [];
   for (let i = 0; i < 45; i++) { way.push(await focus(k.p)); await k.p.keyboard.press('Tab'); }
-  ok('the keyboard reaches the whole page in order', ['Dekho kaise', 'Inki awaaz', 'Koi sawaal', 'Meera', 'English', 'Flame poori', 'Lesson shuru karo'].map((x) => way.findIndex((y) => y.startsWith(x))).every((x, i, a) => x >= 0 && (!i || x > a[i - 1])), way);
+  ok('the keyboard reaches the whole page in order', ['Dekho kaise', 'Inki awaaz', 'Koi sawaal', 'Meera', 'English', 'Flame poori', 'Lesson shuru karo'].reduce((at, x) => (at < 0 ? at : way.findIndex((y, i) => i >= at && y.startsWith(x))), 0) >= 0, way);
   // The lesson is the tightest part, so it is measured on short screens too.
   for (const [a, b] of name === 'phone' ? [[390, 667], [360, 640]] : [[734, 736], [1024, 700]]) {
     await k.p.setViewport({ width: a, height: b }); await k.p.waitForFunction((x, y) => innerWidth === x && Math.abs(document.querySelector<HTMLElement>('.play')!.offsetHeight - y * 3.6) < 2, {}, a, b); await rest(300); const far = await k.p.$eval('.play', (e) => (e as HTMLElement).offsetHeight - innerHeight), off: string[] = [];

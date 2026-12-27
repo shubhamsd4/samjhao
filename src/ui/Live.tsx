@@ -14,6 +14,7 @@ import { MadeSlide, Picture } from './MadeSlide.tsx';
 import { Book, OpenPage } from './Book.tsx';
 import { pageOf, PageSlide, Sheets, WholePage } from './PageSlide.tsx';
 import { Edge } from './Wave.tsx';
+import { Switch } from './Modes.tsx';
 import { moodOf } from './mood.ts';
 import { CameraButton, SelfView } from './Eyes.tsx';
 /** VITE_CAMERA=off takes the button away. */
@@ -85,6 +86,7 @@ export function Live({ session, home, menu, self }: { session: Session; home: ()
       <header>
         <div><button className="menu" aria-label={t.menu} title={t.menu} onClick={menu}><Menu /></button><span>{s.lesson?.title || 'Samjhao'}</span><span className="place">{place}</span></div>
         <div className="head-end">{s.lesson && !s.building && (s.lesson.kind === 'pdf' || s.lesson.kind === 'video') && <button className="myself" lang="en" onClick={() => self(s.lesson!, tutor.spotNow)}>{s.lesson.kind === 'video' ? 'Watch it myself' : 'Read it myself'}</button>}
+        {s.lesson && !s.building && !s.own && v.kind !== 'prep' && v.kind !== 'done' && <Switch who={s.lesson.teacher} lang={lang} mode={s.lesson.mode} pick={(m) => void tutor.setMode(m)} />}
         <Origin s={s} t={t} open={open} toggle={() => setOpened(open ? '' : here)} /></div>
       </header>
       <main ref={main}><Stage s={s} session={session} home={home} open={open} turn={(on) => setOpened(on ? here : '')} /></main>

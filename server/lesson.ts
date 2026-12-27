@@ -1,5 +1,6 @@
 import { carryOver, pickup, toCome } from './pickup.ts';
 import { fits, wishesOf } from '../shared/types.ts';
+import type { Mode } from '../shared/modes.ts';
 import { randomUUID } from 'node:crypto';
 import { chat, prism } from './sarvam.ts';
 import { loosen, write } from './write.ts';
@@ -62,8 +63,16 @@ export const COMPARE = `Examples and comparisons: first look for something in th
 /** What the learner asked for, in their own terms. The model works out what each wish means for the thing it is writing. */
 export const wishRules = (wishes: string[] = []) => (wishes.length ? `\nHOW THIS LEARNER ASKED TO BE TAUGHT, from now on:\n${wishes.map((w) => `- ${w}`).join('\n')}\nFollow every one of these in what you write now: the words, the scene, the examples, the depth and the questions. They never change facts, numbers or the asked format, and everything stays decent for any age. ${COMPARE}\n` : '');
 
+/** What each way of learning asks of whoever plans, writes or speaks. The normal one asks nothing. */
+export const MODE: Record<Mode, string> = {
+  normal: '',
+  fast: 'They are short of time and picked the quick lesson. The whole lesson is one idea, or two if the topic makes no sense with one: only what matters most. Every slide says it in as few lines as it can, without warm-up, side stories or a second example.',
+  exam: 'They are preparing for an exam. Teach what is asked in exams on this topic: the definition or formula exactly as it is to be written, the steps that earn marks, and the usual mistake that loses them, named on the slide. Every idea has a question to solve (check is true), worded the way an exam asks it, with the numbers or the case it needs.',
+};
+export const modeRules = (l?: Pick<Lesson, 'mode'> | null) => { const m = MODE[l?.mode ?? 'normal']; return m ? `\nTHE WAY OF LEARNING THEY PICKED: ${m} If they ask in words for something else, their words count for more.\n` : ''; };
+
 /** How to speak to this learner: at their level, and the way they asked for. A wish of theirs counts for more than our reading of them. */
-export const manner = (l?: Pick<Lesson, 'wishes' | 'pitch'> | null) => pitchRules(l?.pitch) + wishRules(l?.wishes);
+export const manner = (l?: Pick<Lesson, 'wishes' | 'pitch' | 'mode'> | null) => pitchRules(l?.pitch) + modeRules(l) + wishRules(l?.wishes);
 
 export function voiceRules(lang: Lang, who?: TeacherId): string {
   const l = language(lang), t = teacher(who);
@@ -434,8 +443,8 @@ export async function buildLesson(lesson: Lesson, topic: string, say: (p: Progre
     const i = steps.length;
     steps[i] = { ...blank(i, idea, where(sources, idea.refs), 'planned'), ...(given ? { rev: 1 } : {}) };
     tell({ type: 'idea', index: i, step: steps[i] });
-    if (all || i === 0) work.push(fill(lesson, i, tell, about));
-  }, webFacts(lesson), about + who, (p) => { if (mine()) lesson.pitch = p; }, given).finally(() => { if (firstPlan.get(lesson.id) === plan) firstPlan.delete(lesson.id); setTimeout(arrived); });
+    if (all || i === 0) work.push(fill(lesson, i, tell, about + modeRules(lesson)));
+  }, webFacts(lesson), about + who + modeRules(lesson), (p) => { if (mine()) lesson.pitch = p; }, given).finally(() => { if (firstPlan.get(lesson.id) === plan) firstPlan.delete(lesson.id); setTimeout(arrived); });
   if (!mine()) { await Promise.all(work); return lesson; }
   lesson.title = forScreen(forVoice(o.title, lang), lang);
   lesson.keyterms = [...new Set(o.keyterms.map((k) => k.trim().slice(0, 60)).filter(Boolean))].slice(0, 40);
@@ -563,7 +572,7 @@ export async function advance(lesson: Lesson, after: number, w: Learner, tell: (
   if (p.pace === 'quick' && !steps[i].basic) steps[i] = { ...steps[i], quick: true };
   const how = { quick: 'They are quick: use only 2 or 3 lines, go straight to the point, and make the quiz harder.', slow: 'They are finding this hard: smaller steps, 4 or 5 lines, plain words, and one concrete case before the rule. Slower, never childish.', normal: '' }[p.pace];
   const fit = p.note || how ? `THIS LEARNER: ${[p.note, how].filter(Boolean).join(' ')} Fit the explanation, the example and the quiz to them, without mentioning that you are doing so.\n` : '';
-  await fill(lesson, i, tell, fit + (known.get(lesson.id)?.() ?? '') + wishRules(lesson.wishes), i === first && old?.id === steps[i].id ? old : undefined);
+  await fill(lesson, i, tell, fit + (known.get(lesson.id)?.() ?? '') + modeRules(lesson) + wishRules(lesson.wishes), i === first && old?.id === steps[i].id ? old : undefined);
 }
 
 /** A lesson can grow while it goes on, but not for ever. */
@@ -586,7 +595,7 @@ async function planRest(lesson: Lesson, after: number, why: string, which: (s: S
   const old = steps.slice(after + 1).filter(may).map((s) => s.id), stay = steps.filter((s, i) => isOpen(s) && !(i > after && old.includes(s.id))), room = MOST - stay.length;
   if (room < 1 || !lesson.title) return false;
   try {
-    const o = await outline(toCome(lesson), lesson.topic ?? '', lang, lesson.teacher, undefined, webFacts(lesson), known.get(lesson.id)?.() ?? '', undefined, lesson.pitch, { now: steps[after]?.idea ?? '', taught: stay.map((s) => s.idea), planned: steps.filter((s) => old.includes(s.id)).map((s) => s.idea), why });
+    const o = await outline(toCome(lesson), lesson.topic ?? '', lang, lesson.teacher, undefined, webFacts(lesson), (known.get(lesson.id)?.() ?? '') + modeRules(lesson), undefined, lesson.pitch, { now: steps[after]?.idea ?? '', taught: stay.map((s) => s.idea), planned: steps.filter((s) => old.includes(s.id)).map((s) => s.idea), why });
     const ideas = o.ideas.filter((x) => hasSource(sources, kind, x)).slice(0, room);
     // Ideas that had nothing to show are a failed plan. None at all is a lesson that is complete.
     if (lesson.steps !== steps || (o.ideas.length && !ideas.length)) return false;

@@ -57,7 +57,7 @@ try {
   else {
     await shot('start');
     if (FILES[kind]) await (await page.$('input[type=file]'))!.uploadFile(...FILES[kind].map((f) => path.join(ROOT, 'samples', f)));
-    else await page.type('input[type=text]', TEXT[kind] ?? kind);
+    else await page.type('textarea', TEXT[kind] ?? kind);
     await rest(200); await shot('ready');
     await page.click('.go');
   }

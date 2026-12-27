@@ -1,4 +1,5 @@
 import { fits } from '../../shared/types.ts';
+import { modeOf, type Mode as LessonMode } from '../../shared/modes.ts';
 import { isGoOn, added, isNod, isUnderstood, isUnsure, isUnfinished, command, isFiller, spokenOption, withoutStop } from '../../shared/commands.ts';
 import type { Cue, CueAsk } from '../../shared/cues.ts';
 import { ready } from '../../shared/ready.ts';
@@ -81,6 +82,7 @@ export interface ApiLike {
   /** `tried` is what seemed to help or not, so the teacher learns how this learner learns. */
   went?(id: string, step: string, outcome: Outcome, answer?: Learner['answers'][0], tried?: Tried[]): void;
   over?(id: string): void;
+  mode?(id: string, step: number, mode: LessonMode): Promise<{ mode: LessonMode; wishes: string[]; lang: Lesson['lang']; steps: Step[] }>;
   quiet?(id: string, at: Where): void;
   guess?(id: string, step: number, g: Guessed): Promise<Line | null>;
   stuck?(id: string, step: number, learner: Learner): Promise<{ think: Line; ask: Line } | null>;
@@ -1279,6 +1281,19 @@ export class Tutor {
     this.reorder(p.steps.map((s, i) => (i <= this.current ? l.steps[i] ?? s : s)), { wishes: p.wishes, lang: p.lang });
     if (this.outcomeOf(this.current)) this.askNext(this.current);
   }
+  /** They picked another way of learning. What is on screen goes on, and the rest follows the new one. */
+  async setMode(mode: LessonMode) {
+    const l = this.state.lesson, was = modeOf(l?.mode);
+    if (!l || mode === was || this.state.building || !this.api.mode) return;
+    const put = (m: LessonMode) => this.set({ lesson: { ...this.state.lesson!, mode: m } }), mine = ++this.modes;
+    put(mode);
+    try {
+      const r = await this.api.mode(l.id, this.stepNow, mode);
+      if (this.closed || mine !== this.modes) return;
+      this.steered({ part: 'steer', ...r });
+    } catch (e) { if (this.closed || mine !== this.modes) return; console.error(e); put(was); this.trouble(); }
+  }
+  private modes = 0;
   /** The learner has answered this idea's quiz, so the next one may be written. */
   private outcomeOf(i: number) { return !!this.learner.answers.find((a) => a.idea === this.stepAt(i)?.idea && (a.quiz || a.skipped)); }
 

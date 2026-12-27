@@ -2,7 +2,7 @@ import { SHUT, type Lips } from '../lib/lips.ts';
 
 /** Every number that moves in a teacher's face. `brow` lifts both, `worry` lifts the inner ends, `skew` lifts one. `joy` is smiling eyes. `f` is what the hand does. */
 export interface Pose { brow: number; worry: number; skew: number; lid: number; joy: number; gx: number; gy: number; smile: number; tilt: number; nod: number; hx: number; hy: number; ha: number; f: number; lips: Lips }
-export type Mood = 'calm' | 'explaining' | 'telling' | 'watching' | 'asking' | 'listening' | 'thinking' | 'delighted' | 'encouraging' | 'puzzled' | 'amazed';
+export type Mood = 'calm' | 'explaining' | 'telling' | 'watching' | 'asking' | 'listening' | 'thinking' | 'delighted' | 'encouraging' | 'puzzled' | 'amazed' | 'sip' | 'timing' | 'marking';
 const REST: Omit<Pose, 'lips'> = { brow: 0, worry: 0, skew: 0, lid: 1, joy: 0, gx: 0, gy: 0, smile: 0.6, tilt: 0, nod: 0, hx: 186, hy: 560, ha: -90, f: 0 };
 const POINT = 1, PALM = 2, CUP = 3, FIST = 4;
 export const MOODS: Record<Mood, Partial<Omit<Pose, 'lips'>> & { mouth?: Partial<Lips> }> = {
@@ -15,6 +15,10 @@ export const MOODS: Record<Mood, Partial<Omit<Pose, 'lips'>> & { mouth?: Partial
   thinking: { brow: 0.1, skew: -0.8, gx: -10, gy: -10, tilt: -6, smile: 0.05, hx: 28, hy: 182, ha: -104, f: FIST, mouth: { w: 17 } },
   delighted: { brow: 0.7, joy: 1, smile: 1, tilt: 4, nod: -4, hx: 226, hy: 168, ha: -84, f: PALM, mouth: { w: 34, o: 0.42, t: 1 } },
   encouraging: { brow: 0.2, worry: 0.9, tilt: 7, smile: 0.5, hx: 92, hy: 262, ha: -150, f: PALM },
+  // The three ways of learning: with a glass of chai, a stopwatch, or a red pen and glasses.
+  sip: { brow: 0.3, joy: 1, smile: 0.95, tilt: -4, hx: 172, hy: 196 },
+  timing: { brow: 0.85, lid: 1.12, smile: 0.9, gx: 9, tilt: 5, hx: 176, hy: 158, mouth: { w: 33, o: 0.4, t: 1 } },
+  marking: { brow: 0.35, skew: 0.75, smile: 0.5, gx: 7, gy: 3, tilt: -4, hx: 168, hy: 190, ha: -120 },
   puzzled: { brow: 0.05, skew: 1, lid: 0.72, tilt: -8, smile: -0.35, mouth: { w: 19 } },
   amazed: { brow: 1, lid: 1.28, smile: 0.2, nod: -5, hx: 218, hy: 214, ha: -80, f: PALM, mouth: { w: 17, o: 0.62 } },
 };

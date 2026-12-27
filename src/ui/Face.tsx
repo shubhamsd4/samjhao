@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { Lips } from '../lib/lips.ts';
-import { draw, poseOf, towards, type Mood, type Part, type Pose } from './rig.ts';
+import { draw, MOODS, poseOf, towards, type Mood, type Part, type Pose } from './rig.ts';
 import { teacher, type TeacherId } from '../../shared/teachers.ts';
 import './teachers.css';
 
@@ -18,6 +18,13 @@ export const LOOKS: Record<TeacherId, { skin: string; shade: string; brow: strin
   zoya: { skin: '#d09a68', shade: '#b98150', brow: DARK, top: '#5b4fe0', back: <path d="M-98 150 C-112 -40 -98 -130 0 -130 C98 -130 112 -40 98 150 Z" fill={DARK} />, hair: <path d="M-90 10 C-92 -92 -46 -112 0 -112 C46 -112 92 -92 90 10 C66 -52 30 -62 -20 -74 C-36 -52 -70 -40 -90 10 Z" fill={DARK} /> },
   rao: { skin: '#8d5632', shade: '#774526', brow: GREY, top: '#4a4580', back: <path d="M-90 24 C-100 -20 -96 -50 -80 -66 L80 -66 C96 -50 100 -20 90 24 Z" fill={GREY} />, over: GLASSES, stern: true },
   dadi: { skin: '#b9774a', shade: '#a06238', brow: SILVER, top: '#8c1f4f', back: bun(SILVER), hair: <path d={PARTED} fill={SILVER} />, over: GLASSES },
+};
+
+/** What they hold in the pictures of the ways of learning. */
+const HOLDS: Partial<Record<Mood, ReactNode>> = {
+  sip: <><path d="M-34 -112 H34 L25 6 H-25 Z" fill="#b5652b" /><path d="M-34 -112 H34 L32.5 -92 H-32.5 Z" fill="#fff4ef" /><path d="M-18 -88 L-14 0 M0 -88 V0 M18 -88 L14 0" stroke="#8f4c1d" strokeWidth="4" /><path d="M-12 -128 C-20 -142 -4 -152 -12 -168 M12 -128 C4 -142 20 -152 12 -168" fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round" /></>,
+  timing: <><rect x="-10" y="-142" width="20" height="22" rx="4" fill="#17132e" /><path d="M38 -112 L50 -124" stroke="#17132e" strokeWidth="12" strokeLinecap="round" /><circle cy="-70" r="54" fill="#17132e" /><circle cy="-70" r="42" fill="#fff" /><path d="M0 -70 L0 -112 A42 42 0 0 1 36 -49 Z" fill="#c9372c" /><circle cy="-70" r="6" fill="#17132e" /></>,
+  marking: <g transform="rotate(28)"><rect x="-9" y="-104" width="18" height="150" rx="7" fill="#c9372c" /><rect x="-9" y="-104" width="18" height="26" rx="7" fill="#17132e" /><path d="M-9 44 H9 L0 72 Z" fill="#17132e" /></g>,
 };
 
 const darker = (hex: string) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.78).toString(16).padStart(2, '0')).join('');
@@ -68,11 +75,12 @@ export function Portrait({ id, talking = false, mouth, at = 'learner', mood = 'c
         <path d="M0 12 q10 18 -4 22" stroke={k.shade} strokeWidth="6" {...line} />
         <path {...line} {...part('lips')} className={talking ? 'talk' : undefined} stroke={edge} strokeLinejoin="round" />
         <path {...part('tongue')} fill="#d9626a" /><path {...part('teeth')} fill="#fff" />
-        {k.over}
+        {k.over}{mood === 'marking' && GLASSES}
       </g></g>
       {hands && <g strokeLinejoin="round">
         <path {...part('seam')} stroke={darker(k.top)} strokeWidth="86" {...line} /><path {...part('sleeve')} stroke={k.top} strokeWidth="76" {...line} />
         <path {...part('armEdge')} stroke={k.shade} strokeWidth="46" fill="none" /><path {...part('arm')} stroke={k.skin} strokeWidth="38" {...line} />
+        {HOLDS[mood] && <g transform={`translate(${MOODS[mood].hx} ${MOODS[mood].hy})`}>{HOLDS[mood]}</g>}
         <g {...part('hand')}><path {...part('fingersEdge')} stroke={k.shade} strokeWidth="24" {...line} /><circle r="31" fill={k.shade} /><path {...part('fingers')} stroke={k.skin} strokeWidth="17" {...line} /><circle r="27" fill={k.skin} /></g>
       </g>}
     </svg>

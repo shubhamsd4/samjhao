@@ -17,7 +17,7 @@ const wide = (p: Page) => p.evaluate(() => document.documentElement.scrollWidth 
 const cases: Record<string, () => Promise<void>> = {
   'bad input is explained on the first screen': async () => {
     const p = await open(a), fake = path.join(out, 'fake.pdf'); fs.writeFileSync(fake, 'not a pdf');
-    for (const [t, want] of [['https://example.com/article', /YouTube/], ['https://youtube.com/watch?v=', /video|YouTube/]] as [string, RegExp][]) { await p.waitForSelector('input[type=text]'); await p.$eval('input[type=text]', (e) => (e as HTMLInputElement).select()); await p.type('input[type=text]', t); await p.click('.go'); await until('message for ' + t, async () => want.test(await text(p, '.problem'))); if (!(await p.$eval('input[type=text]', (e) => (e as HTMLInputElement).value))) throw new Error('what was typed is lost'); }
+    for (const [t, want] of [['https://example.com/article', /YouTube/], ['https://youtube.com/watch?v=', /video|YouTube/]] as [string, RegExp][]) { await p.waitForSelector('textarea'); await p.$eval('textarea', (e) => (e as unknown as HTMLInputElement).select()); await p.type('textarea', t); await p.click('.go'); await until('message for ' + t, async () => want.test(await text(p, '.problem'))); if (!(await p.$eval('textarea', (e) => (e as unknown as HTMLInputElement).value))) throw new Error('what was typed is lost'); }
     await p.reload(); await p.waitForSelector('form'); await (await p.$('input[type=file]') as any).uploadFile(fake); await p.waitForSelector('.go'); await p.click('.go'); await until('not a PDF', async () => /not a PDF/.test(await text(p, '.problem'))); await p.screenshot({ path: path.join(out, 'bad-file.png') });
   },
   'buttons: pause, speed, captions, mute': async () => {

@@ -20,11 +20,11 @@ const say = async (t: string) => { console.log(at(), '>>', t); await p.keyboard.
 try {
   if (process.argv[4]) {
     // The same question in another language, from someone who says nothing at all.
-    await p.goto(`${url}/?l=${process.argv[4]}`); await p.waitForSelector('form'); await p.type('input[type=text]', 'investing in shares'); await rest(200); await p.click('form .go');
+    await p.goto(`${url}/?l=${process.argv[4]}`); await p.waitForSelector('form'); await p.type('textarea', 'investing in shares'); await rest(200); await p.click('form .go');
     await until('a question', (l) => /[?？]/.test(l.h1), 20_000); await until('first slide', (l) => /made|film/.test(l.cls) && !!l.h1, 60_000); await rest(6000); await shot('quiet'); ok('nothing is kept from silence', !m.skills(u.student).length, m.skills(u.student)); throw new Error('done');
   }
   await p.goto(url); await p.waitForSelector('form'); ok('is logged in', (await p.evaluate(async () => (await (await fetch('/api/me')).json()).user?.name)) === 'Asha Rao');
-  await p.type('input[type=text]', 'investing in shares'); await rest(200); await p.click('form .go');
+  await p.type('textarea', 'investing in shares'); await rest(200); await p.click('form .go');
   const q1 = await until('first question', (l) => /\?/.test(l.h1), 20_000); await rest(4000); await shot('question');
   await say('I have been doing SIPs in mutual funds for ten years, but I have never picked a company myself');
   const q2 = await until('second question', (l) => /\?/.test(l.h1) && l.h1 !== q1.h1, 25_000); await rest(4500); await shot('second');

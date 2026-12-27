@@ -1,0 +1,40 @@
+/* The ways of learning: small cards under the chat box, and in a panel during the lesson. */
+.way-normal { --way: var(--room); --page: color-mix(in srgb, var(--room) 38%, #fff); }
+.way-fast { --way: #ffc21a; --page: #fff6da; }
+.way-exam { --way: #c9c3ff; --page: #f1efff; }
+.way-self { --way: #bfe3d5; --page: #e6f3ee; }
+.modes { display: flex; gap: 14px; }
+.modes button, .own { position: relative; overflow: hidden; height: 112px; border-radius: 24px; background: var(--way); color: var(--ink); text-align: left; transition: box-shadow .25s, translate .15s; }
+.modes button { flex: 1 1 0; min-width: 0; }
+.way-normal { --way: color-mix(in srgb, var(--room) 88%, var(--shirt)); }
+:is(.modes button, .own):hover { translate: 0 -2px; }
+:is(.modes button, .own)[aria-pressed=true] { box-shadow: 0 0 0 3px var(--under, #fff), 0 0 0 5.5px var(--ink); }
+.modes .mode-back { position: absolute; inset: 0; width: 100%; height: 100%; }
+.modes .portrait { position: absolute; right: -30px; top: 5px; width: 186px; height: 174px; }
+.modes span, .own span { position: absolute; left: 18px; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; gap: 3px; }
+.modes span { right: 128px; }
+.modes b, .own b { font-size: 21px; line-height: 26px; font-weight: 600; letter-spacing: -.025em; }
+.modes small, .own small { font-size: 14px; line-height: 19px; font-weight: 500; text-wrap: balance; }
+.own { display: block; width: 100%; margin-top: 14px; }
+.own span { right: 300px; }
+.own b { font-size: 24px; line-height: 30px; }
+.own small { font-size: 16px; line-height: 22px; }
+.own svg { position: absolute; right: 0; top: 0; height: 112px; width: 400px; }
+.mode-means { font-size: 15px; line-height: 22px; font-weight: 500; }
+:is(.modes, .own) b:not(:lang(en), :lang(hi-Latn)) { letter-spacing: 0; }
+
+.modes.small { gap: 12px; }
+.modes.small button { height: 124px; border-radius: 20px; }
+.modes.small .portrait { right: auto; left: 50%; translate: -50% 0; margin-left: 8px; top: 38px; width: 144px; height: 135px; }
+.modes.small span { left: 12px; right: 6px; top: 9px; bottom: auto; }
+.modes.small b { font-size: 17px; line-height: 22px; letter-spacing: -.02em; white-space: nowrap; }
+.modes.small small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.switch { position: relative; }
+.switch > button { height: 44px; padding: 0 12px 0 16px; display: flex; align-items: center; gap: 6px; border-radius: 22px; background: color-mix(in srgb, currentColor 9%, transparent); font-size: 15px; font-weight: 600; white-space: nowrap; }
+.switch > button svg { width: 16px; height: 16px; }
+.switch-panel { position: absolute; z-index: 20; right: 0; top: calc(100% + 10px); width: min(420px, 100vw - 24px); padding: 16px; border-radius: 32px; background: #fff; color: var(--ink); box-shadow: 0 24px 64px rgba(23, 19, 46, .24); animation: show .15s; }
+.switch-panel h2 { margin: 6px 8px 14px; font-size: 22px; line-height: 28px; font-weight: 600; letter-spacing: -.02em; }
+.switch-panel .mode-means { margin: 14px 8px 0; font-size: 16px; }
+.switch-panel .or-say { margin: 2px 8px 4px; font-size: 15px; line-height: 22px; color: var(--muted); }
+.switch-panel :focus-visible { outline-color: var(--you); }

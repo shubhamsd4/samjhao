@@ -17,8 +17,8 @@ await p.evaluateOnNewDocument(HEAR);
 await p.goto(url); await p.evaluate((l) => localStorage.setItem('samjhao:lang', l), phone ? 'hi' : 'hinglish'); await p.reload(); await p.waitForSelector('.start form'); await rest(600);
 const guest = await p.evaluate(() => localStorage.getItem('samjhao:student')!);
 const left = async () => (await (await fetch(`${url}/api/me`, { headers: { 'x-student': guest } })).json()).left as number, made = () => (fs.existsSync(`${data}/lessons`) ? fs.readdirSync(`${data}/lessons`).length : 0);
-const send = async (t: string) => { await p.$eval('.row input[type=text]', (i: any) => i.select()); await p.type('.row input[type=text]', t); await p.waitForSelector('form .go'); await p.click('form .go'); };
-const field = () => p.$eval('.row input[type=text]', (i: any) => i.value), fits = () => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+const send = async (t: string) => { await p.$eval('.box textarea', (i: any) => i.select()); await p.type('.box textarea', t); await p.waitForSelector('form .go'); await p.click('form .go'); };
+const field = () => p.$eval('.box textarea', (i: any) => i.value), fits = () => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
 
 const before = made(), was = await left();
 for (const [name, words] of [['hi', 'hi'], ['rude', 'madarchod'], ['nonsense', 'asdfgh']]) {
@@ -26,7 +26,7 @@ for (const [name, words] of [['hi', 'hi'], ['rude', 'madarchod'], ['nonsense', '
   await send(words); await p.waitForFunction((x) => { const s = document.querySelector('.hero .answer p'); return !!s && s.textContent !== x; }, {}, await p.$eval('.hero .answer p', (e) => e.textContent).catch(() => ''));
   const ms = Date.now() - at; await p.waitForFunction(() => (window as any).heard > 0, { timeout: 12_000 }).catch(() => {}); const sound = Date.now() - at; await rest(300);
   console.log(`      ${words}: "${await p.$eval('.hero .answer p', (e) => e.textContent)}" after ${ms} ms, heard after ${sound} ms`);
-  ok(`${name}: the box is empty and has the cursor`, (await field()) === '' && (phone || await p.evaluate(() => document.activeElement?.matches('.row input[type=text]') ?? false)));
+  ok(`${name}: the box is empty and has the cursor`, (await field()) === '' && (phone || await p.evaluate(() => document.activeElement?.matches('.box textarea') ?? false)));
   ok(`${name}: it is spoken`, await p.evaluate(() => (window as any).heard > 0), await p.evaluate(() => (window as any).silent));
   ok(`${name}: it fits`, await fits()); await p.screenshot({ path: `${out}/${size}-${name}.png` });
 }
@@ -51,7 +51,7 @@ ok('in the lesson: nothing covers the numbers', await p.$$eval('.helplines a', (
 await p.screenshot({ path: `${out}/${size}-lesson-care.png` });
 
 // This window was open while there still was a free lesson, and someone at the same address used it. It learns only now that they have to log in. Someone in danger is helped first.
-await q.bringToFront(); const say = async (t: string) => { await q.$eval('.row input[type=text]', (i: any) => i.select()); await q.type('.row input[type=text]', t); await q.waitForSelector('form .go'); await q.click('form .go'); }, asked = Date.now();
+await q.bringToFront(); const say = async (t: string) => { await q.$eval('.box textarea', (i: any) => i.select()); await q.type('.box textarea', t); await q.waitForSelector('form .go'); await q.click('form .go'); }, asked = Date.now();
 await say('mujhe jeena nahi hai'); await q.waitForSelector('.helplines a', { timeout: 12_000 }); console.log(`      numbers after ${Date.now() - asked} ms`);
 ok('used up, in danger: numbers to call', /tel:14416/.test(await q.$$eval('.helplines a', (x) => x.map((y) => y.getAttribute('href')).join())));
 await q.waitForSelector('.hero .answer p', { timeout: 12_000 }).catch(() => {}); await q.waitForFunction(() => (window as any).heard > 0, { timeout: 12_000 }).catch(() => {}); await rest(1500);

@@ -18,7 +18,8 @@ import { activity } from './home.ts';
 import { describe, isFrame, look, readWork } from './look.ts';
 import { watch } from './watch.ts';
 import { learnWays } from './ways.ts';
-import { advance, buildLesson, diagramSlides, draw, newLesson, rebuild, replan, whoIs } from './lesson.ts';
+import { advance, buildLesson, diagramSlides, draw, MODE, newLesson, rebuild, replan, whoIs } from './lesson.ts';
+import { modeOf } from '../shared/modes.ts';
 import { allSkills, refit, skillsLine, skillsOn, type Asked } from './pitch.ts';
 import { LEVELS } from '../shared/level.ts';
 import { accounts } from './accounts.ts';
@@ -260,7 +261,8 @@ app.post('/api/lessons', bodyLimit({ maxSize: MAX_ALL + 100_000, onError: (c) =>
           return { id: `s${i + 1}`, kind: 'pdf', name: f.name, pages, moments: [], ...(total > pages.length ? { totalPages: total } : {}) };
         }));
       }
-      const lesson = newLesson(sources, lang, who);
+      const lesson = newLesson(sources, lang, who), mode = modeOf(form.get('mode') ?? old?.mode);
+      if (!self && mode !== 'normal') lesson.mode = mode;
       // The first page or the first seconds are the beginning, so that is a lesson like any other.
       if (old && Number.isFinite(at) && at > (old.kind === 'pdf' ? 1 : 15)) lesson.from = Math.round(at);
       if (old) for (const s of sources) { const f = path.join(FILES, `${old.id}-${s.id}.pdf`); if (fs.existsSync(f)) fs.copyFileSync(f, path.join(FILES, `${lesson.id}-${s.id}.pdf`)); }
@@ -364,14 +366,14 @@ const begun = new Map<string, { heard: string; where: string; at: number; made?:
 app.post('/api/lessons/:id/ahead', async (c) => {
   const l = load(c.req.param('id')), b = await c.req.json<any>(), heard = heardIn(b), m = momentIn(b, stepIn(l, b));
   if (TWO) void alarm(heard, m.history, m.line).catch(() => {});
-  if (m.stage === 'teach' && !m.paused && !m.doing) begun.set(l.id, { heard, where: JSON.stringify([m, l.lang, l.wishes]), at: Date.now(), trace: going(), ...(TWO ? { thinking: thinkAhead(l, m, heard, session(l.id, studentOf(c))) } : { made: ahead(l, m, heard) }) });
+  if (m.stage === 'teach' && !m.paused && !m.doing) begun.set(l.id, { heard, where: JSON.stringify([m, l.lang, l.wishes, l.mode]), at: Date.now(), trace: going(), ...(TWO ? { thinking: thinkAhead(l, m, heard, session(l.id, studentOf(c))) } : { made: ahead(l, m, heard) }) });
   return c.json({});
 });
 app.post('/api/lessons/:id/reply', async (c) => {
   const l = load(c.req.param('id')), b = await c.req.json<any>(), heard = heardIn(b), step = TWO && !l.steps.length ? 0 : stepIn(l, b);
   const m = momentIn(b, step), early = begun.get(l.id);
   begun.delete(l.id);
-  const use = early && !(TWO ? m.shows : m.camera) && Date.now() - early.at < 10_000 && early.where === JSON.stringify([m, l.lang, l.wishes]) && sameWords(early.heard, heard) && relevant(l, l.steps[step], early.heard) === relevant(l, l.steps[step], heard) ? early : undefined;
+  const use = early && !(TWO ? m.shows : m.camera) && Date.now() - early.at < 10_000 && early.where === JSON.stringify([m, l.lang, l.wishes, l.mode]) && sameWords(early.heard, heard) && relevant(l, l.steps[step], early.heard) === relevant(l, l.steps[step], heard) ? early : undefined;
   if (use) carryOn(use.trace);
   noted({ heard, moment: m.stage, idea: step + 1 });
   if (process.env.SHOW_INTENT) console.log('ahead:', use ? 'used' : early ? 'not used' : 'none', early?.heard ?? '', '|', heard);
@@ -534,6 +536,18 @@ app.post('/api/lessons/:id/wonder', async (c) => {
   return c.json({ line: await question(l, session(l.id, studentOf(c)), at, { step: Number.isInteger(b.step) ? b.step : -1, line: text(b.line, 400), recent: (Array.isArray(b.recent) ? b.recent : []).slice(-6).map((x: unknown) => text(x, 160)), ...(b.heard ? { heard: text(b.heard, 500) } : {}) }) });
 });
 /** What they said about themselves before the lesson. When it calls for another lesson, that one is sent, piece by piece like the first. */
+/** Another way of learning in the middle: what is still to come is planned anew for it. */
+app.post('/api/lessons/:id/mode', async (c) => {
+  const l = load(c.req.param('id')), b = await c.req.json<any>(), step = stepIn(l, b), mode = modeOf(b.mode);
+  if (mode !== modeOf(l.mode)) {
+    l.mode = mode;
+    const anew = await replan(l, step, MODE[mode] || 'They want the usual lesson again: the rest of the topic, step by step.');
+    trace({ turn: newTurn(), lesson: l.id, who: 'tool', what: `mode ${mode}`, ok: anew, ms: 0 });
+    save(l);
+  }
+  return c.json({ mode: modeOf(l.mode), wishes: l.wishes ?? [], lang: l.lang, steps: l.steps });
+});
+
 app.post('/api/lessons/:id/fit', async (c) => {
   const l = load(c.req.param('id')), b = await c.req.json<any>(), student = studentOf(c), said = (Array.isArray(b.said) ? b.said : []).slice(0, 2).map((x: any) => ({ asked: text(x?.asked, 300), heard: text(x?.heard, 500) })).filter((x: Asked) => x.heard);
   c.header('content-type', 'application/x-ndjson; charset=utf-8');

@@ -32,8 +32,8 @@ async function tab(w: number, h: number) {
 const pause = 'button[aria-label="Pause"]', play = '.controls button[aria-label="Aage badho"]';
 
 const opening = async (w: number, h: number) => {
-  const { p, errors, say, shot, captions } = await tab(w, h); await p.goto(url); await p.waitForSelector('textarea, input[type=text]');
-  await p.type('textarea, input[type=text]', topic); const t0 = await p.evaluate(() => performance.now()); await p.keyboard.press('Enter');
+  const { p, errors, say, shot, captions } = await tab(w, h); await p.goto(url); await p.waitForSelector('.box textarea');
+  await p.type('textarea, textarea', topic); const t0 = await p.evaluate(() => performance.now()); await p.keyboard.press('Enter');
   ok(`${w} the tutor starts talking`, await until(p, `!!document.querySelector('.prep .opening')`)); await rest(4200); await shot('1-hook');
   ok(`${w} the first idea comes`, await until(p, `!document.querySelector('.prep') && !!document.querySelector('.made-slide, .art')`, 45_000)); const t1 = await p.evaluate(() => performance.now());
   await rest(2500); const told = await text(p, '.caption'); await p.click(pause); await rest(3000); const asked = await text(p, '.caption'); await shot('2-paused'); ok(`${w} asks what happened`, !!asked && asked !== told, asked);

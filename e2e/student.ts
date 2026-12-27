@@ -17,7 +17,7 @@ const say = async (t: string) => { log('>> ' + t); await p.keyboard.type(t[0]); 
 const student = () => p.evaluate(async () => (await fetch('/api/student', { headers: { 'x-student': localStorage.getItem('samjhao:student')! } })).json()) as Promise<{ facts: { type: string; fact: string }[] }>;
 /** Says something and gives back every line said within this time. */
 const reply = async (t: string, ms: number) => { await say(t); const got: string[] = []; for (const end = Date.now() + ms; Date.now() < end; await rest(100)) { const c = (await look()).cap; if (c && c !== got.at(-1)) { got.push(c); log('   ' + c); } } return got; };
-const begin = async (t: string) => { await p.waitForSelector('form'); await p.type('input[type=text]', t); await rest(200); await p.click('form .go'); };
+const begin = async (t: string) => { await p.waitForSelector('form'); await p.type('textarea', t); await rest(200); await p.click('form .go'); };
 try {
   await p.goto(url); await p.waitForSelector('form'); await shot('start'); await begin(topic);
   let l = await until('a question about them at the start', (x) => /\?/.test(`${x.cap} ${x.h1}`) && !/kya samajhna/i.test(x.h1), 25_000);

@@ -1,3 +1,4 @@
+import type { Mode } from '../../shared/modes.ts';
 import type { Cue, CueAsk } from '../../shared/cues.ts';
 import type { TeacherId } from '../../shared/teachers.ts';
 import { snapshots, type Guessed } from './sketch.ts';
@@ -36,13 +37,14 @@ async function read<T>(res: Response, each: (x: T) => void) {
 export interface Where { step: number; stage: string; line: string; history: { heard: string; said: string }[]; /** The option they picked in the quiz about this idea. */ picked?: number; /** The activity they are trying at home. */ doing?: string; /** They spoke while the lesson was paused. */ paused?: boolean; /** The question about themselves they are answering before the lesson. */ meeting?: string; /** How they came across on camera just now. */ seems?: string; /** Their camera is on. */ camera?: boolean; /** What they are holding up right now. */ shows?: string; /** What was last read on their page. */ page?: string; /** The teacher tells the idea again by itself, like this. */ redo?: string }
 
 export const api = {
-  async create(input: { text: string; lang: string; teacher: TeacherId; files: File[]; voice?: Blob; from?: string; how?: 'self'; at?: number }, each: (p: Progress) => void, signal: AbortSignal) {
+  async create(input: { text: string; lang: string; teacher: TeacherId; files: File[]; voice?: Blob; from?: string; how?: 'self'; at?: number; mode?: Mode }, each: (p: Progress) => void, signal: AbortSignal) {
     const form = new FormData();
     form.append('text', input.text);
     form.append('lang', input.lang);
     form.append('teacher', input.teacher);
     if (input.from) form.append('from', input.from);
     if (input.how) form.append('how', input.how);
+    if (input.mode) form.append('mode', input.mode);
     if (input.at) form.append('at', String(input.at));
     if (input.voice) { form.set('text', ''); form.append('by', input.text); form.append('voice', input.voice, 'note.wav'); }
     input.files.forEach((f) => form.append('files', f));
@@ -54,6 +56,8 @@ export const api = {
   /** How a teacher would greet someone, before there is a lesson. */
   begin: async (lang: string, teacher: TeacherId, first: boolean, fresh: boolean) => ((await (await check(await fetch('/api/begin', post({ lang, teacher, first, fresh })))).json()) as { line: Line | null }).line,
   hello: async (lang: string, teacher: TeacherId) => (await check(await fetch(`/api/hello/${lang}?teacher=${teacher}`))).json() as Promise<Line>,
+  /** The rest of the lesson another way. */
+  mode: async (id: string, step: number, mode: Mode) => (await check(await fetch(`/api/lessons/${id}/mode`, post({ step, mode })))).json() as Promise<{ mode: Mode; wishes: string[]; lang: Lesson['lang']; steps: Lesson['steps'] }>,
   /** Short words for this moment. Ones that couldn't be written are missing. */
   cues: async (id: string, keys: Cue[], ask: CueAsk) => (await check(await fetch(`/api/lessons/${id}/cues`, post({ keys, ...ask })))).json() as Promise<Partial<Record<Cue, Line>>>,
   async reply(id: string, heard: string, at: Where, each: (p: ReplyPart | { part: 'error' }) => void, signal: AbortSignal, frame?: string) {

@@ -22,7 +22,7 @@ async function open(name: string, topic: string, /** Said while the lesson is st
     else if (key !== done && await p.$('.turn')) { await rest(1500); const now = (await saved()).steps.filter((s: any) => s.state === 'full').at(-1); await say(turns++ % 2 ? 'aage badho' : now.slide.lines.slice(0, 5).map((x: any) => x.caption).join(' ').slice(0, 380)); done = key; }
     return false; }, ms); };
   const begin = async () => {
-    await p.goto(url); await p.evaluate(() => localStorage.setItem('samjhao:lang', 'hinglish')); await p.reload(); await p.waitForSelector('.row input[type=text]'); await p.type('.row input[type=text]', topic); await p.click('form .go');
+    await p.goto(url); await p.evaluate(() => localStorage.setItem('samjhao:lang', 'hinglish')); await p.reload(); await p.waitForSelector('.box textarea'); await p.type('.box textarea', topic); await p.click('form .go');
     if (early) { await until('the first idea', async () => (await ideas()).length > 0, 60_000); await say(early); }
     await until('the first slide', async () => (await p.$('.live:not(.opening-up) h1')), 90_000); await rest(4000);
   };

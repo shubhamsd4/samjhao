@@ -1,3 +1,4 @@
+import type { Mode } from './modes.ts';
 import type { HelpFor } from './help.ts';
 import type { Lang } from './languages.ts';
 import type { TeacherId } from './teachers.ts';
@@ -104,6 +105,8 @@ export interface Lesson {
   pitch?: Pitch;
   /** How the learner asked to be taught from now on, in plain English, newest last. */
   wishes?: string[];
+  /** The way of learning they picked. Missing means the normal one. */
+  mode?: Mode;
   sources: Source[];
   steps: Step[];
   keyterms: string[];
@@ -119,9 +122,9 @@ export interface Lesson {
 /** One small, safe thing to do with what is at home. `result` is what should happen: for the teacher, never shown. `step` is the id of the idea it belongs to. */
 export interface Activity { step: string; title: string; need: string[]; todo: string[]; result: string; lines: Line[] }
 
-const wishesOf = (l: Pick<Lesson, 'wishes'>) => (l.wishes ?? []).join('\n');
+const wishesOf = (l: Pick<Lesson, 'wishes' | 'mode'>) => [...(l.mode && l.mode !== 'normal' ? [l.mode] : []), ...(l.wishes ?? [])].join('\n');
 /** False when the learner has asked for another way of teaching since this idea was written. */
-export const fits = (s: Step, l: Pick<Lesson, 'wishes'>) => ['planned', 'dropped', 'known'].includes(s.state) || (s.wished ?? '') === wishesOf(l);
+export const fits = (s: Step, l: Pick<Lesson, 'wishes' | 'mode'>) => ['planned', 'dropped', 'known'].includes(s.state) || (s.wished ?? '') === wishesOf(l);
 export { wishesOf };
 
 /** Sent while a lesson is being made, so each part can be used as soon as it exists. */

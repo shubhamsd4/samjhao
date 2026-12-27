@@ -34,11 +34,11 @@ await Promise.all([[1440, 900], [390, 844]].map(async ([width, height]) => {
   });
   for (const l of LANGUAGES) {
     const t = SCREEN[l.id], at = `${width} ${l.id}`;
-    await p.goto(url); await p.waitForSelector('.with select'); await p.type('.box input[type=text]', 'abc'); await p.select('.with select', l.id); await rest(50);
-    ok(`${at} choosing a language keeps what was typed`, (await p.$eval('.box input[type=text]', (e) => (e as HTMLInputElement).value)) === 'abc');
+    await p.goto(url); await p.waitForSelector('.with select'); await p.type('.box textarea', 'abc'); await p.select('.with select', l.id); await rest(50);
+    ok(`${at} choosing a language keeps what was typed`, (await p.$eval('.box textarea', (e) => (e as unknown as HTMLInputElement).value)) === 'abc');
     await p.reload(); await p.waitForSelector('.start h1'); await p.evaluate(() => document.fonts.ready.then(() => {}));
     const x = await p.$eval('.start h1', (h) => {
-      const range = document.createRange(); range.selectNodeContents(h); const r = range.getBoundingClientRect(), main = h.parentElement!.getBoundingClientRect(), f = document.querySelector<HTMLInputElement>('.box input[type=text]')!, c = document.createElement('canvas').getContext('2d')!, s = getComputedStyle(f);
+      const range = document.createRange(); range.selectNodeContents(h); const r = range.getBoundingClientRect(), main = h.parentElement!.getBoundingClientRect(), f = document.querySelector<HTMLInputElement>('.box textarea')!, c = document.createElement('canvas').getContext('2d')!, s = getComputedStyle(f);
       c.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`; const by = document.querySelector('.by')!.getBoundingClientRect(), sel = document.querySelector('.with select')!.getBoundingClientRect();
       return { text: (h as HTMLElement).innerText, fits: r.right <= main.right + 1 && document.documentElement.scrollWidth <= innerWidth, lines: Math.round(h.getBoundingClientRect().height / parseFloat(getComputedStyle(h).lineHeight)), place: f.placeholder, room: f.clientWidth, needs: Math.round(c.measureText(f.placeholder).width), beside: sel.left > by.right && Math.abs(sel.top + sel.height / 2 - by.top - by.height / 2) < 4 };
     });

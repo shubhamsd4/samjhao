@@ -143,10 +143,7 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .box .round:hover { background: var(--soft); }
 .box .round svg { width: 20px; height: 20px; }
 .box .go, .box .go:hover { background: var(--you); color: #fff; }
-.box input[type=text] { flex: 1; min-width: 0; height: 40px; padding: 0; border: 0; outline: 0; background: transparent; font-size: 16px; }
 .box:focus-within { border-color: var(--you); box-shadow: 0 0 0 1px var(--you), 0 4px 16px #17132e0d; }
-.box input::placeholder { color: #65617d; opacity: 1; }
-.box input:placeholder-shown { text-overflow: ellipsis; }
 .files { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 1px 1px 8px; }
 .files li { display: flex; align-items: center; min-width: 0; max-width: 100%; border-radius: 20px; background: var(--soft); }
 .files .icon, .files .note-icon { flex: none; display: grid; place-items: center; width: 36px; height: 40px; padding-left: 6px; }

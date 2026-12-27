@@ -15,7 +15,7 @@ const say = async (t: string) => { console.log(at(), '  >> ' + t); await p.keybo
 const look = () => p.evaluate(() => { const q = (s: string) => document.querySelector(s)?.textContent?.trim() ?? ''; return { cls: (document.querySelector('.live')?.className ?? 'start').replace('live', '').trim(), cap: q('.caption'), hint: q('.hint'), h1: q('main h1'), all: q('main').slice(0, 160), end: !!document.querySelector('.end'), id: location.hash.split('/').pop()! }; });
 const get = async (id: string) => (await fetch(`${url}/api/lessons/${id}`)).json();
 try {
-  await p.goto(url); await p.waitForSelector('form'); await p.type('input[type=text]', topic); await rest(200); const tap = Date.now(); await p.click('.go');
+  await p.goto(url); await p.waitForSelector('form'); await p.type('textarea', topic); await rest(200); const tap = Date.now(); await p.click('.go');
   let first = 0; const end = Date.now() + Number(mins) * 60_000;
   while (Date.now() < end && !done) {
     const l = await look(), line = `[${l.cls}] ${l.h1.slice(0, 40)} | ${l.cap} | ${l.hint}`;
