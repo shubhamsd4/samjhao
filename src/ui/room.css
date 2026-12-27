@@ -1,19 +1,18 @@
 /* The start page: the chat box first, and under it the ways to learn. The page takes a light tint of the way that is picked. */
 .start.hero { --under: var(--page); background: var(--page); transition: background-color .35s; align-items: center; }
-.hero main { flex: 1 0 auto; max-width: 908px; padding: 40px 24px 24px; display: flex; flex-direction: column; justify-content: center; }
-.hero h1 { margin: 0; text-align: center; font-size: clamp(38px, 7cqi, 72px); line-height: 1.06; letter-spacing: -.05em; }
-.hero .what { margin: 10px auto 26px; text-align: center; font-size: 17px; line-height: 24px; color: var(--ink); text-wrap: balance; }
-.hero .box { padding: 14px; border-color: transparent; border-radius: 36px; box-shadow: 0 20px 56px rgba(23, 19, 46, .13); }
+.hero main { flex: 1 0 auto; max-width: 788px; padding: 40px 24px 24px; display: flex; flex-direction: column; justify-content: center; }
+.hero h1 { margin: 0; text-align: center; font-size: clamp(34px, 5cqi, 52px); line-height: 1.1; letter-spacing: -.045em; }
+.hero .what { margin: 6px auto 20px; text-align: center; font-size: 16px; line-height: 24px; color: var(--ink); text-wrap: balance; }
+.hero .box { padding: 10px; border-color: transparent; border-radius: 28px; box-shadow: 0 20px 56px rgba(23, 19, 46, .13); }
 .hero .box:focus-within { border-color: transparent; box-shadow: 0 0 0 2px var(--you), 0 20px 56px rgba(23, 19, 46, .13); }
-.box textarea { display: block; width: 100%; height: 104px; padding: 14px 16px 0; border: 0; outline: 0; background: none; resize: none; font: inherit; font-size: 26px; line-height: 1.35; letter-spacing: -.015em; color: var(--ink); }
+.box textarea { display: block; width: 100%; height: 64px; padding: 10px 12px 0; border: 0; outline: 0; background: none; resize: none; font: inherit; font-size: 20px; line-height: 1.35; letter-spacing: -.01em; color: var(--ink); }
 .box textarea::placeholder { color: #65617d; opacity: 1; }
-.box:has(.files) textarea { height: 72px; }
 .box:has(.recorder.on) textarea { visibility: hidden; }
 .hero .row { gap: 4px; }
 .hero .row > :last-child { margin-left: auto; }
 .hero .box .round { width: 44px; height: 44px; }
-.hero .box :is(.go, .recorder .round) { width: 56px; height: 56px; }
-.hero .box :is(.go, .recorder .round) svg { width: 24px; height: 24px; }
+.hero .box :is(.go, .recorder .round) { width: 46px; height: 46px; }
+.hero .box :is(.go, .recorder .round) svg { width: 21px; height: 21px; }
 .hero .recorder:not(.on) .round, .hero .recorder:not(.on) .round:hover { background: var(--you); color: #fff; }
 .hero .with { margin: 0; flex-wrap: nowrap; gap: 0 4px; min-width: 0; }
 .hero :is(.by, select):hover, .hero .by[aria-expanded=true] { background: var(--soft); }
@@ -22,8 +21,8 @@
 .hero .by-name { display: none; }
 .hero .how:hover { background: #ffffff80; }
 
-.ways { margin-top: 30px; }
-.ways h2, .room-asks h2 { margin: 0 0 14px 4px; font-size: 17px; line-height: 24px; font-weight: 600; }
+.ways { margin-top: 24px; }
+.ways h2, .room-asks h2 { margin: 0 0 12px 4px; font-size: 16px; line-height: 24px; font-weight: 600; }
 .ways > .mode-means { display: none; }
 
 /* What the teacher answers to a hello, or to something that is not taught. */
@@ -40,21 +39,19 @@
 .room-asks button:hover { background: #fff; }
 .room-asks ul:not(.coming) { animation: show .25s; }
 .room-asks .coming li { width: 236px; max-width: 100%; height: 44px; border-radius: 22px; background: #ffffff80; animation: breathe 1.6s ease-in-out infinite; }
-.hero h1:not(:lang(en), :lang(hi-Latn)) { letter-spacing: 0; line-height: 1.3; font-size: clamp(32px, 5.4cqi, 56px); }
+.hero h1:not(:lang(en), :lang(hi-Latn)) { letter-spacing: 0; line-height: 1.3; font-size: clamp(28px, 4cqi, 42px); }
 
 @media (max-height: 800px) {
   .hero main { padding-block: 16px 12px; }
   .hero .what { margin-bottom: 18px; }
-  .hero h1 { font-size: clamp(38px, 5cqi, 56px); }
-  .box textarea { height: 72px; }
   .ways, .room-asks { margin-top: 20px; }
 }
 @container (max-width: 700px) {
   .hero main { padding: 64px 16px 16px; justify-content: flex-start; }
   .hero h1, .hero .what { text-align: left; margin-left: 4px; }
   .hero .what { margin-bottom: 18px; font-size: 16px; line-height: 22px; }
-  .hero .box { padding: 10px; border-radius: 30px; }
-  .box textarea { height: 84px; padding: 12px 12px 0; font-size: 20px; }
+  .hero .box { padding: 8px; border-radius: 26px; }
+  .box textarea { height: 60px; padding: 10px 10px 0; font-size: 18px; }
   .hero .by { padding: 0 6px; white-space: nowrap; }
   .hero .by-full { display: none; }
   /* The list starts at the edge of the box, so that it has the whole width. */
@@ -65,8 +62,8 @@
   /* The cards are small here, so what the picked one means is said underneath. */
   .ways { margin-top: 24px; }
   .ways .modes { gap: 12px; }
-  .ways .modes button { height: 112px; border-radius: 20px; }
-  .ways .modes .portrait { right: auto; left: 50%; translate: -50% 0; margin-left: 6px; top: 34px; width: 144px; height: 135px; }
+  .ways .modes button { height: 104px; border-radius: 20px; }
+  .ways .modes .portrait { right: auto; left: 50%; translate: -50% 0; margin-left: 6px; top: 32px; width: 132px; height: 124px; }
   .ways .modes span { left: 12px; right: 6px; top: 9px; bottom: auto; }
   .ways .modes b { font-size: 17px; line-height: 22px; letter-spacing: -.02em; white-space: nowrap; }
   .ways .modes small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -77,7 +74,7 @@
   .own b { font-size: 20px; line-height: 25px; }
   .own small { font-size: 14px; line-height: 19px; }
   /* Only the page or the video has room here. The speech bubble is past the edge. */
-  .own svg { right: -150px; top: auto; bottom: 0; }
+  .own svg { height: 112px; width: 400px; right: -150px; top: auto; bottom: 0; }
   .room-asks li:nth-child(3) { display: none; }
 }
 @container (max-width: 370px) { .hero .by > i { display: none; } .hero .with { gap: 0; } }
