@@ -174,3 +174,6 @@ export type Seems = 'fine' | 'puzzled' | 'bored' | 'tired' | 'pleased';
 /** What the camera has shown in the last few minutes. It is kept only in the open lesson. */
 export interface Past { seen: { ago: number; with: With; seems: Seems; here: boolean }[]; /** How often the teacher has just tried to win their attention back, and when. */ tries: number; sinceTry: number; /** The last thing they followed, and what was said while they were away. */ followed: string; missed: string[]; /** The idea on screen may still be told another way. */ mayChange: boolean }
 export interface LookAsk { frames: string[]; step: number; stage: string; line: string; quietFor: number; sinceSpoke: number; sinceAsked: number; holding: boolean; recent: string[]; /** What they were asked to try at home, while they are doing it. */ doing?: string; past?: Past; why?: Why; /** What was read on their page last time. */ before?: string; /** Something else than the face says that they are stuck: a wrong answer, or a long silence after a question. */ struggling?: boolean; /** They asked for quiet, to work on something. */ paused?: boolean }
+
+/** Who to call and what the teacher says, for someone in danger who would have to log in first. */
+export interface Care { line: Line | null; help: HelpFor[] }

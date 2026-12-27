@@ -26,6 +26,8 @@ import { Menu } from './icons.tsx';
 export interface Session { n: number; who: TeacherId; tutor: Tutor; files: Files; loud: { set: (x: number) => void }; names: string[]; text: string; voice: boolean; mouth: () => Lips }
 /** After the free lessons nothing opens without logging in, except a lesson they are still in the middle of. */
 const barred = (id: string | null) => mustEnter() && !lessons().some((x) => x.id === id && !x.done);
+/** How long the login waits for the look at what they wrote. When it takes longer, help still takes its place. */
+const LOOK = 1500;
 const NO_TOPIC = 'Type a topic or a question you want to learn.';
 type Route = { at: 'start' | 'known'; id: null } | { at: 'lesson'; id: string };
 /** Every place has its own address, so back, forward and reload all land where they should. */
@@ -58,9 +60,23 @@ export function App() {
   // Lessons begun before there was a list are added to it once.
   useEffect(() => { unlisted().forEach((id) => api.lesson(id).then((l) => add(l, 0), () => {})); }, []);
 
+  /** Their free lesson is used, so they log in first. Someone in danger is told who to call instead, and is asked for nothing. */
+  const turnAway = useCallback((ask: Ask | null, voice: Voice | null) => {
+    if (!ask?.text.trim() || ask.voice || !voice) { voice?.close(); setAsking(ask); void load(); return; }
+    const mine = run.current, gone = () => mine !== run.current;
+    let cared = false;
+    const wall = () => { if (!cared && !gone()) setAsking(ask); }, late = setTimeout(wall, LOOK);
+    setProblem(''); setSaid(null);
+    api.care(ask.text, ask.lang, ask.teacher, ({ line, help }) => {
+      if (gone()) return;
+      if (!cared) { cared = true; setAsking(null); setLast({ ...ask, text: '' }); setVisit((n) => n + 1); }
+      setSaid({ line, help, voice });
+    }).catch(() => {}).finally(() => { clearTimeout(late); wall(); if (!cared) voice.close(); void load(); });
+  }, []);
+
   /** Everything that needs a tap (sound and the microphone) starts here, inside the tap. */
   const begin = useCallback(async (lang: string, who: TeacherId, ask: Ask | null, id: string | null, idea?: number) => {
-    if (barred(id)) { leave(); setAsking(ask); return; }
+    if (barred(id)) { leave(); const v = ask ? new Voice(lang, who) : null; v?.unlock(); turnAway(ask, v); return; }
     leave(); setKept(false);
     const mine = run.current, gone = () => mine !== run.current;
     setProblem(''); setSaid(null);
@@ -107,12 +123,12 @@ export function App() {
         if (p.type === 'error' && !tutor.state.lesson?.steps.some((s) => s?.state === 'slide' || s?.state === 'full')) { leave(); setProblem(p.message); }
       };
       tutor.onAnew = arrived;
-      api.create(ask!, (p) => { tutor.progress(p); arrived(p); }, abort.signal).catch((e: Error) => { if (e.name === 'AbortError' || gone()) return; leave(); if (e instanceof LogInFirst) { setAsking(ask); void load(); } else setProblem(e.message); });
+      api.create(ask!, (p) => { tutor.progress(p); arrived(p); }, abort.signal).catch((e: Error) => { if (e.name === 'AbortError' || gone()) return; leave(); if (e instanceof LogInFirst) turnAway(ask, aside); else setProblem(e.message); });
     }
     let step = -1;
     tutor.subscribe(() => { const s = tutor.state; if (s.lesson && !s.building && !gone() && (step >= 0 || s.view.kind === 'done')) keep(s.lesson, step, s.outcomes, s.view.kind === 'done'); });
     tutor.run(from, (i) => { step = i; }, first, words);
-  }, [leave]);
+  }, [leave, turnAway]);
 
   // The teacher waits while the side bar covers the lesson, and carries on when it closes.
   const tutor = session?.tutor ?? null, held = useRef<Tutor | null>(null), menu = useRef(() => {});
@@ -140,7 +156,7 @@ export function App() {
         {route.at === 'lesson' ? <Resume key={route.id} id={route.id} begin={(l, lang, who) => { if (lang === l.lang && who === teacher(l.teacher).id) begin(lang, who, null, l.id); else begin(lang, who, { text: '', files: [], lang, teacher: who, from: l.id }, null); }} problem={problem} />
           : route.at === 'known' ? <Known /> : <Start key={visit} problem={problem} said={said} first={last} back={kept && !!user} begin={(a) => { setLast(a); begin(a.lang, a.teacher, a, null); }} />}
       </div>
-      {(asking || barred(route.id)) && !user && <LogIn ask={asking ?? (kept ? last : null)} problem={problem} />}
+      {(asking || (barred(route.id) && !said?.help)) && !user && <LogIn ask={asking ?? (kept ? last : null)} problem={problem} />}
     </div>
   );
 }

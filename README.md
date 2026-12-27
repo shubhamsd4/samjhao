@@ -48,7 +48,7 @@ You can say: "ruko", "aage badho", "phir se bolo", "dheere bolo", "asli page dik
 
 - "Hi", "asdfgh" or "book a cab" on the start page gets an answer in the teacher's voice. No lesson is made and no free lesson is used (`server/door.ts`).
 - In a lesson, swearing, flirting and unsafe requests get one calm sentence. The third time, the lesson waits (`server/guard.ts`). Someone who swears because they are stuck gets help.
-- Someone in danger or distress: the lesson stops and shows who to call, such as Tele-MANAS 14416, Childline 1098 or 112. The numbers come from `shared/help.ts`, never from a model.
+- Someone in danger or distress: the lesson stops and shows who to call, such as Tele-MANAS 14416, Childline 1098 or 112. The numbers come from `shared/help.ts`, never from a model. On the start page this comes before the request to log in.
 - Sarvam Prism takes the first look. The body, crime, poison or war as a subject are taught.
 
 ## Who does what

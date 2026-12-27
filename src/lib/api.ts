@@ -4,7 +4,7 @@ import { snapshots, type Guessed } from './sketch.ts';
 import { student, type Known } from './student.ts';
 import type { Level, Skill } from '../../shared/level.ts';
 import type { AskAt, FactType, Note, Outcome, Tried } from '../../shared/student.ts';
-import type { Activity, CheckPart, Glance, GlanceAsk, Judged, Learner, Lesson, Line, Look, LookAsk, Photo, Progress, ReplyPart } from '../../shared/types.ts';
+import type { Activity, Care, CheckPart, Glance, GlanceAsk, Judged, Learner, Lesson, Line, Look, LookAsk, Photo, Progress, ReplyPart } from '../../shared/types.ts';
 
 /** The free lessons are used: they log in first. */
 export class LogInFirst extends Error {}
@@ -45,6 +45,8 @@ export const api = {
     input.files.forEach((f) => form.append('files', f));
     await read<Progress>(await fetch('/api/lessons', { method: 'POST', headers: me(), body: form, signal }), each);
   },
+  /** Asked before someone is sent to log in. Calls `each` only when they may be in danger. */
+  care: async (text: string, lang: string, teacher: TeacherId, each: (p: Care) => void) => read<Care>(await fetch('/api/care', post({ text, lang, teacher })), each),
   lesson: async (id: string) => (await check(await fetch(`/api/lessons/${id}`))).json() as Promise<Lesson>,
   /** How a teacher would greet someone, before there is a lesson. */
   begin: async (lang: string, teacher: TeacherId, first: boolean, fresh: boolean) => ((await (await check(await fetch('/api/begin', post({ lang, teacher, first, fresh })))).json()) as { line: Line | null }).line,

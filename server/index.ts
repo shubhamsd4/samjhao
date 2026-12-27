@@ -26,7 +26,7 @@ import { compare, guessOf, isGuess } from './guess.ts';
 import { diagnose, mend, type Doubt } from './stuck.ts';
 import { ahead, judge, relevant, reply, whichOption, type Ahead, type Moment } from './tutor.ts';
 import { cues } from './cues.ts';
-import { atDoor, welcome } from './door.ts';
+import { atDoor, inDanger, welcome } from './door.ts';
 import { rememberAddresses } from './lookup.ts';
 import { net } from './net.ts';
 import { CUES, type Cue } from '../shared/cues.ts';
@@ -49,7 +49,7 @@ import { dropPicture, forgetSessions, newTurn, session, trace } from './session.
 import { known, likes } from './lesson.ts';
 import { guestOf, login, userOf } from './login.ts';
 import { ASK_AT, FACT_TYPES, MOST_WORDS, OUTCOMES, WAYS, type Tried } from '../shared/student.ts';
-import type { CheckPart, Learner, Lesson, Line, LookAsk, MadeSlide, Progress, ReplyPart, Source, Why } from '../shared/types.ts';
+import type { Care, CheckPart, Learner, Lesson, Line, LookAsk, MadeSlide, Progress, ReplyPart, Source, Why } from '../shared/types.ts';
 
 rememberAddresses();
 const PORT = Number(process.env.PORT || 3210);
@@ -184,6 +184,20 @@ app.get('/api/photos/:file', (c) => {
   const f = c.req.param('file');
   if (!PHOTO_FILE.test(f) || !fs.existsSync(photoAt(f))) throw new Oops('That photo was not found.', 404);
   return c.body(fs.readFileSync(photoAt(f)), 200, { 'content-type': `image/${f.endsWith('jpg') ? 'jpeg' : f.split('.')[1]}`, 'x-content-type-options': 'nosniff', 'cache-control': 'private, max-age=604800, immutable' });
+});
+
+/** Someone without a free lesson left still gets help when they are in danger. The numbers come first, the words when they are written. Nothing comes back for anything else. */
+app.post('/api/care', async (c) => {
+  const b: any = await c.req.json().catch(() => ({})), said = text(b.text, 500), lang = language(String(b.lang ?? '')).id as Lang, who = teacher(String(b.teacher ?? '')).id;
+  c.header('content-type', 'application/x-ndjson; charset=utf-8');
+  c.header('cache-control', 'no-store');
+  return stream(c, async (out) => {
+    if (!await inDanger(said)) return;
+    const tell = (p: Care) => out.write(JSON.stringify(p) + '\n');
+    await tell({ line: null, help: ['mind', 'now'] });
+    const { line, help } = await welcome('care', said, lang, who);
+    await tell({ line, help: help ?? ['mind', 'now'] });
+  });
 });
 
 app.post('/api/lessons', bodyLimit({ maxSize: MAX_ALL + 100_000, onError: (c) => c.json({ error: `Those files are too large. Add up to ${Math.round(MAX_ALL / 1024 / 1024)} MB at a time.` }, 413) }), async (c) => {

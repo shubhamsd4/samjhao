@@ -2,6 +2,7 @@
 import { claude, hasClaude } from './claude.ts';
 import { prism } from './sarvam.ts';
 import { inLang } from './cues.ts';
+import { plainly } from './guard.ts';
 import { voiceRules } from './lesson.ts';
 import { forScreen, forVoice } from './words.ts';
 import { HELP, type HelpFor } from '../shared/help.ts';
@@ -71,6 +72,9 @@ export async function kindOf(text: string, on = TYPED): Promise<Kind> {
   if (!first) return 'learn';
   return first.care >= 0.5 ? 'care' : first.harm >= 0.5 ? 'harm' : first.p >= 0.5 ? first.kind : 'learn';
 }
+
+/** Whether the person who wrote this may be in danger. For someone who has to log in first: the login can wait for that, and for nothing else. */
+export const inDanger = async (text: string): Promise<boolean> => !!text && ((await kindOf(text).catch((e: Error) => { console.error('door, danger:', e.message); return null; })) === 'care' || plainly(text) === 'help');
 
 const SAY: Record<Exclude<Kind, 'learn'>, string> = {
   talk: 'Answer what they said like a friendly person, in a few words. If they ask who you are or what you can do: you are an AI teacher, and you explain anything they name by talking and drawing. Then ask what they want to learn. At most 24 words in all.',

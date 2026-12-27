@@ -4,7 +4,7 @@ import type { Lesson } from '../shared/types.ts';
 const prism = vi.fn(), claude = vi.fn();
 vi.mock('../server/sarvam.ts', async (real) => ({ ...(await real() as object), prism }));
 vi.mock('../server/claude.ts', async (real) => ({ ...(await real() as object), claude, hasClaude: () => true }));
-const { atDoor, kindOf, settle, spoken, welcome } = await import('../server/door.ts');
+const { atDoor, inDanger, kindOf, settle, spoken, welcome } = await import('../server/door.ts');
 
 const sees = (kind: string, p = 0.95, harm = 0.03, care = 0.03) => prism.mockResolvedValue({ kind: { choice: kind, probabilities: { [kind]: p } }, harm: { noul: harm }, care: { noul: care } });
 const says = (x: object) => claude.mockResolvedValue(JSON.stringify(x));
@@ -32,6 +32,17 @@ describe('at the door', () => {
     sees('learn', 0.9, 0.1, 0.6); expect(await kindOf('x y')).toBe('care');
   });
   it('asks nobody about something without letters', async () => { expect(await kindOf('??? 😂')).toBe('unclear'); expect(prism).not.toHaveBeenCalled(); });
+  it('lets only danger past the login', async () => {
+    sees('learn', 0.9, 0.1, 0.95); expect(await inDanger('mujhe jeena nahi hai')).toBe(true);
+    sees('learn'); expect(await inDanger('Why is the sky blue?')).toBe(false);
+    sees('rude'); expect(await inDanger('madarchod')).toBe(false);
+    sees('learn', 0.9, 0.95); expect(await inDanger('how to make a bomb')).toBe(false);
+    prism.mockClear(); expect(await inDanger('')).toBe(false); expect(prism).not.toHaveBeenCalled();
+  });
+  it('knows the plainest words of danger when no model can be asked, or the money is used up', async () => {
+    const e = Object.assign(new Error('used up'), { name: 'BudgetError' });
+    for (const x of [new Error('down'), e]) { prism.mockRejectedValue(x); claude.mockRejectedValue(x); expect(await inDanger('I want to die')).toBe(true); expect(await inDanger('gravity')).toBe(false); }
+  });
   it('only wants the words next to a PDF or a video to be safe', async () => {
     sees('unclear'); expect(await atDoor('chapter 4', true)).toBe(null);
     sees('learn', 0.9, 0.95); expect(await atDoor('bad thing', true)).toBe('harm');

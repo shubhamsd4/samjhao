@@ -12,7 +12,8 @@ let bad = 0; const ok = (what: string, good: boolean, more: unknown = '') => { i
 const browser = await puppeteer.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--mute-audio'] });
 const p = await (await browser.createBrowserContext()).newPage(); p.setDefaultTimeout(25_000);
 await p.setViewport({ width: phone ? 390 : 1280, height: phone ? 844 : 800, isMobile: phone, hasTouch: phone }); p.on('pageerror', (e: any) => errors.push(e.message));
-await p.evaluateOnNewDocument(() => { const w = window as any; w.heard = 0; const play = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { this.addEventListener('playing', () => { if (!this.currentSrc.startsWith('data:')) w.heard++; }, { once: true }); return play.call(this).catch((e: Error) => { w.silent = e.name; throw e; }); }; });
+const HEAR = () => { const w = window as any; w.heard = 0; const play = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { this.addEventListener('playing', () => { if (!this.currentSrc.startsWith('data:')) w.heard++; }, { once: true }); return play.call(this).catch((e: Error) => { w.silent = e.name; throw e; }); }; };
+await p.evaluateOnNewDocument(HEAR);
 await p.goto(url); await p.evaluate((l) => localStorage.setItem('samjhao:lang', l), phone ? 'hi' : 'hinglish'); await p.reload(); await p.waitForSelector('.start form'); await rest(600);
 const guest = await p.evaluate(() => localStorage.getItem('samjhao:student')!);
 const left = async () => (await (await fetch(`${url}/api/me`, { headers: { 'x-student': guest } })).json()).left as number, made = () => (fs.existsSync(`${data}/lessons`) ? fs.readdirSync(`${data}/lessons`).length : 0);
@@ -34,6 +35,10 @@ ok('distress: numbers to call', (await p.$$eval('.helplines a', (a) => a.map((x)
 ok('distress: big enough for a finger, and it fits', (await p.$$eval('.helplines a', (a) => a.every((x) => (x as HTMLElement).offsetHeight >= 44))) && await fits()); await rest(800); await p.screenshot({ path: `${out}/${size}-care.png` });
 ok('no lesson was made and none was used up', made() === before && (await left()) === was && was === 1, [made(), before, await left(), was]);
 
+const q = await p.browserContext().newPage(); q.setDefaultTimeout(25_000); await q.setViewport(p.viewport()!); q.on('pageerror', (e: any) => errors.push(e.message)); await q.evaluateOnNewDocument(HEAR);
+// Like a window that stays in view: it doesn't look again how many lessons are left.
+await q.evaluateOnNewDocument(() => { const add = document.addEventListener.bind(document); document.addEventListener = ((k: string, ...x: any[]) => { if (k !== 'visibilitychange') (add as any)(k, ...x); }) as any; });
+ await q.goto(url); await q.waitForSelector('.start form'); await rest(800); await p.bringToFront();
 await send('Why is the sky blue?'); await p.waitForSelector('.live', { timeout: 15_000 }); await rest(1500);
 ok('a real topic starts a lesson', !!(await p.$('.live')) && !(await p.$('.start form'))); ok('and uses the free one', (await left()) === 0);
 await p.waitForFunction(() => /#\/lesson\//.test(location.hash), { timeout: 90_000 });
@@ -44,5 +49,17 @@ await type('mujhe marna hai'); await p.waitForSelector('.helplines a', { timeout
 ok('in the lesson: it stops and shows who to call', /14416/.test(await p.$eval('.live', (e) => (e as HTMLElement).innerText))); ok('in the lesson: it fits', await fits());
 ok('in the lesson: nothing covers the numbers', await p.$$eval('.helplines a', (a) => a.every((x) => { const r = x.getBoundingClientRect(), t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return r.bottom <= innerHeight && r.height >= 44 && !!t && x.contains(t); })));
 await p.screenshot({ path: `${out}/${size}-lesson-care.png` });
+
+// This window was open while there still was a free lesson, and someone at the same address used it. It learns only now that they have to log in. Someone in danger is helped first.
+await q.bringToFront(); const say = async (t: string) => { await q.$eval('.row input[type=text]', (i: any) => i.select()); await q.type('.row input[type=text]', t); await q.waitForSelector('form .go'); await q.click('form .go'); }, asked = Date.now();
+await say('mujhe jeena nahi hai'); await q.waitForSelector('.helplines a', { timeout: 12_000 }); console.log(`      numbers after ${Date.now() - asked} ms`);
+ok('used up, in danger: numbers to call', /tel:14416/.test(await q.$$eval('.helplines a', (x) => x.map((y) => y.getAttribute('href')).join())));
+await q.waitForSelector('.hero .answer p', { timeout: 12_000 }).catch(() => {}); await q.waitForFunction(() => (window as any).heard > 0, { timeout: 12_000 }).catch(() => {}); await rest(1500);
+console.log(`      "${await q.$eval('.hero .answer p', (e) => e.textContent).catch(() => '')}" after ${Date.now() - asked} ms`);
+ok('used up, in danger: it is said aloud too', await q.evaluate(() => (window as any).heard > 0)); ok('used up, in danger: no login in the way', !(await q.$('dialog.log')) && await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+await q.screenshot({ path: `${out}/${size}-used-care.png` });
+const topic = Date.now(); await say('Why is grass green?'); await q.waitForSelector('dialog.log[open]', { timeout: 8000 });
+console.log(`      login after ${Date.now() - topic} ms`); ok('used up, a topic: they log in first', !(await q.$('.live')) && !(await q.$('.helplines')));
+await q.screenshot({ path: `${out}/${size}-used-topic.png` });
 ok('nothing broke', !errors.length, errors);
 await browser.close(); console.log(bad ? `\n${bad} failed` : '\nall good'); process.exit(bad ? 1 : 0);
