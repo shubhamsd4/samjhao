@@ -9,6 +9,8 @@ const MODEL = 'gpt-image-2.6-flare', IN = 8, OUT = 30; // dollars per million to
 const DIR = path.join(DATA, 'play-pictures');
 const LOOK = 'Premium photorealistic 3D educational render, soft daylight from the upper left, physically real materials, rich natural colour. Absolutely no text, letters, numbers, arrows, labels, logos or flags. No recognisable real person.';
 const place = (x: string) => `${x}. Seen straight from the side at eye level, very wide and calm. The ground, floor or water of this same place runs on, flat, level and empty, to the lower edge of the picture: no table, ledge, step or second surface in front. The middle is empty: nothing stands there. ${LOOK}`;
+/** A place that is itself what the idea is about. */
+const world = (x: string) => `${x}. One wide, breathtaking view like a still from a nature documentary, seen from the side and a little above, everything that matters large and easy to make out, nothing cut off. ${LOOK}`;
 const thing = (x: string) => `${x}. One whole object, nothing cut off, exact side view, upright and level, centred and filling most of the picture. Nothing else in the picture: no ground, no shadow, no water. Transparent background. ${LOOK}`;
 const edit = (x: string, clear: boolean) => `Edit this exact picture. Keep the camera, framing, light, size and position of everything identical. Change only this: ${x}. ${clear ? 'Keep the transparent background, with no ground and no shadow. ' : ''}No text.`;
 
@@ -23,7 +25,9 @@ async function draw(prompt: string, clear: boolean, from?: Buffer): Promise<Buff
   if (from) { body = new FormData(); for (const [k, x] of Object.entries(v)) body.set(k, String(x)); body.set('image', new Blob([new Uint8Array(from)], { type: 'image/webp' }), 'a.webp'); }
   for (let n = 0; ; n++) {
     guard(0.05);
-    const r = await fetch(`https://api.openai.com/v1/images/${from ? 'edits' : 'generations'}`, { method: 'POST', headers: { authorization: `Bearer ${ours('OPENAI_API_KEY')}`, ...(from ? {} : { 'content-type': 'application/json' }) }, body, signal: AbortSignal.timeout(60_000) });
+    const r = await fetch(`https://api.openai.com/v1/images/${from ? 'edits' : 'generations'}`, { method: 'POST', headers: { authorization: `Bearer ${ours('OPENAI_API_KEY')}`, ...(from ? {} : { 'content-type': 'application/json' }) }, body, signal: AbortSignal.timeout(60_000) }).catch((e) => { if (n >= 2) throw e; return null; });
+    // The line can drop for a moment. That is no reason to be without the picture.
+    if (!r) { await new Promise((go) => setTimeout(go, 600)); continue; }
     const j: any = await r.json().catch(() => ({}));
     if (r.ok) { record('openai:play-picture', { usd: ((j.usage?.input_tokens ?? 0) * IN + (j.usage?.output_tokens ?? 0) * OUT) / 1e6 }); return Buffer.from(j.data[0].b64_json, 'base64'); }
     if (n || (r.status !== 429 && r.status < 500)) throw new Error(`Picture: ${r.status} ${String(j.error?.code ?? '')}`);
@@ -41,8 +45,8 @@ function start(id: string, work: () => Promise<Buffer>): Promise<Buffer> {
   return job;
 }
 /** Starts a picture, and the same one as it is later. Returns the names they can be fetched by. */
-export function picture(kind: 'place' | 'thing', words: string, later?: string): { src: string; src2?: string } {
-  const clear = kind === 'thing', src = idOf(kind, words), first = start(src, () => draw((clear ? thing : place)(words), clear));
+export function picture(kind: 'place' | 'world' | 'thing', words: string, later?: string): { src: string; src2?: string } {
+  const clear = kind === 'thing', src = idOf(kind, words), first = start(src, () => draw(({ thing, place, world })[kind](words), clear));
   if (!later) return { src };
   const src2 = idOf(kind, words, later);
   start(src2, async () => draw(edit(later, clear), clear, await first));

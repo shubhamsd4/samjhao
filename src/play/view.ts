@@ -17,7 +17,9 @@ const icon = (name: string) => `/api/play/icon/${encodeURIComponent(name)}`;
 export interface Cut { url: string; w: number; h: number }
 const ours = (src?: string) => (src && /^\/(api\/play\/picture|made)\/[\w.-]+$/.test(src) ? src : undefined);
 const cuts = new Map<string, Promise<Cut>>();
-const load = async (src: string) => { const i = new Image(); i.src = src; await new Promise((ok, no) => { i.onload = ok; i.onerror = no; }); return i; };
+/** Pictures that were loaded before are shown at once the next time. */
+const had = new Set<string>();
+const load = async (src: string) => { const i = new Image(); i.src = src; await new Promise((ok, no) => { i.onload = ok; i.onerror = no; }); had.add(src); return i; };
 export function cut(src: string): Promise<Cut> {
   let c = cuts.get(src);
   if (!c) {
@@ -61,7 +63,9 @@ function backdrop(g: Element, look = 'plain') {
 
 interface Part { r: Thing; g: SVGElement; tag: SVGElement; box: Box; side?: string; move: (b: Box, now: number) => void }
 export class View {
-  private back; private photo; private after: SVGElement | null = null; private wide: SVGElement[] = []; private low; private mid; private front; private top; private names; private parts = new Map<string, Part>(); private look = ''; private trace: { t: number; y: number[] }[] = []; private held: string | null = null;
+  private back; private photo; private after: SVGElement | null = null; private wide: SVGElement[] = []; /** The sentence that is spoken now: names of places in the picture come with theirs. */
+  line = Infinity;
+  private low; private mid; private front; private air; private pan = 0; private shot = { x: 0, y: 0, w: W * S, h: H * S }; private room = { x: 0, w: W * S, y: 0, h: H * S }; private top; private names; private parts = new Map<string, Part>(); private look = ''; private trace: { t: number; y: number[] }[] = []; private held: string | null = null;
   constructor(readonly svg: SVGSVGElement, readonly m: Model, private changed: (id: string, x: number) => void) {
     put(svg, { viewBox: `0 0 ${W * S} ${H * S}`, preserveAspectRatio: 'xMidYMax meet' });
     const defs = el('defs', {}, svg), grad = (id: string, stops: string[], o: Attrs = { x1: 0, y1: 0, x2: 0, y2: 1 }, tag = 'linearGradient') => { const g = el(tag, { id, ...o }, defs); stops.forEach((c, i) => el('stop', { offset: i / (stops.length - 1), 'stop-color': c }, g)); };
@@ -70,7 +74,7 @@ export class View {
     grad('s-day', ['#8fcdfb', '#dff3ff']); grad('s-space', ['#0d0b26', '#2a2360']); grad('s-water', ['#7cc9f5', '#1f6fb8']); grad('s-grass', ['#6fbf73', '#3f8f52']); grad('s-road', ['#7d7b92', '#55536b']);
     grad('s-room', ['#ffe9c9', '#fbd9a0']); grad('s-lab', ['#f3f5ff', '#dfe4fd']); grad('s-plain', ['#fdf6e4', '#f7e3b0']); grad('s-wood', ['#c98d5a', '#8f5a30']); grad('s-bench', ['#c9cdea', '#9ea4cf']); grad('s-sand', ['#eccb80', '#dcb562']);
     const soft = el('filter', { id: 'soft', x: '-50%', y: '-50%', width: '200%', height: '200%' }, defs); el('feGaussianBlur', { stdDeviation: 5 }, soft);
-    this.back = el('g', {}, svg); this.photo = el('g', {}, svg); this.low = el('g', {}, svg); this.mid = el('g', {}, svg); this.front = el('g', {}, svg); this.top = el('g', {}, svg); this.names = el('g', {}, svg);
+    this.back = el('g', {}, svg); this.photo = el('g', {}, svg); this.low = el('g', {}, svg); this.mid = el('g', {}, svg); this.front = el('g', {}, svg); this.air = el('g', {}, svg); this.top = el('g', {}, svg); this.names = el('g', {}, svg);
   }
   /** Takes in a row that has just been written. */
   add(r: Row) {
@@ -78,7 +82,7 @@ export class View {
     if (r.k === 'scene') this.place(r);
     if (r.k !== 'thing') return;
     const old = this.parts.get(r.id); old?.g.remove(); old?.tag.remove();
-    const g = el('g', { class: 'thing' }, ['arrow', 'flow'].includes(r.kind) ? this.top : r.kind === 'rod' ? this.low : r.kind === 'water' ? this.front : this.mid), tag = el('g', { class: 'tag' }, this.names);
+    const g = el('g', { class: 'thing' }, ['arrow', 'flow'].includes(r.kind) ? this.top : r.kind === 'rod' ? this.low : r.kind === 'water' ? this.front : r.kind === 'rain' || r.kind === 'smoke' ? this.air : this.mid), tag = el('g', { class: 'tag' }, this.names);
     el('rect', { rx: 11, fill: '#0b1a26', opacity: 0.74 }, tag); el('text', { 'text-anchor': 'middle', 'font-size': 22, 'font-weight': 620, fill: '#fff' }, tag);
     this.parts.set(r.id, { r, g, tag, box: { x: 0, y: 0, w: 0, h: 0 }, move: this.make(r, g) });
     if (r.drag) { g.classList.add('drag'); g.addEventListener('pointerdown', (e) => this.hold(e as PointerEvent, r)); }
@@ -95,7 +99,7 @@ export class View {
       if (change !== undefined) this.after = g;
     };
     // A place of that kind is there at once. The one made for this idea comes over it.
-    void show(`/play/${LOOKS.includes(r.look ?? '') ? r.look : 'plain'}.webp`).then(() => (src ? show(src) : undefined)).then(() => (src2 ? show(src2, r.change ?? 0) : undefined));
+    void (src && had.has(src) ? Promise.resolve() : show(`/play/${LOOKS.includes(r.look ?? '') ? r.look : 'plain'}.webp`)).then(() => (src ? show(src) : undefined)).then(() => (src2 ? show(src2, r.change ?? 0) : undefined));
   }
   private hold(e: PointerEvent, r: Thing) {
     e.preventDefault(); this.held = r.id; this.svg.setPointerCapture(e.pointerId);
@@ -137,6 +141,35 @@ export class View {
         put(body, { d: `M${wave(y, 0, 3)}L${x + w} ${low}L${x} ${low}z` }); put(line, { d: `M${wave(y, 0, 3)}` });
         put(back, { d: `M${wave(y, 0, 3)}L${wave(y - Math.min(14, b.h * 3), 1.4, 2).split('L').reverse().join('L')}z` });
         glow.forEach((e, i) => { const at = y + 26 + i * 34; put(e, { d: `M${wave(at, i * 1.9, 7)}`, 'stroke-dasharray': `${90 + i * 26} ${70 + i * 40}`, 'stroke-dashoffset': ((now / 50) * (i % 2 ? 1 : -1)).toFixed(1), visibility: at < Math.min(low, (H + 6) * S) - 6 ? on : 'hidden' }); });
+      };
+    }
+    if (r.kind === 'spot') {
+      const ring = el('circle', { fill: 'none', stroke: '#fff', 'stroke-width': 3, class: 'ring' }, g), dot = el('circle', { r: 7, fill: '#fff', stroke: '#0b1a26', 'stroke-width': 3 }, g);
+      return (b, now) => {
+        const lit = r.line === this.line, k = (now / 1600) % 1, x = this.shot.x + (this.shot.w * v(r.x, 50)) / 100, y = this.shot.y + (this.shot.h * v(r.y, 50)) / 100;
+        b.x = x / S; b.y = y / S + 1; b.w = b.h = 2;
+        put(g, { visibility: this.hides(r) ? 'hidden' : 'visible' }); put(dot, { cx: x, cy: y }); put(ring, { cx: x, cy: y, r: 9 + k * 26, opacity: lit ? 1 - k : 0 });
+      };
+    }
+    if (r.kind === 'rain') {
+      // Three layers, the near one large and fast. The sky darkens with it.
+      const dark = el('rect', { fill: '#1b2836' }, g), far = [0, 1, 2].map((i) => el('path', { fill: 'none', stroke: '#e6f1ff', 'stroke-width': 1.2 + i * 0.9, 'stroke-linecap': 'round', opacity: 0.3 + i * 0.14 }, g)), drops = Array.from({ length: 420 }, (_, i) => ({ x: Math.random(), y: Math.random(), z: i % 3 }));
+      let was = 0;
+      return (_b, now) => {
+        const { x, y, w, h } = this.room, rate = Math.min(10, Math.max(0, v(r.rate, 5))), n = Math.round(rate * 42), dt = Math.min(0.05, (now - was) / 1000); was = now;
+        put(dark, { x, y, width: w, height: h, opacity: rate * 0.032 });
+        const d = ['', '', ''];
+        for (let i = 0; i < n; i++) { const p = drops[i], long = 14 + p.z * 11; p.y += dt * (1.1 + p.z * 0.5); if (p.y > 1.05) { p.y = -0.05; p.x = Math.random(); } const px = x + p.x * w * 1.1 - p.y * 40, py = y + p.y * h; d[p.z] += `M${px.toFixed(1)} ${py.toFixed(1)}l${(-long * 0.13).toFixed(1)} ${long}`; }
+        far.forEach((e, i) => put(e, { d: d[i] || 'M0 0' }));
+      };
+    }
+    if (r.kind === 'smoke') {
+      const puffs = Array.from({ length: 16 }, (_, i) => ({ e: el('circle', { fill: COLOURS[c === 'blue' ? 'white' : c][1], filter: 'url(#soft)' }, g), k: i / 16, side: Math.sin(i * 12.9) }));
+      let was = 0;
+      return (b, now) => {
+        const rate = Math.min(10, Math.max(0, v(r.rate, 5))), dt = Math.min(0.05, (now - was) / 1000), tall = Math.max(b.h, 14) * S; was = now;
+        if (r.find && r.x !== undefined) { b.x = (this.shot.x + (this.shot.w * Number(r.x)) / 100) / S; b.y = (this.shot.y + (this.shot.h * Number(r.y)) / 100) / S; }
+        for (const p of puffs) { p.k = (p.k + dt * 0.28) % 1; put(p.e, { cx: b.x * S + (p.side * b.w * S) / 2 * (0.5 + p.k * 0.7) + Math.sin(now / 900 + p.side * 9) * 8, cy: b.y * S - p.k * tall, r: 8 + p.k * 26, opacity: Math.sin(p.k * Math.PI) * 0.055 * rate }); }
       };
     }
     if (r.kind === 'icon' || r.kind === 'disc' || r.kind === 'box') {
@@ -211,13 +244,20 @@ export class View {
       }
     };
   }
+  /** A name whose sentence has not come, or whose spot in the picture is not found yet or lies outside of what is seen. */
+  private hides(r: Thing) { const x = this.shot.x + (this.shot.w * Number(r.x)) / 100; return r.x === undefined || !this.wide.length || this.line < (r.line ?? 1) || x < this.room.x + 10 || x > this.room.x + this.room.w - 10; }
   /** Whether something stands in water just now. */
   private wet(b: Box) { for (const p of this.parts.values()) if (p.r.kind === 'water') { const q = p.box; if (q.h > 0.5 && b.y > q.y - q.h + 0.3 && Math.abs(b.x - q.x) < q.w / 2) return true; } return false; }
   private middle(id: string) { const p = this.parts.get(id); if (!p) return null; const b = p.box.w > 0 ? p.box : boxOf(this.m, p.r); return { x: b.x * S, y: (b.y - b.h / 2) * S, r: Math.min(b.w, b.h) * 0.55 * S }; }
   frame(now: number) {
     // The place fills the whole room, however wide it is, and its ground stays at the bottom.
     const cw = this.svg.clientWidth || 1, ch = this.svg.clientHeight || 1, k = Math.min(cw / (W * S), ch / (H * S)), pw = Math.max(cw / k, (ch / k) * (16 / 9));
-    for (const e of this.wide) put(e, { x: (W * S - pw) / 2, y: H * S - (pw * 9) / 16, width: pw, height: (pw * 9) / 16 });
+    // Where the picture is wider than the room, it glides to what is being named.
+    const lit = [...this.parts.values()].find((p) => p.r.kind === 'spot' && p.r.line === this.line && p.r.x !== undefined), spare = Math.max(0, (pw - cw / k) / 2), to = lit && spare > 1 ? Math.max(-spare, Math.min(spare, pw * (0.5 - Number(lit.r.x) / 100))) : 0;
+    this.pan += (to - this.pan) * 0.05; this.pan = Math.max(-spare, Math.min(spare, this.pan));
+    this.shot = { x: (W * S - pw) / 2 + this.pan, y: H * S - (pw * 9) / 16, w: pw, h: (pw * 9) / 16 };
+    for (const e of this.wide) put(e, { x: this.shot.x, y: this.shot.y, width: pw, height: (pw * 9) / 16 });
+    this.room = { x: (W * S - cw / k) / 2, w: cw / k, y: H * S - ch / k, h: ch / k };
     if (this.after) put(this.after, { style: `opacity:${Math.min(1, Math.max(0, this.m.value(this.m.scene?.change, 0))).toFixed(3)}` });
     for (const p of this.parts.values()) {
       p.box = boxOf(this.m, p.r); p.move(p.box, now);
@@ -230,20 +270,21 @@ export class View {
   private tags() {
     // On a small screen the words stay as large as they have to be.
     const big = Math.min(1.9, Math.max(1, 13 / (22 * Math.min(this.svg.clientWidth / (W * S), this.svg.clientHeight / (H * S)) || 1)));
+    const left = Math.min(0, this.room.x), right = Math.max(W * S, this.room.x + this.room.w);
     const taken: Box[] = [], hit = (a: Box, b: Box) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
-    const solid = [...this.parts.values()].filter((p) => !['arrow', 'flow', 'rod', 'water'].includes(p.r.kind)).map((p) => ({ p, b: { x: (p.box.x - p.box.w / 2) * S, y: (p.box.y - p.box.h) * S, w: p.box.w * S, h: p.box.h * S } }));
+    const solid = [...this.parts.values()].filter((p) => !['arrow', 'flow', 'rod', 'water', 'rain', 'smoke', 'spot'].includes(p.r.kind)).map((p) => ({ p, b: { x: (p.box.x - p.box.w / 2) * S, y: (p.box.y - p.box.h) * S, w: p.box.w * S, h: p.box.h * S } }));
     for (const p of this.parts.values()) {
-      const say = p.r.label ? this.m.text(p.r.label) : '';
-      put(p.tag, { visibility: say && this.m.value(p.r.fade, 1) > 0.15 ? 'visible' : 'hidden' }); if (!say) continue;
+      const say = p.r.label ? this.m.text(p.r.label) : '', seen = !!say && this.m.value(p.r.fade, 1) > 0.15 && !(p.r.kind === 'spot' && this.hides(p.r)) && !(p.r.kind === 'arrow' && (p.g.getAttribute('visibility') === 'hidden' || this.m.value(p.r.y, 20) > H + 1));
+      put(p.tag, { visibility: seen ? 'visible' : 'hidden' }); if (!seen) continue;
       const [rect, text] = p.tag.children as unknown as [SVGElement, SVGTextElement];
       if (text.textContent !== say) text.textContent = say;
       put(text, { 'font-size': 22 * big });
       const w = text.getComputedTextLength() + 20 * big, h = 31 * big, flat = p.r.kind === 'arrow' || p.r.kind === 'flow' || p.r.kind === 'rod', b = p.box, mid = flat ? (() => { const g = (p.g as SVGGraphicsElement).getBBox(); return { x: g.x + g.width / 2, top: g.y, low: g.y + g.height, l: g.x, r: g.x + g.width }; })() : { x: b.x * S, top: (b.y - b.h) * S, low: b.y * S, l: (b.x - b.w / 2) * S, r: (b.x + b.w / 2) * S };
       const at: Record<string, [number, number]> = { under: [mid.x, mid.low + 8], over: [mid.x, mid.top - h - 8], right: [mid.r + w / 2 + 8, (mid.top + mid.low - h) / 2], left: [mid.l - w / 2 - 8, (mid.top + mid.low - h) / 2] };
-      const spot = (s: string): Box => ({ x: Math.min(W * S - w - 6, Math.max(6, at[s][0] - w / 2)), y: Math.min(H * S - h - 4, Math.max(6, at[s][1])), w, h });
+      const spot = (s: string): Box => ({ x: Math.min(right - w - 8, Math.max(left + 8, at[s][0] - w / 2)), y: Math.min(H * S - h - 4, Math.max(Math.min(0, this.room.y) + 6, at[s][1])), w, h });
       const cost = (s: string) => { const q = spot(s); return taken.reduce((n, t) => n + hit(q, t) * 3, 0) + solid.reduce((n, t) => n + (t.p === p ? 0 : hit(q, t.b)), 0); };
       // It stays on its side as long as that is good enough, so that it doesn't jump about.
-      const order = flat ? ['over', 'under', 'right', 'left'] : ['under', 'over', 'right', 'left'];
+      const order = flat || p.r.kind === 'spot' ? ['over', 'under', 'right', 'left'] : ['under', 'over', 'right', 'left'];
       if (!p.side || cost(p.side) > 500) p.side = order.map((s, i) => [s, cost(s) + i * 40] as const).sort((x, y) => x[1] - y[1])[0][0];
       const q = spot(p.side); taken.push(q);
       put(rect, { x: q.x, y: q.y, width: w, height: h }); put(text, { x: q.x + w / 2, y: q.y + 23 * big });

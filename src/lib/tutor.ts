@@ -1,3 +1,4 @@
+import { isFilm } from '../../shared/play/scene.ts';
 import { fits } from '../../shared/types.ts';
 import { isGoOn, added, isNod, isUnderstood, isUnsure, isUnfinished, command, isFiller, spokenOption, withoutStop } from '../../shared/commands.ts';
 import type { Cue, CueAsk } from '../../shared/cues.ts';
@@ -375,6 +376,8 @@ export class Tutor {
     if (this.state.photos[s.id] || (s.visual.type === 'photo' && s.visual.photo)) return true;
     const svg = this.state.pictures[s.id] ?? (s.visual.type === 'diagram' ? s.visual.svg : undefined);
     if (!svg) return false;
+    // A scene is there as soon as its world and first things are; later sentences need to know how it moves.
+    if (isFilm(svg)) return this.finished.has(s.id) || !this.drawing.has(s.id) || (n <= 1 ? svg.includes('"k":"thing"') : svg.includes(`"k":"try","label":"${n}"`));
     return this.finished.has(s.id) || !this.drawing.has(s.id) || [...svg.matchAll(/data-part="(\d+)"/g)].some((m) => Number(m[1]) >= n);
   }
   /** Whether waiting could still bring it. */
@@ -440,7 +443,7 @@ export class Tutor {
     this.set({ guess: any ? { slide: s.id, ask: g.ask, open: false, text, marks } : null });
     const svg = this.state.pictures[s.id] || (s.kind === 'made' && s.visual.type === 'diagram' && s.visual.svg) || '';
     let said: Line | null = null;
-    const ready = any ? this.api.guess(this.state.lesson!.id, i, { text, marks, svg, before: g.before }).then((l) => { said = l; }, (e) => console.error(e)) : null;
+    const ready = any ? this.api.guess(this.state.lesson!.id, i, { text, marks, svg: isFilm(svg) ? '' : svg, before: g.before }).then((l) => { said = l; }, (e) => console.error(e)) : null;
     if (ready) return async () => { await Promise.race([ready, this.rest(2500)]); if (said) await this.say(said); };
   }
   /** The learner drew a line on the picture. */

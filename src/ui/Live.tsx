@@ -1,3 +1,4 @@
+import { isFilm } from '../../shared/play/scene.ts';
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react';
 import { language } from '../../shared/languages.ts';
 import { roman } from '../../shared/roman.ts';
@@ -107,7 +108,9 @@ export function Live({ session, home, menu }: { session: Session; home: () => vo
 
 /** The guess that belongs to the slide on screen, and the tutor's picture there. */
 const guessOn = (s: State) => (s.view.kind === 'slide' && s.guess?.slide === s.view.slide.id ? s.guess : null);
-const svgOn = (s: State) => (s.view.kind === 'slide' && s.view.slide.kind === 'made' ? s.pictures[s.view.slide.id] || (s.view.slide.visual.type === 'diagram' && s.view.slide.visual.svg) || '' : '');
+/** The drawing on screen that can be drawn on. */
+const svgOn = (s: State) => { const a = artOn(s); return isFilm(a) ? '' : a; };
+const artOn = (s: State) => (s.view.kind === 'slide' && s.view.slide.kind === 'made' ? s.pictures[s.view.slide.id] || (s.view.slide.visual.type === 'diagram' && s.view.slide.visual.svg) || '' : '');
 
 function hint(s: State, t: ReturnType<typeof words>, noMic: boolean): string {
   if (s.mode === 'listen') return t.listening;

@@ -28,7 +28,8 @@ export type Visual =
   | { type: 'steps'; items: string[] }
   | { type: 'chart'; xLabel: string; yLabel: string; x: number[]; series: { name: string; values: number[] }[] }
   | { type: 'formula'; formula: string; parts: string[] }
-  | { type: 'diagram'; brief: string; labels: string[]; svg?: string; failed?: boolean }
+  /** With `film` it is a painted world that moves: `svg` then holds the rows of the scene (shared/play/scene.ts), one on each line. */
+  | { type: 'diagram'; brief: string; labels: string[]; svg?: string; failed?: boolean; film?: boolean }
   /** A real photo. `brief` is the drawing to make instead when no suitable photo is found. */
   | { type: 'photo'; search: string; shows: string; brief: string; labels: string[]; photo?: Photo }
   /** A 3D model from the library. While line n is spoken, the learner sees `shows[n]`: which part is lit, and how the model is set. */

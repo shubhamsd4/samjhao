@@ -1,7 +1,9 @@
 import { Fragment, useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { lazy, Suspense } from 'react';
+import { isFilm } from '../../shared/play/scene.ts';
 import type { MadeSlide as Made, Photo, Visual } from '../../shared/types.ts';
 
+const Film = lazy(() => import('./Film.tsx').catch((e) => { console.error('scene:', e); return { default: () => <></> }; }));
 const Model = lazy(() => import('./Model.tsx').catch((e) => { console.error('model:', e); return { default: () => <></> }; }));
 
 /** A slide the tutor made. Its picture builds up as each sentence is spoken. */
@@ -21,6 +23,7 @@ export function Picture({ visual: v, focus, reached, svg, photo, title, wait, hi
   if (real) return <Real photo={real} />;
   const art = svg || (v.type === 'diagram' ? v.svg : ''), failed = v.type === 'diagram' && v.failed;
   if (!art && !failed && svg !== '') return <Sketching text={wait} />;
+  if (isFilm(art)) return <Suspense fallback={<Sketching text={wait} />}><Film rows={art!} line={Number(focus[0]) || Math.max(1, reached)} title={title} /></Suspense>;
   if (art) return <Art svg={art} reached={reached} title={title} />;
   return <ul className={failed ? 'list' : 'list waiting'}>{v.labels.map((x, i) => <li key={i} className={look(i)}>{x}</li>)}</ul>;
 }

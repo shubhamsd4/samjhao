@@ -7,7 +7,7 @@ import { formula, words, type Formula, type Get } from './expr.ts';
 export type E = string | number;
 export type Sets = Record<string, E>;
 export type Row =
-  | { k: 'scene'; title: string; look?: string; place?: string; later?: string; change?: E; src?: string; src2?: string; mode?: 'live' | 'go'; ask?: string }
+  | { k: 'scene'; title: string; look?: string; place?: string; later?: string; change?: E; src?: string; src2?: string; /** The place itself is what the idea is about, so it is painted whole and not left empty. */ whole?: boolean; mode?: 'live' | 'go'; ask?: string }
   /** A picture of a real thing, asked for before anything else so that it is there sooner. Things name it by its id. */
   | { k: 'pic'; id: string; pic: string; later?: string }
   | { k: 'var'; id: string; label: string; min: number; max: number; value: number; step?: number; unit?: string }
@@ -20,8 +20,8 @@ export type Row =
   | { k: 'act'; label: string; set?: Sets }
   | { k: 'try'; label: string; say: string; set?: Sets; go?: boolean }
   | { k: 'tell'; if: E; say: string };
-export interface Thing { k: 'thing'; id: string; kind: string; icon?: string; color?: string; label?: string; x?: E; y?: E; w?: E; h?: E; turn?: E; fade?: E; level?: E; count?: E; rate?: E; from?: string; to?: string; x2?: E; y2?: E; drag?: string; bob?: boolean; /** What a real thing looks like, and what it turns into as `change` goes from 0 to 1. */ pic?: string; later?: string; change?: E; src?: string; src2?: string }
-export const KINDS = ['real', 'water', 'icon', 'disc', 'box', 'tank', 'pile', 'arrow', 'flow', 'rod'];
+export interface Thing { k: 'thing'; /** For a spot: what in the painted place it names, and from which sentence. Its x and y are then hundredths of that picture. */ find?: string; line?: number; id: string; kind: string; icon?: string; color?: string; label?: string; x?: E; y?: E; w?: E; h?: E; turn?: E; fade?: E; level?: E; count?: E; rate?: E; from?: string; to?: string; x2?: E; y2?: E; drag?: string; bob?: boolean; /** What a real thing looks like, and what it turns into as `change` goes from 0 to 1. */ pic?: string; later?: string; change?: E; src?: string; src2?: string }
+export const KINDS = ['real', 'water', 'rain', 'smoke', 'spot', 'icon', 'disc', 'box', 'tank', 'pile', 'arrow', 'flow', 'rod'];
 export const LOOKS = ['table', 'grass', 'room', 'lab', 'space', 'water', 'city', 'plain'];
 export const W = 100, H = 56, FLOOR = 48;
 const PARTS = ['x', 'y', 'w', 'h', 'turn', 'fade', 'level', 'count', 'rate', 'x2', 'y2', 'change'] as const;
@@ -49,6 +49,9 @@ export function readRow(line: string): Row | null {
   } catch { return null; }
   return null;
 }
+/** A drawing that is a scene, and not SVG. */
+export const isFilm = (art?: string) => !!art?.startsWith('{');
+export const sceneRows = (text: string) => text.split('\n').map(readRow).filter((r): r is Row => !!r);
 export const keyOf = (r: Row, n: number) => ('id' in r ? `${r.k === 'thing' || r.k === 'pic' ? r.k : 'value'}:${r.id}` : r.k === 'scene' ? 'scene' : `${r.k}:${'label' in r ? r.label : n}`);
 
 const made = new Map<E, Formula>();
@@ -141,7 +144,7 @@ export function problems(rows: Row[], lang = ''): string[] {
   const things = all(rows, 'thing'), vars = all(rows, 'var'), ids = new Set(things.map((x) => x.id));
   if (!m.scene) bad.push('There is no scene row.');
   if (!vars.length) bad.push('There is no var, so nothing can be changed.');
-  if (things.length < 2) bad.push('There are fewer than 2 things to see.');
+  if (!m.scene?.later && things.length < 2) bad.push("There are fewer than 2 things to see.");
   if (!all(rows, 'try').length) bad.push('There is no try row.');
   if (!m.live && !all(rows, 'act').length) bad.push('The mode is "go" but there is no act row to start it.');
   const check = (where: string, list: (string[] | undefined)[]) => { for (const id of new Set(list.flatMap((x) => x ?? []))) if (!m.knows(id)) bad.push(`${where} uses "${id}", which is not defined.`); };
@@ -162,24 +165,24 @@ export function problems(rows: Row[], lang = ''): string[] {
   const start = () => { const x = new Model(); rows.forEach((r) => x.add(r)); if (!x.live) x.go(all(rows, 'act')[0]?.set); return x; }, places = (x: Model) => things.flatMap((r) => PARTS.map((p) => x.value(r[p])));
   if (!m.live) { const x = start(), a = places(x); let far = 0; for (let n = 0; n < 100; n++) { x.step(0.05); places(x).forEach((v, i) => { far = Math.max(far, Math.abs(v - a[i])); }); } if (far < 2) bad.push('Nothing moves when the act starts it. A thing must depend on a state whose rate is not 0, such as a speed that is lost to friction.'); }
   { const x = start(); x.step(0.02); for (const r of all(rows, 'tell')) if (x.value(r.if)) bad.push(`tell "${r.if}" is already true at the start. It must become true only when the learner changes something or the run gets there.`); }
-  for (const r of things) if (!r.label && !['rod', 'box', 'water'].includes(r.kind)) bad.push(`${r.id} has no label.`);
+  for (const r of things) if (!r.label && !['rod', 'box', 'water', 'rain', 'smoke', 'spot'].includes(r.kind)) bad.push(`${r.id} has no label.`);
   // Everything that can be seen, at a few moments.
   const look = (set: Record<string, number>) => {
     const x = new Model(); rows.forEach((r) => x.add(r)); for (const [k, v] of Object.entries(set)) x.set(k, v);
     if (x.live) x.reset(); else { const s = new Map(x.vars); x.go(all(rows, 'act')[0]?.set); s.forEach((v, k) => { if (k in set) x.set(k, v); }); }
     const seen: string[] = [];
     for (let n = 0; n < 40; n++) { x.step(0.1); if (n % 8 === 7) seen.push(things.map((r) => PARTS.map((p) => (r[p] === undefined ? '' : x.value(r[p]).toFixed(1))).join() + (r.label ? x.text(r.label) : '')).join('|')); }
-    return seen.join('\n') + all(rows, 'graph').map((g) => g.lines.map((l) => [0.3, 1].map((q) => x.as(l.be, { [g.over]: q * 10 }).toFixed(1)))).join();
+    return seen.join('\n') + x.value(x.scene?.change).toFixed(1) + all(rows, 'graph').map((g) => g.lines.map((l) => [0.3, 1].map((q) => x.as(l.be, { [g.over]: q * 10 }).toFixed(1)))).join();
   };
   for (const v of vars) if (look({ [v.id]: v.min }) === look({ [v.id]: v.max })) bad.push(`Moving "${v.id}" changes no thing on the stage. Something the learner sees must depend on it.`);
   // A slider has to change what is seen, not only what is written.
   const enough = (v: string, lo: number, hi: number) => {
-    const at = (x: number) => { const y = new Model(); rows.forEach((r) => y.add(r)); y.set(v, x); if (y.live) y.reset(); else { y.go(all(rows, 'act')[0]?.set); y.set(v, x); } const seen: number[] = []; for (let n = 0; n < 50; n++) { y.step(0.1); if (n % 10 === 9) things.forEach((r) => PARTS.forEach((p) => seen.push(y.value(r[p])))); } return seen; };
+    const at = (x: number) => { const y = new Model(); rows.forEach((r) => y.add(r)); y.set(v, x); if (y.live) y.reset(); else { y.go(all(rows, 'act')[0]?.set); y.set(v, x); } const seen: number[] = []; for (let n = 0; n < 50; n++) { y.step(0.1); if (n % 10 === 9) { things.forEach((r) => PARTS.forEach((p) => seen.push(y.value(r[p])))); PARTS.forEach((p) => seen.push(p === 'change' ? y.value(y.scene?.change) : 0)); } } return seen; };
     const a = at(lo), b = at(hi), need: Record<string, number> = { x: 3, y: 3, w: 3, h: 3, x2: 3, y2: 3, turn: 12, fade: 0.25, level: 0.15, count: 2, rate: 1.5, change: 0.3 };
     return a.some((x, i) => Math.abs(x - b[i]) >= need[PARTS[i % PARTS.length]]);
   };
   if (!bad.length) for (const v of vars) if (!enough(v.id, v.min, v.max)) bad.push(`From one end of "${v.id}" to the other, things on the stage hardly change. Scale it so that they move, grow or fill by at least 10 of the 100 units. Check the units of the formula too.`);
-  const stay = things.filter((r) => !['arrow', 'flow', 'rod', 'water'].includes(r.kind)), box = stay.map((r) => ({ r, b: boxOf(m, r) }));
+  const stay = things.filter((r) => !['arrow', 'flow', 'rod', 'water', 'rain', 'smoke', 'spot'].includes(r.kind)), box = stay.map((r) => ({ r, b: boxOf(m, r) }));
   for (const { r, b } of box) if (b.x < 0 || b.x > W || b.y - b.h < -4 || b.y > H + 1) bad.push(`${r.id} is outside the stage at the start (x ${b.x.toFixed(0)}, y ${b.y.toFixed(0)}).`);
   for (let a = 0; a < box.length; a++) for (let c = a + 1; c < box.length; c++) {
     const p = box[a], q = box[c], w = Math.min(p.b.x + p.b.w / 2, q.b.x + q.b.w / 2) - Math.max(p.b.x - p.b.w / 2, q.b.x - q.b.w / 2), h = Math.min(p.b.y, q.b.y) - Math.max(p.b.y - p.b.h, q.b.y - q.b.h);

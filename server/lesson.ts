@@ -1,3 +1,4 @@
+import { film } from './film.ts';
 import { BODIES, bodyFor, note, settle, sheet } from '../shared/play/bodies.ts';
 import { fits, wishesOf } from '../shared/types.ts';
 import { randomUUID } from 'node:crypto';
@@ -71,13 +72,14 @@ You sit next to one learner. Short sentences, at most 18 words each, one idea pe
 }
 
 const VISUAL = obj({
-  type: { type: 'string', enum: ['points', 'compare', 'steps', 'chart', 'formula', 'diagram', 'photo', 'model'] },
+  type: { type: 'string', enum: ['points', 'compare', 'steps', 'chart', 'formula', 'diagram', 'scene', 'photo', 'model'] },
   items: list(str, 0, 6), values: list(num, 0, 12), values2: list(num, 0, 12), names: list(str, 0, 2), unit: str, formula: str, brief: str, search: str, shows: str,
 });
-type RawVisual = { type: Visual['type']; items: string[]; values: number[]; values2: number[]; names: string[]; unit: string; formula: string; brief: string; search?: string; shows?: string };
+type RawVisual = { type: Visual['type'] | 'scene'; items: string[]; values: number[]; values2: number[]; names: string[]; unit: string; formula: string; brief: string; search?: string; shows?: string };
 
 export const VISUAL_GUIDE = `Pick the one picture that explains the idea best. Fill the fields it needs and leave the others empty ([] or "").
-- "diagram": the usual choice. A drawn, moving scene of real things: a book on a table with two equal arrows, a trolley speeding up, coins piling up, a leaf taking in light. An abstract idea gets a concrete scene too. ONE simple scene with 1 to 3 objects, never several scenes side by side and never faint copies. brief = at most 50 words: which objects, where, what moves and which way, and what each spoken line adds; items = the 1 to 5 short labels on it (a formula such as "F = m a" can be one).
+- "scene": try this first. A small world painted like a film, with 1 to 3 real things in a real place, that you move while you talk: rain falls harder and a river rises over the fields, a plant wilts as its water goes, a loaded boat sinks lower, a ball flies further. Use it for every idea in which something real changes because of something else: more or less, faster, fuller, heavier, hotter, with and without. Choose what happens in the world, seen from the side, over a cutaway with arrows. Not for symbols, words, maps, a named person, small parts with names, or anything that needs exact lines or angles. brief = at most 50 words: the place, the things, and what changes in them at each spoken line; items = 1 to 3 short labels for the things.
+- "diagram": the usual choice when a scene does not fit. A drawn, moving scene of real things: a book on a table with two equal arrows, a trolley speeding up, coins piling up, a leaf taking in light. An abstract idea gets a concrete scene too. ONE simple scene with 1 to 3 objects, never several scenes side by side and never faint copies. brief = at most 50 words: which objects, where, what moves and which way, and what each spoken line adds; items = the 1 to 5 short labels on it (a formula such as "F = m a" can be one).
 - "photo": a real photo, when the learner should see what something real LOOKS like: a real person, place, building, monument, event, artwork, animal, plant, instrument or object. Always use it instead of a drawing when the idea is about who a real, named person is, or what they did at a real place or event. Never use it for how or why something works, where a drawing teaches better. search = 2 to 5 English words to find it in a photo library, starting with the exact name; shows = one sentence: exactly who or what must be in it. Also fill brief and items as for "diagram": the drawing to make if no photo is found. That drawing never shows the face of a real person.
 - "compare": 2 to 4 amounts of the same thing. items = labels, values = the true numbers, unit.
 - "chart": how something changes. items = numbers on the x axis as text, values = first line, values2 = second line or [], names = the lines' names, unit = y axis.
@@ -108,7 +110,7 @@ export function toVisual(v: RawVisual): Visual {
   }
   if (v.type === 'formula' && v.formula.trim()) return { type: 'formula', formula: v.formula.trim(), parts: items };
   if (v.type === 'photo' && v.search?.trim() && v.brief.trim()) return { type: 'photo', search: v.search.trim().slice(0, 80), shows: (v.shows || v.search).trim(), brief: v.brief.trim(), labels: items.slice(0, 5) };
-  if ((v.type === 'diagram' || v.type === 'photo') && v.brief.trim()) return { type: 'diagram', brief: v.brief.trim(), labels: items.slice(0, 5) };
+  if ((v.type === 'diagram' || v.type === 'scene' || v.type === 'photo') && v.brief.trim()) return { type: 'diagram', brief: v.brief.trim(), labels: items.slice(0, 5), ...(v.type === 'scene' ? { film: true } : {}) };
   if (v.type === 'steps' && n >= 2) return { type: 'steps', items: items.slice(0, 5) };
   return { type: 'points', items: n ? items.slice(0, 4) : [v.brief || v.formula].filter(Boolean) };
 }
@@ -184,7 +186,7 @@ const GUESS_RULES = `slide.guess: most people guess wrong about this idea, so st
 - before = the number of the line that first shows the outcome, 2 or 3. The lines before it only set the scene. That line and the ones after it show what really happens, and why.
 - ask = one short question, at most 14 words, about what will happen in the picture. It can be answered in a few words, or by drawing on the picture: which way, where to, how far, which one, how high. Do not hint at the answer, and do not say that it is surprising.
 - The title, the lines before the outcome and the labels must not give the outcome away.
-- The visual must be a "diagram", or the "model" if there is one. A diagram's brief says what is there before the outcome, and what is added by the line that shows it.
+- The visual must be a "diagram" or a "scene", or the "model" if there is one. The brief says what is there before the outcome, and what is added by the line that shows it.
 - If the outcome cannot be seen in one picture, use before = 0 and ask = "".
 `;
 
@@ -554,6 +556,11 @@ export async function draw(s: MadeSlide, onPart?: (svg: string) => void, used: s
   const v = s.visual;
   if (v.type !== 'diagram' || v.svg || v.failed) return !!(v.type === 'diagram' && v.svg);
   if (!hasClaude()) { v.failed = true; return false; }
+  if (v.film) {
+    const rows = await film({ title: s.title, brief: v.brief, labels: v.labels, lines: s.lines.map((l) => l.caption), guess: s.guess?.before }, onPart).catch((e) => { if (e.name === 'BudgetError') throw e; console.error('scene:', e.message); return null; });
+    if (rows) { v.svg = rows; return true; }
+    delete v.film;
+  }
   try { const svg = await drawDiagram({ title: s.title, brief: v.brief, labels: v.labels, lines: s.lines.map((l) => l.caption), quiz: /^q/.test(s.id), guess: s.guess?.before }, onPart); if (svg) v.svg = svg; else v.failed = true; }
   catch (e) { console.error('diagram failed:', (e as Error).message); v.failed = true; }
   return !!v.svg;
