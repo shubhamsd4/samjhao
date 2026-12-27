@@ -86,8 +86,8 @@ describe('fixed lines', () => {
     expect(x.voice.said.filter((s) => s !== 'SERVER' && !/^i[12] /.test(s))).toEqual([]);
   });
   it('no line for the voice is written in the code', () => {
-    // languages.ts only describes the languages to the writer.
-    const files = ['server', 'shared', 'src'].flatMap((d) => (fs.readdirSync(path.join(import.meta.dirname, '..', d), { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f) && f !== 'languages.ts').map((f) => path.join(import.meta.dirname, '..', d, f)));
+    // languages.ts only describes the languages to the writer, and examples.ts only shows it two finished scenes.
+    const files = ['server', 'shared', 'src'].flatMap((d) => (fs.readdirSync(path.join(import.meta.dirname, '..', d), { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f) && f !== 'languages.ts' && !f.endsWith(path.join('play', 'examples.ts'))).map((f) => path.join(import.meta.dirname, '..', d, f)));
     const literal = [/\bsay:\s*(['"])(?!\1)/, /\bsay:\s*`[^`$]*\p{L}{3}/u, /\b(say|sayNowLine|speak|spokenLine|careFor|prompt|speech|startSpeech)\(\s*['"`]\p{L}/u, /voice\??\.play\(\s*['"`]/, /\bPHRASES\b/];
     const found = files.flatMap((f) => fs.readFileSync(f, 'utf8').split('\n').flatMap((row, i) => (literal.some((x) => x.test(row)) ? [`${path.relative(path.join(import.meta.dirname, '..'), f)}:${i + 1} ${row.trim().slice(0, 140)}`] : [])));
     expect(found).toEqual([]);

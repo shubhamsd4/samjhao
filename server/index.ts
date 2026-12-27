@@ -15,6 +15,7 @@ import { readVideo, videoId } from './youtube.ts';
 import { activity } from './home.ts';
 import { describe, isFrame, look, readWork } from './look.ts';
 import { watch } from './watch.ts';
+import { playRoutes } from './play.ts';
 import { learnWays } from './ways.ts';
 import { advance, buildLesson, diagramSlides, draw, newLesson } from './lesson.ts';
 import { compare, guessOf, isGuess } from './guess.ts';
@@ -502,6 +503,7 @@ function spoken(c: Context, key: string) {
   return stream(c, async (out) => { try { for await (const b of bits) await out.write(new Uint8Array(b)); } catch { c.env?.outgoing?.destroy?.(); } });
 }
 
+playRoutes(app);
 app.all('/api/*', (c) => c.json({ error: 'Not found.' }, 404));
 
 const server = createServer();
