@@ -217,7 +217,7 @@ export class Model3D implements Viewer {
     }
     const clip = this.part ? undefined : this.moves[this.move]?.clip, busy = !!clip?.uses?.length;
     for (const p of this.pieces) {
-      const mine = !p.id ? 0 : p.id === this.part || clip?.uses?.includes(p.id) ? 1 : clip?.helps?.includes(p.id) ? 0.35 : 0, l = p.look; l.glow.value += (mine - l.glow.value) * k; l.dim.value += (((this.part || busy) && !mine ? 1 : 0) - l.dim.value) * k; l.gone.value += ((this.away(p) ? 1 : 0) - l.gone.value) * k;
+      const mine = !p.id ? 0 : p.id === this.part || clip?.uses?.includes(p.id) ? 1 : clip?.helps?.includes(p.id) ? 0.35 : 0, l = p.look; l.glow.value += (mine * (this.body.glow ?? 1) - l.glow.value) * k; l.dim.value += (((this.part || busy) && !mine ? 1 : 0) - l.dim.value) * k; l.gone.value += ((this.away(p) ? 1 : 0) - l.gone.value) * k;
       l.cut.value = this.body.cutaway ? 0 : this.shownOpen; l.shift.value.copy(p.away).multiplyScalar(this.shownApart); p.meshes.forEach((m) => { m.visible = l.gone.value < 0.95; });
     }
     if (this.goal) {

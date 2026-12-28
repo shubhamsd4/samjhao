@@ -6,6 +6,11 @@ import { BODY } from './models/body.ts';
 import { BRAIN } from './models/brain.ts';
 import { ENGINE } from './models/engine.ts';
 import { EYE } from './models/eye.ts';
+import { BUTTERFLYLIFE } from './models/butterflylife.ts';
+import { BUTTERFLY } from './models/butterfly.ts';
+import { FROGLIFE } from './models/froglife.ts';
+import { FROG } from './models/frog.ts';
+import { HONEYBEE } from './models/honeybee.ts';
 import { HEART } from './models/heart.ts';
 import { ANIMALCELL } from './models/animalcell.ts';
 import { BACTERIUM } from './models/bacterium.ts';
@@ -22,6 +27,11 @@ export const BODIES: Record<string, Body> = {
   muscles: MUSCLE,
   engine: ENGINE,
   computer: COMPUTER,
+  butterflylife: BUTTERFLYLIFE,
+  butterfly: BUTTERFLY,
+  froglife: FROGLIFE,
+  frog: FROG,
+  honeybee: HONEYBEE,
   bacterium: BACTERIUM,
   plantcell: PLANTCELL,
   animalcell: ANIMALCELL,

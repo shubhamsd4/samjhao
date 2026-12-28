@@ -107,3 +107,9 @@ test.each([
   ['bacterium', ['What is a bacterial cell?', 'Cell wall of bacteria', 'बैक्टीरिया क्या है', 'ব্যাকটেরিয়ার গঠন', 'பாக்டீரியாவின் அமைப்பு', 'బ్యాక్టీరియా', 'जिवाणू म्हणजे काय', 'બેક્ટેરિયા', 'ಬ್ಯಾಕ್ಟೀರಿಯಾ', 'ബാക്ടീരിയ', 'ਬੈਕਟੀਰੀਆ', 'ବ୍ୟାକ୍ଟେରିଆ']],
 ])('%s: the right cell in every language', (id, texts) => { for (const x of texts) expect(bodyFor(x)?.id, x).toBe(id); });
 test('a cell that is not alive brings no model', () => { for (const x of ['Dry cell kaise kaam karta hai', 'Solar cell', 'Battery ke cell', 'Cell phone', 'विद्युत सेल', 'மின் செல்', 'Excellent work']) expect(bodyFor(x), x).toBeNull(); });
+test.each([
+  ['Titli ke pankh', 'butterfly'], ['तितलियाँ कैसे उड़ती हैं', 'butterfly'], ['பட்டாம்பூச்சியின் இறக்கை', 'butterfly'], ['Life cycle of a butterfly', 'butterflylife'], ['तितली का जीवन चक्र', 'butterflylife'], ['প্রজাপতির জীবনচক্র', 'butterflylife'], ['సీతాకోకచిలుక జీవిత చక్రం', 'butterflylife'], ['फुलपाखराचं जीवनचक्र', 'butterflylife'], ['ಚಿಟ್ಟೆಯ ಜೀವನ ಚಕ್ರ', 'butterflylife'], ['ചിത്രശലഭത്തിന്റെ ജീവിതചക്രം', 'butterflylife'], ['caterpillar kya khaati hai', 'butterflylife'],
+  ['How a frog hops', 'frog'], ['मेंढक', 'frog'], ['ব্যাঙের পা', 'frog'], ['ବେଙ୍ଗର ଗୋଡ଼', 'frog'], ['Frog life cycle', 'froglife'], ['metamorphosis in a frog', 'froglife'], ['मेंढक का जीवन चक्र', 'froglife'], ['தவளையின் வாழ்க்கை சுழற்சி', 'froglife'], ['દેડકાનું જીવનચક્ર', 'froglife'], ['tadpole', 'froglife'],
+  ['Madhumakkhi shahad kaise banati hai', 'honeybee'], ['मधुमक्खियाँ', 'honeybee'], ['தேனீக்கள்', 'honeybee'], ['ਮਧੂ ਮੱਖੀਆਂ', 'honeybee'],
+])('%s brings up %s', (x, id) => { expect(bodyFor(x)?.id).toBe(id); });
+test('the water cycle, a bank and Bengaluru bring up no animal', () => { for (const x of ['The water cycle', 'जीवन क्या है', 'ব্যাঙ্ক কীভাবে কাজ করে', 'ବେଙ୍ଗାଲୁରୁ']) expect(bodyFor(x)).toBeNull(); });
