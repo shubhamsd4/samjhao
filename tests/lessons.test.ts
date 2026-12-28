@@ -22,7 +22,7 @@ test.each(LANGUAGES)('the ready lessons are whole in $id', (l) => {
   for (const [id, x] of Object.entries(lib.lessons)) { expect(x, id).toHaveLength(5); expect(new Set(x).size, id).toBe(5); }
   const all = [...Object.values(lib.ui), ...Object.values(lib.subjects), ...Object.values(lib.chapters), ...Object.values(lib.lessons).flat()];
   expect(all.filter((x) => !x.trim())).toEqual([]);
-  if (l.id !== 'hinglish') expect(all.filter((x) => !own.test(x) && !/^(DNA|\{n\})$/.test(x))).toEqual([]);
+  if (l.id !== 'hinglish') expect(all.filter((x) => !own.test(x) && !/^[\d, ]+$/.test(x) && !/^(DNA|\{n\})$/.test(x))).toEqual([]);
 });
 test('a lesson is found by its name in any of the languages they mix, however it is spelled', () => {
   expect(seek(read('ta'), 'volcano')).toContain('volcano'); expect(seek(read('hinglish'), 'jwaalamukhi')).toContain('volcano'); expect(seek(read('hi'), 'दिल')).toContain('heart'); expect(seek(read('en'), 'xyzzy')).toEqual([]);

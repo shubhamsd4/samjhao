@@ -38,6 +38,11 @@ export const CARDS: Record<string, Card> = {
   fractions: { year: 6, find: 'fractions half quarter pizza', model: 'fractions' },
   graph: { year: 9, find: 'graph coordinate algebra line', model: 'graph' },
   angles: { year: 6, find: 'angle triangle degree geometry', model: 'angles' },
+  pythagoras: { year: 10, find: 'pythagoras triangle theorem geometry', model: 'pythagoras' },
+  circle: { year: 7, find: 'circle pi radius area geometry', model: 'circle' },
+  internet: { year: 8, find: 'internet network wifi web', model: 'internet' },
+  binary: { year: 11, find: 'binary bits numbers', model: 'binary' },
+  code: { year: 8, find: 'coding programming loop algorithm', model: 'code' },
 };
 export interface Subject { id: string; /** What its shelf shows. */ first: string[]; chapters: Record<string, string[]> }
 export const SUBJECTS: Subject[] = [
@@ -59,12 +64,13 @@ export const SUBJECTS: Subject[] = [
     matter: ['atom', 'molecules', 'states', 'periodic'],
     reactions: ['bond', 'acid'],
   } },
-  { id: 'maths', first: ['fractions', 'angles'], chapters: {
-    shapes: ['solids', 'angles'],
+  { id: 'maths', first: ['pythagoras', 'fractions', 'circle', 'angles'], chapters: {
+    shapes: ['solids', 'angles', 'pythagoras', 'circle'],
     numbers: ['fractions', 'graph'],
   } },
-  { id: 'computer', first: ['computer'], chapters: {
+  { id: 'computer', first: ['internet', 'binary', 'code', 'computer'], chapters: {
     hardware: ['computer'],
+    internet: ['internet', 'binary', 'code'],
   } },
 ];
 /** Right under the chat box. */

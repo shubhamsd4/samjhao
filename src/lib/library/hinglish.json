@@ -37,7 +37,8 @@
   "reactions": "Reactions",
   "shapes": "Shapes",
   "numbers": "Numbers",
-  "hardware": "Hardware"
+  "hardware": "Hardware",
+  "internet": "Internet aur code"
  },
  "lessons": {
   "heart": [
@@ -291,6 +292,41 @@
    "Kon ko naapte kaise hain?",
    "Triangle ke kon jodo",
    "Ghadi mein kitne degree hote hain?"
+  ],
+  "pythagoras": [
+   "Pythagoras",
+   "Seedhi ki lambai bina naape kaise pata chalegi?",
+   "3, 4, 5 ka triangle dikhao",
+   "Yeh rule kyun chalta hai?",
+   "Yeh kahan kaam aata hai?"
+  ],
+  "circle": [
+   "Vritt aur pi",
+   "Pi har gol cheez mein kyun aata hai?",
+   "Pahiye ko ek baar ghumao",
+   "Radius aur diameter mein kya farak hai?",
+   "Gole ka area kaise nikalte hain?"
+  ],
+  "internet": [
+   "Internet",
+   "Message ek second mein itni door kaise pahunchta hai?",
+   "Wi-Fi kya karta hai?",
+   "Website kahan rakhi hoti hai?",
+   "Samundar ke neeche cable kyun hai?"
+  ],
+  "binary": [
+   "0 aur 1",
+   "Computer sirf 0 aur 1 se sab kuch kaise karta hai?",
+   "Mera naam 0 aur 1 mein likho",
+   "5 ko binary mein kaise likhte hain?",
+   "Bit aur byte kya hai?"
+  ],
+  "code": [
+   "Code",
+   "Code likhne par app kaise chalta hai?",
+   "Loop kya hota hai?",
+   "Agar-warna wala code dikhao",
+   "Bug kya hota hai?"
   ]
  }
 }

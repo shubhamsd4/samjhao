@@ -37,7 +37,8 @@
   "reactions": "Reactions",
   "shapes": "Shapes",
   "numbers": "Numbers",
-  "hardware": "Hardware"
+  "hardware": "Hardware",
+  "internet": "Internet and code"
  },
  "lessons": {
   "heart": [
@@ -291,6 +292,41 @@
    "How do you measure an angle?",
    "Add up the angles of a triangle",
    "How many degrees are there in a clock face?"
+  ],
+  "pythagoras": [
+   "Pythagoras",
+   "How do you find the length of a ladder without measuring it?",
+   "Show the 3, 4, 5 triangle",
+   "Why does this rule work?",
+   "Where is it useful?"
+  ],
+  "circle": [
+   "Circles and pi",
+   "Why does pi turn up in every round thing?",
+   "Roll a wheel once",
+   "What is the difference between radius and diameter?",
+   "How do you find the area of a circle?"
+  ],
+  "internet": [
+   "The internet",
+   "How does a message travel so far in one second?",
+   "What does Wi-Fi do?",
+   "Where is a website kept?",
+   "Why are there cables under the sea?"
+  ],
+  "binary": [
+   "0 and 1",
+   "How does a computer do everything with just 0 and 1?",
+   "Write my name in 0s and 1s",
+   "How do you write 5 in binary?",
+   "What are bits and bytes?"
+  ],
+  "code": [
+   "Code",
+   "How does writing code make an app work?",
+   "What is a loop?",
+   "Show me some if-else code",
+   "What is a bug?"
   ]
  }
 }
