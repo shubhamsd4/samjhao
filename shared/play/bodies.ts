@@ -7,9 +7,13 @@ import { BRAIN } from './models/brain.ts';
 import { ENGINE } from './models/engine.ts';
 import { EYE } from './models/eye.ts';
 import { HEART } from './models/heart.ts';
+import { ANIMALCELL } from './models/animalcell.ts';
+import { BACTERIUM } from './models/bacterium.ts';
+import { PLANTCELL } from './models/plantcell.ts';
 import { MUSCLE } from './models/muscles.ts';
 export type { Body, Clip, Knob, Part } from './card.ts';
 
+// When a text fits two models the first wins, so one that many lessons mention, such as the animal cell, is last.
 export const BODIES: Record<string, Body> = {
   heart: HEART,
   body: BODY,
@@ -18,11 +22,14 @@ export const BODIES: Record<string, Body> = {
   muscles: MUSCLE,
   engine: ENGINE,
   computer: COMPUTER,
+  bacterium: BACTERIUM,
+  plantcell: PLANTCELL,
+  animalcell: ANIMALCELL,
 };
 
 /** The model a text is about, if the library has one. An entry of several words needs all of them, in any order, and wins over single words. */
 export const bodyFor = (text: string): Body | null => {
-  const has = [...new Set(text.normalize('NFC').toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [])], all = Object.values(BODIES), many = (w: string) => w.includes(' ');
+  const has = [...new Set(text.normalize('NFC').toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [])], all = Object.values(BODIES).filter((b) => !b.not?.some((w) => has.some((h) => h.startsWith(w.normalize('NFC'))))), many = (w: string) => w.includes(' ');
   const word = (w: string) => w.normalize('NFC').split(' ').every((x) => has.includes(x)), stem = (w: string) => w.normalize('NFC').split(' ').every((x) => has.some((h) => h.startsWith(x)));
   return all.find((b) => b.words.some((w) => many(w) && word(w)) || b.stems.some((w) => many(w) && stem(w))) ?? all.find((b) => b.words.some(word) || b.stems.some(stem)) ?? null;
 };
