@@ -34,6 +34,7 @@ import { SOLAR } from './models/solarsystem.ts';
 import { PRISM } from './models/prism.ts';
 import { SOUND } from './models/sound.ts';
 import { GRAVITY } from './models/gravity.ts';
+import { PULLEY } from './models/pulley.ts';
 import { LENS } from './models/lens.ts';
 export type { Body, Clip, Kind, Knob, Part } from './card.ts';
 
@@ -66,6 +67,7 @@ export const BODIES: Record<string, Body> = {
   lens: LENS,
   sound: SOUND,
   gravity: GRAVITY,
+  pulley: PULLEY,
   states: STATES,
   atom: ATOM,
   twocircuits: TWOCIRCUITS,
