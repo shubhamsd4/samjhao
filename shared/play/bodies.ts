@@ -23,6 +23,7 @@ import { PLANTCELL } from './models/plantcell.ts';
 import { MUSCLE } from './models/muscles.ts';
 import { PHOTOSYNTHESIS } from './models/photosynthesis.ts';
 import { SEED } from './models/seed.ts';
+import { WATERCYCLE } from './models/watercycle.ts';
 import { FLOWER } from './models/flower.ts';
 import { STATES } from './models/states.ts';
 import { ATOM } from './models/atom.ts';
@@ -63,6 +64,7 @@ export const BODIES: Record<string, Body> = {
   flower: FLOWER,
   seed: SEED,
   states: STATES,
+  watercycle: WATERCYCLE,
   atom: ATOM,
   twocircuits: TWOCIRCUITS,
   circuit: CIRCUIT,
