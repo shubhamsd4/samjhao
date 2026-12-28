@@ -34,6 +34,7 @@ import { SOLAR } from './models/solarsystem.ts';
 import { ACID } from './models/acid.ts';
 import { BOND } from './models/bond.ts';
 import { FRACTIONS } from './models/fractions.ts';
+import { GRAPH } from './models/graph.ts';
 import { PERIODIC } from './models/periodic.ts';
 export type { Body, Clip, Kind, Knob, Part } from './card.ts';
 
@@ -55,6 +56,7 @@ export const BODIES: Record<string, Body> = {
   bond: BOND,
   periodic: PERIODIC,
   fractions: FRACTIONS,
+  graph: GRAPH,
   molecules: MOLECULES,
   solids: SOLID,
   seasons: SEASONS,
