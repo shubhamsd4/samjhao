@@ -81,6 +81,10 @@ export class Model3D implements Viewer {
           // Behind a cut, the inner side of a hollow shape is shown as a flat face, so it looks solid.
           if (!gl_FrontFacing && uCut > 0.02) outgoingLight = diffuseColor.rgb * 0.95;
           outgoingLight = mix(outgoingLight, vec3(dot(outgoingLight, vec3(0.3, 0.6, 0.1))) * vec3(0.6, 0.65, 0.75), uDim * 0.7);
+          // Something see-through steps back when another part is lit, and gets fuller when it is lit itself.
+          #ifndef OPAQUE
+            diffuseColor.a = mix(diffuseColor.a * (1.0 - 0.5 * uDim), min(1.0, diffuseColor.a + 0.3), uGlow);
+          #endif
           float edge = 0.4;
           #ifdef STANDARD
             edge = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.0);
@@ -110,6 +114,11 @@ export class Model3D implements Viewer {
     const c = p.middle.clone().add(p.look.shift.value), right = V(1, 0, 0).applyQuaternion(this.camera.quaternion), up = V(0, 1, 0).applyQuaternion(this.camera.quaternion);
     for (const [r, n] of [[0, 1], [0.35, 6], [0.7, 8], [0.92, 10]]) for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2 + 0.6, q = c.clone().addScaledVector(right, Math.cos(a) * r * p.r).addScaledVector(up, Math.sin(a) * r * p.r).project(this.camera), h = this.meet(q.x, q.y);
+      if (h?.id === p.id) { this.mark = { mesh: h.mesh, at: h.mesh.worldToLocal(h.point) }; return; }
+    }
+    // A part of many pieces far from each other has nothing in its middle: then the pieces themselves are tried.
+    const big = p.meshes.filter((m) => m.visible); for (let i = 0; i < 48 && big.length; i++) {
+      const m = big[i % big.length], n = m.geometry.attributes.position.count, q = m.getVertexPosition(Math.floor(((i * 0.618) % 1) * n), V()).applyMatrix4(m.matrixWorld).add(p.look.shift.value).project(this.camera), h = Math.abs(q.x) < 0.95 && Math.abs(q.y) < 0.95 ? this.meet(q.x, q.y) : null;
       if (h?.id === p.id) { this.mark = { mesh: h.mesh, at: h.mesh.worldToLocal(h.point) }; return; }
     }
   }
