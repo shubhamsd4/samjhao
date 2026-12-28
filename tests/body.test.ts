@@ -84,3 +84,10 @@ test('the best angle of a part is only where the learner begins: an angle that i
   const b = { ...BODIES.heart, knobs: [...BODIES.heart.knobs, { id: 'zoom', label: '', min: 50, max: 400, value: 100, unit: '%', means: '', free: true }], best: { lv: { open: 40, turn: 30, zoom: 200 } } }, s = settle(b, [note(b, 'lv'), note(b, 'lv turn=90 zoom=100'), note(b, 'lv open=100'), note(b, 'rv'), note(b, 'lv turn=-90')]);
   expect(s.map((x) => [x.at.open, x.at.turn, x.at.zoom])).toEqual([[40, 30, 200], [40, 90, 100], [40, 90, 100], [40, undefined, undefined], [40, -90, 200]]);
 });
+
+test.each([
+  ['animalcell', ['What is a cell?', 'कोशिका क्या है', 'Koshika ke andar kya hota hai', 'কোষ কী', 'செல் என்றால் என்ன', 'కణం అంటే ఏమిటి', 'पेशी म्हणजे काय', 'કોષ શું છે', 'ಜೀವಕೋಶ ಎಂದರೇನು', 'കോശം എന്താണ്', 'ਸੈੱਲ ਕੀ ਹੈ', 'କୋଷ କଣ']],
+  ['plantcell', ['Plant cell ke parts', 'पादप कोशिका की संरचना', 'पौधे की कोशिका', 'Paudhe ki koshika', 'উদ্ভিদ কোষের গঠন', 'தாவர செல்லின் அமைப்பு', 'మొక్క కణం', 'वनस्पती पेशीची रचना', 'વનસ્પતિ કોષની રચના', 'ಸಸ್ಯ ಜೀವಕೋಶ', 'സസ്യകോശം', 'ਪੌਦਾ ਸੈੱਲ', 'ଉଦ୍ଭିଦ କୋଷ', 'How chloroplasts catch solar energy']],
+  ['bacterium', ['What is a bacterial cell?', 'Cell wall of bacteria', 'बैक्टीरिया क्या है', 'ব্যাকটেরিয়ার গঠন', 'பாக்டீரியாவின் அமைப்பு', 'బ్యాక్టీరియా', 'जिवाणू म्हणजे काय', 'બેક્ટેરિયા', 'ಬ್ಯಾಕ್ಟೀರಿಯಾ', 'ബാക്ടീരിയ', 'ਬੈਕਟੀਰੀਆ', 'ବ୍ୟାକ୍ଟେରିଆ']],
+])('%s: the right cell in every language', (id, texts) => { for (const x of texts) expect(bodyFor(x)?.id, x).toBe(id); });
+test('a cell that is not alive brings no model', () => { for (const x of ['Dry cell kaise kaam karta hai', 'Solar cell', 'Battery ke cell', 'Cell phone', 'विद्युत सेल', 'மின் செல்', 'Excellent work']) expect(bodyFor(x), x).toBeNull(); });
