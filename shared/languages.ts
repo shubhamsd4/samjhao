@@ -22,3 +22,13 @@ export function spokenIn(text: string, lang: Lang): Lang {
   return own !== 'Latin' && /^[^\p{L}]*([a-z'’-]+[^\p{L}]+){3}/iu.test(text) && !/[^\u0000-\u024F\u2000-\u206F\u20B9]/u.test(text) ? 'en' : lang;
 }
 export const language = (id: string) => LANGUAGES.find((l) => l.id === id) ?? LANGUAGES[0];
+
+const MARATHI = new Set('आहे आहेत आणि म्हणजे म्हणून नाही नाहीत पण मध्ये काय कसा कशी कसे आपण आपला आपली आपले तुम्ही तुला तुझा तुझी तुझे मला त्याचा त्याची त्याचे त्यांच्या त्यांच्यात त्याच्या तिथे इथे खूप फक्त झाला झाली झाले होतो होता येतो येते जाते करतो करते असतो असते असतात साठी सुद्धा चला बघा'.split(' '));
+const HINDI = new Set('है हैं हूँ और नहीं में का की के को से यह ये वह वो क्या क्यों लेकिन पर भी तो यानी यहाँ वहाँ आप तुम हम अपना अपनी अपने था थी थे गया गई रहा रही रहे होता सबसे इसे उसे'.split(' '));
+/** Whether a line is in another language than the lesson. Hindi and Marathi share their letters, so those two are told apart by their most common words. */
+export function strayed(text: string, lang: Lang): boolean {
+  const own = language(lang).script;
+  if (own !== 'Devanagari') return own !== 'Latin' && !new RegExp(`\\p{Script=${own}}`, 'u').test(text) && spokenIn(text, lang) !== lang && spokenIn(text, lang) !== 'en';
+  const words = text.split(/[^\p{L}\p{M}]+/u), mr = words.filter((w) => MARATHI.has(w)).length, hi = words.filter((w) => HINDI.has(w)).length;
+  return lang === 'mr' ? hi > mr : mr > hi;
+}

@@ -10,8 +10,9 @@ import { claude, drawDiagram, hasClaude, SKETCH } from './claude.ts';
 import { findPhoto } from './photos.ts';
 import { searchWeb } from './web.ts';
 import { forScreen, forVoice } from './words.ts';
-import { language, type Lang } from '../shared/languages.ts';
+import { language, strayed, type Lang } from '../shared/languages.ts';
 import { teacher, type TeacherId } from '../shared/teachers.ts';
+import { inLang } from './cues.ts';
 import { PITCH_GUIDE, PITCH_SCHEMA, pitchRules, readPitch } from './pitch.ts';
 import { LEVELS, type Level, type Pitch } from '../shared/level.ts';
 import type { Block, Cite, Learner, Lesson, Line, MadeSlide, Page, Progress, Quiz, Slide, Source, Step, Visual } from '../shared/types.ts';
@@ -70,7 +71,7 @@ export const manner = (l?: Pick<Lesson, 'wishes' | 'pitch'> | null) => pitchRule
 export function voiceRules(lang: Lang, who?: TeacherId): string {
   const l = language(lang), t = teacher(who);
   const script = l.script === 'Latin' ? '' : l.script === 'Devanagari'
-    ? ' Write Hindi or Marathi words in Devanagari and English words in Latin letters, like: "Light glass में जाते ही slow हो जाती है।" Never write Hindi words in Latin letters.' + (l.roman ? ' Write names of people and places in Latin letters with a capital, like "Gandhi ji" and "South Africa".' : '')
+    ? (lang === 'mr' ? ' Write Marathi words in Devanagari and English words in Latin letters, like: "Light glass मध्ये जाताच slow होतो." Every line is Marathi, never Hindi.' : ' Write Hindi words in Devanagari and English words in Latin letters, like: "Light glass में जाते ही slow हो जाती है।" Never write Hindi words in Latin letters. Every line is Hindi, never Marathi.') + (l.roman ? ' Write names of people and places in Latin letters with a capital, like "Gandhi ji" and "South Africa".' : '')
     : ` Write ${l.script} script; keep technical English words in Latin letters.`;
   return `Language: ${l.say}.${script}${lang === 'en' ? ' Every sentence you say is in English. Hindi examples in these instructions only show the kind of thing meant, and an Indian name says nothing about the language.' : ''}
 You are ${t.name}, ${t.man ? 'a man: use masculine verb forms for yourself' : 'a woman: use feminine verb forms for yourself'}. Your manner: ${t.manner} Keep this manner in everything you say, but facts, numbers and the asked format always come first.
@@ -189,12 +190,12 @@ const justSlide = (s: { properties: Record<string, unknown> }) => obj({ slide: s
 const GUESS = obj({ before: num, ask: str });
 const STEP = obj({
   slide: MADE,
-  quiz: obj({ ask: str, right_option: str, wrong_options: list(str, 2, 2), why_right: str, why_wrong: str, picture: obj({ brief: str, labels: list(str, 0, 3), real: { type: 'boolean' } }) }),
+  quiz: obj({ ask: str, right_option: str, wrong_options: list(str, 2, 2), why_right: str, why_wrong: str, picture: obj({ brief: str, labels: list(str, 0, 3), real: { type: 'boolean' }, shows: list(str, 0, 2) }) }),
   explain: obj({ ask: str, must_say: list(str, 1, 3) }),
   again: MADE,
 });
 type Guess = { before: number; ask: string };
-interface RawStep { slide: RawMade & { guess?: Guess }; quiz: { ask: string; right_option: string; wrong_options: string[]; why_right: string; why_wrong: string; picture: { brief: string; labels: string[]; real?: boolean } }; explain: { ask: string; must_say: string[] }; again: RawMade }
+interface RawStep { slide: RawMade & { guess?: Guess }; quiz: { ask: string; right_option: string; wrong_options: string[]; why_right: string; why_wrong: string; picture: { brief: string; labels: string[]; real?: boolean; shows?: string[] } }; explain: { ask: string; must_say: string[] }; again: RawMade }
 
 /** The guess comes before the lines, so the teaching never runs past the place where it has to stop. */
 const STEP_WITH_GUESS = { ...STEP, properties: { ...STEP.properties, slide: obj({ title: str, visual: VISUAL, guess: GUESS, lines: list(LINE, 2, 4) }) } };
@@ -224,7 +225,7 @@ focus = the number of the item each sentence is about (1, 2, 3).
 ${guess ? GUESS_RULES : ''}
 ${!check ? 'Write only the slide. Do not ask the learner anything.\n' : `quiz: one real situation in which the learner has to USE the takeaway to decide, work out or predict something. Speak to them as "you", in a situation that this very person could truly be in, as hard as their level calls for. ask: at most 28 words, with every fact needed to work it out.
 Test before you write it: someone who only remembers the lesson's story must not be able to answer, and someone who understood the principle must. Never retell what was taught with another person, place or object in it, never "X does what Y did, so what does X do?", never ask for a name, date or amount. right_option is clearly and only correct. The two wrong_options are mistakes real learners make, and are clearly wrong. Options: at most 7 words each, similar length, no "all of these". why_right: one sentence about what the picture then shows. why_wrong: one sentence that gently names the likely mix-up, without giving a lecture.
-quiz.picture: brief = the situation in the question as a scene to draw, without any hint of the answer, and then what to add to it that shows why the right answer is right. labels = at most 3 short ones, none of which gives the answer away. If a picture could not help, brief = "". real = true when it shows a place, people's things, nature or anything else that could be photographed: it is then painted like a film still, first as the situation and later with the answer. real = false only when it needs exact shapes, arrows, forces, angles, a circuit, a graph or numbers.
+quiz.picture: brief = the situation in the question as a scene to draw, without any hint of the answer, and then what to add to it that shows why the right answer is right. labels = at most 3 short ones, none of which gives the answer away. If a picture could not help, brief = "". real = true when it shows a place, people's things, nature or anything else that could be photographed: it is then painted like a film still, first as the situation and later with the answer. real = false only when it needs exact shapes, arrows, forces, angles, a circuit, a graph or numbers.${model || bodyFor(about) ? ' When slide.visual is the "model", the quiz shows that same model again, so ask something it can help to work out, and write quiz.picture.shows in place of the brief: exactly 2 notes, written like the items of the model. The first is how it stands while they think, with nothing lit or opened that gives the answer away. The second lights up what shows why the right answer is right. Then brief = "" and labels = [].' : ''} Without the model, shows = [].
 
 explain: ask the learner to explain the idea back in their own words (one short question). must_say = the 1 to 3 key points a correct answer needs, in English, each one short and checkable. Do not demand words the question doesn't ask for.
 
@@ -240,7 +241,7 @@ const spread = (options: string[], seed: number) => { const at = seed % options.
  * Writes one idea's slide, quiz and second explanation. The slide's lines come first in the reply,
  * so `onSlide` can hand them over while the rest is still being written.
  */
-export async function writeStep(ideas: Idea[], i: number, sources: Source[], lang: Lang, who: TeacherId, kind: Lesson['kind'], topic: string, onSlide?: (s: Slide, more: boolean, clip?: Step['clip']) => void, fit = '', pitch?: Pitch, model?: string): Promise<Step> {
+export async function writeStep(ideas: Idea[], i: number, sources: Source[], lang: Lang, who: TeacherId, kind: Lesson['kind'], topic: string, onSlide?: (s: Slide, more: boolean, clip?: Step['clip']) => void, fit = '', pitch?: Pitch, model?: string, /** Nobody tries again after this one, so it is taken as it comes. */ last = false): Promise<Step> {
   const idea = ideas[i], before = ideas.slice(0, i).map((x) => x.title).join('; ');
   let shown = '', cite: Cite | undefined, clip: Step['clip'];
   if (kind === 'pdf') {
@@ -264,7 +265,7 @@ export async function writeStep(ideas: Idea[], i: number, sources: Source[], lan
   }
   const guess = !!idea.guess_first, check = idea.check !== false;
   const conflict = sources.length > 1 ? `\n\nTHE OTHER DOCUMENTS (mention one only if it disagrees or adds a memorable trick; name it when you do)\n${sources.map((s) => `${s.name}: ${s.pages.flatMap((p) => p.blocks.map((b) => b.text)).join(' ').slice(0, 5000)}`).join('\n')}` : '';
-  const user = `${topic ? `The learner asked for: ${topic}\n` : ''}Idea ${i + 1}: ${idea.title}\nWhat to understand: ${idea.about}\n${idea.takeaway ? `TAKEAWAY: ${idea.takeaway}\n` : ''}Already taught: ${before || 'nothing yet'}\n${fit}\n${shown}${conflict}`;
+  const user = `${topic ? `The learner asked for: ${topic}\n` : ''}Idea ${i + 1}: ${idea.title}\nWhat to understand: ${idea.about}\n${idea.takeaway ? `TAKEAWAY: ${idea.takeaway}\n` : ''}Already taught: ${before || 'nothing yet'}\n${fit}\n${shown}${conflict}\n\n${inLang(lang)}`;
   let given = 0, whole = false;
   const show = (r: RawStep['slide'], more: boolean) => { const s: MadeSlide = { ...toMade(r, `s${i + 1}`), ...(cite ? { cite } : {}) }; const g = toGuess(r.guess, s); if (g) s.guess = g; polishSlide(s, lang); onSlide?.(s, more, clip); return s; };
   const raw = await write<RawStep>({ label: 'step', system: stepPrompt(lang, who, kind, guess, check, pitch, `${topic} ${idea.title} ${idea.about}`, model), user, schema: check ? (guess ? STEP_WITH_GUESS : STEP) : justSlide(guess ? STEP_WITH_GUESS : STEP), maxTokens: 3500 }, (soFar) => {
@@ -273,9 +274,13 @@ export async function writeStep(ideas: Idea[], i: number, sources: Source[], lan
     const at = inside(soFar, 'slide'), lines = finishedItems<RawMade['lines'][0]>(at, 'lines'), title = finished<string>(at, 'title'), visual = finished<RawVisual>(at, 'visual'), stop = finished<Guess>(at, 'guess');
     whole = !!finished(at, 'lines');
     if (lines.length <= given && !whole) return;
+    // A slide in the wrong language is written again before anyone hears it.
+    if (!last && lines.some((x) => strayed(x.say, lang))) return;
     given = lines.length;
     if (title && visual && lines.length) show({ title, visual, lines, guess: stop }, !whole);
   });
+  const off = last ? undefined : [raw.slide, ...(check ? [raw.again] : [])].flatMap((x) => x.lines.map((y) => y.say)).concat(check ? [raw.quiz.ask, raw.quiz.why_right, raw.quiz.why_wrong, raw.explain.ask] : []).find((x) => strayed(x, lang));
+  if (off) throw new Error(`written in another language than ${lang}: ${off.slice(0, 60)}`);
   if (!check) {
     if (raw.slide.lines.length < 2) throw new Error('the lesson step came back incomplete');
     const told: Step = { ...blank(i, idea, where(sources, idea.refs)), state: 'full', ...(clip ? { clip } : {}) };
@@ -286,12 +291,20 @@ export async function writeStep(ideas: Idea[], i: number, sources: Source[], lan
   const { options, answer } = spread([raw.quiz.right_option, ...raw.quiz.wrong_options.slice(0, 2)], i * 2 + 1);
   const line = (say: string): Line => ({ say, caption: say, focus: [] });
   const quiz: Quiz = { ask: raw.quiz.ask, say: raw.quiz.ask, options, answer, right: line(raw.quiz.why_right), wrong: line(raw.quiz.why_wrong) };
-  const pic = raw.quiz.picture;
-  if (pic.brief.trim()) quiz.picture = { id: `q${i + 1}`, kind: 'made', title: quiz.ask, visual: { type: 'diagram', ...(pic.real ? { film: true } : {}), brief: `${pic.brief.trim()} The right answer is: ${raw.quiz.right_option}`, labels: pic.labels.map((x) => x.trim()).filter(Boolean).slice(0, 3) }, lines: [line(quiz.ask), line(raw.quiz.why_right)] };
+  const pic = raw.quiz.picture, taught = toVisual(raw.slide.visual);
+  // The model they have just learned from is there at once. A new drawing would keep them waiting.
+  if (taught.type === 'model') quiz.picture = { id: `q${i + 1}`, kind: 'made', title: quiz.ask, visual: quizModel(taught, pic.shows), lines: [line(quiz.ask), line(raw.quiz.why_right)] };
+  else if (pic.brief.trim()) quiz.picture = { id: `q${i + 1}`, kind: 'made', title: quiz.ask, visual: { type: 'diagram', ...(pic.real ? { film: true } : {}), brief: `${pic.brief.trim()} The right answer is: ${raw.quiz.right_option}`, labels: pic.labels.map((x) => x.trim()).filter(Boolean).slice(0, 3) }, lines: [line(quiz.ask), line(raw.quiz.why_right)] };
   const step: Step = { ...blank(i, idea, where(sources, idea.refs)), state: 'full', ...(clip ? { clip } : {}), quiz, again: toMade(raw.again, `a${i + 1}`), explain: { ask: line(raw.explain.ask), mustSay: raw.explain.must_say } };
   polishRest(step, lang);
   step.slide = show(raw.slide, false);
   return step;
+}
+
+/** The slide's own model for its quiz: first with nothing lit, because a name could give the answer away, then with what shows the answer. */
+export function quizModel(v: Extract<Visual, { type: 'model' }>, shows: string[] = []): Visual {
+  const b = BODIES[v.body], [first, then] = settle(b, [{ ...note(b, shows[0] ?? 'whole'), part: '' }, note(b, shows[1] ?? '')]);
+  return { type: 'model', body: v.body, shows: [first, shows[1]?.trim() ? then : v.shows.at(-1)!] };
 }
 
 /** The place to stop and let the learner guess, if there is a picture that can wait. */
@@ -402,7 +415,7 @@ async function fill(lesson: Lesson, i: number, tell: (p: Progress) => void, fit 
         if (owner !== n || !here()) return;
         steps[i] = { ...steps[i], slide: named(slide), ...(clip ? { clip } : {}), state: 'slide', more };
         tell({ type: 'step', index: i, step: steps[i] });
-      }, [lesson.web && !basic ? webFacts(lesson) : '', fit, !i && lesson.intro.length ? `You have just opened the lesson aloud with: "${lesson.intro.map((x) => x.caption).join(' ')}" Carry straight on from there: do not repeat it or its example, and settle its puzzle if this idea answers it.` : ''].filter(Boolean).join('\n'), lesson.pitch, lesson.model);
+      }, [lesson.web && !basic ? webFacts(lesson) : '', fit, !i && lesson.intro.length ? `You have just opened the lesson aloud with: "${lesson.intro.map((x) => x.caption).join(' ')}" Carry straight on from there: do not repeat it or its example, and settle its puzzle if this idea answers it.` : ''].filter(Boolean).join('\n'), lesson.pitch, lesson.model, n > 1);
       if (!here()) return;
       steps[i] = { ...s, ...keep, slide: owner === n ? named(s.slide) : steps[i].slide, again: { ...s.again, id: `a-${tag}` } };
       if (steps[i].quiz.picture) steps[i].quiz.picture!.id = `q-${tag}`;

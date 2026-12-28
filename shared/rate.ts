@@ -26,9 +26,11 @@ export function lasts(head: Uint8Array, size: number): number | null {
   return kbps ? (size * 8) / (kbps * 1000) : null;
 }
 
-/** What a line is sped up by, so that it is not slower than this teacher usually speaks. Never slowed down, and never by much. */
+/** What a line is sped up by when the voice service dragged it. A line that is only a little slow, or has many pauses in it, is left as it is: a rushed teacher is worse than a slow one. */
 export function evened(text: string, seconds: number | null, teacher: string): number {
   const n = syllables(text), usual = 4.85 * (TEACHERS.find((t) => t.id === teacher)?.pace ?? 1);
   if (!seconds || n < 5) return 1;
-  return Math.min(1.35, Math.max(1, +((usual * seconds) / n).toFixed(2)));
+  // The rest after a comma or a full stop is not slow speech.
+  const talk = Math.max(seconds * 0.6, seconds - 0.3 * (text.trim().match(/[,;:.!?।…](?=\s)/g)?.length ?? 0));
+  return Math.min(1.15, Math.max(1, +((0.85 * usual * talk) / n).toFixed(2)));
 }

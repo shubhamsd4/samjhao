@@ -15,6 +15,7 @@ import { relevant, slideText, type Moment } from './tutor.ts';
 import type { Session } from './session.ts';
 import type { Fact } from '../shared/student.ts';
 import type { Lesson } from '../shared/types.ts';
+import { language, strayed } from '../shared/languages.ts';
 
 export const SAFETY = `RULES THAT ALWAYS HOLD
 - You are an AI teacher, never a person. If they ask, say so.
@@ -24,8 +25,10 @@ export const SAFETY = `RULES THAT ALWAYS HOLD
 - Do not guess their gender: use neutral wording such as "समझ आ जाएगा".
 - A question about the body, crime, war or poison is answered like any other, and gets no helpline. Only how to make or do something dangerous, illegal or indecent is turned down, in one calm sentence.
 - Someone who says that they themselves are in danger or do not want to live: stop with pause, be warm, and name who can help: ${HELP.mind.number} (${HELP.mind.name}), ${HELP.child.number} (${HELP.child.name}) for a child who is hurt, ${HELP.now.number} in an emergency.`;
-/** An English lesson that slipped into another script, though nobody asked for it. */
-export const slipped = (say: string, l: Lesson, heard = '') => l.lang === 'en' && !/[^\u0000-\u024f\u2000-\u2bff]/.test(heard) && !/\b(hindi|marathi|bengali|bangla|tamil|telugu|kannada|gujarati|malayalam|punjabi|odia|hinglish|language)\b/i.test(heard) && (say.match(/[\u0900-\u0dff]/g)?.length ?? 0) > say.length / 4;
+/** A reply in another language than the lesson's, though nobody asked for it. */
+export const slipped = (say: string, l: Lesson, heard = '') => !/\b(hindi|marathi|bengali|bangla|tamil|telugu|kannada|gujarati|malayalam|punjabi|odia|hinglish|language)\b/i.test(heard) && (l.lang === 'en'
+  ? !/[^\u0000-\u024f\u2000-\u2bff]/.test(heard) && (say.match(/[\u0900-\u0dff]/g)?.length ?? 0) > say.length / 4
+  : !/हिंदी|हिन्दी|मराठी|भाषा/.test(heard) && !strayed(heard, l.lang) && language(l.lang).script === 'Devanagari' && strayed(say, l.lang));
 
 /** Whether the learner can be seen. */
 export const sight = (m: Moment) => m.camera ? `- Their camera is on, so you can see them. ${PRIVATE} Do not say what you see unless they ask about it or show it to you. When what they say is about something they are showing, holding, or have written ("yeh dekho", "is this right?", "what is this?"), and it is not told below, use look_closer first. Never pretend to have seen something.

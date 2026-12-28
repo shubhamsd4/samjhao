@@ -17,6 +17,8 @@ export class Voice {
   /** What each line is sped up by, once its length is known. */
   private even = new Map<string, number>();
   private pace = 1;
+  /** What the line that is playing is sped up by. It is settled when the line starts, so the speed never jumps in the middle of a sentence. */
+  private by = 1;
   private lips = new Mouth();
   private sounding = false;
   constructor(private lang: string, private teacher: string) { this.audio.preservesPitch = true; }
@@ -44,7 +46,6 @@ export class Voice {
   }
   private async keep(text: string, b: Blob) {
     this.even.set(text, evened(text, lasts(new Uint8Array(await b.slice(0, 4).arrayBuffer()), b.size), this.teacher));
-    if (this.now === text) this.speed(this.pace);
     return URL.createObjectURL(b);
   }
   private pump() { while (this.running < 3 && this.queue.length) this.go(); }
@@ -72,6 +73,7 @@ export class Voice {
     if (this.stopNow !== mine) return result;
     this.audio.volume = 1;
     this.now = text;
+    this.by = this.even.get(text) ?? 1;
     this.sounding = false;
     let begun = false;
     const start = () => { if (!begun && this.stopNow === mine) { begun = true; onStart(); } };
@@ -101,7 +103,7 @@ export class Voice {
   async ready(text: string) { const c = this.clip(text); await Promise.race([c.live, c.whole]); }
   /** Near-silence the moment someone starts to speak, before it's known whether they really did. */
   duck(on: boolean) { this.audio.volume = on ? 0.06 : 1; }
-  speed(x: number) { this.pace = x; this.audio.playbackRate = this.audio.defaultPlaybackRate = x * (this.even.get(this.now) ?? 1); }
+  speed(x: number) { this.pace = x; this.audio.playbackRate = this.audio.defaultPlaybackRate = x * this.by; }
   close() { this.stop(); this.queue = []; for (const c of this.clips.values()) c.whole.then(URL.revokeObjectURL, () => {}); this.clips.clear(); }
 }
 const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';

@@ -34,7 +34,7 @@ export function Picture({ visual: v, focus, reached, svg, photo, title, wait, fi
 function Sketching({ text }: { text: string }) {
   return (
     <div className="sketching" role="status">
-      <svg viewBox="0 0 860 640" aria-hidden>
+      <svg viewBox="0 0 860 640" preserveAspectRatio="xMidYMax meet" aria-hidden>
         <rect className="sheet" x="6" y="6" width="848" height="628" rx="28" />
         {SKETCH.map((d, i) => <path key={i} className="line" d={d} pathLength={1} style={{ '--i': i } as CSSProperties} />)}
         {SKETCH.map((d, i) => <g key={i} className="pencil" style={{ '--i': i, offsetPath: `path("${d}")` } as CSSProperties}><path d="M0 0 9 -27 62 -80 80 -62 27 -9Z" /><path d="M9 -27 27 -9" /></g>)}
