@@ -113,7 +113,7 @@ async function see(what: string, name: string) {
   if (has('move')) b.clips?.forEach((c, i) => [0, 50].forEach((moment) => add(`move ${i + 1} (${c.id}), moment ${moment}`, go('', { move: i + 1, moment }))));
   b.kinds?.forEach((k, i) => { add(`kind ${i + 1} (${k.id})`, go('', { kind: i + 1 })); if (has('moment') && !b.knobs.find((k) => k.id === 'moment')!.free) add(`kind ${i + 1}, moment 100`, go('', { kind: i + 1, moment: 100 })); });
   for (const p of b.parts) {
-    const at = settle(b, [go(p.id)], plain)[0], s = { ...at, at: { ...at.at, moment: 0, ...(has('beat') ? { beat: 0 } : {}) } }, title = `${p.id}: ${p.en}`, lit = shoot(v, { title, ...s }), dot = v.spot(p.id);
+    const at = settle(b, [go(p.id)], plain)[0], s = { ...at, at: { moment: 0, ...at.at, ...(has('beat') ? { beat: 0 } : {}) } }, title = `${p.id}: ${p.en}`, lit = shoot(v, { title, ...s }), dot = v.spot(p.id);
     // The same view without the light. What differs is what the learner sees of this part.
     const aside = [...s.hide, ...(b.clears?.[p.id] ?? [])]; v.hidden = new Set(aside); v.show('', false); for (let i = 0; i < 25; i++) v.frame(0.1); const off = document.createElement('canvas'); off.width = W; off.height = H; off.getContext('2d')!.drawImage(v.renderer.domElement, 0, 0, W, H);
     v.hidden = new Set([...aside, p.id]); for (let i = 0; i < 25; i++) v.frame(0); v.frame(1.5); const gone = document.createElement('canvas'); gone.width = W; gone.height = H; gone.getContext('2d')!.drawImage(v.renderer.domElement, 0, 0, W, H);
