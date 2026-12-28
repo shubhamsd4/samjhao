@@ -75,3 +75,7 @@ test.each(LANGUAGES)('$id: every part of every model has a name in its own scrip
 });
 test.each(['dil kaise kaam karta hai', 'How the heart works', 'हृदय कैसे काम करता है', 'হৃদয় কীভাবে কাজ করে', 'হৃৎপিণ্ডের কাজ', 'இதயத்தின் வேலை', 'గుండె ఎలా పనిచేస్తుంది', 'हृदयाचं काम', 'હૃદય કેવી રીતે કામ કરે છે', 'ಹೃದಯದ ಕೆಲಸ', 'ഹൃദയത്തിന്റെ ജോലി', 'ਦਿਲ ਕਿਵੇਂ ਕੰਮ ਕਰਦਾ ਹੈ', 'ହୃଦୟ କିପରି କାମ କରେ'])('the heart is found in: %s', (x) => { expect(bodyFor(x)?.id).toBe('heart'); });
 test('other words that look like it are left alone', () => { for (const x of ['दिल्ली का इतिहास', 'ਦਿੱਲੀ', 'हरा पौधा']) expect(bodyFor(x)).toBeNull(); });
+test('a word brings up one model only', () => { const all = Object.values(BODIES).flatMap((b) => b.words.map((w) => w.normalize('NFC'))); expect(all.filter((w, i) => all.indexOf(w) !== i)).toEqual([]); });
+test('every inside part, best view and cutaway is about something the model has', () => {
+  for (const b of Object.values(BODIES)) { const ids = b.parts.map((p) => p.id), knobs = b.knobs.map((k) => k.id); for (const id of [...b.inside, ...Object.keys(b.best ?? {})]) expect(ids).toContain(id); for (const v of Object.values(b.best ?? {})) for (const k of Object.keys(v)) expect(knobs).toContain(k); if (b.inside.length) expect(knobs.includes('open') || knobs.includes('apart')).toBe(true); }
+});

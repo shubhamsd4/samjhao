@@ -1,0 +1,44 @@
+/** What a 3D model's card says. One file in shared/play/models for each model; the skill add-3d-model tells how to write one. */
+import type { Lang } from '../languages.ts';
+
+export interface Part { id: string; /** In Hinglish. */ name: string; en: string; /** The model file's own names for it. */ nodes: string[] }
+export interface Knob { id: string; label: string; min: number; max: number; value: number; unit: string; means: string; /** Only set when somebody asks: otherwise the model finds its own view. */ free?: boolean; /** Goes round: 270 is the same as -90. */ round?: boolean }
+export interface Body {
+  id: string;
+  /** Words that a lesson about it has in it, in every language. */
+  words: string[];
+  /** Beginnings of such words, for languages that add endings to them. */
+  stems: string[];
+  /** Parts that can only be seen when it is open or pulled apart. */
+  inside: string[];
+  /** The settings a part needs to be seen at all, when open at 100 is not right for it. They always win. */
+  best?: Record<string, Record<string, number>>;
+  name: string; ask: string; file: string; credit: string; source: string; licence: string;
+  /** What we did to the file, because most licences ask us to say so: gave it colour and movement, or only made it fit. */
+  changed?: 'moves' | 'fits';
+  parts: Part[];
+  /** What the parts are called in every other language, in the order of `parts`. */
+  names: Record<Exclude<Lang, 'en' | 'hinglish'>, string[]>;
+  knobs: Knob[]; facts: string; tries: string[];
+  /** A model with a viewer of its own, because it does something no file can hold. All others share one. */
+  viewer?: 'heart';
+  /** The way the cut looks, as x (right), y (up), z (to the learner). Straight at the learner when left out. */
+  cut?: [number, number, number];
+  /** For a file that brings its own cutaway: the pieces that go when it is opened, and those that only show then. It is not cut with a plane. */
+  cutaway?: { goes: string[]; comes: string[] };
+  /** The file's animation to play. All of them when left out. */
+  clip?: string;
+}
+
+/** Every model can be turned to an exact angle. */
+export const TURNS: Knob[] = [
+  { id: 'turn', label: 'Ghumao', min: -180, max: 180, value: 0, unit: '°', free: true, round: true, means: "the side it is looked at from, in degrees: 0 is the front, 90 the body's own left side, 180 the back, -90 its right side. Set it only for a wish about the side or the angle; otherwise the lit part is turned to the learner by itself" },
+  { id: 'tilt', label: 'Jhukao', min: -80, max: 80, value: 0, unit: '°', free: true, means: 'how high it is looked at from, in degrees: 80 is from above, 0 level, -80 from below. Set it only for such a wish' },
+];
+/** What the shared viewer can do with any file. A card takes those that show something in its model. */
+export const ZOOM: Knob = { id: 'zoom', label: 'Paas lao', min: 50, max: 400, value: 100, unit: '%', free: true, means: 'how close it is: 100 is the usual view of the lit part, 200 twice as close, 50 from further away. Set it only for such a wish' };
+export const OPEN: Knob = { id: 'open', label: 'Andar dekho', min: 0, max: 100, value: 0, unit: '%', means: 'how far the front is cut away: 0 is whole, 100 is cut through the middle and shows the inside' };
+export const APART: Knob = { id: 'apart', label: 'Alag karo', min: 0, max: 100, value: 0, unit: '%', means: 'how far the parts are pulled away from each other: 0 is put together, 100 shows every part by itself' };
+/** Only for a file that has an animation. */
+export const SPEED: Knob = { id: 'speed', label: 'Raftaar', min: 0, max: 200, value: 100, unit: '%', means: 'how fast it moves: 100 is as made, 20 is slow motion, 0 stands still' };
+export const MOMENT: Knob = { id: 'moment', label: 'Yahan roko', min: 0, max: 100, value: 0, unit: '%', free: true, means: 'holds the movement still at one moment: 0 is its beginning, 50 its middle, 100 its end. Setting speed lets it run on' };

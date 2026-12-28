@@ -4,6 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Body } from '../../shared/play/bodies.ts';
+import type { Viewer } from './viewer.ts';
 import { moment, type Moment } from '../../shared/play/beat.ts';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -51,7 +52,7 @@ const WAYS = [
 const ROOMS: Record<string, [number, number]> = { ra: [0, 2], rv: [0, 4], la: [1, 2], lv: [1, 4] };
 const DOTS = 260;
 
-export class Heart3D {
+export class Heart3D implements Viewer {
   readonly renderer: THREE.WebGLRenderer; readonly scene = new THREE.Scene(); readonly camera = new THREE.PerspectiveCamera(32, 1, 0.1, 60); readonly look: OrbitControls;
   bpm = 72; open = 0; speed = 1; phase = 0; now: Moment = moment(0, 72); part = '';
   /** Parts that are taken away. They dissolve, and come back the same way. */
@@ -64,6 +65,10 @@ export class Heart3D {
   readonly cut = new THREE.Plane(FACE.clone().negate(), 9);
   private dots!: THREE.Points; private flow = WAYS.flatMap((_, w) => Array.from({ length: DOTS }, (_x, i) => ({ w, u: i / DOTS, off: V(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(0.3), pace: 0.8 + Math.random() * 0.4 })));
   private goal: { eye: THREE.Vector3; to: THREE.Vector3 } | null = null; private shownOpen = 0;
+
+  private to: Record<string, number> | null = null;
+  /** Goes to these settings little by little. */
+  set(at: Record<string, number>) { this.to = at; this.open = at.open / 100; }
 
   constructor(readonly canvas: HTMLCanvasElement, readonly body: Body) {
     const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }));
@@ -120,7 +125,7 @@ export class Heart3D {
           { float f0 = fbm(vec3(swirl.x * 9.0, swirl.y * 26.0, swirl.z * 9.0)) * 0.03; vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition); vec3 r1 = cross(py, normal), r2 = cross(normal, px); float det = dot(px, r1); vec3 g = sign(det) * (dFdx(f0) * r1 + dFdy(f0) * r2); normal = normalize(abs(det) * normal - g); }`)
         .replace('#include <opaque_fragment>', `
           float edge = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.2);
-          outgoingLight += uGlow * (vec3(1.0, 0.62, 0.22) * (0.1 + 0.75 * edge));
+          outgoingLight = mix(outgoingLight, outgoingLight * vec3(1.0, 0.72, 0.42) + vec3(0.32, 0.12, 0.0), uGlow * 0.7) + uGlow * vec3(1.0, 0.55, 0.15) * 0.5 * edge;
           if (!gl_FrontFacing) { float g = fbm(vAt * 7.0); vec3 flesh = mix(vec3(0.46, 0.1, 0.09), vec3(0.62, 0.19, 0.15), g); flesh = mix(flesh, vec3(0.22, 0.15, 0.17), uDim * 0.6); outgoingLight = flesh * 0.85 + uGlow * vec3(0.3, 0.16, 0.05); }
           #include <opaque_fragment>`);
     };
@@ -154,6 +159,7 @@ export class Heart3D {
   size(w: number, h: number) { this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
 
   frame(dt: number) {
+    if (this.to) { const e = 1 - Math.exp(-dt * 3); this.bpm += (this.to.beat - this.bpm) * e; this.speed += (this.to.speed / 100 - this.speed) * e; }
     const step = (dt * this.speed * this.bpm) / 60; this.phase = (this.phase + step) % 1; const m = (this.now = moment(this.phase, this.bpm)); this.bent.uA.value = m.atria; this.bent.uV.value = m.ventricles;
     this.shownOpen += (this.open - this.shownOpen) * (1 - Math.exp(-dt * 4)); this.cut.constant = 1.45 - this.shownOpen * 1.45;
     const k = 1 - Math.exp(-dt * 5);

@@ -1,0 +1,16 @@
+# Where models come from
+
+| Subject | Repo | Licence of the model | Way in |
+|---|---|---|---|
+| Heart, organs | humanatlas.io 3D reference library | CC BY 4.0 | .glb |
+| Human anatomy | slorksmo/Human-Atlas | CC BY 4.0 (BodyParts3D, DBCLS; the female: HRA) | packed: `atlas.json` + `body-N.bin`: positions float32 x3, normals int16 x3, indices uint32, at the byte offsets given |
+| Muscles, movement | robin38n/human-muscle-rig, release files | CC BY 4.0 (Robin Neubauer, from BodyParts3D) | .glb, 8 animations; a muscle is a cell of one colour picture, not a shape |
+| Cells, viruses | bexonia/learn-biology | MIT | made by code, one html page for each |
+| Animals | henry-luo/polyanimal | MIT, some wings CC BY 4.0: `docs/data/models.json` has the credit | .glb in three sizes, animated; take lod1 or lod2 |
+| Plants | henry-luo/polyplant | MIT | made by code, exports .glb |
+| Molecules | molstar/molstar | MIT; the data has its own | programmable viewer |
+| Physics, chemistry, maths | RuHRabin/Science | MIT, pictures: CREDITS.md in assets | made by code (three.js r128) |
+| Engine | w2576179344/engine-lab | MIT | made by code: `scripts/model/from/engine-lab.ts` |
+| Computer hardware | brickshow/pc-anatomy | code MIT; **the models come from Sketchfab, each with its own licence** | .glb |
+| Planets | hyqzz/Solar-Wanderer | code MIT; pictures: THIRD_PARTY_NOTICES.md; `deimos.jpg` is share-alike, leave it out | made by code |
+| Globe | CesiumGS/cesium | Apache 2.0; its maps have terms of their own | programmable viewer |
