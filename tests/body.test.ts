@@ -84,3 +84,8 @@ test('the best angle of a part is only where the learner begins: an angle that i
   const b = { ...BODIES.heart, knobs: [...BODIES.heart.knobs, { id: 'zoom', label: '', min: 50, max: 400, value: 100, unit: '%', means: '', free: true }], best: { lv: { open: 40, turn: 30, zoom: 200 } } }, s = settle(b, [note(b, 'lv'), note(b, 'lv turn=90 zoom=100'), note(b, 'lv open=100'), note(b, 'rv'), note(b, 'lv turn=-90')]);
   expect(s.map((x) => [x.at.open, x.at.turn, x.at.zoom])).toEqual([[40, 30, 200], [40, 90, 100], [40, 90, 100], [40, undefined, undefined], [40, -90, 200]]);
 });
+test.each([
+  ['Titli ke pankh', 'butterfly'], ['तितलियाँ कैसे उड़ती हैं', 'butterfly'], ['பட்டாம்பூச்சியின் இறக்கை', 'butterfly'], ['Life cycle of a butterfly', 'butterflylife'], ['तितली का जीवन चक्र', 'butterflylife'], ['প্রজাপতির জীবনচক্র', 'butterflylife'], ['సీతాకోకచిలుక జీవిత చక్రం', 'butterflylife'], ['फुलपाखराचं जीवनचक्र', 'butterflylife'], ['ಚಿಟ್ಟೆಯ ಜೀವನ ಚಕ್ರ', 'butterflylife'], ['ചിത്രശലഭത്തിന്റെ ജീവിതചക്രം', 'butterflylife'], ['caterpillar kya khaati hai', 'butterflylife'],
+  ['How a frog hops', 'frog'], ['मेंढक', 'frog'], ['ব্যাঙের পা', 'frog'], ['ବେଙ୍ଗର ଗୋଡ଼', 'frog'], ['Frog life cycle', 'froglife'], ['metamorphosis in a frog', 'froglife'], ['मेंढक का जीवन चक्र', 'froglife'], ['தவளையின் வாழ்க்கை சுழற்சி', 'froglife'], ['દેડકાનું જીવનચક્ર', 'froglife'], ['tadpole', 'froglife'],
+])('%s brings up %s', (x, id) => { expect(bodyFor(x)?.id).toBe(id); });
+test('the water cycle, a bank and Bengaluru bring up no animal', () => { for (const x of ['The water cycle', 'जीवन क्या है', 'ব্যাঙ্ক কীভাবে কাজ করে', 'ବେଙ୍ଗାଲୁରୁ']) expect(bodyFor(x)).toBeNull(); });

@@ -21,9 +21,11 @@ export function split(scene: THREE.Object3D, part: (w: Where) => string) {
     const root = (x: number) => { while (up[x] !== x) x = up[x] = up[up[x]]; return x; }; for (let i = 0; i < I.count; i += 3) for (const c of [1, 2]) up[root(spot[I.getX(i + c)])] = root(spot[I.getX(i)]);
     const boxes = new Map<number, { box: THREE.Box3; n: number }>(); for (let i = 0; i < I.count; i++) { const r = root(spot[I.getX(i)]); if (!boxes.has(r)) boxes.set(r, { box: new THREE.Box3(), n: 0 }); const b = boxes.get(r)!; b.box.expandByPoint(v(I.getX(i))); b.n++; }
     const island = new Map([...boxes].map(([r, b]) => [r, { middle: b.box.getCenter(new THREE.Vector3()), size: b.box.getSize(new THREE.Vector3()), triangles: b.n / 3 }])), lists = new Map<string, number[]>();
-    for (let i = 0; i < I.count; i += 3) {
-      const three = [0, 1, 2].map((c) => I.getX(i + c)), pull = new Map<number, number>(); for (const x of three) for (let c = 0; c < 4; c++) pull.set(J.getComponent(x, c), (pull.get(J.getComponent(x, c)) ?? 0) + W.getComponent(x, c));
-      const bone = m.skeleton.bones[[...pull].sort((a, b) => b[1] - a[1])[0][0]].name, at = three.reduce((s, x) => s.add(v(x)), new THREE.Vector3()).divideScalar(3), name = part({ bone, material, island: island.get(root(spot[three[0]]))!, at }); lists.set(name, [...(lists.get(name) ?? []), ...three]);
+    for (let i = 0; i < I.count; ) {
+      // Two triangles that make one square stay together, or the edge of a part would be a saw.
+      const corners = (n: number) => [0, 1, 2].map((c) => I.getX(n + c)), first = corners(i), next = i + 3 < I.count ? corners(i + 3) : [], square = next.filter((x) => first.some((y) => spot[y] === spot[x])).length === 2, some = square ? [...first, ...next] : first; i += square ? 6 : 3;
+      const pull = new Map<number, number>(); for (const x of some) for (let c = 0; c < 4; c++) pull.set(J.getComponent(x, c), (pull.get(J.getComponent(x, c)) ?? 0) + W.getComponent(x, c));
+      const bone = m.skeleton.bones[[...pull].sort((a, b) => b[1] - a[1])[0][0]].name, at = some.reduce((s, x) => s.add(v(x)), new THREE.Vector3()).divideScalar(some.length), name = part({ bone, material, island: island.get(root(spot[first[0]]))!, at }); if (!lists.has(name)) lists.set(name, []); lists.get(name)!.push(...some);
     }
     for (const [name, list] of lists) {
       const used = new Map<number, number>(); for (const x of list) if (!used.has(x)) used.set(x, used.size); const small = new THREE.BufferGeometry();
@@ -38,3 +40,23 @@ export function split(scene: THREE.Object3D, part: (w: Where) => string) {
 
 /** Makes one of its movements last longer. Say in the card's facts that it is slower than in life. */
 export function slower(animations: THREE.AnimationClip[], name: string, times: number) { for (const c of animations) if (c.name === name) { const done = new Set<ArrayLike<number>>(); for (const t of c.tracks) if (!done.has(t.times)) { done.add(t.times); t.scale(times); } c.resetDuration(); } }
+
+/** Something that never moves needs no bones. */
+export function still(scene: THREE.Object3D) {
+  scene.updateMatrixWorld(true); const out = new THREE.Group(), to = scene.matrixWorld.clone().invert();
+  scene.traverse((o) => { const m = o as THREE.SkinnedMesh; if (!m.isMesh) return; const g = m.geometry.clone(), P = g.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < P.count; i++) { m.getVertexPosition(i, v); P.setXYZ(i, v.x, v.y, v.z); } g.deleteAttribute('skinIndex'); g.deleteAttribute('skinWeight'); out.add(new THREE.Mesh(g.applyMatrix4(to.clone().multiply(m.matrixWorld)), m.material)); });
+  return out;
+}
+/** Puts something into a scene of our own: its longest side becomes `size`, its middle goes to `at`. `x` and `y` say where its own right and up are to point. */
+export function place(o: THREE.Object3D, name: string, size: number, at: [number, number, number], x: [number, number, number] = [1, 0, 0], y: [number, number, number] = [0, 1, 0]) {
+  const g = new THREE.Group(), X = new THREE.Vector3(...x).normalize(), Z = X.clone().cross(new THREE.Vector3(...y)).normalize(); g.name = name; g.add(o); g.updateMatrixWorld(true); const own = new THREE.Box3().setFromObject(g, true).getSize(new THREE.Vector3());
+  g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(X, Z.clone().cross(X), Z)); g.scale.setScalar(size / Math.max(own.x, own.y, own.z)); g.updateMatrixWorld(true); const c = new THREE.Box3().setFromObject(g, true).getCenter(new THREE.Vector3()); g.position.set(...at).sub(c); return g;
+}
+/** One movement out of several that run side by side: each is repeated so often that all begin again together. */
+export function together(name: string, seconds: number, list: [THREE.AnimationClip, number][]) {
+  return new THREE.AnimationClip(name, seconds, list.flatMap(([clip, rounds]) => clip.tracks.map((t) => {
+    const n = t.getValueSize(), last = t.times.length - 1, part = seconds / rounds / clip.duration, times: number[] = [], values: number[] = [];
+    for (let r = 0; r < rounds; r++) for (let i = r ? 1 : 0; i <= last; i++) { times.push((r * clip.duration + t.times[i]) * part); values.push(...Array.from(t.values.slice(i * n, (i + 1) * n))); }
+    return new (t.constructor as any)(t.name, times, values);
+  })));
+}

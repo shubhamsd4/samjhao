@@ -2,10 +2,13 @@
 import type { Lang } from '../languages.ts';
 import type { Body } from './card.ts';
 import { BUTTERFLY } from './models/butterfly.ts';
+import { BUTTERFLYLIFE } from './models/butterflylife.ts';
+import { FROG } from './models/frog.ts';
+import { FROGLIFE } from './models/froglife.ts';
 import { HEART } from './models/heart.ts';
 export type { Body, Clip, Knob, Part } from './card.ts';
 
-export const BODIES: Record<string, Body> = { heart: HEART, butterfly: BUTTERFLY };
+export const BODIES: Record<string, Body> = { heart: HEART, butterfly: BUTTERFLY, butterflylife: BUTTERFLYLIFE, frog: FROG, froglife: FROGLIFE };
 
 /** The model a text is about, if the library has one. An entry of several words needs all of them, in any order, and wins over single words. */
 export const bodyFor = (text: string): Body | null => {

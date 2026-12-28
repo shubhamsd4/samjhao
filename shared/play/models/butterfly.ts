@@ -3,7 +3,7 @@ import { APART, MOMENT, MOVE, SPEED, TURNS, ZOOM, type Body, type Clip } from '.
 const CLIPS: Clip[] = [{ id: 'fly', file: 'hover', en: 'it flies', turn: 37, tilt: 37 }, { id: 'sit', file: 'idle', en: 'it sits and opens and shuts its wings a little', turn: 37, tilt: 37 }];
 export const BUTTERFLY: Body = {
   id: 'butterfly', words: ['butterfly', 'butterflies', 'titli', 'titliyan', 'titliyaan', 'titliyon'], stems: ['तितल', 'बटरफ्लाई', 'প্রজাপতি', 'பட்டாம்பூச்சி', 'வண்ணத்துப்பூச்சி', 'సీతాకోక', 'फुलपाख', 'પતંગિય', 'ಚಿಟ್ಟೆ', 'ചിത്രശലഭ', 'പൂമ്പാറ്റ', 'ਤਿਤਲ', 'ପ୍ରଜାପତି'],
-  inside: [], view: [0.75, 0.95, 1], best: { legs: { turn: 60, tilt: 4 }, tongue: { turn: 62, tilt: 8, zoom: 120 }, head: { turn: 48, tilt: 24 }, eyes: { turn: 52, tilt: 22, zoom: 125 }, thorax: { turn: 25, tilt: 58 }, abdomen: { turn: 140, tilt: 50 } },
+  inside: [], view: [0.75, 0.95, 1], best: { legs: { turn: 60, tilt: 4 }, tongue: { turn: 62, tilt: 10, zoom: 92 }, head: { turn: 48, tilt: 24 }, eyes: { turn: 52, tilt: 22 }, thorax: { turn: 25, tilt: 58 }, abdomen: { turn: 140, tilt: 50 } },
   name: 'Titli', ask: 'Titli ke pankh kitne hote hain?', file: '/models/butterfly.glb', clips: CLIPS,
   credit: 'Henry Luo; wings: The Trustees of the Natural History Museum, London, BMNHE_1084121_53282', source: 'https://github.com/henry-luo/polyanimal', licence: 'MIT, wings CC BY 4.0', changed: 'fits',
   parts: [
