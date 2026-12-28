@@ -15,6 +15,10 @@ export interface Body {
   inside: string[];
   /** The settings a part needs to be seen at all, when open at 100 is not right for it. They always win, but turn, tilt and zoom are only where the learner begins: an angle that is asked for wins over them. */
   best?: Record<string, Record<string, number>>;
+  /** For each part that stands behind others: the parts that step aside while it is lit. */
+  clears?: Record<string, string[]>;
+  /** How much of the model is seen round a small lit part: 0.45, almost half of it, when left out. Less for a tall model with small parts. */
+  near?: number;
   name: string; ask: string; file: string; credit: string; source: string; licence: string;
   /** What we did to the file, because most licences ask us to say so: gave it colour and movement, or only made it fit. */
   changed?: 'moves' | 'fits';
@@ -30,6 +34,8 @@ export interface Body {
   cut?: [number, number, number];
   /** For a file that brings its own cutaway: the pieces that go when it is opened, and those that only show then. It is not cut with a plane. */
   cutaway?: { goes: string[]; comes: string[] };
+  /** Where parts go when it is pulled apart, as x (right), y (up), z (to the learner), in the file's own units. For a machine that comes apart in an order; a part left out goes straight out from the middle. */
+  away?: Record<string, [number, number, number]>;
   /** The file's animation to play. All of them when left out. */
   clip?: string;
   /** Movements the teacher chooses from by voice. The card takes MOVE(clips) as a knob. Before one is chosen the model stands as its file has it. */

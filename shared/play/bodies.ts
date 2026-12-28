@@ -1,11 +1,12 @@
 /** The library of 3D models. A model is kept here once and used in every lesson: a file in public/models and a card in shared/play/models. */
 import type { Lang } from '../languages.ts';
 import type { Body } from './card.ts';
+import { ENGINE } from './models/engine.ts';
 import { HEART } from './models/heart.ts';
 import { MUSCLE } from './models/muscles.ts';
 export type { Body, Clip, Knob, Part } from './card.ts';
 
-export const BODIES: Record<string, Body> = { heart: HEART, muscles: MUSCLE };
+export const BODIES: Record<string, Body> = { heart: HEART, muscles: MUSCLE, engine: ENGINE };
 
 /** The model a text is about, if the library has one. An entry of several words needs all of them, in any order, and wins over single words. */
 export const bodyFor = (text: string): Body | null => {

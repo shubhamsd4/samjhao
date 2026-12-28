@@ -77,7 +77,7 @@ test.each(['dil kaise kaam karta hai', 'How the heart works', 'हृदय क�
 test('other words that look like it are left alone', () => { for (const x of ['दिल्ली का इतिहास', 'ਦਿੱਲੀ', 'हरा पौधा']) expect(bodyFor(x)).toBeNull(); });
 test('a word brings up one model only', () => { const all = Object.values(BODIES).flatMap((b) => b.words.map((w) => w.normalize('NFC'))); expect(all.filter((w, i) => all.indexOf(w) !== i)).toEqual([]); });
 test('every inside part, best view and cutaway is about something the model has', () => {
-  for (const b of Object.values(BODIES)) { const ids = b.parts.map((p) => p.id), knobs = b.knobs.map((k) => k.id); for (const id of [...b.inside, ...Object.keys(b.best ?? {})]) expect(ids).toContain(id); for (const v of Object.values(b.best ?? {})) for (const k of Object.keys(v)) expect(knobs).toContain(k); if (b.inside.length) expect(knobs.includes('open') || knobs.includes('apart')).toBe(true); }
+  for (const b of Object.values(BODIES)) { const ids = b.parts.map((p) => p.id), knobs = b.knobs.map((k) => k.id); for (const id of [...b.inside, ...Object.keys(b.best ?? {}), ...Object.keys(b.away ?? {}), ...Object.entries(b.clears ?? {}).flat(2)]) expect(ids).toContain(id); for (const v of Object.values(b.best ?? {})) for (const k of Object.keys(v)) expect(knobs).toContain(k); if (b.inside.length) expect(knobs.includes('open') || knobs.includes('apart')).toBe(true); }
 });
 
 test('the best angle of a part is only where the learner begins: an angle that is asked for wins', () => {
@@ -97,3 +97,5 @@ test('the teacher chooses a movement by its name or number, and it starts afresh
 test('a muscle is never lit in a model that has only its skeleton left', () => {
   const b = BODIES.muscles; expect(settle(b, [note(b, 'bones move=squat'), note(b, 'biceps')]).map((x) => x.at.open)).toEqual([100, 0]);
 });
+test.each(['Car ka engine kaise kaam karta hai?', 'How a petrol engine works', 'इंजन कैसे काम करता है', 'গাড়ির ইঞ্জিন', 'கார் இன்ஜின் எப்படி வேலை செய்கிறது', 'కారు ఇంజిన్ ఎలా పనిచేస్తుంది', 'गाडीचं इंजिन कसं चालतं', 'કારનું એન્જિન', 'ಕಾರಿನ ಎಂಜಿನ್ ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ', 'കാറിന്റെ എഞ്ചിൻ', 'ਕਾਰ ਦਾ ਇੰਜਣ', 'କାର ଇଞ୍ଜିନ କିପରି କାମ କରେ'])('the engine is found in: %s', (x) => { expect(bodyFor(x)?.id).toBe('engine'); });
+test('other engines are left alone', () => { for (const x of ['Search engine', 'Bhaap ka engine aur railway', 'The steam engine']) expect(bodyFor(x)).toBeNull(); });
