@@ -67,6 +67,7 @@ export class Model3D implements Viewer {
     const same = this.pieces.filter((p) => p.middle.length() < 0.12 && p.cover === '').sort((a, b) => b.r - a.r); let x = 0;
     if (same.length > 1) { same.forEach((p, i) => { x += i ? p.r + 0.15 : 0; p.away.set(x, 0, 0); x += p.r; }); const half = (x - same[0].r) / 2; same.forEach((p) => { p.away.x -= half; }); }
     for (const p of this.pieces) if (!same.includes(p)) p.away.copy(p.middle).multiplyScalar(1.1);
+    for (const p of this.pieces) { const to = this.body.away?.[p.id]; if (to) p.away.set(...to).multiplyScalar(R / r); }
   }
 
   /** The file's own material, which can also glow, fade, dissolve, move away and be cut. */

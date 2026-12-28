@@ -28,6 +28,8 @@ export interface Body {
   cut?: [number, number, number];
   /** For a file that brings its own cutaway: the pieces that go when it is opened, and those that only show then. It is not cut with a plane. */
   cutaway?: { goes: string[]; comes: string[] };
+  /** Where parts go when it is pulled apart, as x (right), y (up), z (to the learner), in the file's own units. For a machine that comes apart in an order; a part left out goes straight out from the middle. */
+  away?: Record<string, [number, number, number]>;
   /** The file's animation to play. All of them when left out. */
   clip?: string;
 }
