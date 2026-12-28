@@ -28,3 +28,15 @@ export function record(name: string, seconds: number, frames: number, list: THRE
   set(0); const moves = (a: number[], n: number) => a.some((x, i) => Math.abs(x - a[i % n]) > 1e-5);
   return new THREE.AnimationClip(name, seconds, list.flatMap((o, n) => [moves(all[n].position, 3) && new THREE.VectorKeyframeTrack(`${o.name}.position`, times, all[n].position), moves(all[n].quaternion, 4) && new THREE.QuaternionKeyframeTrack(`${o.name}.quaternion`, times, all[n].quaternion), moves(all[n].scale, 3) && new THREE.VectorKeyframeTrack(`${o.name}.scale`, times, all[n].scale)].filter((x) => !!x)));
 }
+
+/** Everything under `list`, as one mesh for each material, with its pictures, placed as it is in the world and then by `at`. For files that come in hundreds of pieces. */
+export function gather(list: THREE.Object3D[], at = new THREE.Matrix4()): THREE.Mesh[] {
+  const by = new Map<THREE.Material, THREE.BufferGeometry[]>();
+  for (const o of list) o.traverse((x) => {
+    const m = x as THREE.Mesh; if (!m.isMesh || !m.visible) return; const from = m.geometry, n = from.attributes.position.count, g = new THREE.BufferGeometry(), mat = [m.material].flat()[0], map = Object.values(mat).some((v) => v instanceof THREE.Texture);
+    for (const [name, size] of [['position', 3], ['normal', 3], ['uv', 2]] as const) { const a = from.attributes[name] as THREE.BufferAttribute | undefined, to = new Float32Array(n * size); if (a) for (let i = 0; i < n; i++) for (let c = 0; c < size; c++) to[i * size + c] = a.getComponent(i, c); if (name !== 'uv' || map) g.setAttribute(name, new THREE.BufferAttribute(to, size)); }
+    const place = at.clone().multiply(m.matrixWorld), index = from.index ? Array.from(from.index.array) : Array.from({ length: n }, (_, i) => i); if (place.determinant() < 0) for (let i = 0; i < index.length; i += 3) [index[i], index[i + 1]] = [index[i + 1], index[i]];
+    g.setIndex(index); g.applyMatrix4(place); by.set(mat, [...(by.get(mat) ?? []), g]);
+  });
+  return [...by].map(([m, gs]) => new THREE.Mesh(mergeGeometries(gs)!, m));
+}

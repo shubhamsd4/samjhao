@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.js';
+import { MeshoptSimplifier } from 'meshoptimizer/simplifier';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -62,7 +62,10 @@ async function make(url: string, id: string, o: { turn: number[]; triangles: num
       if (!g.index) g = mergeVertices(g, 1e-5);
       if (share < 1 && triangles(g) > 200) {
         const p = new Float32Array(g.attributes.position.count * 3); for (let i = 0; i < p.length / 3; i++) { p[i * 3] = g.attributes.position.getX(i); p[i * 3 + 1] = g.attributes.position.getY(i); p[i * 3 + 2] = g.attributes.position.getZ(i); }
-        const [idx] = MeshoptSimplifier.simplify(new Uint32Array(g.index!.array), p, 3, Math.max(300, Math.floor(triangles(g) * share) * 3), 0.02), used = new Map<number, number>(), out = new Uint32Array(idx.length);
+        const want = Math.max(300, Math.floor(triangles(g) * share) * 3); let [idx] = MeshoptSimplifier.simplify(new Uint32Array(g.index!.array), p, 3, want, 0.02);
+        // Hard edges and loose crumbs hold it back: a second try may smooth over them.
+        if (idx.length > want * 1.3 && idx.length > 9000) [idx] = MeshoptSimplifier.simplify(new Uint32Array(g.index!.array), p, 3, want, 0.01, ['Permissive', 'Prune']);
+        const used = new Map<number, number>(), out = new Uint32Array(idx.length);
         idx.forEach((v: number, i: number) => { if (!used.has(v)) used.set(v, used.size); out[i] = used.get(v)!; });
         const small = new THREE.BufferGeometry(); for (const [n, a] of Object.entries(g.attributes)) { const b = new THREE.BufferAttribute(new (a.array.constructor as any)(used.size * a.itemSize), a.itemSize, a.normalized); for (const [from, to] of used) for (let c = 0; c < a.itemSize; c++) b.setComponent(to, c, (a as THREE.BufferAttribute).getComponent(from, c)); small.setAttribute(n, b); }
         small.setIndex(new THREE.BufferAttribute(used.size < 65536 ? new Uint16Array(out) : out, 1)); g = small;
