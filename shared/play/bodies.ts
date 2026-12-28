@@ -31,6 +31,7 @@ import { PLATES } from './models/plates.ts';
 import { DAYNIGHT } from './models/daynight.ts';
 import { SEASONS } from './models/seasons.ts';
 import { SOLAR } from './models/solarsystem.ts';
+import { LENS } from './models/lens.ts';
 export type { Body, Clip, Kind, Knob, Part } from './card.ts';
 
 // When a text fits two models the first wins, so one that many lessons mention, such as the animal cell, is last.
@@ -58,6 +59,7 @@ export const BODIES: Record<string, Body> = {
   frog: FROG,
   honeybee: HONEYBEE,
   flower: FLOWER,
+  lens: LENS,
   states: STATES,
   atom: ATOM,
   twocircuits: TWOCIRCUITS,
