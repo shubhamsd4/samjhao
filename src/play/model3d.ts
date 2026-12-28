@@ -21,7 +21,7 @@ interface Move { clip?: Clip; actions: THREE.AnimationAction[]; long: number; ti
 interface Posed { whole: THREE.Box3; parts: Map<string, THREE.Box3>; /** Points of every piece, halfway. */ dots: Dot[] }
 interface Dot { p: Piece; mesh: THREE.Mesh; i: number; at: THREE.Vector3 }
 interface Look { glow: { value: number }; dim: { value: number }; gone: { value: number }; shift: { value: THREE.Vector3 }; cut: { value: number } }
-interface Piece { id: string; /** A piece of the file's own cutaway. */ cover: '' | 'goes' | 'comes'; look: Look; meshes: THREE.Mesh[]; middle: THREE.Vector3; r: number; away: THREE.Vector3 }
+interface Piece { id: string; /** A piece of the file's own cutaway. */ cover: '' | 'goes' | 'comes'; look: Look; meshes: THREE.Mesh[]; middle: THREE.Vector3; r: number; away: THREE.Vector3; /** Where its middle is on its largest shape, for a part that travels. */ home?: { mesh: THREE.Mesh; at: THREE.Vector3 } }
 
 export class Model3D implements Viewer {
   readonly renderer: THREE.WebGLRenderer; readonly scene = new THREE.Scene(); readonly camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, 80); readonly look: OrbitControls;
@@ -42,7 +42,7 @@ export class Model3D implements Viewer {
     const light = (c: string, n: number, p: THREE.Vector3) => { const l = new THREE.DirectionalLight(c, n); l.position.copy(p); this.scene.add(l); };
     light('#fff4e8', 2.2, V(3, 5, 5)); light('#9cc0ff', 1.3, V(-6, 1.5, -3)); light('#ffd2b8', 0.7, V(5, -2, -5));
     this.camera.position.set(1.4, 1.2, 5);
-    const o = (this.look = new OrbitControls(this.camera, canvas)); o.enableDamping = true; o.enablePan = false; o.minDistance = 0.6; o.maxDistance = 16; o.addEventListener('start', () => { this.goal = null; });
+    const o = (this.look = new OrbitControls(this.camera, canvas)); o.enableDamping = true; o.enablePan = false; o.minDistance = body.follow ? 0.12 : 0.6; o.maxDistance = 16; o.addEventListener('start', () => { this.goal = null; });
     let down = { x: 0, y: 0 };
     canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; });
     canvas.addEventListener('pointerup', (e) => { if (Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6) this.onPick(this.under(e.clientX, e.clientY)); });
@@ -77,6 +77,7 @@ export class Model3D implements Viewer {
     for (const p of this.pieces) { const b = new THREE.Box3(); p.meshes.forEach((m) => b.expandByObject(m, true)); const s = ball(p.meshes, b); p.middle.copy(s.c); p.r = Math.min(s.r, R); }
     // The pieces of one part stay together.
     for (const p of this.pieces) { const whole = this.pieces.filter((x) => x.id === p.id).sort((a, b) => b.r - a.r)[0]; if (p.id) { p.middle.copy(whole.middle); p.r = whole.r; } }
+    if (this.body.follow) for (const p of this.pieces) { const size = (m: THREE.Mesh) => m.geometry.attributes.position.count, mesh = p.meshes.reduce((a, b) => (size(b) > size(a) ? b : a)); p.home = { mesh, at: mesh.worldToLocal(p.middle.clone()) }; }
     // Parts go straight out from the middle. Those that all have the same middle, one inside another, are laid out in a row by size.
     const same = this.pieces.filter((p) => p.middle.length() < 0.12 && p.cover === '').sort((a, b) => b.r - a.r); let x = 0;
     if (same.length > 1) { same.forEach((p, i) => { x += i ? p.r + 0.15 : 0; p.away.set(x, 0, 0); x += p.r; }); const half = (x - same[0].r) / 2; same.forEach((p) => { p.away.x -= half; }); }
@@ -191,13 +192,15 @@ export class Model3D implements Viewer {
     } else {
       const c = p ? p.middle.clone().addScaledVector(p.away, this.apart) : V(), whole = Math.max(R, ...this.pieces.map((x) => x.middle.clone().addScaledVector(x.away, this.apart).length() + x.r * Math.min(1, this.apart * 9)));
       // A part is shown with some of what is around it, so the learner knows where it is.
-      far = fit(p ? Math.min(whole, Math.max(p.r * 1.9, whole * (this.body.near ?? 0.45))) : whole) * 1.08; to = p ? c.clone().multiplyScalar(p.r > whole * 0.7 ? 0.3 : 0.9) : V();
+      far = fit(p ? Math.min(whole, Math.max(p.r * 1.9, whole * (this.body.near ?? 0.45))) : whole) * 1.08; to = p ? c.clone().multiplyScalar(p.r > whole * 0.7 ? 0.3 : this.body.follow ? 1 : 0.9) : V();
       out = this.open > 0.35 ? this.face.clone().add(V(0.28, 0.22, 0.1)) : this.body.view ? V(...this.body.view) : c.length() > 0.2 && this.apart < 0.3 ? V(c.x, c.y * 0.6 + 0.15, c.z + R * 0.55) : V(0.35, 0.3, 1);
     }
     // An angle that was asked for wins over the best view of the part.
     const s = new THREE.Spherical().setFromVector3(out); if (at.turn !== undefined) { s.theta = at.turn * RAD; if (at.tilt === undefined) s.phi = 78 * RAD; } if (at.tilt !== undefined) s.phi = (90 - at.tilt) * RAD;
     // A body is long and thin, so it is its box as seen from there that has to fit, not the ball around it.
     if (box) { const z = V().setFromSpherical(s).normalize(), x = V(0, 1, 0).cross(z).normalize(), y = z.clone().cross(x), t = Math.tan((FOV / 2) * RAD); for (let i = 0; i < 8; i++) { const c = V(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).sub(to); far = Math.max(far, c.dot(z) + (Math.max(Math.abs(c.dot(y)), Math.abs(c.dot(x)) / this.camera.aspect) * 1.1) / t); } }
+    // Something flat that goes round, seen as a whole: its outer circle has to fit, not the ball around it, which would leave it small.
+    if (this.body.follow && !p) { const z = V().setFromSpherical(s).normalize(), x = V(0, 1, 0).cross(z).normalize(), y = z.clone().cross(x), t = Math.tan((FOV / 2) * RAD); far = 0; for (let i = 0; i < 24; i++) { const c = V(Math.cos((i * Math.PI) / 12), 0, Math.sin((i * Math.PI) / 12)).multiplyScalar(R); far = Math.max(far, c.dot(z) + (Math.max(Math.abs(c.dot(y)), Math.abs(c.dot(x)) / this.camera.aspect) * 1.04) / t); } }
     far /= (at.zoom ?? 100) / 100;
     s.radius = far; this.goal = { to, eye: V().setFromSpherical(s).add(to) };
   }
@@ -205,6 +208,13 @@ export class Model3D implements Viewer {
 
   /** Puts every movement at its own time, as much of it as is shown. */
   private apply() { for (const m of this.moves) for (const a of m.actions) { a.setEffectiveWeight(m.share); a.time = m.time % a.getClip().duration; } this.mixer?.update(0); }
+  /** Keeps up with parts that travel, and takes the camera along with the lit one. */
+  private travel() {
+    for (const p of this.pieces) {
+      if (!p.home) continue; const now = p.home.mesh.localToWorld(p.home.at.clone()), way = now.clone().sub(p.middle); p.middle.copy(now);
+      if (p.id && p.id === this.part) for (const v of [this.look.target, this.camera.position, this.goal?.to, this.goal?.eye]) v?.add(way);
+    }
+  }
   frame(dt: number) {
     const k = 1 - Math.exp(-dt * 5), slow = 1 - Math.exp(-dt * 4);
     this.shownOpen += (this.open - this.shownOpen) * slow; this.shownApart += (this.apart - this.shownApart) * slow; this.shownSpeed += (this.speed - this.shownSpeed) * slow;
@@ -213,7 +223,7 @@ export class Model3D implements Viewer {
     if (this.mixer) {
       let sum = 0; this.moves.forEach((m, i) => { m.share += ((i === this.move ? 1 : 0) - m.share) * k; if (m.share < 0.002) m.share = 0; sum += m.share; });
       this.moves.forEach((m, i) => { m.share /= sum; if (i !== this.move) return; if (this.moment === undefined) m.time = (m.time + dt * this.shownSpeed) % m.long; else m.time += (this.moment * m.long * 0.9999 - m.time) * slow; });
-      this.apply(); this.scene.updateMatrixWorld(true);
+      this.apply(); this.scene.updateMatrixWorld(true); this.travel();
     }
     const clip = this.part ? undefined : this.moves[this.move]?.clip, busy = !!clip?.uses?.length;
     for (const p of this.pieces) {

@@ -16,6 +16,7 @@ import { ANIMALCELL } from './models/animalcell.ts';
 import { BACTERIUM } from './models/bacterium.ts';
 import { PLANTCELL } from './models/plantcell.ts';
 import { MUSCLE } from './models/muscles.ts';
+import { SOLARSYSTEM } from './models/solarsystem.ts';
 export type { Body, Clip, Knob, Part } from './card.ts';
 
 // When a text fits two models the first wins, so one that many lessons mention, such as the animal cell, is last.
@@ -25,6 +26,7 @@ export const BODIES: Record<string, Body> = {
   brain: BRAIN,
   eye: EYE,
   muscles: MUSCLE,
+  solarsystem: SOLARSYSTEM,
   engine: ENGINE,
   computer: COMPUTER,
   butterflylife: BUTTERFLYLIFE,

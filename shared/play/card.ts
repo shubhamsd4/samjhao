@@ -23,6 +23,8 @@ export interface Body {
   near?: number;
   /** How orange a lit part turns: 1, clearly orange, when left out. About 0.25 for parts that are whole things with colours worth seeing, such as the stages of a life cycle: the rest still turns grey. */
   glow?: number;
+  /** For a model whose parts travel, such as planets: the camera goes along with the lit one, and small parts may be seen from very close. */
+  follow?: boolean;
   name: string; ask: string; file: string; credit: string; source: string; licence: string;
   /** What we did to the file, because most licences ask us to say so: gave it colour and movement, or only made it fit. */
   changed?: 'moves' | 'fits';

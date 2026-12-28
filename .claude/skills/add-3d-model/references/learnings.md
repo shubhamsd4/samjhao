@@ -20,3 +20,6 @@ One line each: what happened, then what to do.
 - Common words catch the wrong lesson: "cell" is also a battery. Use `not`, words that must come together ("life butterfly"), and put general cards last in BODIES. Test both sides.
 - A name tag must not cover its part. The screen handles it, but look at the phone picture in Malayalam or Tamil.
 - After a merge git had every method of model3d.ts twice, with no conflict mark, and the tests passed. Run `tsc`.
+- Parts that travel, such as planets, left the picture as soon as they were lit, because a part's middle was measured once. `follow: true` in the card makes the camera go along. Then take pictures of a small part while it moves: others pass in front of it, so list them in `clears`.
+- Something flat and wide looked tiny, because the ball around it had to fit. With `follow` the outer circle is fitted instead.
+- "ग्रह" as a stem also catches "ग्रहण" (eclipse), so short words go into `words`, which must match whole.
