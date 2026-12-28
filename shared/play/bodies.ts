@@ -32,6 +32,7 @@ import { DAYNIGHT } from './models/daynight.ts';
 import { SEASONS } from './models/seasons.ts';
 import { SOLAR } from './models/solarsystem.ts';
 import { PYTHAGORAS } from './models/pythagoras.ts';
+import { CIRCLE } from './models/circle.ts';
 export type { Body, Clip, Kind, Knob, Part } from './card.ts';
 
 // When a text fits two models the first wins, so one that many lessons mention, such as the animal cell, is last.
@@ -64,6 +65,7 @@ export const BODIES: Record<string, Body> = {
   twocircuits: TWOCIRCUITS,
   circuit: CIRCUIT,
   pythagoras: PYTHAGORAS,
+  circle: CIRCLE,
   bacterium: BACTERIUM,
   plantcell: PLANTCELL,
   animalcell: ANIMALCELL,
