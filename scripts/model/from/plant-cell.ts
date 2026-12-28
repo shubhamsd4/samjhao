@@ -15,16 +15,14 @@ export default async () => {
   m.put('membrane', cut(shell(inner, 120, 80), 0).back, wet('#f0a24e')); m.put('membrane', face(outline(inner, 300), [outline(lining, 300)], 0.03), wet('#ffb45c')); m.put('membrane', cut(shell(lining, 120, 80), 0).back, wet('#e2913f')); m.put('membrane_goes', cut(shell(inner, 120, 80), 0).front, glass('#ffd9a0', 0.1));
 
   // The vacuole: one great bag of water that fills the middle.
-  const VC = V(1.5, 0.5, -0.5), vac = (d: THREE.Vector3) => { const f = (Math.abs(d.x / 5.7) ** 2.7 + Math.abs(d.y / 4.15) ** 2.7 + Math.abs(d.z / 3.6) ** 2.7) ** (-1 / 2.7); return f * (1 + 0.16 * (H.fbm(d.x * 1.7 + 4, d.y * 1.7, d.z * 1.7 + 8, 3) - 0.5)); }, bag = cut(shell(vac, 110, 80), 0.95), bin = cut(shell((d) => vac(d) - 0.16, 100, 70), 0.95), v = move(VC.x, VC.y, VC.z);
-  m.put('vacuole', bag.back, wet('#4a9fe8', { roughness: 0.2, clearcoat: 1 }), v); m.put('vacuole', bin.back, wet('#2f7fd0', { roughness: 0.25 }), v); m.put('vacuole', face(bag.loops[0], [bin.loops[0]], 0.95), wet('#b9e2ff'), v); m.put('vacuole_goes', bag.front, wet('#62b2f2', { roughness: 0.15, clearcoat: 1 }), v);
-  // The sap in it, a little under the rim.
-  const level = cut(shell((d) => vac(d) - 0.1, 100, 70), 0.62).loops[0], sap = face(level, [], 0.62); m.put('vacuole', sap, wet('#7cc6fa', { roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.03 }), v);
+  const VC = V(1.5, 0.5, -0.9), vac = (d: THREE.Vector3) => { const f = (Math.abs(d.x / 5.8) ** 2.7 + Math.abs(d.y / 4.25) ** 2.7 + Math.abs(d.z / 2.5) ** 2.7) ** (-1 / 2.7); return f * (1 + 0.2 * (H.fbm(d.x * 1.7 + 4, d.y * 1.7, d.z * 1.7 + 8, 3) - 0.5)); };
+  m.put('vacuole', shell(vac, 130, 90), wet('#1f86d6', { roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.05 }), move(VC.x, VC.y, VC.z));
 
   const N = V(-7.1, -3.3, -0.35); nucleus(m, H, (d) => nucR(V(d.x, d.z, d.y)) * 0.82, move(N.x, N.y, N.z).multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(-0.14, 0.18, 0))), 2.2, 0.24);
 
   // Chloroplasts, cut like a loaf: a double skin, and stacks of green discs joined by thin bridges.
   const skin = wet('#2f8f33'), light = wet('#a6dd72'), stroma = wet('#7cc24d'), disc = wet('#17692a'), bridge = wet('#2b8a3b'), starch = wet('#fff3d6'), long: { line: THREE.Vector3[]; r: number }[] = [];
-  const leafs: [number, number, number, number][] = [[-7.6, 5.6, 0.1, 1], [-2.6, 6.35, -0.06, 1], [2.9, 6.4, 0.05, 1], [7.7, 5.7, -0.3, 0.92], [8.85, 1.0, 1.52, 0.95], [8.3, -4.6, 1.0, 0.95], [3.7, -6.2, 0.04, 1], [-8.75, 1.1, 1.6, 0.95], [-1.6, -6.35, -0.05, 0.95]];
+  const leafs: [number, number, number, number][] = [[-7.6, 5.6, 0.1, 1], [-2.6, 6.35, -0.06, 1], [2.9, 6.4, 0.05, 1], [7.7, 5.7, -0.3, 0.92], [8.85, 1.0, 1.52, 0.95], [8.3, -4.6, 1.0, 0.95], [3.7, -6.2, 0.04, 1], [-8.75, 1.75, 1.6, 0.92], [-1.6, -6.35, -0.05, 0.95]];
   leafs.forEach(([x, y, a, s], i) => {
     const A = 1.95 * s, B = 1.02 * s, r = (d: THREE.Vector3) => 1 / Math.sqrt((d.x / A) ** 2 + (d.y / B) ** 2 + (d.z / (0.95 * s)) ** 2), T = move(x, y, -0.25).multiply(new THREE.Matrix4().makeRotationZ(a)), z = 0.2, o = cut(shell(r, 44, 30), z), n = cut(shell((d) => r(d) - 0.1, 40, 26), z), floor = cut(shell((d) => r(d) - 0.09, 40, 26), -0.12).loops[0];
     m.put('chloroplast', o.back, skin, T); m.put('chloroplast', n.back, stroma, T); m.put('chloroplast', face(o.loops[0], [n.loops[0]], z), light, T); m.put('chloroplast_goes', o.front, skin, T); m.put('chloroplast', face(floor, [], -0.12), stroma, T);
@@ -50,7 +48,7 @@ export default async () => {
 
   const busy = m.points(['wall', 'membrane']), free = (x: number, y: number) => busy.every((p) => (p.x - x) ** 2 + (p.y - y) ** 2 > 0.04); for (let t = 0, n = 0; t < 6000 && n < 190; t++) { const a = rr(0, 6.283), d = V(Math.cos(a), Math.sin(a), 0), r = Math.sqrt(rand()) * (lining(d) - 0.3), x = d.x * r, y = d.y * r, q = V(x - VC.x, y - VC.y, 0), l = q.length(); if (l < vac(q.divideScalar(l)) + 0.15 || !free(x, y)) continue; n++; dots.push(H.atS(V(x, y, low(x, y) + 0.05), rr(0.085, 0.105))); }
   m.put('ribosome', many(bead(1), dots), wet('#3b2f8f'));
-  const hole = hollows([{ at: N, r: (d) => nucR(V(d.x, 0, d.y)) * 0.82 - 0.06 }, { at: VC, r: (d) => vac(d) - 0.08 }], long);
-  m.put('cytoplasm', ground((d) => lining(d) + 0.02, low, '#d9f0c4', '#6f9f63', m.points(['wall', 'membrane', 'ribosome']), hole, 74, 220), painted(wet('#fff', { roughness: 0.6, clearcoat: 0.25 }))); m.put('cytoplasm', cut(shell((d) => lining(d) - 0.05, 60, 40), DEEP).back, wet('#a9cf95'));
+  const hole = hollows([{ at: N, r: (d) => nucR(V(d.x, 0, d.y)) * 0.82 - 0.06 }, { at: VC, r: (d) => vac(d) - 0.25 }], long);
+  m.put('cytoplasm', ground((d) => lining(d) + 0.02, low, '#b5e08f', '#4f8f45', m.points(['wall', 'membrane', 'ribosome']), hole, 74, 220), painted(wet('#fff', { roughness: 0.6, clearcoat: 0.25 }))); m.put('cytoplasm', cut(shell((d) => lining(d) - 0.05, 60, 40), DEEP).back, wet('#a9cf95'));
   return { scene: m.scene, animations: [] };
 };
