@@ -14,3 +14,11 @@
 | Computer hardware | brickshow/pc-anatomy | code MIT; **the models come from Sketchfab, each with its own licence** | .glb |
 | Planets | hyqzz/Solar-Wanderer | code MIT; pictures: THIRD_PARTY_NOTICES.md; `deimos.jpg` is share-alike, leave it out | made by code |
 | Globe | CesiumGS/cesium | Apache 2.0; its maps have terms of their own | programmable viewer |
+
+## What we have made from them
+
+heart (humanatlas.io); body, brain, eye (Human-Atlas); muscles (human-muscle-rig); animalcell, plantcell, bacterium (learn-biology); butterfly, butterflylife, frog, froglife, honeybee (polyanimal); engine (engine-lab); computer (pc-anatomy: `public/models/computer-credits.txt` has every maker).
+
+- pc-anatomy: `ram.glb` is CC BY-NC-ND, so leave it out. `cpu.glb` is one solid shape and does not come apart in layers.
+- polyanimal has no birds or mammals yet. polyplant is good for trees, crops, flowers and fruit, not for roots.
+- Human-Atlas: the lungs are only in the female file (`atlas-female.json`, `female-9.bin`).

@@ -3,14 +3,45 @@ import type { Lang } from '../languages.ts';
 import type { Body } from './card.ts';
 import { COMPUTER } from './models/computer.ts';
 import { EARTH } from './models/earth.ts';
+import { BODY } from './models/body.ts';
+import { BRAIN } from './models/brain.ts';
 import { ENGINE } from './models/engine.ts';
+import { EYE } from './models/eye.ts';
+import { BUTTERFLYLIFE } from './models/butterflylife.ts';
+import { BUTTERFLY } from './models/butterfly.ts';
+import { FROGLIFE } from './models/froglife.ts';
+import { FROG } from './models/frog.ts';
+import { HONEYBEE } from './models/honeybee.ts';
 import { HEART } from './models/heart.ts';
+import { ANIMALCELL } from './models/animalcell.ts';
+import { BACTERIUM } from './models/bacterium.ts';
+import { PLANTCELL } from './models/plantcell.ts';
 import { MUSCLE } from './models/muscles.ts';
 import { SEASONS } from './models/seasons.ts';
 import { SOLAR } from './models/solarsystem.ts';
 export type { Body, Clip, Knob, Part } from './card.ts';
 
-export const BODIES: Record<string, Body> = { heart: HEART, muscles: MUSCLE, engine: ENGINE, computer: COMPUTER, seasons: SEASONS, earth: EARTH, solarsystem: SOLAR };
+// When a text fits two models the first wins, so one that many lessons mention, such as the animal cell, is last.
+export const BODIES: Record<string, Body> = {
+  heart: HEART,
+  body: BODY,
+  brain: BRAIN,
+  eye: EYE,
+  muscles: MUSCLE,
+  engine: ENGINE,
+  computer: COMPUTER,
+  seasons: SEASONS,
+  earth: EARTH,
+  solarsystem: SOLAR,
+  butterflylife: BUTTERFLYLIFE,
+  butterfly: BUTTERFLY,
+  froglife: FROGLIFE,
+  frog: FROG,
+  honeybee: HONEYBEE,
+  bacterium: BACTERIUM,
+  plantcell: PLANTCELL,
+  animalcell: ANIMALCELL,
+};
 
 /** The model a text is about, if the library has one. An entry of several words needs all of them, in any order, and wins over single words. */
 export const bodyFor = (text: string): Body | null => {

@@ -1,0 +1,38 @@
+import { OPEN, TURNS, ZOOM, type Body } from '../card.ts';
+
+export const PLANTCELL: Body = {
+  id: 'plantcell', near: 0.3, words: ['chloroplast', 'chloroplasts', 'vacuole', 'vacuoles', 'cell wall', 'cells wall', 'plant cell', 'plant cells', 'plants cell', 'plants cells', 'leaf cell', 'leaf cells', 'paudhe koshika', 'paudhon koshika', 'plant koshika', 'padap koshika'],
+  stems: ['पौधे कोशिका', 'पौधों कोशिका', 'पौधे कोशिकाएं', 'উদ্ভিদ কোষ', 'উদ্ভিদের কোষ', 'தாவர செல்', 'தாவர உயிரணு', 'మొక్క కణం', 'మొక్కల కణం', 'वनस्पती पेशी', 'વનસ્પતિ કોષ', 'ಸಸ್ಯ ಕೋಶ', 'സസ്യ കോശം', 'ਪੌਦਾ ਸੈੱਲ', 'ਪੌਦੇ ਸੈੱਲ', 'ਪੌਦਿਆਂ ਸੈੱਲ', 'ଉଦ୍ଭିଦ କୋଷ', 'पादप कोशिका', 'पौध कोशिका', 'वनस्पतिपेशी', 'वनस्पतीपेशी', 'উদ্ভিদকোষ', 'தாவரசெல்', 'వృక్షకణ', 'వృక్ష కణ', 'మొక్క కణ', 'વનસ્પતિકોષ', 'ಸಸ್ಯಕೋಶ', 'ಸಸ್ಯ ಜೀವಕೋಶ', 'സസ്യകോശ', 'സസ്യ കോശ', 'ਪੌਦ ਸੈੱਲ', 'ਪੌਦ ਕੋਸ਼ਿਕਾ', 'ଉଦ୍ଭିଦକୋଷ', 'हरितलवक', 'क्लोरोप्लास्ट', 'रसधानी', 'रिक्तिका', 'ক্লোরোপ্লাস্ট', 'பசுங்கணிக', 'హరితరేణు', 'હરિતકણ', 'ಕ್ಲೋರೋಪ್ಲಾಸ್ಟ್', 'ഹരിതകണ', 'ਕਲੋਰੋਪਲਾਸਟ', 'ହରିତଲବକ'],
+  inside: ['wall', 'membrane', 'cytoplasm', 'nucleus', 'nucleolus', 'chromatin', 'rer', 'ribosome', 'golgi', 'mito', 'vacuole', 'chloroplast'], name: 'Paudhe ki koshika', ask: 'Paudhe ki koshika apna khaana kaise banati hai?', file: '/models/plantcell.glb',
+  credit: 'BEXONIA / Carlos Daniel Canon C., Learn Biology', source: 'https://github.com/bexonia/learn-biology', licence: 'MIT', changed: 'fits',
+  cutaway: { goes: ['wall_goes', 'membrane_goes', 'nucleus_goes', 'mito_goes', 'chloroplast_goes'], comes: [] },
+  parts: [
+    { id: 'wall', name: 'Koshika bhitti', en: 'cell wall', nodes: ['wall'] },
+    { id: 'membrane', name: 'Koshika jhilli', en: 'cell membrane', nodes: ['membrane'] },
+    { id: 'cytoplasm', name: 'Cytoplasm', en: 'cytoplasm', nodes: ['cytoplasm'] },
+    { id: 'nucleus', name: 'Kendrak', en: 'nucleus', nodes: ['nucleus'] },
+    { id: 'nucleolus', name: 'Kendrika', en: 'nucleolus', nodes: ['nucleolus'] },
+    { id: 'chromatin', name: 'DNA ke dhaage', en: 'DNA threads (chromatin)', nodes: ['chromatin'] },
+    { id: 'rer', name: 'Khurdura ER', en: 'rough ER', nodes: ['rer'] },
+    { id: 'ribosome', name: 'Ribosome', en: 'ribosomes', nodes: ['ribosome'] },
+    { id: 'golgi', name: 'Golgi', en: 'Golgi apparatus', nodes: ['golgi'] },
+    { id: 'mito', name: 'Mitochondria', en: 'mitochondria', nodes: ['mito'] },
+    { id: 'vacuole', name: 'Vacuole (rasdhani)', en: 'vacuole', nodes: ['vacuole'] },
+    { id: 'chloroplast', name: 'Chloroplast (hari lavak)', en: 'chloroplasts', nodes: ['chloroplast'] },
+  ],
+  names: {
+    hi: ['कोशिका भित्ति', 'कोशिका झिल्ली', 'कोशिका द्रव्य', 'केंद्रक', 'केंद्रिका', 'डीएनए के धागे', 'खुरदरा ईआर', 'राइबोसोम', 'गॉल्जी उपकरण', 'माइटोकॉन्ड्रिया', 'रसधानी', 'हरित लवक'],
+    bn: ['কোষ প্রাচীর', 'কোষ পর্দা', 'সাইটোপ্লাজম', 'নিউক্লিয়াস', 'নিউক্লিওলাস', 'ডিএনএ সুতো', 'অমসৃণ ইআর', 'রাইবোজোম', 'গলগি বস্তু', 'মাইটোকন্ড্রিয়া', 'কোষ গহ্বর', 'ক্লোরোপ্লাস্ট'],
+    ta: ['செல் சுவர்', 'செல் சவ்வு', 'சைட்டோபிளாசம்', 'உட்கரு', 'உட்கரு மணி', 'டிஎன்ஏ இழைகள்', 'சொரசொரப்பான ஈஆர்', 'ரைபோசோம்', 'கோல்கி உறுப்பு', 'மைட்டோகாண்ட்ரியா', 'நுண்குமிழ்', 'பசுங்கணிகம்'],
+    te: ['కణ కవచం', 'కణ త్వచం', 'కణద్రవ్యం', 'కేంద్రకం', 'కేంద్రకాంశం', 'డీఎన్ఏ దారాలు', 'గరుకు ఈఆర్', 'రైబోజోమ్‌లు', 'గాల్జీ సంక్లిష్టం', 'మైటోకాండ్రియా', 'రిక్తిక', 'హరితరేణువులు'],
+    mr: ['पेशीभित्तिका', 'पेशीपटल', 'पेशीद्रव्य', 'केंद्रक', 'केंद्रकी', 'डीएनएचे धागे', 'खडबडीत ईआर', 'रायबोझोम', 'गॉल्जी पिंड', 'तंतुकणिका', 'रिक्तिका', 'हरितलवक'],
+    gu: ['કોષદીવાલ', 'કોષરસપટલ', 'કોષરસ', 'કોષકેન્દ્ર', 'કોષકેન્દ્રિકા', 'ડીએનએના તાંતણા', 'ખરબચડી ઈઆર', 'રિબોઝોમ', 'ગોલ્ગી પ્રસાધન', 'કણાભસૂત્ર', 'રસધાની', 'હરિતકણ'],
+    kn: ['ಕೋಶ ಭಿತ್ತಿ', 'ಕೋಶ ಪೊರೆ', 'ಕೋಶದ್ರವ್ಯ', 'ಕೋಶಕೇಂದ್ರ', 'ಕಿರುಕೋಶಕೇಂದ್ರ', 'ಡಿಎನ್ಎ ಎಳೆಗಳು', 'ಒರಟು ಇಆರ್', 'ರೈಬೋಸೋಮ್', 'ಗಾಲ್ಗಿ ಸಂಕೀರ್ಣ', 'ಮೈಟೋಕಾಂಡ್ರಿಯಾ', 'ರಸದಾನಿ', 'ಕ್ಲೋರೋಪ್ಲಾಸ್ಟ್'],
+    ml: ['കോശഭിത്തി', 'കോശസ്തരം', 'കോശദ്രവ്യം', 'കോശമർമം', 'മർമകം', 'ഡിഎൻഎ നൂലുകൾ', 'പരുക്കൻ ഇആർ', 'റൈബോസോം', 'ഗോൾജി വസ്തു', 'മൈറ്റോകോൺഡ്രിയ', 'ഫേനം', 'ഹരിതകണം'],
+    pa: ['ਸੈੱਲ ਕੰਧ', 'ਸੈੱਲ ਝਿੱਲੀ', 'ਸੈੱਲ ਦ੍ਰਵ', 'ਕੇਂਦਰਕ', 'ਕੇਂਦਰਿਕਾ', 'ਡੀਐਨਏ ਦੇ ਧਾਗੇ', 'ਖੁਰਦਰਾ ਈਆਰ', 'ਰਾਈਬੋਸੋਮ', 'ਗਾਲਜੀ ਉਪਕਰਨ', 'ਮਾਈਟੋਕਾਂਡਰੀਆ', 'ਰਸਦਾਨੀ', 'ਕਲੋਰੋਪਲਾਸਟ'],
+    od: ['କୋଷ ଭିତ୍ତି', 'କୋଷ ଝିଲ୍ଲୀ', 'କୋଷଜୀବକ', 'ନ୍ୟଷ୍ଟି', 'ନ୍ୟଷ୍ଟିକା', 'ଡିଏନଏ ସୂତା', 'ଖଦଡ଼ା ଇଆର', 'ରାଇବୋଜୋମ୍', 'ଗଲ୍‌ଗି ଉପକରଣ', 'ମାଇଟୋକଣ୍ଡ୍ରିଆ', 'ରସଧାନୀ', 'ହରିତଲବକ'],
+  },
+  knobs: [OPEN, ...TURNS, ZOOM],
+  facts: 'It is a leaf cell, cut open: the front of the wall and the membrane, and the lids of the nucleus, the mitochondria and the chloroplasts, come off when it is opened. The green wall outside is stiff, made of cellulose, and gives the cell its box shape; the thin orange membrane lies pressed against its inner side. The great blue bag is the vacuole: it is full of water and salts and pushes against the wall, which keeps a plant upright; when it loses water the plant wilts. Chloroplasts catch sunlight and make sugar out of water and carbon dioxide; the dark green stacks in them are the discs that hold the green colour, chlorophyll, and the small white grain in some is starch. Mitochondria, red with cream folds, get energy out of that sugar: a plant cell has both. The nucleus holds the DNA. Dark blue dots are ribosomes, which build proteins; the pink folds are the rough ER and the yellow stack is the Golgi. Colours are only to tell parts apart, though chloroplasts really are green. Sizes are not to scale, and the vacuole of a full-grown cell is often larger still, pushing everything to the edge. It has no centrioles. It does not show the smooth ER, the small channels between neighbouring cells, nor photosynthesis moving step by step: say so if asked.',
+  tries: ['Chloroplast ke andar dikhao', 'Vacuole itna bada kyun hai?', 'Cell wall aur membrane mein kya farak hai?', 'Paudha murjhata kyun hai?'],
+};

@@ -26,7 +26,7 @@ Downloading needs the user's yes, unless they asked for this very model or repo.
 ## 2. Choose the way in
 
 1. **A file** (.glb, .gltf, .obj, .fbx, .stl): go to step 3.
-2. **Made by code** (three.js that builds its shapes, or a packed format of their own): write a small module in `scripts/model/from/<name>.ts` whose default export returns `{ scene, animations }`. Give each part a group with a plain name. `record.ts` has helpers: `script` loads their file, `join` merges thousands of small shapes, `record` films movement into an animation. Example: `engine-lab.ts`. Then step 3 with `--source <folder>`.
+2. **Made by code** (three.js that builds its shapes, or a packed format of their own): write a small module in `scripts/model/from/<name>.ts` whose default export returns `{ scene, animations }`. Give each part a group with a plain name. `record.ts` has helpers: `script` loads their file, `join` merges thousands of small shapes, `record` films movement into an animation. Examples: `engine-lab.ts` (hundreds of small shapes), `human-atlas.ts` (a packed format), `cells.ts` (a source drawn with its own shaders, which cannot be exported: its shapes are rebuilt, cut and closed), `human-muscle-rig.ts` (parts told apart only by colour), `bones.ts` (an animal that is one skin: `split` cuts it by bone), `cycle.ts` (stages in a ring with arrows). Then step 3 with `--source <folder>`. Make sure that every part the lesson needs is really in the source before you plan around it.
 3. **A programmable viewer** (Mol*, Cesium): only when the content cannot be a file, such as any protein or any place on Earth. Write a class that implements `Viewer` in `src/play/viewer.ts` and name it in the card's `viewer`. Load it with a dynamic import so that lessons without it stay fast.
 
 Prefer 1, then 2. A file works offline, loads in a second, and gets every control for nothing.
@@ -49,6 +49,8 @@ Copy the form of `shared/play/models/heart.ts`; `shared/play/card.ts` explains e
 - `names`: all 12 languages, in the everyday words a school teacher uses, in that language's own script. English technical words are written by sound. The type check fails if one is missing.
 - `words` and `stems`: how a lesson on it would be written in each language. Only words that mean this thing: "body" would catch half of all lessons.
 - `knobs`: `...TURNS, ZOOM`, then only what shows something here. `OPEN` if there is an inside, `APART` if the parts come off, `SPEED` and `MOMENT` only if the file has an animation.
+- `clips` with the knob `MOVE(clips)`: several movements in one file, and which parts work in each (`uses`, `helps`), so that "show me a squat" lights the right muscles.
+- `clears`: parts that step aside while a part behind them is lit, such as ribs for the lungs. `away`: where each part goes when pulled apart. `view`: the side it is first seen from. `near`: how close a small lit part is shown. `glow`: less orange for parts whose colours matter. `not`: words that mean another thing, such as "dry cell".
 - `inside`: parts that need it opened. `best`: settings for a part the usual cut hides. `cut`: the direction of the cut. `cutaway`: for a file with its own cut pieces.
 - `facts`: how it works in the order it happens, what the colours mean, and **what the model does not show**, so the teacher never points at something missing. Only facts you are sure of. If size or speed is not true to life, say so.
 - `credit`, `source`, `licence`, `changed`: shown under the model. Name the maker the licence asks for.
@@ -61,7 +63,11 @@ npx tsx scripts/model/model.ts slide <id> --lang ta --part <part> --out <folder>
 npx tsc --noEmit -p . && npx vitest run tests/body.test.ts tests/screen.test.ts
 ```
 
-`see` fails when a lit part cannot be seen. Open every picture and ask: is the lit part the one named, is the ring on it, is it big enough, does open show the inside? Look at `slide` for a computer and a phone in one long-worded language. These checks cost nothing. A live question to the teacher costs money: only within what the user has allowed, and say what it cost.
+`see` fails when a lit part cannot be seen. Open every picture and ask: is the lit part the one named, is the ring on it, is it big enough, does open show the inside? Look at `slide` for a computer and a phone in one long-worded language. `see` can take two minutes for a model with many parts or movements: run it in the background, one browser at a time for each two processor cores. If a source is made of several people's models, check and credit each one. These checks cost nothing. A live question to the teacher costs money: only within what the user has allowed, and say what it cost.
+
+## Several models at once
+
+Give each builder its own worktree of the app branch (link `node_modules`), one subject, and one shared learnings file that everybody appends to. Changes to shared files go in commits of their own and are named in that file, so others can cherry-pick them. The lead merges one branch at a time, runs `tsc` (git can double a file without a conflict mark), looks at one slide of each model, and then says in the shared file that the app branch has it.
 
 ## 6. Finish
 
