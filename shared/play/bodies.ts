@@ -22,6 +22,7 @@ import { BACTERIUM } from './models/bacterium.ts';
 import { PLANTCELL } from './models/plantcell.ts';
 import { MUSCLE } from './models/muscles.ts';
 import { PHOTOSYNTHESIS } from './models/photosynthesis.ts';
+import { SEED } from './models/seed.ts';
 import { FLOWER } from './models/flower.ts';
 import { STATES } from './models/states.ts';
 import { ATOM } from './models/atom.ts';
@@ -60,6 +61,7 @@ export const BODIES: Record<string, Body> = {
   honeybee: HONEYBEE,
   photosynthesis: PHOTOSYNTHESIS,
   flower: FLOWER,
+  seed: SEED,
   states: STATES,
   atom: ATOM,
   twocircuits: TWOCIRCUITS,

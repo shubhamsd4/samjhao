@@ -6,7 +6,7 @@ import { band, bead, cell, clamp, colour, crowd, drop, hills, joined, line, mix,
 
 type G = THREE.BufferGeometry;
 /** A leaf that lies along z, with a middle vein and side veins. */
-function blade(long: number, wide: number, droop: number, seed = 0): G {
+export function blade(long: number, wide: number, droop: number, seed = 0): G {
   const n = 44, k = 18, P: number[] = [], I: number[] = [], C: THREE.Color[] = [];
   for (let i = 0; i <= n; i++) for (let j = 0; j <= k; j++) {
     const u = i / n, v = (j / k) * 2 - 1, half = (wide / 2) * Math.sin(Math.PI * u ** 0.72) ** 0.85 * (1 - 0.25 * u), rib = Math.abs(v), side = Math.abs(((u * 8 - rib * 1.5 + 8) % 1) - 0.5);
