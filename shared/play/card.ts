@@ -2,7 +2,9 @@
 import type { Lang } from '../languages.ts';
 
 export interface Part { id: string; /** In Hinglish. */ name: string; en: string; /** The model file's own names for it. */ nodes: string[] }
-export interface Knob { id: string; label: string; min: number; max: number; value: number; unit: string; means: string; /** Only set when somebody asks: otherwise the model finds its own view. */ free?: boolean; /** Goes round: 270 is the same as -90. */ round?: boolean }
+export interface Knob { id: string; label: string; min: number; max: number; value: number; unit: string; means: string; /** Only set when somebody asks: otherwise the model finds its own view. */ free?: boolean; /** Goes round: 270 is the same as -90. */ round?: boolean; /** Only whole numbers. */ whole?: boolean }
+/** One movement of a model that has several. The parts it `uses` glow while it runs, and those that only `helps` glow less. */
+export interface Clip { id: string; /** The file's own name for it. */ file: string; en: string; uses?: string[]; helps?: string[]; /** The side it is best seen from, in degrees, as in TURNS. */ turn?: number; tilt?: number }
 export interface Body {
   id: string;
   /** Words that a lesson about it has in it, in every language. "life butterfly" needs both words, in any order, and wins over a card that has only "butterfly". */
@@ -30,6 +32,8 @@ export interface Body {
   cutaway?: { goes: string[]; comes: string[] };
   /** The file's animation to play. All of them when left out. */
   clip?: string;
+  /** Movements the teacher chooses from by voice. The card takes MOVE(clips) as a knob. Before one is chosen the model stands as its file has it. */
+  clips?: Clip[];
 }
 
 /** Every model can be turned to an exact angle. */
@@ -44,3 +48,5 @@ export const APART: Knob = { id: 'apart', label: 'Alag karo', min: 0, max: 100, 
 /** Only for a file that has an animation. */
 export const SPEED: Knob = { id: 'speed', label: 'Raftaar', min: 0, max: 200, value: 100, unit: '%', means: 'how fast it moves: 100 is as made, 20 is slow motion, 0 stands still' };
 export const MOMENT: Knob = { id: 'moment', label: 'Yahan roko', min: 0, max: 100, value: 0, unit: '%', free: true, means: 'holds the movement still at one moment: 0 is its beginning, 50 its middle, 100 its end. Setting speed lets it run on' };
+/** For a file with several movements: 0 is standing still, 1 the first one. */
+export const MOVE = (clips: Clip[]): Knob => ({ id: 'move', label: 'Harkat', min: 0, max: clips.length, value: 0, unit: '', whole: true, means: `which movement it makes. 0: it stands still. ${clips.map((c, i) => `${i + 1}: ${c.en}${c.uses?.length ? `, which uses ${c.uses.join(', ')}` : ''}${c.helps?.length ? `, helped by ${c.helps.join(', ')}` : ''}`).join('. ')}.${clips.some((c) => c.uses?.length) ? ' While it moves and no part is lit, all the parts it uses glow by themselves and those that help glow a little: so to show what works in a movement, light no part' : ''}` });

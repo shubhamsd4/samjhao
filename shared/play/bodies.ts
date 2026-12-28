@@ -3,7 +3,7 @@ import type { Lang } from '../languages.ts';
 import type { Body } from './card.ts';
 import { BUTTERFLY } from './models/butterfly.ts';
 import { HEART } from './models/heart.ts';
-export type { Body, Knob, Part } from './card.ts';
+export type { Body, Clip, Knob, Part } from './card.ts';
 
 export const BODIES: Record<string, Body> = { heart: HEART, butterfly: BUTTERFLY };
 
@@ -16,18 +16,21 @@ export const bodyFor = (text: string): Body | null => {
 export const rest = (b: Body): Record<string, number> => Object.fromEntries(b.knobs.filter((k) => !k.free).map((k) => [k.id, k.value]));
 export interface View { part: string; at: Record<string, number>; hide: string[] }
 /** Each step's changes, added up, so every line knows by itself how the model is set.
- * A part inside is never lit in a shut model, a lit part is never hidden, a new heart rate is not shown in slow motion, and an angle stays until another part is lit. */
+ * A part inside is never lit in a shut model, a lit part is never hidden, a new heart rate is not shown in slow motion, an angle stays until another part is lit, and a new movement is shown from its own best side, running. */
 export function settle(b: Body, steps: Move[], from: View = { part: '', at: rest(b), hide: [] }): View[] {
   let { part, at, hide } = from;
   return steps.map((s) => {
     const sets = Object.fromEntries(s.set.map((x) => [x.id, x.to])), was = at.speed, before = part;
     at = { ...at }; if (s.part !== part || ['turn', 'tilt'].some((k) => k in sets)) { delete at.turn; delete at.tilt; }
     if (s.part !== part) delete at.zoom; if ('speed' in sets) delete at.moment;
+    if ('move' in sets && sets.move !== at.move) { delete at.moment; delete at.turn; delete at.tilt; delete at.zoom; if (at.speed === 0) at.speed = 100; }
     Object.assign(at, sets);
     if ('beat' in sets && at.speed === was && 'speed' in at) at.speed = 100;
     part = s.hide.includes(s.part) ? '' : s.part;
     hide = [...new Set([...hide.filter((p) => !s.back.includes(p)), ...s.hide])].filter((p) => p !== part);
     if (b.inside.includes(part) && !hide.length && !(at.open >= 60 || at.apart >= 40)) at['open' in at ? 'open' : 'apart'] = 100;
+    // A part that goes away when the model is opened is lit on a shut one.
+    if (at.open > 35 && b.parts.find((p) => p.id === part)?.nodes.every((n) => b.cutaway?.goes.includes(n))) at.open = 0;
     if (!hide.length) at = { ...at, ...Object.fromEntries(Object.entries(b.best?.[part] ?? {}).filter(([k]) => !b.knobs.find((x) => x.id === k)?.free || (part !== before && !(k in sets)))) };
     return { part, at, hide };
   });
@@ -40,7 +43,7 @@ export const sheet = (b: Body, lang: Lang = 'en') => `PARTS (each one can also b
 export function note(b: Body, text: string): Move {
   const pairs = [...text.toLowerCase().matchAll(/([a-z]+)\s*=\s*([a-z]+(?:\s*,\s*[a-z]+)*|-?[\d.]+)/g)], list = (k: string) => pairs.filter((m) => m[1] === k).flatMap((m) => m[2].split(/\s*,\s*/));
   let words = text.toLowerCase(); for (const m of pairs) words = words.replace(m[0], ' ');
-  return known(b, { part: (words.match(/[a-z]+/g) ?? []).find((w) => b.parts.some((p) => p.id === w)), set: pairs.map((m) => ({ id: m[1], to: Number(m[2]) })), hide: list('hide'), back: list('back') });
+  return known(b, { part: (words.match(/[a-z]+/g) ?? []).find((w) => b.parts.some((p) => p.id === w)), set: pairs.map((m) => { const move = m[1] === 'move' ? (b.clips ?? []).findIndex((c) => c.id === m[2]) + 1 : 0; return { id: m[1], to: move || Number(m[2]) }; }), hide: list('hide'), back: list('back') });
 }
 
 /** What the learner sees from here on. `back` brings hidden parts back; 'all' is every part. */
@@ -49,7 +52,7 @@ export interface Move { part: string; set: { id: string; to: number }[]; hide: s
 export interface Beat extends Move { say: string }
 /** Keeps to what the model has: known parts, known knobs, values within their range. */
 function known(b: Body, s: any): Move {
-  const set = (Array.isArray(s?.set) ? s.set : []).flatMap((x: any) => { const k = b.knobs.find((k) => k.id === x?.id), n = Number(x?.to), to = k?.round ? ((((n + 180) % 360) + 360) % 360) - 180 : n; return k && Number.isFinite(to) ? [{ id: k.id, to: Math.min(k.max, Math.max(k.min, to)) }] : []; });
+  const set = (Array.isArray(s?.set) ? s.set : []).flatMap((x: any) => { const k = b.knobs.find((k) => k.id === x?.id), n = Number(x?.to), to = k?.round ? ((((n + 180) % 360) + 360) % 360) - 180 : k?.whole ? Math.round(n) : n; return k && Number.isFinite(to) ? [{ id: k.id, to: Math.min(k.max, Math.max(k.min, to)) }] : []; });
   const ids = b.parts.map((p) => p.id), some = (x: unknown): string[] => (Array.isArray(x) ? ids.filter((i) => x.includes(i)) : []);
   return { part: ids.includes(s?.part) ? s.part : '', set, hide: some(s?.hide), back: Array.isArray(s?.back) && s.back.includes('all') ? ids : some(s?.back) };
 }
