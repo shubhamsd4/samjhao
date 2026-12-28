@@ -43,6 +43,11 @@ export const CARDS: Record<string, Card> = {
   internet: { year: 8, find: 'internet network wifi web', model: 'internet' },
   binary: { year: 11, find: 'binary bits numbers', model: 'binary' },
   code: { year: 8, find: 'coding programming loop algorithm', model: 'code' },
+  prism: { year: 10, find: 'rainbow prism light colours', model: 'prism' },
+  lens: { year: 10, find: 'lens mirror light glasses', model: 'lens' },
+  sound: { year: 9, find: 'sound wave pitch echo', model: 'sound' },
+  gravity: { year: 9, find: 'gravity force newton weight', model: 'gravity' },
+  pulley: { year: 6, find: 'pulley lever simple machine', model: 'pulley' },
 };
 export interface Subject { id: string; /** What its shelf shows. */ first: string[]; chapters: Record<string, string[]> }
 export const SUBJECTS: Subject[] = [
@@ -56,9 +61,11 @@ export const SUBJECTS: Subject[] = [
     earth: ['volcano', 'plates', 'earthlayers'],
     space: ['solarsystem', 'daynight', 'seasons'],
   } },
-  { id: 'physics', first: ['motor', 'engine'], chapters: {
+  { id: 'physics', first: ['motor', 'lens', 'engine', 'pulley'], chapters: {
     electricity: ['circuit', 'twocircuits', 'motor'],
-    machines: ['engine'],
+    machines: ['engine', 'pulley'],
+    light: ['lens', 'prism'],
+    sound: ['sound', 'gravity'],
   } },
   { id: 'chemistry', first: ['acid', 'states', 'atom', 'periodic'], chapters: {
     matter: ['atom', 'molecules', 'states', 'periodic'],

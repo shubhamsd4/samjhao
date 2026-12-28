@@ -33,6 +33,8 @@
   "space": "Space",
   "electricity": "Electricity",
   "machines": "Machines",
+  "light": "Light",
+  "sound": "Sound and force",
   "matter": "Matter",
   "reactions": "Reactions",
   "shapes": "Shapes",
@@ -327,6 +329,41 @@
    "What is a loop?",
    "Show me some if-else code",
    "What is a bug?"
+  ],
+  "prism": [
+   "Rainbow",
+   "Where do the seven colours of a rainbow come from?",
+   "Send light through a prism",
+   "Why does the sky look blue?",
+   "Why is red at the top?"
+  ],
+  "lens": [
+   "Lenses and mirrors",
+   "How do glasses fix blurred sight?",
+   "How does a lens bend light?",
+   "Why does a mirror show things reversed?",
+   "How does a camera make a photo?"
+  ],
+  "sound": [
+   "Sound",
+   "How does sound travel through air?",
+   "What makes a voice deep or shrill?",
+   "Why is there no sound in space?",
+   "How does an echo happen?"
+  ],
+  "gravity": [
+   "Gravity",
+   "Why do things always fall down?",
+   "Does a heavy thing fall first?",
+   "Why doesn’t the Moon fall on us?",
+   "Why do you weigh less on the Moon?"
+  ],
+  "pulley": [
+   "Pulleys and levers",
+   "How does a pulley make a heavy thing easy to lift?",
+   "What if we use two pulleys?",
+   "How does a lever work?",
+   "Why is there a pulley at a well?"
   ]
  }
 }

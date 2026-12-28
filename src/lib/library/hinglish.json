@@ -33,6 +33,8 @@
   "space": "Space",
   "electricity": "Bijli",
   "machines": "Machine",
+  "light": "Roshni",
+  "sound": "Awaaz aur bal",
   "matter": "Matter",
   "reactions": "Reactions",
   "shapes": "Shapes",
@@ -327,6 +329,41 @@
    "Loop kya hota hai?",
    "Agar-warna wala code dikhao",
    "Bug kya hota hai?"
+  ],
+  "prism": [
+   "Indradhanush",
+   "Indradhanush mein saat rang kahan se aate hain?",
+   "Prism se roshni nikaalo",
+   "Aasman neela kyun dikhta hai?",
+   "Lal rang upar kyun hota hai?"
+  ],
+  "lens": [
+   "Lens aur darpan",
+   "Chashma dhundhla kaise theek karta hai?",
+   "Lens roshni ko kaise modta hai?",
+   "Darpan mein ulta kyun dikhta hai?",
+   "Camera photo kaise banata hai?"
+  ],
+  "sound": [
+   "Awaaz",
+   "Awaaz hawa mein kaise chalti hai?",
+   "Moti aur patli awaaz mein kya farak hai?",
+   "Space mein awaaz kyun nahi hoti?",
+   "Goonj kaise banti hai?"
+  ],
+  "gravity": [
+   "Gurutvakarshan",
+   "Cheezein neeche hi kyun girti hain?",
+   "Bhaari cheez pehle girti hai kya?",
+   "Chand hum par kyun nahi girta?",
+   "Chand par wazan kam kyun hota hai?"
+  ],
+  "pulley": [
+   "Pulley aur lever",
+   "Pulley bhaari cheez ko halka kaise kar deti hai?",
+   "Do pulley lagao toh kya hoga?",
+   "Lever kaise kaam karta hai?",
+   "Kuein par pulley kyun hoti hai?"
   ]
  }
 }
