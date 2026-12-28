@@ -8,9 +8,10 @@ import { HEART } from './models/heart.ts';
 import { MOLECULES } from './models/molecules.ts';
 import { MOTOR } from './models/motor.ts';
 import { MUSCLE } from './models/muscles.ts';
+import { SOLID } from './models/solids.ts';
 export type { Body, Clip, Kind, Knob, Part } from './card.ts';
 
-export const BODIES: Record<string, Body> = { heart: HEART, muscles: MUSCLE, engine: ENGINE, computer: COMPUTER, motor: MOTOR, dna: DNA, molecules: MOLECULES };
+export const BODIES: Record<string, Body> = { heart: HEART, muscles: MUSCLE, engine: ENGINE, computer: COMPUTER, motor: MOTOR, dna: DNA, molecules: MOLECULES, solids: SOLID };
 
 /** The model a text is about, if the library has one. An entry of several words needs all of them, in any order, and wins over single words. */
 export const bodyFor = (text: string): Body | null => {
