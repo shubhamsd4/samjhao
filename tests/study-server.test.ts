@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { alike, pieces } from '../server/indic.ts';
-import { chosen, isHere, material, mixed, pageOnScreen, parts, place, sound } from '../server/study.ts';
+import { chosen, isHere, material, mixed, mostly, pageOnScreen, parts, place, sound } from '../server/study.ts';
+import { BODIES } from '../shared/play/bodies.ts';
 import { LONGEST } from '../shared/study.ts';
 import { spotIn } from '../server/study-routes.ts';
 import type { Spot } from '../shared/study.ts';
@@ -60,5 +61,17 @@ describe('small things', () => {
   it('makes what the browser sends safe', () => {
     expect(spotIn({ source: '../x', page: -4, time: 'soon', read: ['1', 'x', 2], line: 7 }, l)).toEqual({ source: 's1', line: '7', read: [1, 2] });
     expect(spotIn(null, l)).toEqual({ source: 's1', read: [] }); expect(spotIn({ line: 'x'.repeat(5000) }, l).line).toHaveLength(LONGEST);
+  });
+});
+
+describe('3D models and the language, while reading by oneself', () => {
+  const heart = ['The heart is a muscle that pumps blood around the body.', 'The left ventricle has the thickest wall in the heart.', 'Paper is made from wood in a large mill near here.'];
+  it('takes the model a page is mostly about, not one named in passing', () => {
+    expect(mostly(heart.join('\n'))?.id).toBe('heart'); expect(mostly([heart[0], ...Array(9).fill(heart[2])].join('\n'))).toBeNull(); expect(mostly('')).toBeNull();
+  });
+  it('gives a question the model only when it has something to show, and names nothing before the answer', () => {
+    const one = (shows?: string[], kind: 'quiz' | 'cards' = 'quiz') => sound(l, kind, [raw({ shows })], at(), false, BODIES.heart)[0].visual as any;
+    expect(one(['lv', 'lv open=100']).shows.map((x: any) => x.part)).toEqual(['', 'lv']); expect(one([])).toBeUndefined(); expect(one()).toBeUndefined(); expect(one(['whole', 'nothing such'])).toBeUndefined(); expect(one(['whole', 'lv'], 'cards')).toBeUndefined();
+    expect(sound(l, 'quiz', [raw({ shows: ['whole', 'lv'] })], at(), false)[0].visual).toBeUndefined();
   });
 });

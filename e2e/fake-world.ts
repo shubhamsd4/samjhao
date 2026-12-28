@@ -12,7 +12,7 @@ import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { sentences } from '../src/lib/sentences.ts';
 
 const PORT = Number(process.env.FAKE_PORT ?? 3399), video = JSON.parse(fs.readFileSync(new URL('../evals/fixtures/video.json', import.meta.url), 'utf8')).sources[0], sound = fs.readFileSync(process.env.FAKE_SOUND!);
-const set: { down?: string[]; slow?: number; glance?: Record<string, unknown>; look?: string; rows?: string; right?: number; captions?: boolean; vague?: boolean; newcomer?: boolean } = {}, calls: { to: string; body: any }[] = [], wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const set: { down?: string[]; slow?: number; glance?: Record<string, unknown>; look?: string; /** Several: one after the other, and the last one stays. */ rows?: string | string[]; /** What a quiz question's 3D model shows. */ shows?: string[]; right?: number; captions?: boolean; vague?: boolean; newcomer?: boolean } = {}, calls: { to: string; body: any }[] = [], wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const json = (x: unknown, status = 200) => new Response(JSON.stringify(x), { status, headers: { 'content-type': 'application/json' } });
 
 // ---------- What a model would write ----------
@@ -27,6 +27,7 @@ const piece = (material: string, like = '', k = 0) => {
 };
 function answer(system: string, user: string): string {
   const heard = user.match(/THE LEARNER SAYS: "([\s\S]*)"/)?.[1] ?? '', line = user.match(/The line they chose: "([\s\S]*?)"\n/)?.[1] ?? '', p = piece(system, line), head = `SOURCE: ${p.id}\nQUOTE: ${p.quote}\n`, h = heard.toLowerCase();
+  if (Array.isArray(set.rows)) return set.rows.length > 1 ? set.rows.shift()! : set.rows[0];
   if (set.rows) return set.rows;
   if (/WHAT CAME BACK/.test(user)) return `SOURCE: none\nQUOTE: none\nSAY: ${/forget/.test(user) ? 'ठीक है, यह भूल गई।' : `मुझे यह याद है: ${(user.split('WHAT CAME BACK:')[1] ?? '').replace(/\s+/g, ' ').trim().slice(0, 200)}`}`;
   if (/yaad rakh|remember/.test(h)) return `${/password/.test(h) ? 'DO: remember | life: My password is mango\n' : /phone number/.test(h) ? 'DO: remember | life: Phone is 9876543210\n' : 'DO: remember | plan: Has a physics exam on Friday\n'}SAY: ठीक है, याद रखूँगी।`;
@@ -45,7 +46,7 @@ function answer(system: string, user: string): string {
 function fill(schema: any, user: string, key = ''): any {
   if (schema?.properties?.items && /MATERIAL|CHOSEN/.test(user) && schema.properties.items.items?.properties?.quote) {
     const material = user.split('MATERIAL\n')[1] ?? '', had = (user.match(/^- /gm) ?? []).length;
-    return { items: Array.from({ length: 6 }, (_, i) => { const p = piece(material, '', i + had); return { source: p.id, quote: set.vague ? 'words that are not on the page at all' : p.quote, ask: `Question ${had + i + 1}: what does this part mean?`, options: schema.properties.items.items.properties.options && /quiz questions/.test(SYSTEM) ? ['The right answer', 'A usual mistake', 'Something else'] : [], answer: 0, back: 'It means the two surfaces hold each other.', idea: `friction part ${had + i + 1}` }; }) };
+    return { items: Array.from({ length: 6 }, (_, i) => { const p = piece(material, '', i + had); return { source: p.id, quote: set.vague ? 'words that are not on the page at all' : p.quote, ask: `Question ${had + i + 1}: what does this part mean?`, shows: set.shows ?? [], options: schema.properties.items.items.properties.options && /quiz questions/.test(SYSTEM) ? ['The right answer', 'A usual mistake', 'Something else'] : [], answer: 0, back: 'It means the two surfaces hold each other.', idea: `friction part ${had + i + 1}` }; }) };
   }
   if (schema?.properties?.ideas) { const o = Object.fromEntries(Object.entries<any>(schema.properties).filter(([k]) => k !== 'ideas').map(([k, v]) => [k, fill(v, user, k)])); return { ...o, title: 'Friction', keyterms: ['friction', 'force', 'surface'], ideas: [0, 1].map((i) => ({ title: `Idea ${i + 1}`, about: 'How two surfaces hold each other.', refs: [piece(user, '', i).id].filter((x) => x !== 'none'), guess_first: false, takeaway: '', check: false })) }; }
   if (!schema) return null;
