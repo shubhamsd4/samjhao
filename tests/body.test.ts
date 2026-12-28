@@ -77,7 +77,7 @@ test.each(['dil kaise kaam karta hai', 'How the heart works', 'हृदय क�
 test('other words that look like it are left alone', () => { for (const x of ['दिल्ली का इतिहास', 'ਦਿੱਲੀ', 'हरा पौधा']) expect(bodyFor(x)).toBeNull(); });
 test('a word brings up one model only', () => { const all = Object.values(BODIES).flatMap((b) => b.words.map((w) => w.normalize('NFC'))); expect(all.filter((w, i) => all.indexOf(w) !== i)).toEqual([]); });
 test('every inside part, best view and cutaway is about something the model has', () => {
-  for (const b of Object.values(BODIES)) { const ids = b.parts.map((p) => p.id), knobs = b.knobs.map((k) => k.id); for (const id of [...b.inside, ...Object.keys(b.best ?? {}), ...Object.entries(b.clears ?? {}).flat(2)]) expect(ids).toContain(id); for (const v of Object.values(b.best ?? {})) for (const k of Object.keys(v)) expect(knobs).toContain(k); if (b.inside.length) expect(knobs.includes('open') || knobs.includes('apart')).toBe(true); }
+  for (const b of Object.values(BODIES)) { const ids = b.parts.map((p) => p.id), knobs = b.knobs.map((k) => k.id); for (const id of [...b.inside, ...Object.keys(b.best ?? {}), ...Object.keys(b.away ?? {}), ...Object.entries(b.clears ?? {}).flat(2)]) expect(ids).toContain(id); for (const v of Object.values(b.best ?? {})) for (const k of Object.keys(v)) expect(knobs).toContain(k); if (b.inside.length) expect(knobs.includes('open') || knobs.includes('apart')).toBe(true); }
 });
 
 test('the best angle of a part is only where the learner begins: an angle that is asked for wins', () => {
