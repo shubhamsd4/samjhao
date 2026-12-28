@@ -17,7 +17,7 @@
 
 ## What we have made from them
 
-heart (humanatlas.io); body, brain, eye (Human-Atlas); muscles (human-muscle-rig); animalcell, plantcell, bacterium (learn-biology); butterfly, butterflylife, frog, froglife, honeybee (polyanimal); engine (engine-lab); computer (pc-anatomy: `public/models/computer-credits.txt` has every maker); solarsystem (our own shapes, with the Solar System Scope pictures from Solar-Wanderer).
+heart (humanatlas.io); body, brain, eye (Human-Atlas); muscles (human-muscle-rig); animalcell, plantcell, bacterium (learn-biology); butterfly, butterflylife, frog, froglife, honeybee (polyanimal); engine (engine-lab); computer (pc-anatomy: `public/models/computer-credits.txt` has every maker); solarsystem, daynight, earthlayers (our own shapes, with the Solar System Scope pictures from Solar-Wanderer); flower, atom, molecules, states, circuit, solids, dna (all our own, from `scripts/model/from/`, no source needed).
 
 - pc-anatomy: `ram.glb` is CC BY-NC-ND, so leave it out. `cpu.glb` is one solid shape and does not come apart in layers.
 - polyanimal has no birds or mammals yet. polyplant is good for trees, crops, flowers and fruit, not for roots.

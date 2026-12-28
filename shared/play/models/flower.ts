@@ -1,0 +1,37 @@
+import { APART, OPEN, TURNS, ZOOM, type Body } from '../card.ts';
+
+export const FLOWER: Body = {
+  id: 'flower', near: 0.4, view: [0.15, 0.75, 1], inside: ['ovules'], best: { ovules: { open: 100, turn: 0, tilt: 8 }, ovary: { open: 100, turn: 0, tilt: 8 }, receptacle: { turn: 20, tilt: -12 }, sepals: { turn: 20, tilt: -30 }, stem: { turn: 20, tilt: -8 } },
+  words: ['flower', 'flowers', 'phool', 'phoolon', 'pollination', 'pollen', 'petal', 'petals', 'stamen', 'pistil', 'stigma', 'paragan', 'फूल', 'फूलों', 'फुल', 'फुले', 'फुलाचे', 'फुलांचे', 'फुलाच्या', 'ফুল', 'ফুলের', 'পুষ্প', 'பூ', 'பூவின்', 'பூக்கள்', 'மலர்', 'மலரின்', 'పువ్వు', 'పువ్వులు', 'పుష్పం', 'ફૂલ', 'ફૂલના', 'ફૂલો', 'ಹೂವು', 'ಹೂವಿನ', 'ಹೂಗಳು', 'പൂവ്', 'പൂവിന്റെ', 'പൂക്കൾ', 'ਫੁੱਲ', 'ਫੁੱਲਾਂ', 'ଫୁଲ', 'ଫୁଲର'],
+  stems: ['परागण', 'पुंकेसर', 'স্ত্রীকেশর', 'পরাগায়ন', 'পরাগযোগ', 'পুংকেশর', 'மகரந்த', 'సంపర్కం', 'పరాగ', 'परागीभवन', 'પરાગનયન', 'પુંકેસર', 'ಪರಾಗ', 'പരാഗണ', 'ਪਰਾਗਣ', 'ପରାଗସଙ୍ଗମ'],
+  not: ['allergy', 'market'],
+  name: 'Phool ke hisse', ask: 'Phool ke andar kya hota hai?', file: '/models/flower.glb',
+  credit: 'Samjhao', source: 'https://github.com/shubhamsd4/samjhao', licence: 'our own model',
+  parts: [
+    { id: 'petals', name: 'Pankhudiyan', en: 'petals', nodes: ['petals'] },
+    { id: 'sepals', name: 'Bahyadal (sepals)', en: 'sepals', nodes: ['sepals'] },
+    { id: 'anther', name: 'Paragkosh (anther)', en: 'anthers', nodes: ['anther'] },
+    { id: 'filament', name: 'Punkesar ka dhaaga (filament)', en: 'filaments', nodes: ['filament'] },
+    { id: 'stigma', name: 'Vartikagra (stigma)', en: 'stigma', nodes: ['stigma'] },
+    { id: 'style', name: 'Vartika (style)', en: 'style', nodes: ['style'] },
+    { id: 'ovary', name: 'Andashay (ovary)', en: 'ovary', nodes: ['ovary'] },
+    { id: 'ovules', name: 'Beejand (ovules)', en: 'ovules', nodes: ['ovules'] },
+    { id: 'receptacle', name: 'Pushpasan (receptacle)', en: 'receptacle', nodes: ['receptacle'] },
+    { id: 'stem', name: 'Danthal', en: 'stem', nodes: ['stem'] },
+  ],
+  names: {
+    hi: ['पंखुड़ियाँ', 'बाह्यदल', 'परागकोश', 'पुतंतु', 'वर्तिकाग्र', 'वर्तिका', 'अंडाशय', 'बीजांड', 'पुष्पासन', 'डंठल'],
+    bn: ['পাপড়ি', 'বৃত্যংশ', 'পরাগধানী', 'পুংদণ্ড', 'গর্ভমুণ্ড', 'গর্ভদণ্ড', 'ডিম্বাশয়', 'ডিম্বক', 'পুষ্পাক্ষ', 'বৃন্ত'],
+    ta: ['இதழ்கள்', 'புல்லி இதழ்கள்', 'மகரந்தப்பை', 'மகரந்தக் கம்பி', 'சூலகமுடி', 'சூலகத்தண்டு', 'சூற்பை', 'சூல்கள்', 'பூத்தளம்', 'காம்பு'],
+    te: ['ఆకర్షక పత్రాలు', 'రక్షక పత్రాలు', 'పరాగకోశం', 'కేసరదండం', 'కీలాగ్రం', 'కీలం', 'అండాశయం', 'అండాలు', 'పుష్పాసనం', 'కాడ'],
+    mr: ['पाकळ्या', 'निदले', 'परागकोश', 'वृंत', 'कुक्षी', 'कुक्षीवृंत', 'अंडाशय', 'बीजांडे', 'पुष्पाधार', 'देठ'],
+    gu: ['પાંખડીઓ', 'વજ્રપત્રો', 'પરાગાશય', 'તંતુ', 'પરાગાસન', 'પરાગવાહિની', 'બીજાશય', 'અંડકો', 'પુષ્પાસન', 'દાંડી'],
+    kn: ['ದಳಗಳು', 'ಪುಷ್ಪಪತ್ರಗಳು', 'ಪರಾಗಕೋಶ', 'ಕೇಸರದಂಡ', 'ಶಲಾಕಾಗ್ರ', 'ಶಲಾಕೆ', 'ಅಂಡಾಶಯ', 'ಅಂಡಕಗಳು', 'ಪುಷ್ಪಪೀಠ', 'ತೊಟ್ಟು'],
+    ml: ['ദളങ്ങൾ', 'വിദളങ്ങൾ', 'പരാഗി', 'കേസരതന്തു', 'പരാഗണസ്ഥലം', 'ജനിദണ്ഡ്', 'അണ്ഡാശയം', 'അണ്ഡങ്ങൾ', 'പുഷ്പാസനം', 'തണ്ട്'],
+    pa: ['ਪੱਤੀਆਂ', 'ਹਰੀਆਂ ਪੱਤੀਆਂ', 'ਪਰਾਗਕੋਸ਼', 'ਪੁੰਕੇਸਰ ਤੰਦ', 'ਵਰਤਿਕਾਗਰ', 'ਵਰਤਿਕਾ', 'ਅੰਡਕੋਸ਼', 'ਬੀਜਅੰਡ', 'ਫੁੱਲ ਆਸਣ', 'ਡੰਡੀ'],
+    od: ['ପାଖୁଡ଼ା', 'ବୃତ୍ୟଂଶ', 'ପରାଗକୋଷ', 'ପୁଂକେଶର ସୂତା', 'ଗର୍ଭଶୀର୍ଷ', 'ଗର୍ଭଦଣ୍ଡ', 'ଡିମ୍ବାଶୟ', 'ଡିମ୍ବକ', 'ପୁଷ୍ପାସନ', 'ଡେମ୍ଫ'],
+  },
+  knobs: [OPEN, APART, ...TURNS, ZOOM],
+  facts: 'A flower that shows every part a school book names; it is a drawn-up example, not one real kind. Petals are bright and often smell sweet, to bring insects. Sepals are the green leaves below; they covered the bud. The male part is the stamen: an anther on a thin filament. The anther makes pollen, a yellow powder. The female part is the pistil (carpel): the sticky stigma on top, the style below it, and the ovary at the bottom with the ovules in it; open=100 cuts the flower in half and shows them. Pollination: pollen gets from an anther to a stigma, carried by bees, butterflies, birds, bats, wind or water, on the same plant or from another one of the same kind. Then a pollen grain grows a tube down through the style to an ovule. Fertilisation: the male cell from the pollen joins the egg cell in the ovule. After it each fertilised ovule becomes a seed, the ovary becomes the fruit, and the petals usually fall. Pollination and fertilisation are NOT the same thing. Many flowers have male and female parts together, such as hibiscus and mustard; others have only one of them, such as papaya, cucumber and maize. The parts are larger than they are beside each other in most real flowers. The model has no movement and no insects or loose pollen: say where the pollen goes and light anther, then stigma.',
+  tries: ['Phool ko kaat ke dikhao', 'Pollen kahan banta hai?', 'Beej kahan bante hain?', 'Madhumakkhi phool par kyun aati hai?'],
+};

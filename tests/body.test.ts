@@ -115,4 +115,17 @@ test.each([
 test('the water cycle, a bank and Bengaluru bring up no animal', () => { for (const x of ['The water cycle', 'जीवन क्या है', 'ব্যাঙ্ক কীভাবে কাজ করে', 'ବେଙ୍ଗାଲୁରୁ']) expect(bodyFor(x)).toBeNull(); });
 
 test.each(['Solar system ke grah', 'सौरमंडल के ग्रह', 'Which planet is the biggest?', 'সৌরজগৎ', 'சூரிய குடும்பம்', 'సౌర కుటుంబం', 'सूर्यमाला', 'સૌરમંડળ', 'ಸೌರವ್ಯೂಹ', 'സൗരയൂഥം', 'ਸੂਰਜੀ ਮੰਡਲ', 'ସୌରଜଗତ', 'Rings of Saturn'])('"%s" brings up the solar system', (x) => { expect(bodyFor(x)?.id).toBe('solarsystem'); });
-test('an eclipse, sunlight, an atom, a horoscope and solar panels bring up no solar system', () => { for (const x of ['सूर्य ग्रहण', 'Solar eclipse', 'Photosynthesis and sunlight', 'Atom is like a solar system', 'Kundli mein Mangal grah', 'Solar panel', 'Mercury in a thermometer']) expect(bodyFor(x), x).toBeNull(); });
+test('sunlight, a horoscope and solar panels bring up no solar system', () => { for (const x of ['Photosynthesis and sunlight', 'Kundli mein Mangal grah', 'Solar panel', 'Mercury in a thermometer']) expect(bodyFor(x), x).toBeNull(); });
+test.each([
+  ['daynight', ['Din aur raat kaise hote hain?', 'दिन और रात', 'सूर्य ग्रहण', 'Solar eclipse', 'Phases of the moon', 'Why do we have seasons?', 'সূর্যগ্রহণ গ্রহণ', 'கிரகணம்', 'గ్రహణం', 'ਸੂਰਜ ਗ੍ਰਹਿਣ', 'ଋତୁ']],
+  ['earthlayers', ['Layers of the Earth', 'Prithvi ke andar kya hai?', 'पृथ्वी की परतें', 'পৃথিবীর স্তর', 'பூமியின் அடுக்குகள்', 'భూమి పొరలు', 'ಭೂಮಿಯ ಪದರಗಳು', 'ഭൂമിയുടെ പാളികൾ']],
+  ['flower', ['Parts of a flower', 'Phool ke hisse', 'फूल के भाग', 'परागण', 'ফুলের অংশ', 'பூவின் பாகங்கள்', 'పువ్వు భాగాలు', 'फुलाचे भाग', 'ફૂલના ભાગો', 'ಹೂವಿನ ಭಾಗಗಳು', 'പൂവിന്റെ ഭാഗങ്ങൾ', 'ਫੁੱਲ ਦੇ ਭਾਗ', 'ଫୁଲର ଅଂଶ']],
+  ['atom', ['Structure of an atom', 'Parmanu kya hai?', 'परमाणु की संरचना', 'পরমাণুর গঠন', 'அணுவின் அமைப்பு', 'పరమాణు నిర్మాణం', 'अणू', 'પરમાણુ', 'ಪರಮಾಣು', 'ആറ്റം', 'ਪਰਮਾਣੂ', 'ପରମାଣୁ', 'Atom is like a solar system']],
+  ['molecules', ['Water molecule', 'Covalent bonds', 'अणु क्या है', 'அது ஒரு மூலக்கூறு', 'रेणू', 'തന്മാത്ര']],
+  ['states', ['Solid, liquid and gas', 'States of matter', 'Thos, drav aur gas', 'ठोस, द्रव और गैस', 'কঠিন, তরল ও গ্যাস', 'ఘన, ద్రవ, వాయు']],
+  ['circuit', ['Electric circuit', 'Battery se bulb kaise jalta hai', 'विद्युत परिपथ', 'তড়িৎ বর্তনী', 'மின்சுற்று', 'ਬਿਜਲੀ ਸਰਕਟ']],
+  ['solids', ['3D shapes', 'Volume of a cylinder', 'घन और घनाभ', 'கனசதுரம்', 'Cone aur sphere']],
+  ['dna', ['What is DNA?', 'डीएनए क्या है', 'ডিএনএ', 'டிஎன்ஏ', 'DNA molecule']],
+])('%s comes up in many languages', (id, texts) => { for (const x of texts) expect(bodyFor(x)?.id, x).toBe(id); });
+test('words with another meaning bring up none of the newer models', () => { for (const x of ['Atom bomb', 'Pyramids of Egypt', 'Food pyramid', 'Rainbow through a prism', 'LPG cylinder', 'A flowchart', 'Cricket season in India', 'Integrated circuit', 'உருளைக்கிழங்கு', 'The ozone layer of the Earth', 'Solid waste']) expect(bodyFor(x), x).toBeNull(); });
+test('a bee or a butterfly on a flower is about the animal', () => { expect(bodyFor('Why does a honeybee visit flowers?')?.id).toBe('honeybee'); expect(bodyFor('Butterfly on a flower')?.id).toBe('butterfly'); });

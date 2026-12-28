@@ -2,7 +2,7 @@
 .model > div { position: relative; flex: 1; min-height: 0; opacity: 0; transition: opacity .5s ease-out; } .model.ready > div { opacity: 1; }
 /* A close view fades out at the edges, not in a hard line. */
 .model canvas { -webkit-mask: linear-gradient(transparent, #000 6%, #000 94%, transparent), linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); -webkit-mask-composite: source-in; mask: linear-gradient(transparent, #000 6%, #000 94%, transparent) intersect, linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; } .model canvas:active { cursor: grabbing; }
-.model svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; } .model path { fill: none; stroke: var(--ink); stroke-width: 2; }
+.model svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; } .model path { fill: none; stroke: var(--ink); stroke-width: 2; filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff); }
 .model .tag { position: absolute; left: 0; top: 0; padding: 6px 14px; border-radius: 10px; background: var(--ink); color: #fff; font-size: clamp(16px, 1.4vw, 21px); line-height: 28px; font-weight: 600; white-space: nowrap; pointer-events: none; animation: seen .35s ease-out both; } .model .tag::first-letter { text-transform: uppercase; }
 .model .rate { position: absolute; right: 4px; bottom: 6px; font-size: 18px; line-height: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .model figcaption { flex: none; font-size: 13px; line-height: 18px; text-align: center; } .model figcaption a { color: inherit; text-underline-offset: 3px; }

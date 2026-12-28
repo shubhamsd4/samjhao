@@ -16,6 +16,15 @@ import { ANIMALCELL } from './models/animalcell.ts';
 import { BACTERIUM } from './models/bacterium.ts';
 import { PLANTCELL } from './models/plantcell.ts';
 import { MUSCLE } from './models/muscles.ts';
+import { EARTHLAYERS } from './models/earthlayers.ts';
+import { FLOWER } from './models/flower.ts';
+import { DNA } from './models/dna.ts';
+import { STATES } from './models/states.ts';
+import { ATOM } from './models/atom.ts';
+import { MOLECULES } from './models/molecules.ts';
+import { CIRCUIT } from './models/circuit.ts';
+import { SOLIDS } from './models/solids.ts';
+import { DAYNIGHT } from './models/daynight.ts';
 import { SOLARSYSTEM } from './models/solarsystem.ts';
 export type { Body, Clip, Knob, Part } from './card.ts';
 
@@ -26,7 +35,9 @@ export const BODIES: Record<string, Body> = {
   brain: BRAIN,
   eye: EYE,
   muscles: MUSCLE,
+  daynight: DAYNIGHT,
   solarsystem: SOLARSYSTEM,
+  earthlayers: EARTHLAYERS,
   engine: ENGINE,
   computer: COMPUTER,
   butterflylife: BUTTERFLYLIFE,
@@ -34,6 +45,13 @@ export const BODIES: Record<string, Body> = {
   froglife: FROGLIFE,
   frog: FROG,
   honeybee: HONEYBEE,
+  flower: FLOWER,
+  dna: DNA,
+  states: STATES,
+  atom: ATOM,
+  molecules: MOLECULES,
+  circuit: CIRCUIT,
+  solids: SOLIDS,
   bacterium: BACTERIUM,
   plantcell: PLANTCELL,
   animalcell: ANIMALCELL,

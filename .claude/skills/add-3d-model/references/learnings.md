@@ -23,3 +23,9 @@ One line each: what happened, then what to do.
 - Parts that travel, such as planets, left the picture as soon as they were lit, because a part's middle was measured once. `follow: true` in the card makes the camera go along. Then take pictures of a small part while it moves: others pass in front of it, so list them in `clears`.
 - Something flat and wide looked tiny, because the ball around it had to fit. With `follow` the outer circle is fitted instead.
 - "ग्रह" as a stem also catches "ग्रहण" (eclipse), so short words go into `words`, which must match whole.
+- Shapes that a school book draws with a ruler (atom, circuit, solids, DNA) are quicker and clearer made by code than searched for: `scripts/model/from/shapes.ts` has balls, sticks and tubes. No licence to follow either.
+- Look at each picture as a pupil would. In the first circuit electrons floated in the gap of the open switch, which teaches the opposite of what is meant; every check had passed.
+- `lamp` makes one part the only light. Its shadows are on only in movements with `shadows: true`: with the sizes of a drawing, the shadow of the Earth fell on every full moon.
+- A thing seen from another one (`seenFrom`, the Moon from the Earth) must have empty space between them: its orbit went through the Earth's axis in the picture, so `clears` takes that away.
+- "atom" and "molecule" are nearly the same word in Indian languages and swap places: अणु is a molecule in Hindi, अणू an atom in Marathi, అణువు a molecule in Telugu, அணு an atom in Tamil. Look up both words in each language.
+- உருளை is a cylinder and the beginning of a potato, 'फुल' of a butterfly in Marathi: test the words that only begin alike.

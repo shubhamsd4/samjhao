@@ -4,7 +4,7 @@ import type { Lang } from '../languages.ts';
 export interface Part { id: string; /** In Hinglish. */ name: string; en: string; /** The model file's own names for it. */ nodes: string[] }
 export interface Knob { id: string; label: string; min: number; max: number; value: number; unit: string; means: string; /** Only set when somebody asks: otherwise the model finds its own view. */ free?: boolean; /** Goes round: 270 is the same as -90. */ round?: boolean; /** Only whole numbers. */ whole?: boolean }
 /** One movement of a model that has several. The parts it `uses` glow while it runs, and those that only `helps` glow less. */
-export interface Clip { id: string; /** The file's own name for it. */ file: string; en: string; uses?: string[]; helps?: string[]; /** The side it is best seen from, in degrees, as in TURNS. */ turn?: number; tilt?: number }
+export interface Clip { id: string; /** The file's own name for it. */ file: string; en: string; uses?: string[]; helps?: string[]; /** The side it is best seen from, in degrees, as in TURNS. */ turn?: number; tilt?: number; /** With `follow`: the part this movement is about, and how much is seen round it, in its own sizes. All of the model when left out. */ about?: string; wide?: number; /** With `lamp`: parts throw shadows on each other, as in an eclipse. */ shadows?: boolean }
 export interface Body {
   id: string;
   /** Words that a lesson about it has in it, in every language. "life butterfly" needs both words, in any order, and wins over a card that has only "butterfly". */
@@ -25,6 +25,10 @@ export interface Body {
   glow?: number;
   /** For a model whose parts travel, such as planets: the camera goes along with the lit one, and small parts may be seen from very close. */
   follow?: boolean;
+  /** The part that gives all the light, and the part it is aimed at: the other side of everything is dark. */
+  lamp?: { from: string; to: string };
+  /** For a part that is looked at from another one, as the Moon is from the Earth. */
+  seenFrom?: Record<string, string>;
   name: string; ask: string; file: string; credit: string; source: string; licence: string;
   /** What we did to the file, because most licences ask us to say so: gave it colour and movement, or only made it fit. */
   changed?: 'moves' | 'fits';

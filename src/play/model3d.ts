@@ -32,7 +32,7 @@ export class Model3D implements Viewer {
   private posed: Posed[] = []; private soft = false;
   private mixer: THREE.AnimationMixer | null = null; private goal: { eye: THREE.Vector3; to: THREE.Vector3 } | null = null;
   /** Where the lit part's name points: a place on it that can be seen. */
-  private mark: { mesh: THREE.Mesh; at: THREE.Vector3; /** The point of a skin that it stays on. */ i?: number } | null = null; private since = 0;
+  private mark: { mesh: THREE.Mesh; at: THREE.Vector3; /** The point of a skin that it stays on. */ i?: number } | null = null; private since = 0; private lamp: THREE.SpotLight | null = null;
 
   constructor(readonly canvas: HTMLCanvasElement, readonly body: Body) {
     this.face = V(...(body.cut ?? [0, 0, 1])).normalize(); this.cut = new THREE.Plane(this.face.clone().negate(), 9);
@@ -40,9 +40,10 @@ export class Model3D implements Viewer {
     r.setPixelRatio(Math.min(2, devicePixelRatio)); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05; r.localClippingEnabled = true;
     const room = new THREE.PMREMGenerator(r); this.scene.environment = room.fromScene(new RoomEnvironment(), 0.04).texture; this.scene.environmentIntensity = 0.6; room.dispose();
     const light = (c: string, n: number, p: THREE.Vector3) => { const l = new THREE.DirectionalLight(c, n); l.position.copy(p); this.scene.add(l); };
-    light('#fff4e8', 2.2, V(3, 5, 5)); light('#9cc0ff', 1.3, V(-6, 1.5, -3)); light('#ffd2b8', 0.7, V(5, -2, -5));
+    if (body.lamp) { this.scene.environmentIntensity = 0.09; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; const l = (this.lamp = new THREE.SpotLight('#fff6e6', 3.6, 0, 26 * RAD, 0.1, 0)); l.castShadow = true; l.shadow.mapSize.set(2048, 2048); l.shadow.camera.near = 0.2; l.shadow.camera.far = 6; l.shadow.bias = -0.0015; l.shadow.normalBias = 0.004; this.scene.add(l, l.target); }
+    else { light('#fff4e8', 2.2, V(3, 5, 5)); light('#9cc0ff', 1.3, V(-6, 1.5, -3)); light('#ffd2b8', 0.7, V(5, -2, -5)); }
     this.camera.position.set(1.4, 1.2, 5);
-    const o = (this.look = new OrbitControls(this.camera, canvas)); o.enableDamping = true; o.enablePan = false; o.minDistance = body.follow ? 0.12 : 0.6; o.maxDistance = 16; o.addEventListener('start', () => { this.goal = null; });
+    const o = (this.look = new OrbitControls(this.camera, canvas)); o.enableDamping = true; o.enablePan = false; o.minDistance = body.follow ? 0.12 : 0.6; o.maxDistance = 16; o.addEventListener('start', () => { this.goal = null; this.gaze = 0; });
     let down = { x: 0, y: 0 };
     canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; });
     canvas.addEventListener('pointerup', (e) => { if (Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6) this.onPick(this.under(e.clientX, e.clientY)); });
@@ -73,6 +74,7 @@ export class Model3D implements Viewer {
       m.frustumCulled = false; if ((m as THREE.SkinnedMesh).isSkinnedMesh) (m as THREE.SkinnedMesh).boundingSphere = new THREE.Sphere(V(), Infinity); // It would be measured once, and the skin moves on.
       m.material = Array.isArray(m.material) ? m.material.map((x) => this.skin(x, p.look)) : this.skin(m.material, p.look); p.meshes.push(m);
     });
+    if (this.body.lamp) for (const p of this.pieces) for (const m of p.meshes) { m.castShadow = p.id !== this.body.lamp.from; m.receiveShadow = true; }
     for (const p of this.body.parts) if (!this.pieces.some((x) => x.id === p.id)) throw new Error(`The model has no ${p.en}.`);
     for (const p of this.pieces) { const b = new THREE.Box3(); p.meshes.forEach((m) => b.expandByObject(m, true)); const s = ball(p.meshes, b); p.middle.copy(s.c); p.r = Math.min(s.r, R); }
     // The pieces of one part stay together.
@@ -199,9 +201,12 @@ export class Model3D implements Viewer {
     const s = new THREE.Spherical().setFromVector3(out); if (at.turn !== undefined) { s.theta = at.turn * RAD; if (at.tilt === undefined) s.phi = 78 * RAD; } if (at.tilt !== undefined) s.phi = (90 - at.tilt) * RAD;
     // A body is long and thin, so it is its box as seen from there that has to fit, not the ball around it.
     if (box) { const z = V().setFromSpherical(s).normalize(), x = V(0, 1, 0).cross(z).normalize(), y = z.clone().cross(x), t = Math.tan((FOV / 2) * RAD); for (let i = 0; i < 8; i++) { const c = V(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).sub(to); far = Math.max(far, c.dot(z) + (Math.max(Math.abs(c.dot(y)), Math.abs(c.dot(x)) / this.camera.aspect) * 1.1) / t); } }
+    const clip = this.moves[this.move]?.clip, about = this.body.follow && !p && clip?.about ? this.pieces.find((x) => x.id === clip.about) : undefined;
+    if (about) { to = about.middle.clone(); far = fit(about.r * (clip!.wide ?? 2)); if (at.turn === undefined && clip!.turn !== undefined) s.theta = clip!.turn * RAD; if (at.tilt === undefined && clip!.tilt !== undefined) s.phi = (90 - clip!.tilt) * RAD; }
     // Something flat that goes round, seen as a whole: its outer circle has to fit, not the ball around it, which would leave it small.
-    if (this.body.follow && !p) { const z = V().setFromSpherical(s).normalize(), x = V(0, 1, 0).cross(z).normalize(), y = z.clone().cross(x), t = Math.tan((FOV / 2) * RAD); far = 0; for (let i = 0; i < 24; i++) { const c = V(Math.cos((i * Math.PI) / 12), 0, Math.sin((i * Math.PI) / 12)).multiplyScalar(R); far = Math.max(far, c.dot(z) + (Math.max(Math.abs(c.dot(y)), Math.abs(c.dot(x)) / this.camera.aspect) * 1.04) / t); } }
+    else if (this.body.follow && !p) { const z = V().setFromSpherical(s).normalize(), x = V(0, 1, 0).cross(z).normalize(), y = z.clone().cross(x), t = Math.tan((FOV / 2) * RAD); far = 0; for (let i = 0; i < 24; i++) { const c = V(Math.cos((i * Math.PI) / 12), 0, Math.sin((i * Math.PI) / 12)).multiplyScalar(R); far = Math.max(far, c.dot(z) + (Math.max(Math.abs(c.dot(y)), Math.abs(c.dot(x)) / this.camera.aspect) * 1.04) / t); } }
     far /= (at.zoom ?? 100) / 100;
+    this.gaze = this.body.seenFrom?.[part] && at.turn === undefined && at.tilt === undefined ? far : 0;
     s.radius = far; this.goal = { to, eye: V().setFromSpherical(s).add(to) };
   }
   size(w: number, h: number) { if (!w || !h) return; this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
@@ -209,11 +214,15 @@ export class Model3D implements Viewer {
   /** Puts every movement at its own time, as much of it as is shown. */
   private apply() { for (const m of this.moves) for (const a of m.actions) { a.setEffectiveWeight(m.share); a.time = m.time % a.getClip().duration; } this.mixer?.update(0); }
   /** Keeps up with parts that travel, and takes the camera along with the lit one. */
+  private gaze = 0;
   private travel() {
     for (const p of this.pieces) {
       if (!p.home) continue; const now = p.home.mesh.localToWorld(p.home.at.clone()), way = now.clone().sub(p.middle); p.middle.copy(now);
-      if (p.id && p.id === this.part) for (const v of [this.look.target, this.camera.position, this.goal?.to, this.goal?.eye]) v?.add(way);
+      if (p.id && p.id === (this.part || this.moves[this.move]?.clip?.about)) for (const v of [this.look.target, this.camera.position, this.goal?.to, this.goal?.eye]) v?.add(way);
     }
+    const l = this.body.lamp, of = (id: string) => this.pieces.find((p) => p.id === id)!.middle; if (l && this.lamp) { this.lamp.position.copy(of(l.from)); this.lamp.target.position.copy(of(l.to)); this.lamp.target.updateMatrixWorld(); this.lamp.shadow.intensity = this.moves[this.move]?.clip?.shadows ? 1 : 0; }
+    // Looked at from another part, the learner stays on the line between the two as they move.
+    const eye = this.body.seenFrom?.[this.part]; if (eye && this.gaze) { const to = of(this.part), out = of(eye).clone().sub(to).normalize(); this.goal = { to: to.clone(), eye: to.clone().addScaledVector(out, this.gaze) }; }
   }
   frame(dt: number) {
     const k = 1 - Math.exp(-dt * 5), slow = 1 - Math.exp(-dt * 4);

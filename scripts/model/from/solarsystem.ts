@@ -9,12 +9,12 @@ const PLANETS: [string, string, number, number, number, number, number, number][
   ['mercury', 'mercury', 512, 0.2, 1.36, 48, 0, 1], ['venus', 'venus_atmosphere', 512, 0.3, 1.9, 20, 3, -1], ['earth', 'earth_day', 1024, 0.32, 2.75, 12, 23.4, 17], ['mars', 'mars', 512, 0.24, 3.6, 6, 25.2, 16],
   ['jupiter', 'jupiter', 1024, 0.8, 4.75, 4, 3.1, 40], ['saturn', 'saturn', 512, 0.62, 6.6, 3, 26.7, 37], ['uranus', 'uranus', 256, 0.5, 8.15, 2, 97.8, 24], ['neptune', 'neptune', 512, 0.48, 9.2, 1, 28.3, 25],
 ];
-async function picture(name: string, width: number) {
+export async function picture(name: string, width: number) {
   const i = await new THREE.ImageLoader().loadAsync(`/given/${name}.webp`), c = document.createElement('canvas'); c.width = width; c.height = Math.max(8, Math.round((width * i.height) / i.width)); const x = c.getContext('2d')!; x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, c.width, c.height);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
 }
-const ball = (name: string, r: number, material: THREE.Material, fine = 48) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, fine, fine / 2), material); m.name = name; return m; };
-const group = (name: string, ...inside: THREE.Object3D[]) => { const g = new THREE.Group(); g.name = name; if (inside.length) g.add(...inside); return g; };
+export const ball = (name: string, r: number, material: THREE.Material, fine = 48) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, fine, fine / 2), material); m.name = name; return m; };
+export const group = (name: string, ...inside: THREE.Object3D[]) => { const g = new THREE.Group(); g.name = name; if (inside.length) g.add(...inside); return g; };
 /** Counterclockwise when looked at from above the north, as the planets go. */
 const round = (o: THREE.Object3D, r: number, a: number) => o.position.set(Math.cos(a) * r, 0, -Math.sin(a) * r);
 
