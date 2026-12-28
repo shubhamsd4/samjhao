@@ -31,6 +31,7 @@ import { PLATES } from './models/plates.ts';
 import { DAYNIGHT } from './models/daynight.ts';
 import { SEASONS } from './models/seasons.ts';
 import { SOLAR } from './models/solarsystem.ts';
+import { BOND } from './models/bond.ts';
 import { PERIODIC } from './models/periodic.ts';
 export type { Body, Clip, Kind, Knob, Part } from './card.ts';
 
@@ -48,6 +49,7 @@ export const BODIES: Record<string, Body> = {
   computer: COMPUTER,
   motor: MOTOR,
   dna: DNA,
+  bond: BOND,
   periodic: PERIODIC,
   molecules: MOLECULES,
   solids: SOLID,

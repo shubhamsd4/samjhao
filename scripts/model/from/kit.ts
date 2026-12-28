@@ -38,15 +38,16 @@ export function signs(texts: string[], colors: Record<string, string> = { dark: 
   }
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; const m = new THREE.MeshStandardMaterial({ name: 'signs', map, transparent: true, depthWrite: false, roughness: 0.7 });
   /** A sign as high as `high`, that looks along z. */
-  return (name: string, text: string, high: number, at = V(), color = names[0]) => { const p = spot.get(`${color} ${text}`); if (!p) throw new Error(`No sign ${text}`); const q = new THREE.PlaneGeometry(high * 2, high), uv = q.attributes.uv, e = 0.004; for (let k = 0; k < 4; k++) uv.setXY(k, (p[0] + e + uv.getX(k) * (1 - 2 * e)) / cols, 1 - (p[1] + 1 - e - uv.getY(k) * (1 - 2 * e)) / rows); const o = new THREE.Mesh(q, m); o.name = name; o.position.copy(at); o.userData.sign = true; return o; };
+  return (name: string, text: string, high: number, at = V(), color = names[0]) => { const p = spot.get(`${color} ${text}`); if (!p) throw new Error(`No sign ${text}`); const w = text.length < 3 || text.includes('/') ? 0.5 : 1, q = new THREE.PlaneGeometry(high * 2 * w, high), uv = q.attributes.uv, e = 0.01; for (let k = 0; k < 4; k++) uv.setXY(k, (p[0] + 0.5 + (uv.getX(k) - 0.5) * w * (1 - 2 * e)) / cols, 1 - (p[1] + 1 - e - uv.getY(k) * (1 - 2 * e)) / rows); const o = new THREE.Mesh(q, m); o.name = name; o.position.copy(at); o.userData.sign = true; return o; };
 }
 
-/** Like `record`, but only at these moments, from 0 to 1: a thing that moves once and then waits needs few. Tracks of several films can go into one clip. */
+/** Like `record`, but only at these moments, from 0 to 1, for things that are at rest when it is called: a thing that moves once and then waits needs few. Tracks of several films can go into one clip. */
 export function film(seconds: number, times: number[], list: THREE.Object3D[], set: (t: number) => void): THREE.KeyframeTrack[] {
-  const at = [...new Set([0, ...times, 1])].filter((t) => t >= 0 && t <= 1).sort((a, b) => a - b), all = list.map(() => ({ position: [] as number[], quaternion: [] as number[], scale: [] as number[] })), when = at.map((t) => t * seconds);
+  const at = [...new Set([0, ...times, 1])].filter((t) => t >= 0 && t <= 1).sort((a, b) => a - b), all = list.map(() => ({ position: [] as number[], quaternion: [] as number[], scale: [] as number[] })), when = at.map((t) => t * seconds), was = list.map((o) => [o.position.toArray(), o.quaternion.toArray(), o.scale.toArray()] as number[][]);
   for (const t of at) { set(t); list.forEach((o, i) => { all[i].position.push(...o.position.toArray()); all[i].quaternion.push(...o.quaternion.toArray()); all[i].scale.push(...o.scale.toArray()); }); }
-  const moves = (a: number[], n: number) => a.some((x, i) => Math.abs(x - a[i % n]) > 1e-5);
-  return list.flatMap((o, i) => [moves(all[i].position, 3) && new THREE.VectorKeyframeTrack(`${o.name}.position`, when, all[i].position), moves(all[i].quaternion, 4) && new THREE.QuaternionKeyframeTrack(`${o.name}.quaternion`, when, all[i].quaternion), moves(all[i].scale, 3) && new THREE.VectorKeyframeTrack(`${o.name}.scale`, when, all[i].scale)].filter((x) => !!x));
+  // What stands still in this movement, but elsewhere than at rest, is kept too.
+  const moves = (a: number[], b: number[]) => a.some((x, i) => Math.abs(x - b[i % b.length]) > 1e-5);
+  return list.flatMap((o, i) => [moves(all[i].position, was[i][0]) && new THREE.VectorKeyframeTrack(`${o.name}.position`, when, all[i].position), moves(all[i].quaternion, was[i][1]) && new THREE.QuaternionKeyframeTrack(`${o.name}.quaternion`, when, all[i].quaternion), moves(all[i].scale, was[i][2]) && new THREE.VectorKeyframeTrack(`${o.name}.scale`, when, all[i].scale)].filter((x) => !!x));
 }
 /** n moments from a to b. */
 export const steps = (a: number, b: number, n = 8) => Array.from({ length: n + 1 }, (_, i) => a + ((b - a) * i) / n);
