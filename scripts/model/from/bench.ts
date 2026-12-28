@@ -1,5 +1,6 @@
 /** For models of light, forces and sound: things cut in half, straight lines that move, a small child, and filming several things of one file into one movement. */
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { gather } from './record.ts';
 import { ball, group, mesh, paint, V } from './shapes.ts';
 
@@ -22,6 +23,11 @@ export const flat = (name: string, outline: P2[], m: THREE.Material, at = V()) =
 export function slab(name: string, w: number, h: number, d: number, r: number, m: THREE.Material, at = V(), edge = 0.02) {
   const s = new THREE.Shape(), x = w / 2 - edge, y = h / 2 - edge, q = Math.max(0.001, r - edge); s.moveTo(-x + q, -y); s.lineTo(x - q, -y); s.absarc(x - q, -y + q, q, -PI / 2, 0, false); s.lineTo(x, y - q); s.absarc(x - q, y - q, q, 0, PI / 2, false); s.lineTo(-x + q, y); s.absarc(-x + q, y - q, q, PI / 2, PI, false); s.lineTo(-x, -y + q); s.absarc(-x + q, -y + q, q, PI, PI * 1.5, false);
   const g = new THREE.ExtrudeGeometry(s, { depth: Math.max(0.001, d - 2 * edge), bevelEnabled: true, bevelSize: edge, bevelThickness: edge, bevelSegments: 3, curveSegments: 10 }); g.translate(0, 0, -d / 2 + edge); return mesh(name, g, m, at);
+}
+/** A dark plate behind the model, and one in front of it that is only seen from behind. Each has one side: whoever looks from the other side looks through it. The viewer knows such a side by the material's name. */
+export function backdrop(w: number, h: number, r: number, color: string, at: THREE.Vector3, front: number, name = 'wall'): THREE.Group {
+  const m = new THREE.MeshStandardMaterial({ name: 'one side', color, roughness: 0.9, metalness: 0, side: THREE.FrontSide }), s = new THREE.Shape(), x = w / 2, y = h / 2; s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.absarc(x - r, -y + r, r, -PI / 2, 0, false); s.lineTo(x, y - r); s.absarc(x - r, y - r, r, 0, PI / 2, false); s.lineTo(-x + r, y); s.absarc(-x + r, y - r, r, PI / 2, PI, false); s.lineTo(-x, -y + r); s.absarc(-x + r, -y + r, r, PI, PI * 1.5, false);
+  const g = new THREE.ShapeGeometry(s, 14), back = mesh(name, g, m, at), fore = mesh(`${name}_front`, g, m, at.clone().setZ(front)); fore.rotation.y = PI; return group(`${name}s`, back, fore);
 }
 
 const ROD = new THREE.CylinderGeometry(1, 1, 1, 10), DROP = new THREE.SphereGeometry(1, 10, 8);
@@ -76,8 +82,8 @@ export function arm(s: THREE.Vector3, to: THREE.Vector3, half = 0.145, way = V(0
 }
 /** A picture that is drawn here. */
 export function drawn(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void): THREE.CanvasTexture { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')!); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
-/** Short signs that are the same in every language, such as 42°. No name line points at them. */
+/** Short signs that are the same in every language, such as 42°. They can be read from behind too. No name line points at them. */
 export function sign(name: string, text: string, high: number, color: string, at: THREE.Vector3) {
   const t = drawn(64 * Math.max(1, text.length) * 0.62 + 24, 80, (g) => { g.font = '700 64px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = color; g.fillText(text, g.canvas.width / 2, 44); }), c = t.image as HTMLCanvasElement;
-  const m = mesh(name, new THREE.PlaneGeometry((high * c.width) / c.height, high), new THREE.MeshStandardMaterial({ map: t, transparent: true, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.6, roughness: 1, metalness: 0, side: THREE.DoubleSide, depthWrite: false }), at); m.userData.sign = true; return m;
+  const face = new THREE.PlaneGeometry((high * c.width) / c.height, high), both = mergeGeometries([face, face.clone().rotateY(PI)]), m = mesh(name, both, new THREE.MeshStandardMaterial({ name: 'one side', map: t, transparent: true, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.6, roughness: 1, metalness: 0, side: THREE.FrontSide, depthWrite: false }), at); m.userData.sign = true; return m;
 }

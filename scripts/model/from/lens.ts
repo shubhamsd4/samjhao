@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { gather } from './record.ts';
 import { ball, group, mesh, paint, V } from './shapes.ts';
-import { arrow, bright, capsule, child, clear, drawn, ease, film, flat, lay, light, PI, rod, slab, turned, type P2 } from './bench.ts';
+import { arrow, backdrop, bright, capsule, child, clear, drawn, ease, film, flat, lay, light, PI, rod, slab, turned, type P2 } from './bench.ts';
 
 const S = 8, F = 96, RAY = '#ffd34d';
 /** Half the thickness of a lens at height y: thick in the middle for `mid` > `rim`, thin for the other. */
@@ -52,7 +52,7 @@ export default () => {
   const scene = new THREE.Group(), tracks: THREE.KeyframeTrack[] = [], yellow = bright(RAY, 0.75), sharp = bright('#ff4b36', 0.35), thin = bright('#c9b27a', 0.4), wave = (t: number) => 0.5 - 0.5 * Math.cos(2 * PI * t);
 
   // One dark wall behind them all, so that light can be seen. It belongs to no kind, so the view is fitted to what stands before it.
-  scene.add(slab('wall', 4.1, 2.72, 0.09, 0.16, paint('#22324f', 0.9), V(0.03, 0.03, -1.12), 0.03));
+  scene.add(backdrop(4.1, 2.72, 0.16, '#22324f', V(0.03, 0.03, -1.12), 1.12));
 
   // 1 and 2: an eye that is too long or too short for its lens. Everything the eye bends is drawn at its lens, and thin lenses are counted from there.
   const X = 0.35, GAP = 0.55, heights = [-1, -0.5, 0, 0.5, 1];

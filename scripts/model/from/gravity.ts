@@ -1,13 +1,13 @@
 /** Gravity: things fall to the middle of the Earth from every side, heavy and light things fall together, the Moon falls round the Earth, and the same jump on the Moon. The shapes are ours; the pictures of the Earth and the Moon are Solar System Scope's (CC BY 4.0). --source needs earth_day.webp and moon.webp, as for daynight. */
 import * as THREE from 'three';
 import { ball, dice, group, mesh, paint, picture, stick, tube, V } from './shapes.ts';
-import { arrow, child, clear, ease, film, lay, PI, rod, sign, slab, turned } from './bench.ts';
+import { arrow, backdrop, child, clear, ease, film, lay, PI, rod, sign, slab, turned } from './bench.ts';
 
 const S = 8, F = 192;
 export default async () => {
   const scene = new THREE.Group(), tracks: THREE.KeyframeTrack[] = [], red = paint('#ff5136', 0.4, { emissive: '#ff5136', emissiveIntensity: 0.25 }), green = paint('#35d07f', 0.4, { emissive: '#35d07f', emissiveIntensity: 0.25 }), pale = paint('#c9d6ee', 0.6), wood = paint('#8a5a34', 0.7);
   const land = new THREE.MeshStandardMaterial({ map: await picture('earth_day', 1024), roughness: 0.85, metalness: 0, emissive: '#ffffff', emissiveMap: null, emissiveIntensity: 0 }), rock = new THREE.MeshStandardMaterial({ map: await picture('moon', 512), roughness: 1, metalness: 0 }); land.emissive.set('#000000');
-  scene.add(slab('wall', 4.3, 3.5, 0.09, 0.2, paint('#2b3563', 0.9), V(0, 0, -1.25), 0.03));
+  scene.add(backdrop(4.3, 3.5, 0.2, '#2b3563', V(0, 0, -1.25), 1.25));
   /** India looks at the learner. */
   const globe = (n: string, r: number) => { const o = ball(n, r, land, V(), 64); o.rotation.y = PI + 0.19; return o; };
   const add = (k: string, ...o: THREE.Object3D[]) => scene.add(group(`kind_${k}`, ...o));

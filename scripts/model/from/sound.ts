@@ -2,12 +2,12 @@
 import * as THREE from 'three';
 import { gather } from './record.ts';
 import { ball, group, mesh, paint, stick, V } from './shapes.ts';
-import { child, clear, film, PI, slab, TINY, turned } from './bench.ts';
+import { backdrop, child, clear, film, PI, slab, TINY, turned } from './bench.ts';
 
 const S = 6, WAY = 7.5, T = PI * 2; // A sound goes 7.5 far in one round of 6 seconds.
 export default () => {
   const scene = new THREE.Group(), tracks: THREE.KeyframeTrack[] = [], dot = paint('#a9dcff', 0.4), hot = paint('#ff5a3c', 0.4), pale = clear('#ffcf3f', 0.26, { roughness: 1, emissive: '#ffb400', emissiveIntensity: 0.45 }), floorPaint = paint('#33507c', 0.9);
-  scene.add(slab('wall', 4.5, 3.1, 0.09, 0.18, paint('#1b2742', 0.9), V(0, 0, -1.0), 0.03));
+  scene.add(backdrop(4.5, 3.1, 0.18, '#1b2742', V(0, 0, -1.0), 1.0));
   const seed = new THREE.SphereGeometry(1, 6, 4);
   /** Air between two places, in thin slices: every slice moves as one. `at` says how far the air at x is pushed at time t. */
   const air = (k: string, from: number, to: number, y: number, R: number, slices: number, each: number, r: number, at: (x: number, t: number) => number, one?: number) => {

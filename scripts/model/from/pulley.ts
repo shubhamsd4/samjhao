@@ -1,13 +1,13 @@
 /** Pulleys and levers. The rope never gets longer: what comes off on the one side goes on at the other. */
 import * as THREE from 'three';
 import { ball, dice, group, mesh, paint, stick, V } from './shapes.ts';
-import { arm, arrow, child, clear, ease, film, lay, PI, rod, sign, slab } from './bench.ts';
+import { arm, arrow, backdrop, child, clear, ease, film, lay, PI, rod, sign, slab } from './bench.ts';
 
 const S = 6, F = 120, LOW = -1.15, PULL = 0.52, BANDS = 0.13;
 type P = THREE.Vector3;
 export default () => {
   const scene = new THREE.Group(), tracks: THREE.KeyframeTrack[] = [], wood = paint('#9a6436', 0.75), dark = paint('#5e3b20', 0.8), iron = paint('#59626f', 0.35, { metalness: 0.5 }), hemp = paint('#e3c48a', 0.85), band = paint('#8c5f2c', 0.9), red = paint('#ff5136', 0.4, { emissive: '#ff5136', emissiveIntensity: 0.25 }), green = paint('#35d07f', 0.4, { emissive: '#35d07f', emissiveIntensity: 0.25 }), pale = paint('#dfe8f7', 0.5), skin = paint('#b9783f', 0.6), grass = paint('#6fae4e', 0.95);
-  scene.add(slab('wall', 3.8, 2.85, 0.09, 0.2, paint('#2b3f63', 0.9), V(0, 0.1, -0.75), 0.03));
+  scene.add(backdrop(3.8, 2.85, 0.2, '#2b3f63', V(0, 0.1, -0.75), 0.75));
   /** From 0 (down) to 1 (up) and back. */
   const lift = (t?: number) => (t === undefined ? 0 : t < 0.06 ? 0 : t < 0.46 ? ease((t - 0.06) / 0.4) : t < 0.6 ? 1 : ease((1 - t) / 0.4));
   /** A wheel with a groove. It turns round z. */

@@ -1,7 +1,7 @@
 /** Where the colours of a rainbow come from: a prism, one drop of rain, the whole bow with somebody who looks at it, and the blue of the sky. The rays are counted with the law of refraction. */
 import * as THREE from 'three';
 import { ball, dice, group, mesh, paint, stick, V } from './shapes.ts';
-import { bright, child, clear, film, light, lay, PI, rod, sign, slab } from './bench.ts';
+import { backdrop, bright, child, clear, film, lay, light, PI, rod, sign, slab } from './bench.ts';
 
 const S = 8, F = 96, RAD = PI / 180;
 export const COLOURS: [string, string][] = [['red', '#ff2a1f'], ['orange', '#ff8a14'], ['yellow', '#ffe01c'], ['green', '#22c03c'], ['blue', '#22a5ff'], ['indigo', '#3a49e8'], ['violet', '#a23bf0']];
@@ -14,7 +14,7 @@ const turnBack = (d: D, n: D): D => add(d, n, -2 * dot(d, n));
 export default () => {
   const scene = new THREE.Group(), tracks: THREE.KeyframeTrack[] = [], white = bright('#ffffff', 0.45), tone = (c: string) => paint(c, 0.5, { emissive: c, emissiveIntensity: 0.4 }), tones = COLOURS.map(([, c]) => tone(c));
   // Belongs to no kind, so the view is fitted to what stands before it.
-  scene.add(slab('wall', 4.5, 2.95, 0.09, 0.18, paint('#1b2742', 0.9), V(0, 0.02, -1.78), 0.03));
+  scene.add(backdrop(4.5, 2.95, 0.18, '#1b2742', V(0, 0.02, -1.78), 1.78));
   const run = (all: { l: ReturnType<typeof light>; p: THREE.Vector3[] }[], steps = 2) => tracks.push(...film(S, F, all.flatMap((x) => x.l.moving), () => all.forEach((x) => x.l.set([x.p])), (t) => all.forEach((x) => x.l.set([x.p], t, steps, 1 / F))));
   const ray = (name: string, m: THREE.Material, p: THREE.Vector3[], r = 0.02, drops = 4) => { const l = light(name, 1, p.length - 1, { color: () => m, r, drops, dropR: r * 2.1 }); l.set([p]); return { l, p }; };
 
@@ -50,6 +50,6 @@ export default () => {
       xs.forEach((x, i) => { const p = V(x, y, 0); pair(p); const a0 = roll() * 2; [0, 1, 2].forEach((j) => { const a = a0 + j * 2.2, to = p.clone().add(V(Math.cos(a), Math.sin(a), (roll() - 0.5) * 0.8).normalize().multiplyScalar(0.27)); blues.push(ray(`${k}_blue${row}${i}${j}`, blue, [p, to], 0.011, 1)); }); blues.push(ray(`${k}_eye${row}${i}`, blue, [p, eye.clone().lerp(p, 0.09)], 0.011, 3)); }); });
     for (let i = 0; i < 16; i++) pair(V((roll() - 0.5) * 3, -0.25 + roll() * 1.4, -0.35 - roll() * 0.7), 0.034);
     const kid = child(`${k}_kid`, { girl: true, shirt: '#e2574c' }); kid.scale.setScalar(0.62); kid.position.set(-0.02, floor, 0.02); const hill = mesh(`${k}_hill`, new THREE.SphereGeometry(1, 64, 24, 0, PI * 2, 0, PI / 2), paint('#6fae4e', 0.95), V(0, floor - 0.16, -0.3)); hill.scale.set(1.62, 0.17, 0.95);
-    scene.add(group(k, slab(`${k}_panel`, 3.35, 2.4, 0.06, 0.14, paint('#3f9fe0', 0.95), V(0, 0.06, -1.3), 0.02), hill, group(`${k}_child`, kid), group(`${k}_air`, ...air), group(`${k}_white`, ...whites.map((x) => x.l.o)), group(`${k}_red`, ...reds.map((x) => x.l.o)), group(`${k}_blue`, ...blues.map((x) => x.l.o)))); run([...whites, ...reds, ...blues]); }
+    scene.add(group(k, backdrop(3.35, 2.4, 0.14, '#3f9fe0', V(0, 0.06, -1.27), 1.2, `${k}_panel`), hill, group(`${k}_child`, kid), group(`${k}_air`, ...air), group(`${k}_white`, ...whites.map((x) => x.l.o)), group(`${k}_red`, ...reds.map((x) => x.l.o)), group(`${k}_blue`, ...blues.map((x) => x.l.o)))); run([...whites, ...reds, ...blues]); }
   return { scene, animations: [new THREE.AnimationClip('Go', S, tracks)] };
 };
