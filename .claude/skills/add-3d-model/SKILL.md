@@ -50,7 +50,8 @@ Copy the form of `shared/play/models/heart.ts`; `shared/play/card.ts` explains e
 - `words` and `stems`: how a lesson on it would be written in each language. Only words that mean this thing: "body" would catch half of all lessons.
 - `knobs`: `...TURNS, ZOOM`, then only what shows something here. `OPEN` if there is an inside, `APART` if the parts come off, `SPEED` and `MOMENT` only if the file has an animation.
 - `clips` with the knob `MOVE(clips)`: several movements in one file, and which parts work in each (`uses`, `helps`), so that "show me a squat" lights the right muscles.
-- `clears`: parts that step aside while a part behind them is lit, such as ribs for the lungs. `away`: where each part goes when pulled apart. `view`: the side it is first seen from. `near`: how close a small lit part is shown. `glow`: less orange for parts whose colours matter. `not`: words that mean another thing, such as "dry cell".
+- `kinds` with the knob `KIND(kinds)`: several things in one file, one shown at a time, such as twelve molecules or eight solids. Example: `molecules.ts`.
+- `clears`: parts that step aside while a part behind them is lit, such as ribs for the lungs. `away`: where each part goes when pulled apart. `view`: the side it is first seen from. `near`: how close a small lit part is shown. `glow`: less orange for parts whose colours matter, as one number or one for each part. `not`: words that mean another thing, such as "dry cell".
 - `inside`: parts that need it opened. `best`: settings for a part the usual cut hides. `cut`: the direction of the cut. `cutaway`: for a file with its own cut pieces.
 - `facts`: how it works in the order it happens, what the colours mean, and **what the model does not show**, so the teacher never points at something missing. Only facts you are sure of. If size or speed is not true to life, say so.
 - `credit`, `source`, `licence`, `changed`: shown under the model. Name the maker the licence asks for.

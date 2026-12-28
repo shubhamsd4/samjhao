@@ -20,3 +20,12 @@ One line each: what happened, then what to do.
 - Common words catch the wrong lesson: "cell" is also a battery. Use `not`, words that must come together ("life butterfly"), and put general cards last in BODIES. Test both sides.
 - A name tag must not cover its part. The screen handles it, but look at the phone picture in Malayalam or Tamil.
 - After a merge git had every method of model3d.ts twice, with no conflict mark, and the tests passed. Run `tsc`.
+- A part that goes round the middle, such as a planet, is followed by the view by itself. `see` freezes movement, so look at such a model in `slide` too.
+- Orange light on blue turns purple. Keep `glow` near 0.06 for blue things.
+- Night on a planet: a see-through dark half ball beside it that no part owns (`night` in globe.ts). It does not catch taps.
+- Lines thinner than about 1.3 screen points show as dots.
+- Words in the air, such as 104.5°, get `userData.sign = true`, so that no name line points at them.
+- An opened model that spins can turn its cut away from the learner. Say in the card to stop it: speed=0 moment=0.
+- Check the science too: one source drew the force on a motor's coil the wrong way.
+- `slide --set` takes one list with commas: `--set open=100,speed=0`. Given twice, only one counts.
+- Two builders changed model3d.ts at once. `git merge-file` with the version both started from left four small places to join by hand; taking either file whole would have lost the other's work.
