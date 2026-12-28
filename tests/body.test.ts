@@ -113,3 +113,10 @@ test.each([
   ['Madhumakkhi shahad kaise banati hai', 'honeybee'], ['मधुमक्खियाँ', 'honeybee'], ['தேனீக்கள்', 'honeybee'], ['ਮਧੂ ਮੱਖੀਆਂ', 'honeybee'],
 ])('%s brings up %s', (x, id) => { expect(bodyFor(x)?.id).toBe(id); });
 test('the water cycle, a bank and Bengaluru bring up no animal', () => { for (const x of ['The water cycle', 'जीवन क्या है', 'ব্যাঙ্ক কীভাবে কাজ করে', 'ବେଙ୍ଗାଲୁରୁ']) expect(bodyFor(x)).toBeNull(); });
+import { KIND, type Body, type Kind } from '../shared/play/card.ts';
+test('of several things in one file only one is shown: another one starts afresh, and a part brings the thing that has it', () => {
+  const kinds: Kind[] = [{ id: 'one', en: 'one', nodes: ['a'], parts: ['lv', 'rv'] }, { id: 'two', en: 'two', nodes: ['b'], parts: ['lv', 'ra'] }], b: Body = { ...BODIES.heart, inside: [], best: undefined, kinds, knobs: [...BODIES.heart.knobs, KIND(kinds)] };
+  const s = settle(b, [note(b, 'lv hide=rv open=40'), note(b, 'ra'), note(b, 'lv'), note(b, 'rv kind=two'), note(b, 'whole kind=one')]);
+  expect(s.map((x) => [x.part, x.at.kind, x.at.open, x.hide.join()])).toEqual([['lv', 1, 40, 'rv'], ['ra', 2, 0, ''], ['lv', 2, 0, ''], ['', 2, 0, ''], ['', 1, 0, '']]);
+  for (const m of Object.values(BODIES)) { expect(m.knobs.some((k) => k.id === 'kind')).toBe(!!m.kinds); for (const k of m.kinds ?? []) { expect(k.id).toMatch(/^[a-z]+$/); for (const p of k.parts) expect(m.parts.map((x) => x.id)).toContain(p); } if (m.kinds) for (const p of m.parts) expect(m.kinds.some((k) => k.parts.includes(p.id)), p.id).toBe(true); }
+});
