@@ -32,6 +32,7 @@ import { DAYNIGHT } from './models/daynight.ts';
 import { SEASONS } from './models/seasons.ts';
 import { SOLAR } from './models/solarsystem.ts';
 import { ACID } from './models/acid.ts';
+import { ANGLES } from './models/angles.ts';
 import { BOND } from './models/bond.ts';
 import { FRACTIONS } from './models/fractions.ts';
 import { GRAPH } from './models/graph.ts';
@@ -57,6 +58,7 @@ export const BODIES: Record<string, Body> = {
   periodic: PERIODIC,
   fractions: FRACTIONS,
   graph: GRAPH,
+  angles: ANGLES,
   molecules: MOLECULES,
   solids: SOLID,
   seasons: SEASONS,
