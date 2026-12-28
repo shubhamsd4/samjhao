@@ -5,6 +5,7 @@ import { COMPUTER } from './models/computer.ts';
 import { LUNGS } from './models/lungs.ts';
 import { KIDNEY } from './models/kidney.ts';
 import { TEETH } from './models/teeth.ts';
+import { EAR } from './models/ear.ts';
 import { EARTH } from './models/earth.ts';
 import { BODY } from './models/body.ts';
 import { BRAIN } from './models/brain.ts';
@@ -43,6 +44,7 @@ export const BODIES: Record<string, Body> = {
   lungs: LUNGS,
   kidney: KIDNEY,
   teeth: TEETH,
+  ear: EAR,
   body: BODY,
   brain: BRAIN,
   eye: EYE,
