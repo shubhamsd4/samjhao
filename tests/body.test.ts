@@ -79,3 +79,8 @@ test('a word brings up one model only', () => { const all = Object.values(BODIES
 test('every inside part, best view and cutaway is about something the model has', () => {
   for (const b of Object.values(BODIES)) { const ids = b.parts.map((p) => p.id), knobs = b.knobs.map((k) => k.id); for (const id of [...b.inside, ...Object.keys(b.best ?? {})]) expect(ids).toContain(id); for (const v of Object.values(b.best ?? {})) for (const k of Object.keys(v)) expect(knobs).toContain(k); if (b.inside.length) expect(knobs.includes('open') || knobs.includes('apart')).toBe(true); }
 });
+
+test('the best angle of a part is only where the learner begins: an angle that is asked for wins', () => {
+  const b = { ...BODIES.heart, knobs: [...BODIES.heart.knobs, { id: 'zoom', label: '', min: 50, max: 400, value: 100, unit: '%', means: '', free: true }], best: { lv: { open: 40, turn: 30, zoom: 200 } } }, s = settle(b, [note(b, 'lv'), note(b, 'lv turn=90 zoom=100'), note(b, 'lv open=100'), note(b, 'rv'), note(b, 'lv turn=-90')]);
+  expect(s.map((x) => [x.at.open, x.at.turn, x.at.zoom])).toEqual([[40, 30, 200], [40, 90, 100], [40, 90, 100], [40, undefined, undefined], [40, -90, 200]]);
+});

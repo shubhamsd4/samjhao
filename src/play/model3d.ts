@@ -126,7 +126,7 @@ export class Model3D implements Viewer {
     const whole = Math.max(R, ...this.pieces.map((x) => x.middle.clone().addScaledVector(x.away, this.apart).length() + x.r * Math.min(1, this.apart * 9))), fit = (r: number) => r / Math.sin(Math.min(FOV / 2, Math.atan(Math.tan((FOV / 2) * RAD) * this.camera.aspect) / RAD) * RAD);
     // A part is shown with some of what is around it, so the learner knows where it is.
     const far = (fit(p ? Math.min(whole, Math.max(p.r * 1.9, whole * 0.45)) : whole) * 1.08) / ((at.zoom ?? 100) / 100), to = p ? c.clone().multiplyScalar(p.r > whole * 0.7 ? 0.3 : 0.9) : V();
-    const cutting = this.open > 0.35, out = cutting ? this.face.clone().add(V(0.28, 0.22, 0.1)) : c.length() > 0.2 && this.apart < 0.3 ? V(c.x, c.y * 0.6 + 0.15, c.z + R * 0.55) : V(0.35, 0.3, 1);
+    const cutting = this.open > 0.35, out = cutting ? this.face.clone().add(V(0.28, 0.22, 0.1)) : this.body.view ? V(...this.body.view) : c.length() > 0.2 && this.apart < 0.3 ? V(c.x, c.y * 0.6 + 0.15, c.z + R * 0.55) : V(0.35, 0.3, 1);
     // An angle that was asked for wins over the best view of the part.
     const s = new THREE.Spherical().setFromVector3(out); if (at.turn !== undefined) { s.theta = at.turn * RAD; if (at.tilt === undefined) s.phi = 78 * RAD; } if (at.tilt !== undefined) s.phi = (90 - at.tilt) * RAD;
     s.radius = far; this.goal = { to, eye: V().setFromSpherical(s).add(to) };
