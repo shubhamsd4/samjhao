@@ -123,9 +123,12 @@ test.each([
   ['atom', ['Structure of an atom', 'Parmanu kya hai?', 'परमाणु की संरचना', 'পরমাণুর গঠন', 'அணுவின் அமைப்பு', 'పరమాణు నిర్మాణం', 'अणू', 'પરમાણુ', 'ಪರಮಾಣು', 'ആറ്റം', 'ਪਰਮਾਣੂ', 'ପରମାଣୁ', 'Atom is like a solar system']],
   ['molecules', ['Water molecule', 'Covalent bonds', 'अणु क्या है', 'அது ஒரு மூலக்கூறு', 'रेणू', 'തന്മാത്ര']],
   ['states', ['Solid, liquid and gas', 'States of matter', 'Thos, drav aur gas', 'ठोस, द्रव और गैस', 'কঠিন, তরল ও গ্যাস', 'ఘన, ద్రవ, వాయు']],
+  ['twocircuits', ['Series and parallel circuits', 'Series aur parallel mein farak', 'श्रेणीक्रम और समांतरक्रम', 'What is a parallel circuit?', 'ಸರಣಿ ಮತ್ತು ಸಮಾಂತರ ಜೋಡಣೆ']],
+  ['volcano', ['How a volcano erupts', 'Jwalamukhi kaise phatta hai', 'ज्वालामुखी', 'আগ্নেয়গিরি', 'எரிமலை எப்படி வெடிக்கிறது', 'అగ్నిపర్వతం', 'ആഗ്നേയ അഗ്നിപർവ്വതം', 'ਜਵਾਲਾਮੁਖੀ', 'ଆଗ୍ନେୟଗିରି']],
+  ['plates', ['Why do earthquakes happen?', 'Bhukamp kyun aata hai', 'भूकंप', 'ভূমিকম্প', 'நிலநடுக்கம்', 'భూకంపం', 'ભૂકંપ', 'ಭೂಕಂಪ', 'ഭൂകമ്പം', 'ਭੂਚਾਲ', 'ଭୂମିକମ୍ପ', 'Himalaya kaise bana?', 'Tectonic plates of the Earth']],
   ['circuit', ['Electric circuit', 'Battery se bulb kaise jalta hai', 'विद्युत परिपथ', 'তড়িৎ বর্তনী', 'மின்சுற்று', 'ਬਿਜਲੀ ਸਰਕਟ']],
   ['solids', ['3D shapes', 'Volume of a cylinder', 'घन और घनाभ', 'கனசதுரம்', 'Cone aur sphere']],
   ['dna', ['What is DNA?', 'डीएनए क्या है', 'ডিএনএ', 'டிஎன்ஏ', 'DNA molecule']],
 ])('%s comes up in many languages', (id, texts) => { for (const x of texts) expect(bodyFor(x)?.id, x).toBe(id); });
-test('words with another meaning bring up none of the newer models', () => { for (const x of ['Atom bomb', 'Pyramids of Egypt', 'Food pyramid', 'Rainbow through a prism', 'LPG cylinder', 'A flowchart', 'Cricket season in India', 'Integrated circuit', 'உருளைக்கிழங்கு', 'The ozone layer of the Earth', 'Solid waste']) expect(bodyFor(x), x).toBeNull(); });
+test('words with another meaning bring up none of the newer models', () => { for (const x of ['Atom bomb', 'Pyramids of Egypt', 'Food pyramid', 'Rainbow through a prism', 'LPG cylinder', 'A flowchart', 'Cricket season in India', 'Integrated circuit', 'உருளைக்கிழங்கு', 'The ozone layer of the Earth', 'Solid waste', 'Parallel lines', 'Fourier series', 'Number plates', 'Lava lamp']) expect(bodyFor(x), x).toBeNull(); });
 test('a bee or a butterfly on a flower is about the animal', () => { expect(bodyFor('Why does a honeybee visit flowers?')?.id).toBe('honeybee'); expect(bodyFor('Butterfly on a flower')?.id).toBe('butterfly'); });

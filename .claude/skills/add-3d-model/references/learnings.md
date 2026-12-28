@@ -29,3 +29,5 @@ One line each: what happened, then what to do.
 - A thing seen from another one (`seenFrom`, the Moon from the Earth) must have empty space between them: its orbit went through the Earth's axis in the picture, so `clears` takes that away.
 - "atom" and "molecule" are nearly the same word in Indian languages and swap places: अणु is a molecule in Hindi, अणू an atom in Marathi, అణువు a molecule in Telugu, அணு an atom in Tamil. Look up both words in each language.
 - உருளை is a cylinder and the beginning of a potato, 'फुल' of a butterfly in Marathi: test the words that only begin alike.
+- Parts that only exist in one movement (lava, a sea) are scaled to almost nothing at rest and held at full size in that movement; `best: { lava: { move: 1 } }` starts it when the part is lit. Leave them where they will be, so that the frame already has room for them.
+- `tests/split.test.ts` counts timer ticks and fails when pictures are taken at the same time: run it again alone before looking for a fault.

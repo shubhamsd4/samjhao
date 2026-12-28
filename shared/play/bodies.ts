@@ -24,6 +24,9 @@ import { ATOM } from './models/atom.ts';
 import { MOLECULES } from './models/molecules.ts';
 import { CIRCUIT } from './models/circuit.ts';
 import { SOLIDS } from './models/solids.ts';
+import { TWOCIRCUITS } from './models/twocircuits.ts';
+import { VOLCANO } from './models/volcano.ts';
+import { PLATES } from './models/plates.ts';
 import { DAYNIGHT } from './models/daynight.ts';
 import { SOLARSYSTEM } from './models/solarsystem.ts';
 export type { Body, Clip, Knob, Part } from './card.ts';
@@ -37,6 +40,8 @@ export const BODIES: Record<string, Body> = {
   muscles: MUSCLE,
   daynight: DAYNIGHT,
   solarsystem: SOLARSYSTEM,
+  volcano: VOLCANO,
+  plates: PLATES,
   earthlayers: EARTHLAYERS,
   engine: ENGINE,
   computer: COMPUTER,
@@ -50,6 +55,7 @@ export const BODIES: Record<string, Body> = {
   states: STATES,
   atom: ATOM,
   molecules: MOLECULES,
+  twocircuits: TWOCIRCUITS,
   circuit: CIRCUIT,
   solids: SOLIDS,
   bacterium: BACTERIUM,
