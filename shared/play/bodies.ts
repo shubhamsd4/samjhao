@@ -2,13 +2,15 @@
 import type { Lang } from '../languages.ts';
 import type { Body } from './card.ts';
 import { COMPUTER } from './models/computer.ts';
+import { EARTH } from './models/earth.ts';
 import { ENGINE } from './models/engine.ts';
 import { HEART } from './models/heart.ts';
 import { MUSCLE } from './models/muscles.ts';
+import { SEASONS } from './models/seasons.ts';
 import { SOLAR } from './models/solarsystem.ts';
 export type { Body, Clip, Knob, Part } from './card.ts';
 
-export const BODIES: Record<string, Body> = { heart: HEART, muscles: MUSCLE, engine: ENGINE, computer: COMPUTER, solarsystem: SOLAR };
+export const BODIES: Record<string, Body> = { heart: HEART, muscles: MUSCLE, engine: ENGINE, computer: COMPUTER, seasons: SEASONS, earth: EARTH, solarsystem: SOLAR };
 
 /** The model a text is about, if the library has one. An entry of several words needs all of them, in any order, and wins over single words. */
 export const bodyFor = (text: string): Body | null => {

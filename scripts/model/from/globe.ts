@@ -6,7 +6,7 @@ const TILE = new THREE.SphereGeometry(1, 64, 40);
 /** A picture of the --source folder, made smaller. `shift` moves the map east by that share of its width; `edit` may change its points. */
 export async function picture(name: string, w: number, h: number, o: { shift?: number; /** Smooths the poles, where a map is pinched into a star. */ poles?: boolean; edit?: (d: Uint8ClampedArray) => void } = {}): Promise<THREE.CanvasTexture> {
   const i = new Image(); i.src = `/given/${name}`; await i.decode().catch(() => { throw new Error(`${name} is not in the --source folder.`); });
-  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true })!; g.imageSmoothingQuality = 'high'; const x = Math.round((o.shift ?? 0) * w); g.drawImage(i, x, 0, w, h); if (x) g.drawImage(i, x - w, 0, w, h);
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true })!; g.imageSmoothingQuality = 'high'; const x = Math.round(THREE.MathUtils.euclideanModulo(o.shift ?? 0, 1) * w); g.drawImage(i, x, 0, w, h); if (x) g.drawImage(i, x - w, 0, w, h);
   if (o.poles) {
     const d = g.getImageData(0, 0, w, h), a = d.data; for (let y = 0; y < h; y++) { const k = 1 - THREE.MathUtils.smoothstep(Math.min(y, h - 1 - y) / h, 0.02, 0.16); if (!k) continue; const m = [0, 0, 0]; for (let x = 0; x < w; x++) for (let c = 0; c < 3; c++) m[c] += a[(y * w + x) * 4 + c] / w; for (let x = 0; x < w; x++) for (let c = 0; c < 3; c++) { const i = (y * w + x) * 4 + c; a[i] += (m[c] - a[i]) * k; } }
     g.putImageData(d, 0, 0);
