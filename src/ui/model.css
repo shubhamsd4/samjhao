@@ -1,6 +1,7 @@
 .model { margin: 0; height: 100%; min-height: 0; display: flex; flex-direction: column; }
 .model > div { position: relative; flex: 1; min-height: 0; opacity: 0; transition: opacity .5s ease-out; } .model.ready > div { opacity: 1; }
-.model canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; } .model canvas:active { cursor: grabbing; }
+/* A close view fades out at the edges, not in a hard line. */
+.model canvas { -webkit-mask: linear-gradient(transparent, #000 6%, #000 94%, transparent), linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); -webkit-mask-composite: source-in; mask: linear-gradient(transparent, #000 6%, #000 94%, transparent) intersect, linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; } .model canvas:active { cursor: grabbing; }
 .model svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; } .model path { fill: none; stroke: var(--ink); stroke-width: 2; }
 .model .tag { position: absolute; left: 0; top: 0; padding: 6px 14px; border-radius: 10px; background: var(--ink); color: #fff; font-size: clamp(16px, 1.4vw, 21px); line-height: 28px; font-weight: 600; white-space: nowrap; pointer-events: none; animation: seen .35s ease-out both; } .model .tag::first-letter { text-transform: uppercase; }
 .model .rate { position: absolute; right: 4px; bottom: 6px; font-size: 18px; line-height: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -9,3 +10,4 @@
 .model .tag { display: flex; align-items: center; gap: 12px; padding-right: 6px; } .model .tag button { pointer-events: auto; min-height: 32px; padding: 0 10px; border-radius: 7px; background: #ffffff2b; color: #fff; font-size: 14px; font-weight: 600; } .model .tag button:hover { background: #ffffff47; }
 .model .all { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); min-height: 40px; padding: 0 18px; border-radius: 20px; background: var(--ink); color: #fff; font-size: 15px; font-weight: 600; animation: seen .35s ease-out both; }
 .model .tag span { display: inline-block; } .model .tag span::first-letter { text-transform: uppercase; }
+.model .tag { width: max-content; max-width: min(42%, 270px); white-space: normal; line-height: 24px; } .model .tag button { flex: none; } @media (max-width: 760px) { .model .tag { max-width: 86%; } }
