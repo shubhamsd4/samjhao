@@ -2,6 +2,7 @@
 import type { Lang } from '../languages.ts';
 import type { Body } from './card.ts';
 import { COMPUTER } from './models/computer.ts';
+import { EARTH } from './models/earth.ts';
 import { BODY } from './models/body.ts';
 import { BRAIN } from './models/brain.ts';
 import { ENGINE } from './models/engine.ts';
@@ -20,6 +21,8 @@ import { ANIMALCELL } from './models/animalcell.ts';
 import { BACTERIUM } from './models/bacterium.ts';
 import { PLANTCELL } from './models/plantcell.ts';
 import { MUSCLE } from './models/muscles.ts';
+import { SEASONS } from './models/seasons.ts';
+import { SOLAR } from './models/solarsystem.ts';
 export type { Body, Clip, Kind, Knob, Part } from './card.ts';
 
 // When a text fits two models the first wins, so one that many lessons mention, such as the animal cell, is last.
@@ -35,6 +38,9 @@ export const BODIES: Record<string, Body> = {
   dna: DNA,
   molecules: MOLECULES,
   solids: SOLID,
+  seasons: SEASONS,
+  earth: EARTH,
+  solarsystem: SOLAR,
   butterflylife: BUTTERFLYLIFE,
   butterfly: BUTTERFLY,
   froglife: FROGLIFE,
