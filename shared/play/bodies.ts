@@ -37,6 +37,11 @@ import { BOND } from './models/bond.ts';
 import { FRACTIONS } from './models/fractions.ts';
 import { GRAPH } from './models/graph.ts';
 import { PERIODIC } from './models/periodic.ts';
+import { PYTHAGORAS } from './models/pythagoras.ts';
+import { CIRCLE } from './models/circle.ts';
+import { INTERNET } from './models/internet.ts';
+import { BINARY } from './models/binary.ts';
+import { CODE } from './models/code.ts';
 export type { Body, Clip, Kind, Knob, Part } from './card.ts';
 
 // When a text fits two models the first wins, so one that many lessons mention, such as the animal cell, is last.
@@ -50,6 +55,8 @@ export const BODIES: Record<string, Body> = {
   volcano: VOLCANO,
   plates: PLATES,
   engine: ENGINE,
+  binary: BINARY,
+  code: CODE,
   computer: COMPUTER,
   motor: MOTOR,
   dna: DNA,
@@ -74,6 +81,9 @@ export const BODIES: Record<string, Body> = {
   atom: ATOM,
   twocircuits: TWOCIRCUITS,
   circuit: CIRCUIT,
+  pythagoras: PYTHAGORAS,
+  circle: CIRCLE,
+  internet: INTERNET,
   bacterium: BACTERIUM,
   plantcell: PLANTCELL,
   animalcell: ANIMALCELL,
