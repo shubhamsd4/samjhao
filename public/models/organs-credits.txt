@@ -1,0 +1,8 @@
+The lungs (lungs.glb), the two kidneys in their place (in kidney.glb), the mouth with its teeth (in teeth.glb) and the outer ear (in ear.glb) are made from Human-Atlas by slorksmo: https://github.com/slorksmo/Human-Atlas, commit 5bb5713. Its shapes come from two sources, both under CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+
+Human Reference Atlas, 3D Reference Object Library: https://humanatlas.io
+  lungs, voice box, windpipe and large air tubes; kidneys, renal arteries and veins, ureters, aorta and vena cava
+BodyParts3D, (c) The Database Center for Life Science: https://lifesciencedb.jp/bp3d/
+  diaphragm; teeth, gums and tongue; outer ear
+
+Changed: cut into parts, joined and smoothed, made smaller, coloured, and made to move. The fine air tubes, the air sac with its blood vessels, the opened kidney, the filter (nephron), the bladder, the opened tooth, the jaw of the child, the toothbrush, everything of the ear behind the outer ear, the head that spins, and everything that moves through them are our own.

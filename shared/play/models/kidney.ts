@@ -1,0 +1,62 @@
+import { KIND, MOMENT, MOVE, OPEN, SPEED, TURNS, ZOOM, type Body, type Clip, type Kind } from '../card.ts';
+
+const CLIPS: Clip[] = [
+  { id: 'filter', file: 'Filter', en: 'the blood is cleaned: blood goes in, clean blood comes out, urine drips down. It runs in all three kinds (in kind 1 set open to 100 too), with plenty of water in the body' },
+  { id: 'dry', file: 'Dry', en: 'the same after drinking too little: more water is taken back, and little, dark urine is made. In all three kinds' },
+];
+const KINDS: Kind[] = [
+  { id: 'one', en: 'one kidney, which opens', nodes: ['one'], parts: ['shell', 'cortex', 'medulla', 'pelvis', 'artery', 'vein', 'ureter', 'urine'] },
+  { id: 'nephron', en: 'one of its million filters (a nephron), hugely enlarged', nodes: ['nephron'], parts: ['cortex', 'medulla', 'glomerulus', 'cup', 'tubule', 'duct', 'capillary', 'water', 'useful', 'waste', 'urine'] },
+  { id: 'pair', en: 'both kidneys with the bladder', nodes: ['pair'], parts: ['leftkidney', 'rightkidney', 'artery', 'vein', 'ureter', 'bladder', 'urine'] },
+];
+
+export const KIDNEY: Body = {
+  id: 'kidney',
+  words: ['kidney', 'kidneys', 'nephron', 'nephrons', 'excretion', 'excretory', 'urine', 'urinary', 'bladder', 'dialysis', 'renal', 'ureter', 'gurda', 'gurde', 'gurdon', 'peshab', 'peshaab', 'mutra', 'drink too little water', 'paani kam piyein', 'पानी कम पिएँ', 'পানি কম', 'জল কম', 'પાણી ઓછું પીએ', 'पाणी कमी प्यायलं', 'ਪਾਣੀ ਘੱਟ ਪੀਈਏ', 'ପାଣି କମ୍ ପିଇଲେ', 'தண்ணி கம்மியா குடிச்சா', 'నీళ్లు తక్కువ తాగితే', 'വെള്ളം കുടിക്കുന്നത് കുറഞ്ഞാൽ', 'ನೀರು ಕಡಿಮೆ ಕುಡಿದ್ರೆ'],
+  stems: ['गुर्द', 'वृक्क', 'किडनी', 'मूत्र', 'पेशाब', 'उत्सर्जन तंत्र', 'लघवी', 'কিডনি', 'বৃক্ক', 'প্রস্রাব', 'মূত্র', 'রেচন', 'சிறுநீர', 'சிறுநீர்', 'మూత్ర', 'కిడ్నీ', 'કિડની', 'મૂત્ર', 'પેશાબ', 'ಮೂತ್ರ', 'ಕಿಡ್ನಿ', 'വൃക്ക', 'മൂത്ര', 'ਗੁਰਦ', 'ਪਿਸ਼ਾਬ', 'ਮੂਤਰ', 'ବୃକକ', 'ବୃକ୍‌କ', 'କିଡନୀ', 'କିଡ୍ନୀ', 'ପରିସ୍ରା', 'ମୂତ୍ର'],
+  not: ['bean', 'rajma', 'राजमा', 'cow', 'गोमूत्र', 'gomutra'],
+  inside: ['cortex', 'medulla', 'pelvis'], near: 0.5,
+  glow: { artery: 0.5, vein: 0.35, water: 0.12, useful: 0.35, waste: 0.6, urine: 0.4, capillary: 0.5, glomerulus: 0.45, tubule: 0.6, duct: 0.6 },
+  best: { shell: { turn: 12, tilt: 8, open: 0 }, cortex: { turn: 6, tilt: 4 }, medulla: { turn: 6, tilt: 4 }, pelvis: { turn: 6, tilt: 4 }, artery: { turn: 0, tilt: 6 }, vein: { turn: 0, tilt: 6 }, ureter: { turn: 0, tilt: 6 }, urine: { turn: 0, tilt: 6, move: 1, open: 100 }, glomerulus: { turn: -8, tilt: 8 }, cup: { turn: 0, tilt: 6 }, tubule: { turn: 0, tilt: 6 }, duct: { turn: 0, tilt: 6 }, capillary: { turn: 0, tilt: 6 }, water: { turn: 0, tilt: 6, move: 1 }, useful: { turn: 0, tilt: 6, move: 1 }, waste: { turn: 0, tilt: 6, move: 1 }, leftkidney: { turn: 0, tilt: 6 }, rightkidney: { turn: 0, tilt: 6 }, bladder: { turn: 0, tilt: 6 } },
+  cutaway: { goes: ['shell_front', 'pelvis_front', 'ureter_front'], comes: [] },
+  view: [0.1, 0.12, 1],
+  name: 'Gurde (kidney)', ask: 'Gurde khoon saaf kaise karte hain?', file: '/models/kidney.glb',
+  credit: 'Human Reference Atlas; Samjhao', source: 'https://github.com/slorksmo/Human-Atlas', licence: 'CC BY 4.0', changed: 'moves',
+  parts: [
+    { id: 'shell', name: 'Gurda, bahar se', en: 'kidney, from outside', nodes: ['shell', 'shell_front'] },
+    { id: 'cortex', name: 'Bahari parat (cortex)', en: 'outer layer (cortex)', nodes: ['cortex', 'nephron_cortex'] },
+    { id: 'medulla', name: 'Andar ka hissa (medulla)', en: 'inner part (medulla)', nodes: ['medulla', 'nephron_medulla'] },
+    { id: 'pelvis', name: 'Peshab ka keep (pelvis)', en: 'funnel of the kidney (renal pelvis)', nodes: ['pelvis', 'pelvis_front'] },
+    { id: 'artery', name: 'Gurde ki dhamni (artery)', en: 'renal artery', nodes: ['one_artery', 'pair_artery'] },
+    { id: 'vein', name: 'Gurde ki shira (vein)', en: 'renal vein', nodes: ['one_vein', 'pair_vein'] },
+    { id: 'ureter', name: 'Peshab ki nali (ureter)', en: 'ureter', nodes: ['ureter', 'ureter_front', 'pair_ureter'] },
+    { id: 'urine', name: 'Peshab', en: 'urine', nodes: ['one_urine', 'pair_urine', 'nephron_urine'] },
+    { id: 'glomerulus', name: 'Mahin naliyon ka guchchha', en: 'knot of fine vessels (glomerulus)', nodes: ['glomerulus'] },
+    { id: 'cup', name: 'Chhanne ka pyala', en: "filter cup (Bowman's capsule)", nodes: ['cup'] },
+    { id: 'tubule', name: 'Mudi hui nali', en: 'winding tube of the nephron', nodes: ['tubule'] },
+    { id: 'duct', name: 'Jama karne wali nali', en: 'collecting duct', nodes: ['duct'] },
+    { id: 'capillary', name: 'Khoon ki mahin nali', en: 'capillary', nodes: ['capillary'] },
+    { id: 'water', name: 'Paani', en: 'water', nodes: ['water'] },
+    { id: 'useful', name: 'Kaam ki cheezein (shakkar, namak)', en: 'useful things (sugar, salts)', nodes: ['useful'] },
+    { id: 'waste', name: 'Kachra (urea)', en: 'waste (urea)', nodes: ['waste'] },
+    { id: 'leftkidney', name: 'Baayan gurda', en: 'left kidney', nodes: ['leftkidney'] },
+    { id: 'rightkidney', name: 'Daayan gurda', en: 'right kidney', nodes: ['rightkidney'] },
+    { id: 'bladder', name: 'Peshab ki thaili', en: 'urinary bladder', nodes: ['bladder'] },
+  ],
+  names: {
+    hi: ['गुर्दा, बाहर से', 'बाहरी परत (कॉर्टेक्स)', 'भीतरी भाग (मेडुला)', 'गुर्दे का कीप (पेल्विस)', 'गुर्दे की धमनी', 'गुर्दे की शिरा', 'मूत्रवाहिनी', 'पेशाब', 'केशिका गुच्छ', 'छन्ने का प्याला', 'मुड़ी हुई नली', 'संग्राहक नली', 'केशिका', 'पानी', 'काम की चीज़ें (शक्कर, लवण)', 'कचरा (यूरिया)', 'बायाँ गुर्दा', 'दायाँ गुर्दा', 'मूत्राशय'],
+    bn: ['কিডনি, বাইরে থেকে', 'বাইরের স্তর (কর্টেক্স)', 'ভেতরের অংশ (মেডুলা)', 'কিডনির ফানেল (পেলভিস)', 'কিডনির ধমনি', 'কিডনির শিরা', 'মূত্রনালি (ইউরেটার)', 'প্রস্রাব', 'সরু রক্তনালির গুচ্ছ', 'ছাঁকনির পেয়ালা', 'প্যাঁচানো নালি', 'সংগ্রাহী নালি', 'কৈশিক নালি', 'জল', 'দরকারি জিনিস (চিনি, লবণ)', 'বর্জ্য (ইউরিয়া)', 'বাঁ কিডনি', 'ডান কিডনি', 'মূত্রথলি'],
+    ta: ['சிறுநீரகம், வெளியிலிருந்து', 'வெளிப்பகுதி (கார்டெக்ஸ்)', 'உட்பகுதி (மெடுல்லா)', 'சிறுநீரகப் புனல்', 'சிறுநீரகத் தமனி', 'சிறுநீரகச் சிரை', 'சிறுநீர்க்குழாய்', 'சிறுநீர்', 'நுண்குழாய் முடிச்சு', 'வடிகட்டிக் கிண்ணம்', 'வளைந்த குழாய்', 'சேகரிப்புக் குழாய்', 'இரத்த நுண்குழாய்', 'தண்ணீர்', 'பயனுள்ளவை (சர்க்கரை, உப்பு)', 'கழிவு (யூரியா)', 'இடது சிறுநீரகம்', 'வலது சிறுநீரகம்', 'சிறுநீர்ப்பை'],
+    te: ['మూత్రపిండం, బయట నుంచి', 'బయటి పొర (కార్టెక్స్)', 'లోపలి భాగం (మెడుల్లా)', 'మూత్రపిండపు గరాటు', 'మూత్రపిండ ధమని', 'మూత్రపిండ సిర', 'మూత్రనాళం', 'మూత్రం', 'సన్నని నాళాల గుచ్ఛం', 'వడపోత గిన్నె', 'మెలికల నాళం', 'సేకరణ నాళం', 'రక్తకేశనాళిక', 'నీరు', 'పనికొచ్చేవి (చక్కెర, లవణాలు)', 'వ్యర్థం (యూరియా)', 'ఎడమ మూత్రపిండం', 'కుడి మూత్రపిండం', 'మూత్రాశయం'],
+    mr: ['मूत्रपिंड, बाहेरून', 'बाहेरचा थर (कॉर्टेक्स)', 'आतला भाग (मेड्युला)', 'मूत्रपिंडाचं नरसाळं', 'मूत्रपिंडाची धमनी', 'मूत्रपिंडाची शीर', 'मूत्रवाहिनी', 'लघवी', 'केशवाहिन्यांचा गुच्छ', 'गाळणीचा प्याला', 'नागमोडी नलिका', 'संकलन नलिका', 'केशवाहिनी', 'पाणी', 'उपयोगी पदार्थ (साखर, क्षार)', 'टाकाऊ पदार्थ (युरिया)', 'डावं मूत्रपिंड', 'उजवं मूत्रपिंड', 'मूत्राशय'],
+    gu: ['કિડની, બહારથી', 'બહારનું પડ (કોર્ટેક્સ)', 'અંદરનો ભાગ (મેડ્યુલા)', 'કિડનીની ગળણી (પેલ્વિસ)', 'કિડનીની ધમની', 'કિડનીની શિરા', 'મૂત્રવાહિની', 'પેશાબ', 'ઝીણી નળીઓનો ગુચ્છો', 'ગાળણીનો પ્યાલો', 'વાંકીચૂકી નળી', 'એકઠું કરતી નળી', 'કેશવાહિની', 'પાણી', 'કામની વસ્તુઓ (ખાંડ, ક્ષાર)', 'કચરો (યુરિયા)', 'ડાબી કિડની', 'જમણી કિડની', 'મૂત્રાશય'],
+    kn: ['ಮೂತ್ರಪಿಂಡ, ಹೊರಗಿನಿಂದ', 'ಹೊರ ಪದರ (ಕಾರ್ಟೆಕ್ಸ್)', 'ಒಳ ಭಾಗ (ಮೆಡುಲ್ಲಾ)', 'ಮೂತ್ರಪಿಂಡದ ಆಲಿಕೆ', 'ಮೂತ್ರಪಿಂಡದ ಅಪಧಮನಿ', 'ಮೂತ್ರಪಿಂಡದ ಅಭಿಧಮನಿ', 'ಮೂತ್ರನಾಳ', 'ಮೂತ್ರ', 'ಸೂಕ್ಷ್ಮ ನಾಳಗಳ ಗುಚ್ಛ', 'ಸೋಸುವ ಬಟ್ಟಲು', 'ಸುರುಳಿ ನಾಳ', 'ಸಂಗ್ರಹ ನಾಳ', 'ಲೋಮನಾಳ', 'ನೀರು', 'ಉಪಯುಕ್ತ ವಸ್ತುಗಳು (ಸಕ್ಕರೆ, ಲವಣ)', 'ತ್ಯಾಜ್ಯ (ಯೂರಿಯಾ)', 'ಎಡ ಮೂತ್ರಪಿಂಡ', 'ಬಲ ಮೂತ್ರಪಿಂಡ', 'ಮೂತ್ರಕೋಶ'],
+    ml: ['വൃക്ക, പുറത്തുനിന്ന്', 'പുറംപാളി (കോർട്ടെക്സ്)', 'ഉൾഭാഗം (മെഡുല്ല)', 'വൃക്കയിലെ ഫണൽ', 'വൃക്കാധമനി', 'വൃക്കാസിര', 'മൂത്രവാഹിനി', 'മൂത്രം', 'നേർത്ത കുഴലുകളുടെ കൂട്ടം', 'അരിപ്പക്കപ്പ്', 'ചുരുണ്ട കുഴൽ', 'ശേഖരണക്കുഴൽ', 'ലോമിക', 'വെള്ളം', 'ആവശ്യമുള്ളവ (പഞ്ചസാര, ലവണങ്ങൾ)', 'മാലിന്യം (യൂറിയ)', 'ഇടത്തെ വൃക്ക', 'വലത്തെ വൃക്ക', 'മൂത്രസഞ്ചി'],
+    pa: ['ਗੁਰਦਾ, ਬਾਹਰੋਂ', 'ਬਾਹਰੀ ਪਰਤ (ਕਾਰਟੈਕਸ)', 'ਅੰਦਰਲਾ ਹਿੱਸਾ (ਮੈਡੂਲਾ)', 'ਗੁਰਦੇ ਦੀ ਕੀਪ (ਪੈਲਵਿਸ)', 'ਗੁਰਦੇ ਦੀ ਧਮਣੀ', 'ਗੁਰਦੇ ਦੀ ਸ਼ਿਰਾ', 'ਪਿਸ਼ਾਬ ਨਲੀ', 'ਪਿਸ਼ਾਬ', 'ਬਰੀਕ ਨਲੀਆਂ ਦਾ ਗੁੱਛਾ', 'ਛਾਣਨੀ ਦਾ ਪਿਆਲਾ', 'ਵਲ਼ਦਾਰ ਨਲੀ', 'ਇਕੱਠਾ ਕਰਨ ਵਾਲੀ ਨਲੀ', 'ਕੇਸ਼ਿਕਾ', 'ਪਾਣੀ', 'ਕੰਮ ਦੀਆਂ ਚੀਜ਼ਾਂ (ਖੰਡ, ਲੂਣ)', 'ਕੂੜਾ (ਯੂਰੀਆ)', 'ਖੱਬਾ ਗੁਰਦਾ', 'ਸੱਜਾ ਗੁਰਦਾ', 'ਮਸਾਨਾ'],
+    od: ['କିଡନୀ, ବାହାରୁ', 'ବାହାର ସ୍ତର (କର୍ଟେକ୍ସ)', 'ଭିତର ଅଂଶ (ମେଡୁଲା)', 'କିଡନୀର ଫନେଲ', 'କିଡନୀର ଧମନୀ', 'କିଡନୀର ଶିରା', 'ମୂତ୍ରନଳୀ', 'ପରିସ୍ରା', 'ସରୁ ନଳୀର ଗୁଚ୍ଛ', 'ଛାଣିବା ପିଆଲା', 'ମୋଡ଼ାମୋଡ଼ି ନଳୀ', 'ସଂଗ୍ରହ ନଳୀ', 'କେଶିକା', 'ପାଣି', 'ଦରକାରୀ ଜିନିଷ (ଚିନି, ଲୁଣ)', 'ବର୍ଜ୍ୟ (ୟୁରିଆ)', 'ବାମ କିଡନୀ', 'ଡାହାଣ କିଡନୀ', 'ମୂତ୍ରାଶୟ'],
+  },
+  clips: CLIPS, kinds: KINDS,
+  knobs: [KIND(KINDS), MOVE(CLIPS), { ...OPEN, means: 'with kind=1 (one): above 35 the front half of the kidney is away and the inside shows; 0 is whole. The other two kinds are always open to see' }, SPEED, MOMENT, ...TURNS, ZOOM],
+  facts: 'Three things, one at a time; both movements run in each of them. kind=1 (one): the left kidney, about 11 cm long, as large as a fist. For the movement set open=100 too. The artery (red) brings blood from the heart; its branches run between the pyramids of the inner part up to the outer layer. The filtering starts in the outer layer. Urine leaves by the tips of the pyramids, is caught by small cups, collects in the funnel and goes down the ureter. The vein (blue, really dark red) takes the clean blood back. kind=2 (nephron): each kidney has about one million such filters. 1: blood is pressed into a knot of fine vessels; water and all small things (sugar, salts, urea) go through its wall into the cup, blood cells and proteins are too large and stay in the blood. 2: along the winding tube almost all water and everything useful goes back into the capillary beside it. 3: what is left, some water with urea and other waste, is urine and drips from the collecting duct. So the kidney first takes nearly everything out and then takes back what is good, as when you empty a school bag and put back only what you need. Blue balls: water. Green: useful things. Brown cubes: waste. Red discs: blood cells. The two kidneys filter about 180 litres a day and take back all but 1 to 2 litres: the whole blood goes through some 300 times a day, counting every pass. kind=3 (pair): both kidneys, the great artery and vein, two ureters and the bladder, in true size and place; the bladder is drawn half full. move=2 (dry): with too little water in the body the brain sends out a hormone, and the collecting ducts let more water back into the blood. The urine is little and dark: a sign to drink. Too little water for long can lead to kidney stones. Two kidneys: one is a reserve. A person can live well with one healthy kidney, and so can give one to somebody else; hide=rightkidney shows it. If both fail, a machine cleans the blood (dialysis). NOT true to life or not shown: the opened kidney and the nephron are drawings in space, with fewer and thicker tubes; the nephron is some thousand times enlarged; only a part of the balls is there; muscles that push the urine down, the adrenal glands on top, stones and the tube out of the body are not in it.',
+  tries: ['Khoon saaf hote hue dikhao', 'Gurde ko andar se dikhao', 'Kam paani peene par kya hota hai?', 'Ek hi gurda ho toh kya hoga?'],
+};
