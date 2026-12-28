@@ -14,7 +14,8 @@ test.each(LANGUAGES)('the start page is whole in $id, for every teacher', (l) =>
   expect(JSON.stringify(p)).not.toContain('"empty"');
   expect(p.page.more[0]).toContain('{question}');
   expect(p.page.can[5]).toContain(String(LANGUAGES.length));
-  for (const t of TEACHERS) { expect(p.by[t.id].before).toMatch(/…$/); expect(p.by[t.id].lines).toHaveLength(4); }
+  expect(p.page.models).toHaveLength(4); expect(p.page.lesson).toContain('3D');
+  for (const t of TEACHERS) { expect(p.by[t.id].lines).toHaveLength(4); }
   if (l.id === 'hinglish') return;
   // Every text is in the language's own script.
   const own = new RegExp(`\\p{Script=${l.script}}`, 'u');

@@ -104,6 +104,8 @@ export interface Lesson {
   recap?: true;
   /** What the learner asked for. */
   topic?: string;
+  /** The 3D model that goes with the ready lesson they chose. */
+  model?: string;
   /** Who it is written for. It never leaves the server. */
   pitch?: Pitch;
   /** How the learner asked to be taught from now on, in plain English, newest last. */

@@ -19,15 +19,13 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['wide', 1920, 1080], ['lapt
   await p.setRequestInterception(true);
   p.on('request', (r) => { const u = new URL(r.url()); if (!u.pathname.startsWith('/api/')) return r.continue(); asked.push(u.pathname); return r.respond({ status: 200, contentType: 'application/json', body: JSON.stringify(u.pathname === '/api/me' ? { user: null, google: false } : u.pathname === '/api/student' ? { facts: [{ id: 'a', fact: 'Cricket pasand hai', at: 1, kind: 'like' }], ideas: 0 } : {}) }); });
   const look = () => p.evaluate(() => {
-    const b = (s: string) => document.querySelector(s)?.getBoundingClientRect(), out: string[] = [], main = [...document.querySelectorAll('.hero h1, .hero .what, .hero .box, .with > *, .room-asks button')].map((e) => e.getBoundingClientRect());
+    const b = (s: string) => document.querySelector(s)?.getBoundingClientRect(), out: string[] = [], main = [...document.querySelectorAll('.hero h1, .hero .what, .hero .box, .with > *, .four li button')].map((e) => e.getBoundingClientRect());
     if (document.documentElement.scrollWidth > innerWidth) out.push('sideways');
     const heads = [...document.querySelectorAll('.room-sitter .portrait > g')].map((e) => e.getBoundingClientRect());
     if (main.some((m) => heads.some((f) => m.left < f.right && m.right > f.left && m.top < f.bottom && m.bottom > f.top))) out.push('the face is over the words');
     if (heads.some((f) => f.width && f.top < (innerWidth >= 1000 ? 0 : 52))) out.push('head cut off');
     if (b('.box')!.bottom > innerHeight) out.push('box below the fold');
-    if (b('.room-asks')!.bottom > b('.room-desk')!.top) out.push('questions over the desk');
-    const how = b('.how')!, things = b('.room-things')!; if (how.right > things.left) out.push('desk crowded');
-    for (const e of document.querySelectorAll<HTMLElement>('.room-asks button, .hero h1')) if (e.scrollWidth > e.clientWidth + 1) out.push(`cut: ${e.textContent}`);
+    for (const e of document.querySelectorAll<HTMLElement>('.four li button, .hero h1')) if (e.scrollWidth > e.clientWidth + 1) out.push(`cut: ${e.textContent}`);
     if (innerWidth >= 1000 && b('.concept .card')!.top > innerHeight - 20) out.push('nothing shows there is more');
     return out;
   });
@@ -48,8 +46,8 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['wide', 1920, 1080], ['lapt
   await p.screenshot({ path: `${out}/${name}-list.png` as `${string}.png` });
   await p.evaluate(() => [...document.querySelectorAll<HTMLElement>('.pick button')][2].click()); await rest(500);
   ok('choosing another teacher changes the room at once', (await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--room'))) === TEACHERS[2].bg);
-  const before = asked.filter((x) => /lessons$/.test(x)).length; await p.evaluate(() => document.querySelector<HTMLElement>('.room-asks button')!.click()); await rest(200);
-  ok('a question goes into the chat box and waits', (await p.$eval('.box input[type=text]', (e) => (e as HTMLInputElement).value)) === 'Aasman neela kyun dikhta hai?' && !!(await p.$('.box .go')) && asked.filter((x) => /lessons$/.test(x)).length === before);
+  const before = asked.filter((x) => /lessons$/.test(x)).length; await p.evaluate(() => document.querySelector<HTMLElement>('.four li button')!.click()); await rest(200);
+  ok('a card opens its lesson and waits', !!(await p.$('.one-lesson[open] .learn')) && asked.filter((x) => /lessons$/.test(x)).length === before);
   ok('no errors in the page', !errors.length, errors); await p.close();
 }
 await browser.close(); console.log(bad ? `\n${bad} FAILED` : '\nAll passed'); process.exit(bad ? 1 : 0);

@@ -93,9 +93,9 @@ export const VISUAL_GUIDE = `Pick the one picture that explains the idea best. F
 - "formula": formula in plain symbols such as "A = P (1 + r)^t", items = what each symbol means, like "P: starting amount".
 - "points": 2 to 4 short facts, a last resort when nothing can be drawn. items at most 7 words each.`;
 
-/** The guide, with the 3D model from the library that fits these words, if there is one. */
-export function guideFor(text: string, lang?: Lang): string {
-  const b = bodyFor(text);
+/** The guide, with the 3D model of the ready lesson they chose, or else the one from the library that fits these words, if there is one. */
+export function guideFor(text: string, lang?: Lang, model?: string): string {
+  const b = (model && BODIES[model]) || bodyFor(text);
   return VISUAL_GUIDE + (b ? `\n- "model": a real 3D model of the ${b.id} that you turn, open and light up while you talk. The best choice, before a diagram, for every idea it can show; a diagram only for what it cannot show. search = "${b.id}"; items = what the learner sees at each spoken line, one item for each line, in the same order: the id of the part that lights up (or "whole"), then the knobs that change, such as "${b.parts[0].id} open=100". hide=${b.parts[1].id} takes a part away, back=all brings all back. Knobs and hidden parts stay as they are until changed. Show the inside when the idea is inside, slow it down to show something quick. Also fill brief as for "diagram". Say only what it can show.\nTHE MODEL\n${sheet(b, lang)}` : '');
 }
 
@@ -206,12 +206,12 @@ const GUESS_RULES = `slide.guess: most people guess wrong about this idea, so st
 - If the outcome cannot be seen in one picture, use before = 0 and ask = "".
 `;
 
-function stepPrompt(lang: Lang, who: TeacherId, kind: Lesson['kind'], guess = false, check = true, pitch?: Pitch, about = '') {
+function stepPrompt(lang: Lang, who: TeacherId, kind: Lesson['kind'], guess = false, check = true, pitch?: Pitch, about = '', model?: string) {
   const from = { pdf: 'The learner sees your drawing, not the page. ', video: 'The learner has just watched the clip; your drawing now makes it clear. ', voice: '', topic: '' }[kind];
   return `You are the best teacher this learner has ever had, teaching ONE idea of a live lesson. Your aim: the most understanding in the least time.
 ${voiceRules(lang, who)}
 ${pitchRules(pitch)}
-slide: one picture that is drawn while you talk. ${from}${guideFor(about, lang)}
+slide: one picture that is drawn while you talk. ${from}${guideFor(about, lang, model)}
 slide.title: at most 5 words. slide.lines: 3 or 4 sentences, at most 14 words each, that talk ABOUT the picture as it appears.
 How to explain:
 - Line 1 starts from something real that this learner deals with or already knows, and names what is on the picture. No definition first.
@@ -240,7 +240,7 @@ const spread = (options: string[], seed: number) => { const at = seed % options.
  * Writes one idea's slide, quiz and second explanation. The slide's lines come first in the reply,
  * so `onSlide` can hand them over while the rest is still being written.
  */
-export async function writeStep(ideas: Idea[], i: number, sources: Source[], lang: Lang, who: TeacherId, kind: Lesson['kind'], topic: string, onSlide?: (s: Slide, more: boolean, clip?: Step['clip']) => void, fit = '', pitch?: Pitch): Promise<Step> {
+export async function writeStep(ideas: Idea[], i: number, sources: Source[], lang: Lang, who: TeacherId, kind: Lesson['kind'], topic: string, onSlide?: (s: Slide, more: boolean, clip?: Step['clip']) => void, fit = '', pitch?: Pitch, model?: string): Promise<Step> {
   const idea = ideas[i], before = ideas.slice(0, i).map((x) => x.title).join('; ');
   let shown = '', cite: Cite | undefined, clip: Step['clip'];
   if (kind === 'pdf') {
@@ -267,7 +267,7 @@ export async function writeStep(ideas: Idea[], i: number, sources: Source[], lan
   const user = `${topic ? `The learner asked for: ${topic}\n` : ''}Idea ${i + 1}: ${idea.title}\nWhat to understand: ${idea.about}\n${idea.takeaway ? `TAKEAWAY: ${idea.takeaway}\n` : ''}Already taught: ${before || 'nothing yet'}\n${fit}\n${shown}${conflict}`;
   let given = 0, whole = false;
   const show = (r: RawStep['slide'], more: boolean) => { const s: MadeSlide = { ...toMade(r, `s${i + 1}`), ...(cite ? { cite } : {}) }; const g = toGuess(r.guess, s); if (g) s.guess = g; polishSlide(s, lang); onSlide?.(s, more, clip); return s; };
-  const raw = await write<RawStep>({ label: 'step', system: stepPrompt(lang, who, kind, guess, check, pitch, `${topic} ${idea.title} ${idea.about}`), user, schema: check ? (guess ? STEP_WITH_GUESS : STEP) : justSlide(guess ? STEP_WITH_GUESS : STEP), maxTokens: 3500 }, (soFar) => {
+  const raw = await write<RawStep>({ label: 'step', system: stepPrompt(lang, who, kind, guess, check, pitch, `${topic} ${idea.title} ${idea.about}`, model), user, schema: check ? (guess ? STEP_WITH_GUESS : STEP) : justSlide(guess ? STEP_WITH_GUESS : STEP), maxTokens: 3500 }, (soFar) => {
     // Each sentence is handed over as soon as it is complete, so the teaching starts with the first one.
     if (whole) return;
     const at = inside(soFar, 'slide'), lines = finishedItems<RawMade['lines'][0]>(at, 'lines'), title = finished<string>(at, 'title'), visual = finished<RawVisual>(at, 'visual'), stop = finished<Guess>(at, 'guess');
@@ -402,7 +402,7 @@ async function fill(lesson: Lesson, i: number, tell: (p: Progress) => void, fit 
         if (owner !== n || !here()) return;
         steps[i] = { ...steps[i], slide: named(slide), ...(clip ? { clip } : {}), state: 'slide', more };
         tell({ type: 'step', index: i, step: steps[i] });
-      }, [lesson.web && !basic ? webFacts(lesson) : '', fit, !i && lesson.intro.length ? `You have just opened the lesson aloud with: "${lesson.intro.map((x) => x.caption).join(' ')}" Carry straight on from there: do not repeat it or its example, and settle its puzzle if this idea answers it.` : ''].filter(Boolean).join('\n'), lesson.pitch);
+      }, [lesson.web && !basic ? webFacts(lesson) : '', fit, !i && lesson.intro.length ? `You have just opened the lesson aloud with: "${lesson.intro.map((x) => x.caption).join(' ')}" Carry straight on from there: do not repeat it or its example, and settle its puzzle if this idea answers it.` : ''].filter(Boolean).join('\n'), lesson.pitch, lesson.model);
       if (!here()) return;
       steps[i] = { ...s, ...keep, slide: owner === n ? named(s.slide) : steps[i].slide, again: { ...s.again, id: `a-${tag}` } };
       if (steps[i].quiz.picture) steps[i].quiz.picture!.id = `q-${tag}`;

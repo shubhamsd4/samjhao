@@ -1,0 +1,252 @@
+{
+ "ui": {
+  "lessons": "Lessons",
+  "all": "See all {n}",
+  "find": "Find a lesson",
+  "clear": "Clear the search",
+  "every": "All",
+  "classes": "All classes",
+  "class": "Class {n}",
+  "span": "Class {a} to {b}",
+  "none": "There is no ready lesson on this. The teacher will make a new one.",
+  "make": "Make a new lesson",
+  "empty": "There is no lesson here for this class yet.",
+  "learn": "Learn with {name}",
+  "orAsk": "Or ask this straight away",
+  "close": "Close",
+  "ready": "Ready lessons"
+ },
+ "subjects": {
+  "biology": "Biology",
+  "geography": "Geography",
+  "physics": "Physics",
+  "chemistry": "Chemistry",
+  "maths": "Maths",
+  "computer": "Computer"
+ },
+ "chapters": {
+  "body": "The body",
+  "cells": "Cells",
+  "animals": "Animals",
+  "plants": "Plants",
+  "earth": "The Earth",
+  "space": "Space",
+  "electricity": "Electricity",
+  "machines": "Machines",
+  "matter": "Matter",
+  "shapes": "Shapes",
+  "hardware": "Hardware"
+ },
+ "lessons": {
+  "heart": [
+   "The heart",
+   "How does the heart push blood only one way?",
+   "Show the whole path of the blood",
+   "What happens in the heart when you run?",
+   "How do valves stop blood flowing back?"
+  ],
+  "brain": [
+   "The brain",
+   "Which part of the brain does what?",
+   "Where are memories made?",
+   "Show the brain cut down the middle",
+   "Which part does the seeing?"
+  ],
+  "eye": [
+   "The eye",
+   "How can the eye still see in the dark?",
+   "Show the path of the light",
+   "How does the pupil get bigger and smaller?",
+   "Show the inside of the eye"
+  ],
+  "body": [
+   "The human body",
+   "Where does food go after it reaches the stomach?",
+   "Show the whole path of the food",
+   "Where does air go when you breathe in?",
+   "Take the bones away and show the inside"
+  ],
+  "muscles": [
+   "Muscles",
+   "Which muscles work when you do a squat?",
+   "What happens in a push-up?",
+   "How do the biceps and triceps work together?",
+   "Show only the bones"
+  ],
+  "animalcell": [
+   "Animal cell",
+   "What does each part inside a cell do?",
+   "Show the path of a protein",
+   "Open up a mitochondrion",
+   "What is inside the nucleus?"
+  ],
+  "plantcell": [
+   "Plant cell",
+   "How does a plant cell make its own food?",
+   "Show the inside of a chloroplast",
+   "Why is the vacuole so big?",
+   "Why does a plant wilt?"
+  ],
+  "bacterium": [
+   "Bacteria",
+   "What is inside a bacterium?",
+   "How does a bacterium swim?",
+   "Where is its DNA?",
+   "How is it different from our cells?"
+  ],
+  "dna": [
+   "DNA",
+   "What is DNA?",
+   "What does A pair with?",
+   "What is a gene?",
+   "Where in our body is DNA?"
+  ],
+  "butterfly": [
+   "Butterfly",
+   "How many wings does a butterfly have?",
+   "Move the wings slowly",
+   "How does a butterfly drink nectar?",
+   "Where do its legs come out from?"
+  ],
+  "butterflylife": [
+   "Life cycle of a butterfly",
+   "How does an egg become a butterfly?",
+   "Show all four stages",
+   "What does a caterpillar eat?",
+   "What happens inside the pupa?"
+  ],
+  "frog": [
+   "Frog",
+   "How does a frog live both in water and on land?",
+   "Make the frog jump",
+   "How does a frog swim?",
+   "How does a frog make its call?"
+  ],
+  "froglife": [
+   "Life cycle of a frog",
+   "How does a tadpole become a frog?",
+   "Show all the stages",
+   "How does a tadpole breathe?",
+   "Where does the tail go?"
+  ],
+  "honeybee": [
+   "Honeybee",
+   "What does a honeybee take from flowers?",
+   "Where does it carry the pollen?",
+   "Move the wings slowly",
+   "How many wings does a honeybee have?"
+  ],
+  "flower": [
+   "Parts of a flower",
+   "What is inside a flower?",
+   "Cut the flower open",
+   "Where is pollen made?",
+   "Where do seeds form?"
+  ],
+  "solarsystem": [
+   "The solar system",
+   "Which planets are in the solar system?",
+   "Make all the planets go round",
+   "Show Saturn’s rings up close",
+   "Why does Mercury go round so fast?"
+  ],
+  "daynight": [
+   "Day and night",
+   "How do day and night happen?",
+   "When it is day here, why is it night in America?",
+   "Why does the Moon change shape?",
+   "Show a solar eclipse"
+  ],
+  "volcano": [
+   "Volcano",
+   "How does a volcano erupt?",
+   "Show an eruption",
+   "What is the difference between magma and lava?",
+   "Where in India is there a volcano?"
+  ],
+  "plates": [
+   "The Earth’s plates",
+   "How did the Himalayas form?",
+   "How does an earthquake happen?",
+   "What happens when two plates collide?",
+   "What if two plates move apart?"
+  ],
+  "earthlayers": [
+   "Inside the Earth",
+   "What is inside the Earth?",
+   "Cut the Earth open",
+   "Which part is the hottest?",
+   "Why doesn’t the inner core melt?"
+  ],
+  "atom": [
+   "The atom",
+   "What is inside an atom?",
+   "Move the electrons slowly",
+   "Show the nucleus up close",
+   "What is in the middle of an atom?"
+  ],
+  "molecules": [
+   "Molecules",
+   "What does a water molecule look like?",
+   "Why is CO2 straight?",
+   "What is a double bond?",
+   "Turn the methane molecule"
+  ],
+  "states": [
+   "Solid, liquid, gas",
+   "What is the difference between ice, water and steam?",
+   "Show the particles in ice",
+   "Now turn it into a gas",
+   "Why does water flow?"
+  ],
+  "circuit": [
+   "Electric circuit",
+   "How does a bulb light up?",
+   "Switch it on",
+   "Which way do the electrons go?",
+   "What happens if the wire breaks?"
+  ],
+  "twocircuits": [
+   "Series and parallel",
+   "What is the difference between series and parallel?",
+   "Take one bulb out",
+   "Why is a bulb dimmer in series?",
+   "Which circuit is used at home?"
+  ],
+  "engine": [
+   "Car engine",
+   "How does a car engine turn the wheels using petrol?",
+   "Show the four strokes one by one",
+   "When do the valves open?",
+   "What does a turbocharger do?"
+  ],
+  "computer": [
+   "Inside a computer",
+   "What is inside a computer?",
+   "Where is the CPU and what does it do?",
+   "What is the difference between RAM and a hard disk?",
+   "Take all the parts apart"
+  ],
+  "solids": [
+   "3D shapes",
+   "What is the difference between a cube and a cuboid?",
+   "How many corners does a cube have?",
+   "What is the difference between a cone and a cylinder?",
+   "Show the pyramid from below"
+  ],
+  "motor": [
+   "Magnets and motors",
+   "How does electricity make a fan turn?",
+   "Why are the two ends of a magnet different?",
+   "What is inside a motor?",
+   "How does a generator work the other way round?"
+  ],
+  "seasons": [
+   "Seasons",
+   "Why do the seasons change?",
+   "Why is it hot in June in India?",
+   "Is it summer because the Earth is nearer the Sun?",
+   "When it is summer here, what is it in Australia?"
+  ]
+ }
+}

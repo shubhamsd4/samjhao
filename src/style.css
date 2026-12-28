@@ -42,6 +42,9 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .side-bar .new.only { margin-top: 0; background: var(--you); color: #fff; }
 .side-bar .new.only:hover { background: color-mix(in srgb, var(--you) 84%, var(--ink)); }
 .side-bar .new svg { width: 18px; height: 18px; }
+.side-bar .to-all { display: flex; align-items: center; gap: 10px; width: 100%; height: 40px; margin-top: 6px; padding: 0 12px; border-radius: 10px; font-weight: 600; text-align: left; transition: background-color .15s; }
+.side-bar .to-all:is(:hover, [aria-current]) { background: var(--room); }
+.side-bar .to-all span { margin-left: auto; font-weight: 400; color: var(--muted); }
 /* The lesson they were in last comes first: carrying on is what most visits are for. */
 .last { position: relative; border-radius: 14px; background: #fff; box-shadow: 0 1px 3px #17132e1f; }
 .last > .go { display: block; width: 100%; padding: 14px; border-radius: 14px; text-align: left; }

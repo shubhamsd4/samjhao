@@ -14,7 +14,6 @@
    "12 languages bolta hai"
   ],
   "wait": "Ruko!",
-  "cut": "रुको! Ball पीछे क्यों नहीं गिरी?",
   "bring": "Jo samajhna hai, woh le aao",
   "bringSub": "Kisi ek par tap karke wahin se shuru karo.",
   "question": "Pressure cooker mein khana jaldi kyun pakta hai?",
@@ -42,7 +41,7 @@
    "Zaroori baatein chunkar step by step samjhata hai.",
    "Apni speed se chalo. Koi bhi words select karo, ya kisi bhi frame par ruko, aur uske baare mein poochho."
   ],
-  "lesson": "Pehle lesson plan, phir bolte hue drawing",
+  "lesson": "Pehle plan, phir bolte hue 3D aur drawing",
   "lessonSub": "Tumhara sawaal kuch chhote ideas mein bat jaata hai. Pehla idea dekhne ke liye scroll karte raho.",
   "ideas": [
    "Ubalta paani aur garam nahi hota",
@@ -65,7 +64,7 @@
   ],
   "clipsMore": [
    "Poora video nahi, sirf is idea wali clip.",
-   "Clip mein jo dikha, teacher uski drawing banata hai.",
+   "Clip mein jo dikha, teacher use 3D ya drawing se samjhata hai.",
    "Lesson ke beech mein bhi bas bol do."
   ],
   "clipAsk": "Woh clip phir se dikhao.",
@@ -99,12 +98,33 @@
    "Baad mein, inertia par aur poochne par"
   ],
   "start": "Lesson shuru karo",
-  "footer": "Samjhao ek AI teacher hai aur galti kar sakta hai, isliye zaroori baatein check kar lo. Use tumhare baare mein jo bhi yaad hai, tum dekh aur delete kar sakte ho."
+  "footer": "Samjhao ek AI teacher hai aur galti kar sakta hai, isliye zaroori baatein check kar lo. Use tumhare baare mein jo bhi yaad hai, tum dekh aur delete kar sakte ho.",
+  "steam": "Steam: paani ke kan door-door udte hue",
+  "models": [
+   {
+    "name": "Engine",
+    "ask": "यह piston ऊपर-नीचे क्यों जा रहे हैं?",
+    "say": "Petrol जलता है, gas फैलती है, और piston को नीचे धकेलती है।"
+   },
+   {
+    "name": "Jwalamukhi",
+    "ask": "इतना lava आता कहाँ से है?",
+    "say": "नीचे magma chamber से। Gas का pressure उसे ऊपर धकेलता है।"
+   },
+   {
+    "name": "Dharti",
+    "ask": "धरती घूमती है, तो हम गिरते क्यों नहीं?",
+    "say": "Gravity हमें पूरे time धरती के बीच की तरफ खींचती है।"
+   },
+   {
+    "name": "Titli",
+    "ask": "इसके दो पंख हैं या चार?",
+    "say": "चार। दो आगे, दो पीछे। उड़ते वक़्त ध्यान से देखो।"
+   }
+  ]
  },
  "by": {
   "meera": {
-   "before": "Train एक ही speed से चल रही है, ball ऊपर फेंको तो वापस हाथ में…",
-   "answer": "Ball पहले से train के साथ 20 metre per second से आगे जा रही थी। हवा में भी वही speed रहती है।",
    "lines": [
     "Chai banate samay dekha hoga, khule bartan mein paani kareeb 100 degree Celsius par ubalta hai.",
     "Ab hum usi ubalte paani ke neeche flame tez karte hain.",
@@ -132,8 +152,6 @@
    ]
   },
   "kabir": {
-   "before": "यार, steady speed वाली train में ball सीधी ऊपर उछालो, वो मज़े से वापस हाथ में…",
-   "answer": "यार, ball पहले ही train की 20 metre per second वाली speed से आगे जा रही थी, हवा में भी वही speed रहती है।",
    "lines": [
     "Yaar, khule bartan mein paani lagbhag 100 degree par ubalta hai.",
     "Ab usi ubalte paani ke neeche aanch full tez kar dete hain.",
@@ -161,8 +179,6 @@
    ]
   },
   "zoya": {
-   "before": "Train की speed steady है। Ball ऊपर फेंको, वो वापस हाथ में…",
-   "answer": "Ball आगे ही जा रही थी। Speed 20 metre per second। हवा में भी वही रहती है।",
    "lines": [
     "Khule bartan mein paani lagbhag 100 degree par ubalta hai.",
     "Ab usi ubalte paani ki aanch tez karo.",
@@ -190,8 +206,6 @@
    ]
   },
   "rao": {
-   "before": "ध्यान दो, समान speed से चलती train में सीधी ऊपर फेंकी ball वापस हाथ में…",
-   "answer": "क्योंकि ball पहले से train की 20 metre per second की speed से आगे चल रही थी, और हवा में वही बनाए रखती है।",
    "lines": [
     "Khule bartan mein paani lagbhag 100 degree par ubalta hai, kyunki yahi uska boiling point hai.",
     "Ab hum usi ubalte paani ke neeche aanch tez karte hain, taaki extra heat ka asar dikhe.",
@@ -219,8 +233,6 @@
    ]
   },
   "dadi": {
-   "before": "बेटा, steady चलती train में मुन्नी ने ball सीधी ऊपर फेंकी, वो वापस हाथ में…",
-   "answer": "बेटा, ball पहले से train के साथ 20 metre per second से आगे जा रही थी, हवा में भी वही speed रही।",
    "lines": [
     "Beta, Jaipur ki rasoi mein Radha ke khule bartan ka paani lagbhag 100 degree par ubla.",
     "Phir Radha ne usi ubalte paani ke neeche aanch tez kar di.",

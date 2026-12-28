@@ -1,0 +1,111 @@
+/* The ready lessons. The cards are drawn, and lie on the page without a frame of their own. */
+.shot { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; object-fit: cover; border-radius: 12px; background: #17132e14; }
+
+/* Under the chat box: small, on the colour of the room. */
+.four { margin-top: 14px; min-height: 236px; }
+.four > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+.four h2 { font-size: 22px; line-height: 1.3; font-weight: 600; letter-spacing: -.02em; }
+.four > div button { flex: none; min-height: 44px; display: flex; align-items: center; gap: 4px; font-size: 15px; font-weight: 600; }
+.four > div svg { width: 16px; height: 16px; }
+.four > div button:hover { text-decoration: underline; text-underline-offset: 4px; }
+.four ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.four li button { width: 100%; height: 100%; display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 8px; border-radius: 18px; background: #ffffff8c; text-align: left; transition: background-color .15s; }
+.four li button:hover { background: #fff; }
+.four .shot { flex: none; width: 84px; height: 72px; }
+.four b { min-width: 0; font-size: 15px; line-height: 1.25; font-weight: 600; letter-spacing: -.01em; text-wrap: pretty; overflow-wrap: anywhere; }
+
+/* Ready lessons about what is being typed. */
+.ready-now { position: absolute; z-index: 3; top: calc(100% + 8px); left: 0; right: 0; padding: 8px 0; border-radius: 20px; background: #fff; box-shadow: 0 16px 40px #17132e33; animation: show .15s; }
+.ready-now p { padding: 8px 18px 4px; font-size: 14px; font-weight: 600; }
+.ready-now button { width: 100%; display: flex; align-items: center; gap: 14px; padding: 8px 18px; text-align: left; }
+.ready-now button:is(:hover, :focus-visible) { background: var(--tint); outline-offset: -3px; }
+.ready-now .shot { flex: none; width: 72px; border-radius: 8px; }
+.ready-now b, .ready-now b + span { display: block; line-height: 1.3; }
+.ready-now b { font-weight: 600; }
+.ready-now b + span { font-size: 14px; color: var(--muted); }
+
+/* The page with all of them */
+.library { --edge: clamp(16px, 5cqi, 64px); min-height: 100dvh; padding: 40px var(--edge) 64px; background: var(--tint); transition: background-color .35s; }
+.library > * { max-width: 1240px; margin-inline: auto; }
+.library header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 16px; }
+.library h1 { margin-right: auto; font-size: 44px; line-height: 1.15; font-weight: 600; letter-spacing: -.03em; outline: 0; }
+.library .find { flex: 0 1 380px; display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 6px 0 18px; border-radius: 26px; background: #fff; box-shadow: 0 2px 4px #17132e14, 0 0 0 2px var(--you); }
+.library .find:focus-within { box-shadow: 0 2px 4px #17132e14, 0 0 0 3px var(--you); }
+.library .find svg { flex: none; width: 20px; height: 20px; }
+.library .find input { flex: 1; min-width: 0; height: 44px; border: 0; background: none; outline: 0; font-size: 16px; }
+.library .find input::placeholder { color: var(--muted); opacity: 1; }
+.library .find button { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; }
+.library .find button svg { width: 16px; height: 16px; }
+.library header select { height: 44px; padding: 0 8px; border: 0; border-radius: 22px; background: none; font-size: 15px; font-weight: 500; cursor: pointer; }
+.library header select:hover { background: var(--room); }
+.library nav, .library .years { display: flex; overflow-x: auto; scrollbar-width: none; }
+.library nav { position: sticky; top: 0; z-index: 2; gap: 28px; background: var(--tint); box-shadow: inset 0 -1px #17132e1f; transition: background-color .35s; }
+.library nav button { flex: none; height: 52px; font-size: 16px; font-weight: 500; }
+.library nav button span { font-weight: 400; color: var(--muted); }
+.library nav button[aria-pressed=true] { font-weight: 700; box-shadow: inset 0 -3px var(--ink); }
+.library nav :focus-visible, .library .years :focus-visible { outline-offset: -3px; }
+.library .years { gap: 8px; padding: 12px 0 28px; }
+.library .years button { flex: none; height: 44px; padding: 0 16px; border-radius: 22px; box-shadow: inset 0 0 0 1px #17132e33; background: #fff; font-size: 14px; font-weight: 500; }
+.library .years button[aria-pressed=true] { background: var(--ink); color: #fff; }
+.library section { margin-bottom: 56px; }
+.library h2 { min-width: 0; overflow-wrap: anywhere; font-size: 28px; line-height: 1.2; font-weight: 600; letter-spacing: -.025em; }
+.library h2.chapter { margin-bottom: 16px; font-size: 22px; }
+.shelf-top { display: flex; align-items: baseline; gap: 16px; margin-bottom: 14px; }
+.shelf-top span { flex: 1; min-width: 0; color: var(--muted); }
+.shelf-top button { flex: 0 1 auto; min-height: 44px; margin-left: auto; display: flex; align-items: center; gap: 4px; font-weight: 600; color: var(--you); }
+.shelf-top svg { width: 18px; height: 18px; }
+.shelf-top button:hover { text-decoration: underline; text-underline-offset: 4px; }
+.lesson-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(150px, 22%), 1fr)); gap: 32px 24px; }
+.lesson-cards button { width: 100%; display: block; text-align: left; border-radius: 12px; }
+.lesson-cards .shot { transition: transform .2s; }
+.lesson-cards button:hover .shot { transform: translateY(-4px); }
+.lesson-cards b { display: block; margin-top: 12px; font-size: 17px; line-height: 1.28; font-weight: 600; letter-spacing: -.01em; text-wrap: pretty; overflow-wrap: anywhere; }
+.lesson-cards b + span { display: block; margin-top: 4px; font-size: 14px; color: var(--muted); }
+.library .none { font-size: 18px; }
+.library .none button { height: 48px; margin-top: 16px; padding: 0 22px; border-radius: 24px; background: var(--you); color: #fff; font-size: 16px; font-weight: 600; }
+
+/* One lesson */
+.one-lesson { width: min(1040px, 100vw - 32px); max-width: none; max-height: calc(100dvh - 32px); margin: auto; padding: 0; border: 0; border-radius: 20px; background: #fff; color: var(--ink); overflow: auto; animation: show .15s; }
+.one-lesson::backdrop { background: #17132eb3; }
+.one-lesson > div { position: relative; display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); }
+.one-lesson .shot { height: 100%; min-height: 320px; aspect-ratio: auto; border-radius: 0; }
+.what-now { min-width: 0; padding: 32px 32px 16px; }
+.what-now > p { color: var(--muted); }
+.what-now > p:first-child { margin: 0 48px 6px 0; }
+.what-now em { margin-left: 10px; padding: 2px 8px; border-radius: 6px; background: var(--room); color: var(--ink); font-size: 13px; font-style: normal; font-weight: 700; }
+.what-now h2 { margin-bottom: 24px; font-size: 28px; line-height: 1.2; font-weight: 600; letter-spacing: -.025em; text-wrap: balance; }
+.by-whom { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); max-width: 380px; margin-left: -8px; }
+.by-whom button { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 14px; line-height: 1.3; font-weight: 500; }
+.by-whom button { min-width: 0; }
+.by-whom i { display: block; width: min(56px, 100% - 10px); aspect-ratio: 1; border-radius: 50%; overflow: hidden; }
+.by-whom button[aria-pressed=true] i { box-shadow: 0 0 0 2px #fff, 0 0 0 5px var(--shirt); }
+.by-whom .portrait { width: 100%; height: 100%; }
+.what-now .manner { min-height: 24px; margin: 14px 0 16px; }
+.one-lesson .learn { width: 100%; min-height: 52px; padding: 8px 20px; border-radius: 26px; background: var(--shirt); color: #fff; font-size: 17px; font-weight: 600; }
+.one-lesson .learn:hover { background: color-mix(in srgb, var(--shirt) 88%, var(--ink)); }
+.what-now h3 { margin: 24px 0 8px; font-size: 16px; font-weight: 600; }
+.what-now li button { width: 100%; min-height: 48px; padding: 8px 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid #17132e1f; text-align: left; line-height: 1.35; }
+.what-now li button:hover { color: var(--shirt); }
+.what-now li svg { flex: none; width: 18px; height: 18px; }
+.one-lesson .shut { position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: #fff; }
+.one-lesson .shut:hover { background: var(--room); }
+
+/* On a phone the menu button and the name stand above the page. */
+@media (max-width: 999px) { .library { padding-top: 72px; } }
+@media (max-width: 760px) {
+  .library h1 { font-size: 34px; }
+  .library .find { order: 3; flex: 1 0 100%; }
+  .library h2 { font-size: 24px; }
+  .shelf-top > span { display: none; }
+  .lesson-cards { gap: 24px 14px; }
+  .lesson-cards b { font-size: 16px; }
+  .four ul { grid-template-columns: 1fr; gap: 8px; }
+  .four .shot { width: 76px; height: 56px; }
+  .four li button { border-radius: 16px; }
+  .one-lesson > div { grid-template-columns: 1fr; }
+  .one-lesson .shot { height: auto; min-height: 0; aspect-ratio: 2; }
+  .what-now { padding: 20px 20px 12px; }
+  .what-now h2 { margin-bottom: 18px; font-size: 24px; }
+}
+.library :is(h1, h2):not(:lang(en), :lang(hi-Latn)), :is(.four h2, .what-now h2):not(:lang(en), :lang(hi-Latn)) { letter-spacing: 0; line-height: 1.35; }
+@media (prefers-reduced-motion: reduce) { .lesson-cards .shot { transition: none; } }

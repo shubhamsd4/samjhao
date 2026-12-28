@@ -5,30 +5,32 @@ import { paint, Room } from './Room.tsx';
 import { Choose } from './Choose.tsx';
 import { useHello } from './hello.ts';
 import { getReady } from '../lib/begin.ts';
-import { dropAsks, useAsks } from '../lib/asks.ts';
 import { teacher, type TeacherId } from '../../shared/teachers.ts';
 import { Recorder } from './Recorder.tsx';
 import { isAudio, toWav, wavSeconds } from '../lib/note.ts';
 import { clockOf, fill, langTag, words } from '../lib/words.ts';
 import { Language } from './Language.tsx';
 import { Landing } from './Landing.tsx';
+import { Front, Ready, Sheet } from './Library.tsx';
 import { How } from './How.tsx';
 import { videoIn } from '../lib/begin-study.ts';
 import { Helplines } from './Helplines.tsx';
 import type { Voice } from '../lib/voice.ts';
 import type { HelpFor } from '../../shared/help.ts';
 
-export interface Ask { text: string; files: File[]; lang: string; teacher: TeacherId; voice?: Blob; from?: string; /** They read or watch it by themselves. */ how?: 'self'; /** What the teacher says as they take over. */ over?: Line; /** The teacher begins at this page, or this second. */ at?: number }
+export interface Ask { text: string; files: File[]; lang: string; teacher: TeacherId; voice?: Blob; from?: string; /** They read or watch it by themselves. */ how?: 'self'; /** What the teacher says as they take over. */ over?: Line; /** The teacher begins at this page, or this second. */ at?: number; /** The 3D model that goes with it, when it came from a ready lesson. */ model?: string }
 /** What the teacher answered when it was nothing to make a lesson of. */
 export interface Said { line: Line | null; help?: HelpFor[]; voice: Voice }
 const MAX = 5;
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function Start({ begin, problem, said, first, back }: { begin: (a: Ask) => void; problem: string; said: Said | null; first: Ask | null; /** They have just logged in, and what they asked for is here again. */ back?: boolean }) {
+export function Start({ begin, all, problem, said, first, back }: { begin: (a: Ask) => void; /** To the page with all the ready lessons. */ all: () => void; problem: string; said: Said | null; first: Ask | null; /** They have just logged in, and what they asked for is here again. */ back?: boolean }) {
   const [text, setText] = useState(first?.text ?? ''), [files, setFiles] = useState<File[]>(first?.files ?? []), [over, setOver] = useState(false), [note, setNote] = useState('');
   const [lang, setLang] = useState(() => localStorage.getItem('samjhao:lang') ?? 'hinglish'), t = words(lang);
-  const [who, setWho] = useState<TeacherId>(() => teacher(localStorage.getItem('samjhao:teacher') ?? '').id), hello = useHello(lang), asks = useAsks(lang);
-  const [voice, setVoice] = useState<Blob | null>(first?.voice ?? null);
+  const [who, setWho] = useState<TeacherId>(() => teacher(localStorage.getItem('samjhao:teacher') ?? '').id), hello = useHello(lang);
+  const [voice, setVoice] = useState<Blob | null>(first?.voice ?? null), [card, setCard] = useState(''), [quiet, setQuiet] = useState(true);
+  // A ready lesson that could not begin is still the same lesson when it is sent again.
+  const model = first?.model && text.trim() === first.text ? first.model : undefined;
   const pick = useRef<HTMLInputElement>(null), field = useRef<HTMLInputElement>(null);
   useLayoutEffect(() => paint(who), [who]);
   useEffect(() => { if (voice) field.current?.focus(); }, [voice]);
@@ -59,8 +61,7 @@ export function Start({ begin, problem, said, first, back }: { begin: (a: Ask) =
     if (!ready) return;
     hello.hush();
     if (voice && !text.trim()) { setNote(t.whose); field.current?.focus(); return; }
-    dropAsks();
-    begin({ text: text.trim(), files, lang, teacher: who, ...(voice ? { voice } : {}), ...(how === 'self' ? { how } : {}) });
+    begin({ text: text.trim(), files, lang, teacher: who, ...(voice ? { voice } : {}), ...(how === 'self' ? { how } : {}), ...(model ? { model } : {}) });
   };
   const pickTeacher = (t: TeacherId) => { setWho(t); localStorage.setItem('samjhao:teacher', t); }, pickLang = (l: string) => { setLang(l); localStorage.setItem('samjhao:lang', l); };
   /** Back up to the chat box, with a topic already in it or the file window open. */
@@ -70,15 +71,16 @@ export function Start({ begin, problem, said, first, back }: { begin: (a: Ask) =
     field.current?.focus({ preventScroll: true });
     if (what.file) pick.current!.click();
   };
+  const openCard = (id: string) => { hello.hush(); setQuiet(true); setCard(id); };
   const how = <a className="how" href="#how" onClick={(e) => { e.preventDefault(); const h = document.getElementById('how')!; h.scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' }); h.focus({ preventScroll: true }); }}><span lang={langTag(lang)}>{t.how}</span><Down /></a>;
   return (
     <>
     <div className="start hero" onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={(e) => { if (!e.relatedTarget) setOver(false); }} onDrop={(e) => { e.preventDefault(); setOver(false); add(e.dataTransfer.files); }}>
-      <Room who={who} hello={hello} how={how}>
+      <Room who={who} hello={hello}>
       <main>
         <h1 lang={langTag(lang)}>{t.ask}</h1>
         <p className="what" lang={langTag(lang)}>{t.what}</p>
-        <form lang={langTag(lang)} onSubmit={(e) => { e.preventDefault(); if (!choose) go(); else document.querySelector<HTMLElement>('.how-learn button')?.focus(); }}>
+        <form lang={langTag(lang)} onKeyDown={(e) => { if (e.key === 'Escape') setQuiet(true); }} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setQuiet(true); }} onSubmit={(e) => { e.preventDefault(); if (!choose) go(); else document.querySelector<HTMLElement>('.how-learn button')?.focus(); }}>
           <div className={over ? 'box over' : 'box'}>
             {files.length > 0 && (
               <ul className="files">
@@ -91,10 +93,11 @@ export function Start({ begin, problem, said, first, back }: { begin: (a: Ask) =
             <div className="row">
               <button type="button" className="round" aria-label={t.add} title={t.add} onClick={() => pick.current!.click()}><Plus /></button>
               <input ref={pick} type="file" accept="application/pdf,.pdf,audio/*,.opus,.m4a" multiple hidden onChange={(e) => { add(e.target.files!); e.target.value = ''; }} />
-              <input ref={field} type="text" autoFocus maxLength={voice ? 40 : 500} aria-label={voice ? t.whose : t.ask} placeholder={voice ? t.whose : files.length ? t.focus : t.topic} value={text} onChange={(e) => { setText(e.target.value); setNote(''); }} />
+              <input ref={field} type="text" autoFocus maxLength={voice ? 40 : 500} aria-label={voice ? t.whose : t.ask} placeholder={voice ? t.whose : files.length ? t.focus : t.topic} value={text} onChange={(e) => { setText(e.target.value); setNote(''); setQuiet(false); }} />
               {!ready && <Recorder t={t} done={(f) => add([f])} fail={setNote} />}
               {ready && !choose && <button type="submit" className="round go" aria-label={t.start} title={t.start}><Arrow /></button>}
             </div>
+            {!quiet && !choose && !voice && <Ready lang={lang} text={text} open={openCard} />}
           </div>
           {said && <div className="answer" role="status">
             {said.line && <p>{said.line.caption}</p>}
@@ -108,13 +111,12 @@ export function Start({ begin, problem, said, first, back }: { begin: (a: Ask) =
           <Language value={lang} pick={pickLang} />
         </div>
         {choose && <How who={who} name={t.named(who)} film={film} pick={go} />}
-        {!choose && !voice && <div className="room-asks" lang={langTag(lang)}>
-          <h2>{asks?.length ? t.yours : t.or}</h2>
-          {!asks ? <ul className="coming" aria-hidden>{[1, 2, 3].map((n) => <li key={n} />)}</ul> : <ul>{[...new Set([...asks, t.sky, t.ball, t.thunder])].slice(0, 3).map((q) => <li key={q}><button type="button" onClick={() => ask({ text: q })}>{q}</button></li>)}</ul>}
-        </div>}
+        {!choose && !voice && <Front lang={lang} open={openCard} all={all} />}
+        {how}
       </main>
       </Room>
     </div>
+    {card && <Sheet id={card} lang={lang} who={who} pick={pickTeacher} begin={begin} close={() => setCard('')} />}
     <Landing who={who} lang={lang} hello={hello} pickTeacher={pickTeacher} pickLang={pickLang} ask={ask} />
     </>
   );

@@ -1,0 +1,44 @@
+/* The top card: a 3D model in the middle, the learner's question on one side and the teacher with the answer on the other. */
+.show { display: grid; grid-template: auto 1fr auto auto / minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1fr); column-gap: 16px; padding-top: 12px; }
+.show > :not(ul) { margin-inline: clamp(16px, 2.5cqi, 28px); }
+.show .hear { grid-area: 1 / 1 / 2 / 4; display: flex; align-items: center; justify-content: center; gap: 12px; margin-bottom: 20px; }
+.show .hear button { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; background: var(--ink); color: #fff; }
+.show .hear button:hover { background: color-mix(in srgb, var(--ink) 85%, #fff); }
+.show .hear button[aria-busy=true] { animation: breathe 1s ease-in-out infinite; }
+.show .hear button svg { width: 22px; height: 22px; }
+.show .turning { grid-area: 2 / 2 / 4 / 3; position: relative; align-self: end; display: grid; place-items: center; height: clamp(300px, 38cqi, 460px); margin-inline: 0; }
+.show .turning::before { content: ''; position: absolute; left: 50%; bottom: -14px; height: 94%; aspect-ratio: 1; translate: -50% 0; border-radius: 50%; background: #ffffff59; }
+.show .turning picture { position: relative; height: 100%; width: 100%; min-height: 0; animation: show .3s; }
+.show .turning img { width: 100%; height: 100%; object-fit: contain; }
+.show :is(.asked, .told-back) { align-self: start; padding: 14px 18px; border-radius: 20px; font-size: 18px; line-height: 1.4; transition: box-shadow .2s; }
+.show .asked { grid-area: 2 / 3; background: #2f22c9; color: #fff; border-bottom-right-radius: 4px; }
+.show .asked b { display: flex; align-items: center; gap: 12px; font-size: 22px; line-height: 1.3; font-weight: 600; }
+.show .asked b > i { display: flex; align-items: center; gap: 4px; height: 24px; }
+.show .asked b i i { width: 3px; border-radius: 2px; background: currentColor; }
+.show .told-back { grid-area: 2 / 1; background: #fff; border-bottom-left-radius: 4px; }
+.show.at-0 .asked, .show.at-1 .told-back { box-shadow: 0 0 0 4px #ffffffb3, 0 8px 24px #17132e33; }
+.show.at-0 .asked b i i { animation: stir .5s calc(var(--i) * -.17s) ease-in-out infinite alternate; }
+@keyframes stir { from { transform: scaleY(.4); } to { transform: scaleY(1); } }
+.show .teaches { grid-area: 3 / 1 / 5 / 2; align-self: end; width: min(100%, 260px); margin-bottom: 0; pointer-events: none; }
+.show .teaches .portrait { display: block; width: 100%; height: auto; aspect-ratio: 480 / 520; }
+.show .models { grid-area: 4 / 2 / 5 / 4; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px 12px; margin: 16px 28px 20px 0; }
+.show .models button { height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 16px 0 6px; border-radius: 26px; background: #ffffff66; font-size: 16px; font-weight: 600; transition: background-color .15s; }
+.show .models :is(button:hover, [aria-pressed=true]) { background: #fff; }
+.show .models [aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--you); }
+.show .models img { width: 42px; height: 42px; object-fit: contain; }
+.show ul { grid-area: 5 / 1 / 6 / 4; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 20px; padding: 26px clamp(20px, 4cqi, 56px); background: #fff; text-align: center; font-weight: 600; line-height: 1.35; }
+
+@container (max-width: 860px) {
+  .show { grid-template: none / 116px minmax(0, 1fr); column-gap: 0; }
+  .show .hear { grid-area: 1 / 1 / 2 / 3; margin-bottom: 12px; }
+  .show .hear p { max-width: 24em; }
+  .show .turning { grid-area: 2 / 1 / 3 / 3; height: min(74cqi, 380px); }
+  .show .models { grid-area: 3 / 1 / 4 / 3; justify-content: center; gap: 8px; margin: 26px 12px 16px; }
+  .show .models button { height: 48px; padding-right: 14px; }
+  .show .models img { width: 36px; height: 36px; }
+  .show .asked { grid-area: 4 / 1 / 5 / 3; justify-self: end; max-width: 86%; }
+  .show .teaches { grid-area: 5 / 1 / 6 / 2; width: 104px; margin: 12px 0 0 12px; }
+  .show .told-back { grid-area: 5 / 2 / 6 / 3; align-self: center; margin: 14px 16px 14px 12px; }
+  .show ul { grid-area: 6 / 1 / 7 / 3; grid-template-columns: 1fr 1fr; padding: 20px 16px; font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .show * { animation: none !important; } }
