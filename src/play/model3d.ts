@@ -128,9 +128,9 @@ export class Model3D implements Viewer {
     return best;
   }
 
-  /** The file's own material, which can also glow, fade, dissolve, move away and be cut. */
+  /** The file's own material, which can also glow, fade, dissolve, move away and be cut. A plate behind a model, named 'one side', is not there for whoever looks from its other side. */
   private skin(from: THREE.Material, look: Look) {
-    const m = from.clone(); m.side = THREE.DoubleSide; m.clippingPlanes = [this.cut];
+    const m = from.clone(); if (from.name !== 'one side') m.side = THREE.DoubleSide; m.clippingPlanes = [this.cut];
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, { uGlow: look.glow, uDim: look.dim, uGone: look.gone, uShift: look.shift, uCut: look.cut });
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uShift;').replace('#include <project_vertex>', '#include <project_vertex>\nmvPosition.xyz += (viewMatrix * vec4(uShift, 0.0)).xyz; gl_Position = projectionMatrix * mvPosition;');

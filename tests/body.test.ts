@@ -138,7 +138,7 @@ test.each([
   ['dna', ['What is DNA?', 'डीएनए क्या है', 'ডিএনএ', 'டிஎன்ஏ', 'DNA molecule', 'Chromosomes']],
   ['motor', ['Electric motor kaise ghoomti hai?', 'How a motor works', 'विद्युत मोटर', 'মোটর', 'மின் மோட்டார்', 'ਮੋਟਰ']],
 ])('%s comes up in many languages', (id, texts) => { for (const x of texts) expect(bodyFor(x)?.id, x).toBe(id); });
-test('words with another meaning bring up none of the newer models', () => { for (const x of ['Atom bomb', 'Pyramids of Egypt', 'Food pyramid', 'Rainbow through a prism', 'LPG cylinder', 'A flowchart', 'Cricket season in India', 'Integrated circuit', 'உருளைக்கிழங்கு', 'The ozone layer of the Earth', 'CO2 emissions', 'Solid waste', 'Parallel lines', 'Fourier series', 'Number plates', 'Lava lamp']) expect(bodyFor(x), x).toBeNull(); });
+test('words with another meaning bring up none of the newer models', () => { for (const x of ['Atom bomb', 'Pyramids of Egypt', 'Food pyramid', 'LPG cylinder', 'A flowchart', 'Cricket season in India', 'Integrated circuit', 'உருளைக்கிழங்கு', 'The ozone layer of the Earth', 'CO2 emissions', 'Solid waste', 'Parallel lines', 'Fourier series', 'Number plates', 'Lava lamp']) expect(bodyFor(x), x).toBeNull(); });
 test('a bee or a butterfly on a flower is about the animal', () => { expect(bodyFor('Why does a honeybee visit flowers?')?.id).toBe('honeybee'); expect(bodyFor('Butterfly on a flower')?.id).toBe('butterfly'); });
 
 import { KIND, type Body, type Kind } from '../shared/play/card.ts';

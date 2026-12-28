@@ -42,6 +42,11 @@ import { CIRCLE } from './models/circle.ts';
 import { INTERNET } from './models/internet.ts';
 import { BINARY } from './models/binary.ts';
 import { CODE } from './models/code.ts';
+import { PRISM } from './models/prism.ts';
+import { SOUND } from './models/sound.ts';
+import { GRAVITY } from './models/gravity.ts';
+import { PULLEY } from './models/pulley.ts';
+import { LENS } from './models/lens.ts';
 export type { Body, Clip, Kind, Knob, Part } from './card.ts';
 
 // When a text fits two models the first wins, so one that many lessons mention, such as the animal cell, is last.
@@ -67,6 +72,7 @@ export const BODIES: Record<string, Body> = {
   graph: GRAPH,
   angles: ANGLES,
   molecules: MOLECULES,
+  prism: PRISM,
   solids: SOLID,
   seasons: SEASONS,
   earth: EARTH,
@@ -77,6 +83,10 @@ export const BODIES: Record<string, Body> = {
   frog: FROG,
   honeybee: HONEYBEE,
   flower: FLOWER,
+  lens: LENS,
+  sound: SOUND,
+  gravity: GRAVITY,
+  pulley: PULLEY,
   states: STATES,
   atom: ATOM,
   twocircuits: TWOCIRCUITS,
