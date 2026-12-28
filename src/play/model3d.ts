@@ -125,7 +125,8 @@ export class Model3D implements Viewer {
           #ifdef STANDARD
             edge = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.0);
           #endif
-          outgoingLight = mix(outgoingLight, outgoingLight * vec3(1.0, 0.72, 0.42) + vec3(0.32, 0.12, 0.0), uGlow * 0.85) + uGlow * vec3(1.0, 0.5, 0.1) * 0.5 * edge;
+          // The same orange on every colour: a pale part would only turn cream.
+          outgoingLight = mix(outgoingLight, vec3(1.0, 0.27, 0.01) * (0.3 + 0.85 * min(1.0, dot(outgoingLight, vec3(0.3, 0.6, 0.1)))), uGlow * 0.88) + uGlow * vec3(1.0, 0.45, 0.05) * 0.25 * edge;
           #include <opaque_fragment>`);
     };
     return m;
@@ -133,11 +134,13 @@ export class Model3D implements Viewer {
 
   /** Whether this piece of the file's own cutaway is away now. */
   private covered(p: Piece) { return p.cover === 'goes' ? this.open > 0.35 : p.cover === 'comes' && this.open <= 0.35; }
+  /** Whether it is out of the learner's sight now: hidden, cut away, or stepped aside for the lit part. */
+  private away(p: Piece) { return this.hidden.has(p.id) || this.covered(p) || !!this.body.clears?.[this.part]?.includes(p.id); }
   /** What a ray from the learner's eye meets first. Pulled-apart parts are drawn moved, so the ray is moved the other way. */
   private meet(x: number, y: number): { id: string; mesh: THREE.Mesh; point: THREE.Vector3 } | null {
     const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(x, y), this.camera); let best: { id: string; mesh: THREE.Mesh; point: THREE.Vector3; d: number } | null = null;
     for (const p of this.pieces) {
-      if (this.hidden.has(p.id) || this.covered(p)) continue; const s = p.look.shift.value, r = new THREE.Raycaster(ray.ray.origin.clone().sub(s), ray.ray.direction);
+      if (this.away(p)) continue; const s = p.look.shift.value, r = new THREE.Raycaster(ray.ray.origin.clone().sub(s), ray.ray.direction);
       const h = r.intersectObjects(p.meshes, false).find((h) => this.cut.distanceToPoint(h.point.clone().add(s)) > 0);
       if (h && (!best || h.distance < best.d)) best = { id: p.id, mesh: h.object as THREE.Mesh, point: h.point.clone(), d: h.distance };
     }
@@ -170,7 +173,7 @@ export class Model3D implements Viewer {
   }
   show(part: string, turn = true, at: Record<string, number> = {}) {
     this.part = part; this.since = 0; if (!turn) return;
-    const p = this.pieces.find((x) => x.id === part), fit = (r: number) => r / Math.sin(Math.min(FOV / 2, Math.atan(Math.tan((FOV / 2) * RAD) * this.camera.aspect) / RAD) * RAD); let far: number, to: THREE.Vector3, out: THREE.Vector3, box: THREE.Box3 | null = null;
+    const p = part ? this.pieces.find((x) => x.id === part) : undefined, fit = (r: number) => r / Math.sin(Math.min(FOV / 2, Math.atan(Math.tan((FOV / 2) * RAD) * this.camera.aspect) / RAD) * RAD); let far: number, to: THREE.Vector3, out: THREE.Vector3, box: THREE.Box3 | null = null;
     if (this.soft) {
       const m = this.measure(), q = part ? m.parts.get(part) : undefined, clip = this.moves[this.move]?.clip, mid = m.whole.getCenter(V()), high = m.whole.getSize(V()).length(); this.apply();
       box = q ? q.clone().expandByScalar(q.getSize(V()).length() < high * 0.6 ? R * 0.14 : 0) : m.whole; far = 0; to = q ? mid.lerp(q.getCenter(V()), 0.95) : mid;
@@ -178,7 +181,7 @@ export class Model3D implements Viewer {
     } else {
       const c = p ? p.middle.clone().addScaledVector(p.away, this.apart) : V(), whole = Math.max(R, ...this.pieces.map((x) => x.middle.clone().addScaledVector(x.away, this.apart).length() + x.r * Math.min(1, this.apart * 9)));
       // A part is shown with some of what is around it, so the learner knows where it is.
-      far = fit(p ? Math.min(whole, Math.max(p.r * 1.9, whole * 0.45)) : whole) * 1.08; to = p ? c.clone().multiplyScalar(p.r > whole * 0.7 ? 0.3 : 0.9) : V();
+      far = fit(p ? Math.min(whole, Math.max(p.r * 1.9, whole * (this.body.near ?? 0.45))) : whole) * 1.08; to = p ? c.clone().multiplyScalar(p.r > whole * 0.7 ? 0.3 : 0.9) : V();
       out = this.open > 0.35 ? this.face.clone().add(V(0.28, 0.22, 0.1)) : this.body.view ? V(...this.body.view) : c.length() > 0.2 && this.apart < 0.3 ? V(c.x, c.y * 0.6 + 0.15, c.z + R * 0.55) : V(0.35, 0.3, 1);
     }
     // An angle that was asked for wins over the best view of the part.
@@ -204,7 +207,7 @@ export class Model3D implements Viewer {
     }
     const clip = this.part ? undefined : this.moves[this.move]?.clip, busy = !!clip?.uses?.length;
     for (const p of this.pieces) {
-      const mine = !p.id ? 0 : p.id === this.part || clip?.uses?.includes(p.id) ? 1 : clip?.helps?.includes(p.id) ? 0.35 : 0, l = p.look; l.glow.value += (mine - l.glow.value) * k; l.dim.value += (((this.part || busy) && !mine ? 1 : 0) - l.dim.value) * k; l.gone.value += ((this.hidden.has(p.id) || this.covered(p) ? 1 : 0) - l.gone.value) * k;
+      const mine = !p.id ? 0 : p.id === this.part || clip?.uses?.includes(p.id) ? 1 : clip?.helps?.includes(p.id) ? 0.35 : 0, l = p.look; l.glow.value += (mine - l.glow.value) * k; l.dim.value += (((this.part || busy) && !mine ? 1 : 0) - l.dim.value) * k; l.gone.value += ((this.away(p) ? 1 : 0) - l.gone.value) * k;
       l.cut.value = this.body.cutaway ? 0 : this.shownOpen; l.shift.value.copy(p.away).multiplyScalar(this.shownApart); p.meshes.forEach((m) => { m.visible = l.gone.value < 0.95; });
     }
     if (this.goal) {
