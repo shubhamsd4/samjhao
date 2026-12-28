@@ -1,6 +1,8 @@
 /** A 3D model on a slide. The teacher moves it with each sentence; the learner can turn it with a finger, press a part to see its name, and take it away. */
 import { useEffect, useRef, useState } from 'react';
-import { BODIES } from '../../shared/play/bodies.ts';
+import { fill, words } from '../lib/words.ts';
+import { BODIES, nameOf } from '../../shared/play/bodies.ts';
+import type { Lang } from '../../shared/languages.ts';
 import type { Shown } from '../../shared/types.ts';
 import { Heart3D } from '../play/heart3d.ts';
 import './model.css';
@@ -14,12 +16,12 @@ function keep(id: string): Kept {
   kept.set(id, k); k.ready.catch(() => kept.delete(id)); return k;
 }
 
-export default function Model({ body, show, title, hide, all }: { body: string; show?: Shown; title: string; hide: string; all: string }) {
+export default function Model({ body, show, title, lang }: { body: string; show?: Shown; title: string; lang: Lang }) {
   const box = useRef<HTMLDivElement>(null), tag = useRef<HTMLDivElement>(null), line = useRef<SVGPathElement>(null), want = useRef<Record<string, number>>({}), [state, setState] = useState<'wait' | 'ready' | 'failed'>('wait');
   // What the learner pressed counts until the teacher's next sentence. What they took away stays away until the teacher hides or brings back something.
   const theirs = (show?.hide ?? []).join(' '), [picked, setPicked] = useState<{ on?: Shown; part: string } | null>(null), [mine, setMine] = useState<{ on: string; hide: string[] } | null>(null);
   const lit = picked && picked.on === show ? picked.part : show?.part ?? '', gone = (mine?.on === theirs ? mine.hide : show?.hide ?? []).filter((p) => p !== lit), away = gone.join(' ');
-  const b = BODIES[body], part = b.parts.find((p) => p.id === lit), beat = show && Math.abs(show.at.beat - b.knobs.find((k) => k.id === 'beat')!.value) >= 1 ? Math.round(show.at.beat) : 0, slow = show && show.at.speed < 100;
+  const t = words(lang), b = BODIES[body], called = nameOf(b, lit, lang), part = b.parts.find((p) => p.id === lit), beat = show && Math.abs(show.at.beat - b.knobs.find((k) => k.id === 'beat')!.value) >= 1 ? Math.round(show.at.beat) : 0, slow = show && show.at.speed < 100;
   useEffect(() => {
     let on = true, there = false, was = performance.now(), frame = 0; const el = box.current!; let k: Kept;
     // A device without 3D still gets the lesson, in words.
@@ -46,13 +48,13 @@ export default function Model({ body, show, title, hide, all }: { body: string; 
   useEffect(() => { if (state !== 'ready') return; const v = keep(body).view; v.hidden = new Set(away.split(' ').filter(Boolean)); v.show(lit, false); v.onPick = (p) => setPicked({ on: show, part: p === lit ? '' : p }); }, [body, show, state, lit, away]);
   return (
     <figure className={`model ${state}`}>
-      <div ref={box} role="group" aria-label={`${title}: ${b.id}, 3D${part ? `, ${part.en}` : ''}`}>
+      <div ref={box} role="group" aria-label={`${title}, 3D${part ? `, ${called}` : ''}`}>
         <svg aria-hidden><path ref={line} style={{ display: part ? '' : 'none' }} /></svg>
-        {part && <div className="tag" ref={tag} key={part.id}><span>{part.en}</span><button onClick={() => { setMine({ on: theirs, hide: [...gone, part.id] }); setPicked({ on: show, part: '' }); }}>{hide}</button></div>}
-        {gone.length > 0 && <button className="all" onClick={() => setMine({ on: theirs, hide: [] })}>{all}</button>}
-        {!!(beat || slow) && <div className="rate">{[beat && `${beat} beats/min`, slow && 'slow motion'].filter(Boolean).join(', ')}</div>}
+        {part && <div className="tag" ref={tag} key={part.id}><span>{called}</span><button onClick={() => { setMine({ on: theirs, hide: [...gone, part.id] }); setPicked({ on: show, part: '' }); }}>{t.hidePart}</button></div>}
+        {gone.length > 0 && <button className="all" onClick={() => setMine({ on: theirs, hide: [] })}>{t.showAll}</button>}
+        {!!(beat || slow) && <div className="rate">{[beat && fill(t.beats, { n: beat }), slow && t.slow].filter(Boolean).join(', ')}</div>}
       </div>
-      <figcaption>{state === 'failed' ? 'The 3D model could not be opened. ' : ''}3D: <a href={b.source} target="_blank" rel="noopener noreferrer">{b.credit}</a>, CC BY 4.0, colour and movement added</figcaption>
+      <figcaption>{state === 'failed' ? `${t.no3d} ` : ''}3D: <a href={b.source} target="_blank" rel="noopener noreferrer">{b.credit}</a>, CC BY 4.0. {t.added}</figcaption>
     </figure>
   );
 }

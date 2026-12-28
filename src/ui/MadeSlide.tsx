@@ -1,24 +1,25 @@
 import { Fragment, useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { lazy, Suspense } from 'react';
 import { isFilm } from '../../shared/play/scene.ts';
+import type { Lang } from '../../shared/languages.ts';
 import type { MadeSlide as Made, Photo, Visual } from '../../shared/types.ts';
 
 const Film = lazy(() => import('./Film.tsx').catch((e) => { console.error('scene:', e); return { default: () => <></> }; }));
 const Model = lazy(() => import('./Model.tsx').catch((e) => { console.error('model:', e); return { default: () => <></> }; }));
 
 /** A slide the tutor made. Its picture builds up as each sentence is spoken. */
-export function MadeSlide({ slide, focus, reached, svg, photo, head, note, over, wait, hide, all }: { hide?: string; all?: string; /** Shown while the picture is being drawn. */ wait: string; slide: Made; focus: string[]; reached: number; svg?: string; photo?: Photo; /** Shown instead of the title. */ head?: string; note?: ReactNode; /** Lies over the picture. */ over?: ReactNode }) {
+export function MadeSlide({ slide, focus, reached, svg, photo, head, note, over, wait, lang }: { lang: Lang; /** Shown while the picture is being drawn. */ wait: string; slide: Made; focus: string[]; reached: number; svg?: string; photo?: Photo; /** Shown instead of the title. */ head?: string; note?: ReactNode; /** Lies over the picture. */ over?: ReactNode }) {
   const title = <h1>{head ?? slide.title}</h1>;
-  return <div className="made-slide">{note ? <div className="side-note">{title}{note}</div> : title}<div className="pic"><Picture visual={slide.visual} focus={focus} reached={reached} svg={svg} photo={photo} title={slide.title} wait={wait} hide={hide} all={all} />{over}</div></div>;
+  return <div className="made-slide">{note ? <div className="side-note">{title}{note}</div> : title}<div className="pic"><Picture visual={slide.visual} focus={focus} reached={reached} svg={svg} photo={photo} title={slide.title} wait={wait} lang={lang} />{over}</div></div>;
 }
 
-export function Picture({ visual: v, focus, reached, svg, photo, title, wait, hide = 'Hide', all = 'Show everything' }: { /** What the buttons on a 3D model say. */ hide?: string; all?: string; wait: string; visual: Visual; focus: string[]; reached: number; svg?: string; photo?: Photo; title: string }) {
+export function Picture({ visual: v, focus, reached, svg, photo, title, wait, lang = 'en' }: { /** What a 3D model calls its parts in. */ lang?: Lang; wait: string; visual: Visual; focus: string[]; reached: number; svg?: string; photo?: Photo; title: string }) {
   const look = (i: number) => `${i < Math.max(reached, 1) ? 'in' : ''}${focus.includes(String(i + 1)) ? ' lit' : ''}`;
   if (v.type === 'points' || v.type === 'steps') return <ol className="list">{v.items.map((x, i) => <li key={i} className={look(i)}>{v.type === 'steps' && <em>{i + 1}</em>}{x}</li>)}</ol>;
   if (v.type === 'compare') { const top = Math.max(...v.items.map((x) => x.value)); return <ul className="bars">{v.items.map((x, i) => <li key={i} className={look(i)}><b>{x.display}</b><span>{v.unit} {x.label}</span><i style={{ width: `${Math.max(1, (x.value / top) * 100)}%` }} /></li>)}</ul>; }
   if (v.type === 'formula') return <><div className="formula">{formula(v.formula)}</div><ul className="list">{v.parts.map((x, i) => <li key={i} className={look(i)}>{x}</li>)}</ul></>;
   if (v.type === 'chart') return <Chart v={v} title={title} />;
-  if (v.type === 'model') return <Suspense fallback={<Sketching text={wait} />}><Model body={v.body} show={v.shows[Math.min(v.shows.length, Math.max(1, Number(focus[0]) || reached)) - 1]} title={title} hide={hide} all={all} /></Suspense>;
+  if (v.type === 'model') return <Suspense fallback={<Sketching text={wait} />}><Model body={v.body} show={v.shows[Math.min(v.shows.length, Math.max(1, Number(focus[0]) || reached)) - 1]} title={title} lang={lang} /></Suspense>;
   const real = photo ?? (v.type === 'photo' ? v.photo : undefined);
   if (real) return <Real photo={real} />;
   const art = svg || (v.type === 'diagram' ? v.svg : ''), failed = v.type === 'diagram' && v.failed;

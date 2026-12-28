@@ -62,3 +62,16 @@ test('it turns to the angle asked for, and keeps it until another part is lit', 
   expect(s.map((x) => [x.at.turn, x.at.tilt])).toEqual([[180 - 360, 20], [180 - 360, 20], [undefined, undefined]]);
   expect(note(b, 'whole turn=270').set[0].to).toBe(-90); expect(note(b, 'whole tilt=200').set[0].to).toBe(80);
 });
+
+import { LANGUAGES } from '../shared/languages.ts';
+import { nameOf, sheet } from '../shared/play/bodies.ts';
+test.each(LANGUAGES)('$id: every part of every model has a name in its own script, and the teacher is told it', (l) => {
+  const own = new RegExp(`^\\p{Script=${l.roman ? 'Latin' : l.script}}$`, 'u');
+  for (const b of Object.values(BODIES)) {
+    const all = b.parts.map((p) => nameOf(b, p.id, l.id)); expect(new Set(all).size).toBe(b.parts.length);
+    for (const n of all) { expect(n?.trim()).toBeTruthy(); expect([...n].filter((c) => /\p{L}/u.test(c) && !own.test(c)), n).toEqual([]); expect(sheet(b, l.id)).toContain(n); }
+    if (l.id !== 'en' && l.id !== 'hinglish') expect(b.names[l.id]).toHaveLength(b.parts.length);
+  }
+});
+test.each(['dil kaise kaam karta hai', 'How the heart works', 'हृदय कैसे काम करता है', 'হৃদয় কীভাবে কাজ করে', 'হৃৎপিণ্ডের কাজ', 'இதயத்தின் வேலை', 'గుండె ఎలా పనిచేస్తుంది', 'हृदयाचं काम', 'હૃદય કેવી રીતે કામ કરે છે', 'ಹೃದಯದ ಕೆಲಸ', 'ഹൃദയത്തിന്റെ ജോലി', 'ਦਿਲ ਕਿਵੇਂ ਕੰਮ ਕਰਦਾ ਹੈ', 'ହୃଦୟ କିପରି କାମ କରେ'])('the heart is found in: %s', (x) => { expect(bodyFor(x)?.id).toBe('heart'); });
+test('other words that look like it are left alone', () => { for (const x of ['दिल्ली का इतिहास', 'ਦਿੱਲੀ', 'हरा पौधा']) expect(bodyFor(x)).toBeNull(); });
