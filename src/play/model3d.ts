@@ -173,12 +173,12 @@ export class Model3D implements Viewer {
     if (this.soft) {
       const m = this.measure(), q = part ? m.parts.get(part) : undefined, clip = this.moves[this.move]?.clip, mid = m.whole.getCenter(V()), high = m.whole.getSize(V()).length(); this.apply();
       box = q ? q.clone().expandByScalar(q.getSize(V()).length() < high * 0.6 ? R * 0.14 : 0) : m.whole; far = 0; to = q ? mid.lerp(q.getCenter(V()), 0.95) : mid;
-      out = q ? this.side(part, m) : V().setFromSphericalCoords(1, (90 - (clip?.tilt ?? 8)) * RAD, (clip?.turn ?? 20) * RAD);
+      out = q ? this.side(part, m) : !clip && this.body.view ? V(...this.body.view) : V().setFromSphericalCoords(1, (90 - (clip?.tilt ?? 8)) * RAD, (clip?.turn ?? 20) * RAD);
     } else {
       const c = p ? p.middle.clone().addScaledVector(p.away, this.apart) : V(), whole = Math.max(R, ...this.pieces.map((x) => x.middle.clone().addScaledVector(x.away, this.apart).length() + x.r * Math.min(1, this.apart * 9)));
       // A part is shown with some of what is around it, so the learner knows where it is.
       far = fit(p ? Math.min(whole, Math.max(p.r * 1.9, whole * 0.45)) : whole) * 1.08; to = p ? c.clone().multiplyScalar(p.r > whole * 0.7 ? 0.3 : 0.9) : V();
-      out = this.open > 0.35 ? this.face.clone().add(V(0.28, 0.22, 0.1)) : c.length() > 0.2 && this.apart < 0.3 ? V(c.x, c.y * 0.6 + 0.15, c.z + R * 0.55) : V(0.35, 0.3, 1);
+      out = this.open > 0.35 ? this.face.clone().add(V(0.28, 0.22, 0.1)) : this.body.view ? V(...this.body.view) : c.length() > 0.2 && this.apart < 0.3 ? V(c.x, c.y * 0.6 + 0.15, c.z + R * 0.55) : V(0.35, 0.3, 1);
     }
     // An angle that was asked for wins over the best view of the part.
     const s = new THREE.Spherical().setFromVector3(out); if (at.turn !== undefined) { s.theta = at.turn * RAD; if (at.tilt === undefined) s.phi = 78 * RAD; } if (at.tilt !== undefined) s.phi = (90 - at.tilt) * RAD;

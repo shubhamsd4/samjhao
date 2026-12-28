@@ -7,13 +7,13 @@ export interface Knob { id: string; label: string; min: number; max: number; val
 export interface Clip { id: string; /** The file's own name for it. */ file: string; en: string; uses?: string[]; helps?: string[]; /** The side it is best seen from, in degrees, as in TURNS. */ turn?: number; tilt?: number }
 export interface Body {
   id: string;
-  /** Words that a lesson about it has in it, in every language. */
+  /** Words that a lesson about it has in it, in every language. "life butterfly" needs both words, in any order, and wins over a card that has only "butterfly". */
   words: string[];
   /** Beginnings of such words, for languages that add endings to them. */
   stems: string[];
   /** Parts that can only be seen when it is open or pulled apart. */
   inside: string[];
-  /** The settings a part needs to be seen at all, when open at 100 is not right for it. They always win. */
+  /** The settings a part needs to be seen at all, when open at 100 is not right for it. They always win, but turn, tilt and zoom are only where the learner begins: an angle that is asked for wins over them. */
   best?: Record<string, Record<string, number>>;
   name: string; ask: string; file: string; credit: string; source: string; licence: string;
   /** What we did to the file, because most licences ask us to say so: gave it colour and movement, or only made it fit. */
@@ -24,6 +24,8 @@ export interface Body {
   knobs: Knob[]; facts: string; tries: string[];
   /** A model with a viewer of its own, because it does something no file can hold. All others share one. */
   viewer?: 'heart';
+  /** Where it is looked at from when nobody asked for an angle, as x (right), y (up), z (to the learner). For a model that is flat or dull from the front, such as a butterfly. A part that needs another side gets a turn and tilt in `best`. */
+  view?: [number, number, number];
   /** The way the cut looks, as x (right), y (up), z (to the learner). Straight at the learner when left out. */
   cut?: [number, number, number];
   /** For a file that brings its own cutaway: the pieces that go when it is opened, and those that only show then. It is not cut with a plane. */

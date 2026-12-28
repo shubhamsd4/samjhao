@@ -6,8 +6,12 @@ export type { Body, Clip, Knob, Part } from './card.ts';
 
 export const BODIES: Record<string, Body> = { heart: HEART };
 
-/** The model a text is about, if the library has one. */
-export const bodyFor = (text: string): Body | null => { const has = new Set(text.normalize('NFC').toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? []); return Object.values(BODIES).find((b) => b.words.some((w) => has.has(w.normalize('NFC'))) || [...has].some((h) => b.stems.some((w) => h.startsWith(w.normalize('NFC'))))) ?? null; };
+/** The model a text is about, if the library has one. An entry of several words needs all of them, in any order, and wins over single words. */
+export const bodyFor = (text: string): Body | null => {
+  const has = [...new Set(text.normalize('NFC').toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [])], all = Object.values(BODIES), many = (w: string) => w.includes(' ');
+  const word = (w: string) => w.normalize('NFC').split(' ').every((x) => has.includes(x)), stem = (w: string) => w.normalize('NFC').split(' ').every((x) => has.some((h) => h.startsWith(x)));
+  return all.find((b) => b.words.some((w) => many(w) && word(w)) || b.stems.some((w) => many(w) && stem(w))) ?? all.find((b) => b.words.some(word) || b.stems.some(stem)) ?? null;
+};
 export const rest = (b: Body): Record<string, number> => Object.fromEntries(b.knobs.filter((k) => !k.free).map((k) => [k.id, k.value]));
 export interface View { part: string; at: Record<string, number>; hide: string[] }
 /** Each step's changes, added up, so every line knows by itself how the model is set.
@@ -15,7 +19,7 @@ export interface View { part: string; at: Record<string, number>; hide: string[]
 export function settle(b: Body, steps: Move[], from: View = { part: '', at: rest(b), hide: [] }): View[] {
   let { part, at, hide } = from;
   return steps.map((s) => {
-    const sets = Object.fromEntries(s.set.map((x) => [x.id, x.to])), was = at.speed;
+    const sets = Object.fromEntries(s.set.map((x) => [x.id, x.to])), was = at.speed, before = part;
     at = { ...at }; if (s.part !== part || ['turn', 'tilt'].some((k) => k in sets)) { delete at.turn; delete at.tilt; }
     if (s.part !== part) delete at.zoom; if ('speed' in sets) delete at.moment;
     if ('move' in sets && sets.move !== at.move) { delete at.moment; delete at.turn; delete at.tilt; delete at.zoom; if (at.speed === 0) at.speed = 100; }
@@ -26,7 +30,7 @@ export function settle(b: Body, steps: Move[], from: View = { part: '', at: rest
     if (b.inside.includes(part) && !hide.length && !(at.open >= 60 || at.apart >= 40)) at['open' in at ? 'open' : 'apart'] = 100;
     // A part that goes away when the model is opened is lit on a shut one.
     if (at.open > 35 && b.parts.find((p) => p.id === part)?.nodes.every((n) => b.cutaway?.goes.includes(n))) at.open = 0;
-    if (!hide.length) at = { ...at, ...b.best?.[part] };
+    if (!hide.length) at = { ...at, ...Object.fromEntries(Object.entries(b.best?.[part] ?? {}).filter(([k]) => !b.knobs.find((x) => x.id === k)?.free || (part !== before && !(k in sets)))) };
     return { part, at, hide };
   });
 }
