@@ -120,7 +120,7 @@ test.each([
 test('the water cycle, a bank and Bengaluru bring up no animal', () => { for (const x of ['The water cycle', 'जीवन क्या है', 'ব্যাঙ্ক কীভাবে কাজ করে', 'ବେଙ୍ଗାଲୁରୁ']) expect(bodyFor(x)).toBeNull(); });
 
 test.each(['Solar system ke grah', 'सौरमंडल के ग्रह', 'Which planet is the biggest?', 'What is a planet?', 'Life on Mars', 'সৌরজগৎ', 'சூரிய குடும்பம்', 'సౌర కుటుంబం', 'सूर्यमाला', 'સૌરમંડળ', 'ಸೌರವ್ಯೂಹ', 'സൗരയൂഥം', 'ਸੂਰਜੀ ਮੰਡਲ', 'ସୌରଜଗତ', 'Rings of Saturn'])('"%s" brings up the solar system', (x) => { expect(bodyFor(x)?.id).toBe('solarsystem'); });
-test('sunlight, a horoscope and solar panels bring up no solar system', () => { for (const x of ['Photosynthesis and sunlight', 'Kundli mein Mangal grah', 'Solar panel', 'Mercury in a thermometer']) expect(bodyFor(x), x).toBeNull(); });
+test('sunlight, a horoscope and solar panels bring up no solar system', () => { for (const x of ['Kundli mein Mangal grah', 'Solar panel', 'Mercury in a thermometer']) expect(bodyFor(x), x).toBeNull(); });
 test.each([
   ['daynight', ['Din aur raat kaise hote hain?', 'दिन और रात', 'सूर्य ग्रहण', 'Solar eclipse', 'Phases of the moon', 'সূর্যগ্রহণ গ্রহণ', 'கிரகணம்', 'గ్రహణం', 'ਸੂਰਜ ਗ੍ਰਹਿਣ']],
   // The seasons have a model of their own, with June and December side by side. The day, the Moon and eclipses are in daynight.

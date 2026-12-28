@@ -21,6 +21,7 @@ import { ANIMALCELL } from './models/animalcell.ts';
 import { BACTERIUM } from './models/bacterium.ts';
 import { PLANTCELL } from './models/plantcell.ts';
 import { MUSCLE } from './models/muscles.ts';
+import { PHOTOSYNTHESIS } from './models/photosynthesis.ts';
 import { FLOWER } from './models/flower.ts';
 import { STATES } from './models/states.ts';
 import { ATOM } from './models/atom.ts';
@@ -57,6 +58,7 @@ export const BODIES: Record<string, Body> = {
   froglife: FROGLIFE,
   frog: FROG,
   honeybee: HONEYBEE,
+  photosynthesis: PHOTOSYNTHESIS,
   flower: FLOWER,
   states: STATES,
   atom: ATOM,
