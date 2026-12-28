@@ -81,8 +81,8 @@ export class Model {
   points(skip: string[] = []): THREE.Vector3[] { const all: THREE.Vector3[] = []; this.scene.updateMatrixWorld(true); this.scene.traverse((x) => { const m = x as THREE.Mesh; if (!m.isMesh || skip.some((s) => m.name.startsWith(s)) || m.name.includes('_goes')) return; const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) all.push(V().fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld)); }); return all; }
 }
 
-/** The jelly that fills a cell: a soft uneven ground just under the cut, darker where something stands in it. */
-export function ground(edge: (d: THREE.Vector3) => number, height: (x: number, y: number, rel: number) => number, color: string, dark: string, near: THREE.Vector3[], rings = 64, round = 190): G {
+/** The jelly that fills a cell: a soft uneven ground just under the cut, darker where something stands in it, and open where something hollow does. */
+export function ground(edge: (d: THREE.Vector3) => number, height: (x: number, y: number, rel: number) => number, color: string, dark: string, near: THREE.Vector3[], hole: (x: number, y: number) => XY | null = () => null, rings = 64, round = 190): G {
   const S = 0.5, grid = new Map<string, THREE.Vector3[]>(), pos: number[] = [], col: number[] = [], idx: number[] = [], a = new THREE.Color(color), b = new THREE.Color(dark);
   for (const p of near) { const k = `${Math.floor(p.x / S)},${Math.floor(p.y / S)}`; if (!grid.has(k)) grid.set(k, []); grid.get(k)!.push(p); }
   for (let i = 0; i <= rings; i++) for (let j = 0; j < round; j++) {
@@ -90,9 +90,17 @@ export function ground(edge: (d: THREE.Vector3) => number, height: (x: number, y
     for (let u = -2; u <= 2; u++) for (let v = -2; v <= 2; v++) for (const p of grid.get(`${Math.floor(x / S) + u},${Math.floor(y / S) + v}`) ?? []) if (p.z > z - 0.5 && p.z < z + 0.9) { const l = Math.hypot(p.x - x, p.y - y); if (l < far) far = l; }
     const k = Math.min(far / 0.8, rel > 0.9 ? 0.35 + ((1 - rel) / 0.1) * 0.65 : 1), c = b.clone().lerp(a, k * (2 - k)); pos.push(x, y, z); col.push(c.r, c.g, c.b);
   }
-  for (let i = 0; i < rings; i++) for (let j = 0; j < round; j++) { const p = i * round + j, q = i * round + ((j + 1) % round); idx.push(p, p + round, q, q, p + round, q + round); }
+  // Where a hollow thing stands the ground ends inside its wall.
+  const gone = Array.from({ length: pos.length / 3 }, (_, n) => hole(pos[n * 3], pos[n * 3 + 1]));
+  for (let i = 0; i < rings; i++) for (let j = 0; j < round; j++) { const p = i * round + j, q = i * round + ((j + 1) % round); const four = [p, q, p + round, q + round]; if (four.every((n) => gone[n])) continue; for (const n of four) if (gone[n]) [pos[n * 3], pos[n * 3 + 1]] = gone[n]!; idx.push(p, p + round, q, q, p + round, q + round); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
+/** Hollows for `ground`: round ones, given as a middle and a radius for each direction, and long ones along a curve. */
+export const hollows = (round: { at: THREE.Vector3; r: (d: THREE.Vector3) => number }[], long: { line: THREE.Vector3[]; r: number }[]) => (x: number, y: number): XY | null => {
+  for (const { at, r } of round) { const d = V(x - at.x, y - at.y), l = d.length() || 1e-6; d.divideScalar(l); const e = r(d); if (l < e) return [at.x + d.x * e, at.y + d.y * e]; }
+  for (const { line, r } of long) { let best = line[0], far = 1e9; for (const p of line) { const l = Math.hypot(p.x - x, p.y - y); if (l < far) { far = l; best = p; } } if (far < r) return [best.x + ((x - best.x) / (far || 1)) * r, best.y + ((y - best.y) / (far || 1)) * r]; }
+  return null;
+};
 /** A closed flat sack along a path in the plane, like a folded sheet standing on its edge. */
 export function sheet(path: THREE.Vector3[], thick: number, tall: number, steps: number, wave: (t: number) => number = () => 0): G {
   const curve = new THREE.CatmullRomCurve3(path), pos: number[] = [], idx: number[] = [], M = 14;
@@ -103,18 +111,19 @@ export function sheet(path: THREE.Vector3[], thick: number, tall: number, steps:
 
 /** Its mitochondrion, cut lengthwise so that the folds inside show. */
 export async function mitochondria(m: Model, page: string, H: any, list: { at: THREE.Vector3; dir: THREE.Vector3; long: number; thick: number }[]) {
-  const outer = wet('#e8553a'), inner = wet('#a92f1f'), fold = wet('#ffc391'), rim = wet('#ffb199');
+  const lines: { line: THREE.Vector3[]; r: number }[] = [], outer = wet('#e8553a'), inner = wet('#a92f1f'), fold = wet('#ffc391'), rim = wet('#ffb199');
   for (const { at, dir, long, thick } of list) {
     const cell = new THREE.Group(), cm: THREE.Matrix4[] = [], necks: THREE.Matrix4[] = [], b = V(-dir.y, dir.x, 0);
     // Its folds alternate towards the learner and away; turned by a quarter they alternate left and right, as in a book.
     const ptFrames = (c: any, n: number) => { const f = H.ptFrames(c, n); return { N: f.B, B: f.N }; };
     // The bend of its curve comes from a random direction: here it lies in the plane of the cut.
-    const make = await theirs(page, [['const make = (c, d, L, R) => {', 'const forced']], { ...H, THREE, V, cell, ORG: { mitos: [] }, ownMat: () => outer, outer, inner, shade: (x: unknown) => x, cm, necks, atp: [], gran: [], knots: [], mr: [], ptFrames, randDir: () => ({ cross: () => ({ normalize: () => b.clone() }), multiplyScalar: () => V() }) }, 'make');
+    const make = await theirs(page, [['const make = (c, d, L, R) => {', 'const forced']], { ...H, THREE, V, cell, ORG: { mitos: { push: (x: any) => { const n = thick / x.curve.getLength(); lines.push({ line: Array.from({ length: 40 }, (_, i) => x.curve.getPointAt(n + ((1 - 2 * n) * i) / 39).add(at)), r: thick * 0.84 }); } } }, ownMat: () => outer, outer, inner, shade: (x: unknown) => x, cm, necks, atp: [], gran: [], knots: [], mr: [], ptFrames, randDir: () => ({ cross: () => ({ normalize: () => b.clone() }), multiplyScalar: () => V() }) }, 'make');
     make(V(), dir.clone().normalize(), long, thick);
     const z = thick * 0.16, move = new THREE.Matrix4().makeTranslation(at), [o, i] = (cell.children as THREE.Mesh[]).map((x) => cut(x.geometry, z)), folds = cut(many(new THREE.SphereGeometry(1, 16, 10), cm), z);
     m.put('mito', o.back, outer, move); m.put('mito', i.back, inner, move); m.put('mito_goes', o.front, outer, move); m.put('mito', face(o.loops[0], [i.loops[0]], z), rim, move);
     m.put('mito', [folds.back, ...folds.loops.map((l) => face(l, [], z))], fold, move);
   }
+  return lines;
 }
 /** A nucleus with a window in it: envelope with pores, threads of DNA, nucleolus. Its own +z is the way the window looks. */
 export function nucleus(m: Model, H: any, r: (d: THREE.Vector3) => number, at: THREE.Matrix4, size: number, window = 0.3) {
@@ -122,16 +131,16 @@ export function nucleus(m: Model, H: any, r: (d: THREE.Vector3) => number, at: T
   m.put('nucleus', o.back, out, at); m.put('nucleus', i.back, lining, at); m.put('nucleus', face(o.loops[0], [i.loops[0]], z), edge, at); m.put('nucleus_goes', o.front, out, at);
   const ring: THREE.Matrix4[][] = [[], []], N = 260, Z = V(0, 0, 1);
   for (let k = 0; k < N; k++) { const y = 1 - (2 * (k + 0.5)) / N, q = Math.sqrt(1 - y * y), a = k * 2.39996, d = V(q * Math.cos(a), q * Math.sin(a), y), p = d.clone().multiplyScalar(r(d)); if (Math.abs(p.z - z) < size * 0.05) continue; ring[p.z > z ? 1 : 0].push(new THREE.Matrix4().compose(p, new THREE.Quaternion().setFromUnitVectors(Z, d), V(1, 1, 1))); }
-  const pore = new THREE.TorusGeometry(size * 0.03, size * 0.013, 5, 9), pm = wet('#cdbfff'); m.put('nucleus', many(pore, ring[0]), pm, at); m.put('nucleus_goes', many(pore, ring[1]), pm, at);
-  const no = V(size * 0.3, size * 0.16, -size * 0.02), nr = size * 0.3; m.put('nucleolus', H.blobGeo(nr, 0.16, 3, 5), wet('#d23c7c'), at.clone().multiply(new THREE.Matrix4().makeTranslation(no)));
+  const pore = new THREE.TorusGeometry(size * 0.03, size * 0.013, 4, 8), pm = wet('#cdbfff'); m.put('nucleus', many(pore, ring[0]), pm, at); m.put('nucleus_goes', many(pore, ring[1]), pm, at);
+  const no = V(size * 0.3, size * 0.12, -size * 0.06), nr = size * 0.3; m.put('nucleolus', H.blobGeo(nr, 0.14, 2.4, 9), wet('#d23c7c'), at.clone().multiply(new THREE.Matrix4().makeTranslation(no)));
   // Loose threads that keep to the inside and out of the nucleolus.
   const threads: G[][] = [[], []];
-  for (let c = 0; c < 14; c++) {
+  for (let c = 0; c < 20; c++) {
     let p = V(), d = H.randDir() as THREE.Vector3; for (let t = 0; t < 200; t++) { p = (H.randDir() as THREE.Vector3).multiplyScalar(size * 0.62); if (p.z < z * 0.6 && p.distanceTo(no) > nr * 1.25) break; }
     const pts = [p.clone()]; for (let s = 0; s < 34; s++) { d.add((H.randDir() as THREE.Vector3).multiplyScalar(0.75)); const l = p.length(), lim = (r(p.clone().normalize()) - wall) * 0.86; if (l > lim * 0.9) d.addScaledVector(p.clone().normalize(), -1.1); if (p.z > z * 0.55) d.z -= 0.9; const g = p.clone().sub(no); if (g.length() < nr * 1.35) d.addScaledVector(g.normalize(), 1.2); d.normalize(); p = p.clone().addScaledVector(d, size * 0.085); pts.push(p); }
-    threads[c % 2].push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 90, size * 0.026, 6));
+    threads[c % 2].push(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 70, size * 0.024, 5));
   }
-  m.put('chromatin', threads[0], wet('#55b6ff'), at); m.put('chromatin', threads[1], wet('#8fe3ff'), at);
+  m.put('chromatin', threads[0], wet('#1f78d8'), at); m.put('chromatin', threads[1], wet('#3fa4f2'), at);
 }
 /** A round sac; an open one shows what it holds. */
 export function sac(m: Model, name: string, H: any, at: THREE.Vector3, r: number, color: string, edge: string, holds?: string[]) {
