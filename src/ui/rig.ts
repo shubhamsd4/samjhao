@@ -4,7 +4,7 @@ import { SHUT, type Lips } from '../lib/lips.ts';
 export interface Pose { brow: number; worry: number; skew: number; lid: number; joy: number; gx: number; gy: number; smile: number; tilt: number; nod: number; hx: number; hy: number; ha: number; f: number; lips: Lips }
 export type Mood = 'calm' | 'explaining' | 'telling' | 'watching' | 'asking' | 'listening' | 'thinking' | 'delighted' | 'encouraging' | 'puzzled' | 'amazed';
 const REST: Omit<Pose, 'lips'> = { brow: 0, worry: 0, skew: 0, lid: 1, joy: 0, gx: 0, gy: 0, smile: 0.6, tilt: 0, nod: 0, hx: 186, hy: 560, ha: -90, f: 0 };
-const POINT = 1, PALM = 2, CUP = 3;
+const POINT = 1, PALM = 2, CUP = 3, FIST = 4;
 export const MOODS: Record<Mood, Partial<Omit<Pose, 'lips'>> & { mouth?: Partial<Lips> }> = {
   calm: {},
   explaining: { brow: 0.35, gx: 9, gy: -4, tilt: 5, smile: 0.55, hx: 268, hy: 168, ha: -28, f: POINT },
@@ -12,7 +12,7 @@ export const MOODS: Record<Mood, Partial<Omit<Pose, 'lips'>> & { mouth?: Partial
   watching: { gx: 9, gy: -6, tilt: 5, smile: 0.5 },
   asking: { brow: 0.55, skew: 0.7, tilt: -5, smile: 0.4, hx: 232, hy: 232, ha: -62, f: PALM },
   listening: { brow: 0.4, tilt: 8, smile: 0.5, lid: 1.08, hx: 146, hy: 66, ha: -100, f: CUP },
-  thinking: { brow: 0.1, skew: -0.8, gx: -10, gy: -10, tilt: -6, smile: 0.05, hx: 46, hy: 176, ha: -128, f: POINT, mouth: { w: 17 } },
+  thinking: { brow: 0.1, skew: -0.8, gx: -10, gy: -10, tilt: -6, smile: 0.05, hx: 28, hy: 182, ha: -104, f: FIST, mouth: { w: 17 } },
   delighted: { brow: 0.7, joy: 1, smile: 1, tilt: 4, nod: -4, hx: 226, hy: 168, ha: -84, f: PALM, mouth: { w: 34, o: 0.42, t: 1 } },
   encouraging: { brow: 0.2, worry: 0.9, tilt: 7, smile: 0.5, hx: 92, hy: 262, ha: -150, f: PALM },
   puzzled: { brow: 0.05, skew: 1, lid: 0.72, tilt: -8, smile: -0.35, mouth: { w: 19 } },
@@ -35,8 +35,9 @@ export function towards(now: Pose, to: Pose): Pose {
 }
 
 const n = (x: number) => Math.round(x * 10) / 10;
+/** One finger is never drawn alone from the middle of the hand: that is a rude sign. Pointing uses the outer finger, with the thumb out. */
 const HAND: Record<number, string> = {
-  0: '', [POINT]: 'M0 0 L58 -4 M-4 14 L20 20', [PALM]: 'M6 -14 L42 -26 M10 -4 L52 -8 M10 8 L50 10 M4 18 L40 26 M-10 -14 L6 -46', [CUP]: 'M4 -20 L42 -20 M8 -7 L50 -7 M8 7 L48 7 M4 20 L38 20',
+  0: '', [POINT]: 'M6 -13 L60 -17 M-8 -14 L8 -44 M8 5 L27 5 M4 18 L22 18', [PALM]: 'M6 -14 L42 -26 M10 -4 L52 -8 M10 8 L50 10 M4 18 L40 26 M-10 -14 L6 -46', [CUP]: 'M4 -20 L42 -20 M8 -7 L50 -7 M8 7 L48 7 M4 20 L38 20', [FIST]: 'M4 -21 L21 -21 M8 -7 L27 -7 M8 7 L27 7 M4 21 L21 21',
 };
 export type Part = 'back' | 'head' | 'eyes' | 'left' | 'right' | 'shineL' | 'shineR' | 'joy' | 'brows' | 'lips' | 'teeth' | 'tongue' | 'sleeve' | 'seam' | 'arm' | 'armEdge' | 'hand' | 'fingers' | 'fingersEdge';
 /** Turns the numbers into what is drawn. `sway` and `bob` are the small movements of someone who is alive. */

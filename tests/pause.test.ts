@@ -18,6 +18,12 @@ describe('a pause', () => {
     const x = start(lessonOf(1)); await at(x, 'i1 line 2'); x.t.togglePause(); await tick(160_000); expect(x.voice.said.at(-1)).toBe('pause2');
     const n = x.voice.said.length; await tick(900_000); expect(x.voice.said.length).toBe(n); expect(x.t.state).toMatchObject({ paused: true, care: { text: 'pause2', aloud: false } });
   });
+  it('shows who to call while the teacher still speaks, until the lesson goes on', async () => {
+    const x = start(lessonOf(1), replies(answer('CALL THEM', { stay: true, help: ['mind', 'now'] } as never))); await at(x, 'i1 line 2'); expect(x.t.state.help).toBe(null);
+    await x.say('Mujhe jeena nahi hai'); await at(x, 'CALL THEM'); expect(x.t.state.help).toEqual(['mind', 'now']);
+    await tick(20_000); expect(x.t.state).toMatchObject({ paused: true, help: ['mind', 'now'] });
+    x.t.togglePause(); expect(x.t.state.help).toBe(null);
+  });
   it('says nothing more to someone who asked for a break', async () => {
     const x = start(lessonOf(1), replies(answer('KIND', { stay: true }))); await at(x, 'i1 line 2'); x.t.togglePause(); await tick(3500); await x.say('Chai peeke aata hoon'); await at(x, 'KIND'); await tick(900_000); expect(x.voice.said.at(-1)).toBe('KIND');
   });

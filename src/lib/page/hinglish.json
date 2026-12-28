@@ -32,6 +32,16 @@
   ],
   "people": "Teacher aur language tum chuno",
   "peopleSub": "Awaaz sunne ke liye chehre par tap karo. Baaki page tumhari choice ke hisaab se chalega.",
+  "how": "Kaise seekhna hai, tum chuno",
+  "howSub": "PDF ya YouTube video ke saath yeh choice milti hai.",
+  "ways": [
+   "Teacher padhaye",
+   "Khud padho ya dekho"
+  ],
+  "waysMore": [
+   "Zaroori baatein chunkar step by step samjhata hai.",
+   "Apni speed se chalo. Koi bhi words select karo, ya kisi bhi frame par ruko, aur uske baare mein poochho."
+  ],
   "lesson": "Pehle lesson plan, phir bolte hue drawing",
   "lessonSub": "Tumhara sawaal kuch chhote ideas mein bat jaata hai. Pehla idea dekhne ke liye scroll karte raho.",
   "ideas": [
@@ -46,6 +56,19 @@
    "Flame",
    "Steam"
   ],
+  "clip": "Jab zaroorat ho, video clip chalata hai",
+  "clipSub": "YouTube link paste karo. Teacher usi video se lesson banata hai.",
+  "clips": [
+   "Sahi part chalata hai",
+   "Phir usi ko samjhata hai",
+   "Bolo toh phir se chalata hai"
+  ],
+  "clipsMore": [
+   "Poora video nahi, sirf is idea wali clip.",
+   "Clip mein jo dikha, teacher uski drawing banata hai.",
+   "Lesson ke beech mein bhi bas bol do."
+  ],
+  "clipAsk": "Woh clip phir se dikhao.",
   "talk": "Jab chaho, beech mein roko",
   "talkSub": "Sentence ke beech mein bhi bas bol do. Teacher rukega, jawab dega, aur lesson par wapas aayega.",
   "heard": [

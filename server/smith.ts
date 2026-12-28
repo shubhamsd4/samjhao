@@ -10,6 +10,7 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import type { Client } from 'langsmith';
 import type { RunTree, RunTreeConfig } from 'langsmith/run_trees';
 import { ours } from './env.ts';
+import { accounts } from './accounts.ts';
 import { memory } from './memory.ts';
 
 interface Kit { Tree: typeof RunTree; client: Client; project: string; words: boolean }
@@ -41,18 +42,20 @@ const lately = new Map<string, string>();
 const waiting = new Set<Turn>();
 
 /** Jobs whose whole text is about the learner. */
-const PRIVATE = ['remember', 'look back', 'lesson note', 'wonder', 'offers', 'read_memory', 'save_memory', 'write_profile', 'forget'];
+const PRIVATE = ['remember', 'look back', 'lesson note', 'wonder', 'refit', 'offers', 'read_memory', 'save_memory', 'write_profile', 'forget'];
 export const isPrivate = (name: string) => PRIVATE.includes(name);
 /** What a teacher asks its memory to keep or drop, and what a learner found hard before: written in a text, but not in memory in the same words. */
-const ASIDE = [/(DO:\s*(?:save_memory|write_profile|forget)\s*\|).*/g, /(Found these hard before:).*/g];
+const ASIDE = [/(DO:\s*(?:save_memory|write_profile|forget)\s*\|).*/g, /(Found these hard before:).*/g, /(THEIR SKILLS:).*/g, /(THEIR NAME:).*/g, /(ONLY FOR FILLING IN "learner":).*/g];
 const guarded = <T>(f: () => T): T | undefined => { try { return f(); } catch (e) { console.error('LangSmith:', (e as Error).message); return undefined; } };
 
 /** Takes out what is remembered about this learner, wherever it stands in the text. */
-function masked(d: Data, student: string): Data {
+export function masked(d: Data, student: string): Data {
   const m = memory(), said = [...m.facts(student).flatMap((f) => [f.fact, f.quote]), m.profile(student), ...m.notes(student).flatMap((n) => [n.covered, n.mixed, n.helped])]
     .flatMap((x) => (Array.isArray(x) ? x : [x])).filter((x): x is string => typeof x === 'string' && x.trim().length >= 6).sort((a, b) => b.length - a.length);
-  const clean = (x: unknown): unknown => typeof x === 'string' ? said.reduce((t, s) => t.split(s).join('[remembered]'), ASIDE.reduce((t, a) => t.replace(a, '$1 [remembered]'), x))
-    : Array.isArray(x) ? x.map(clean) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, clean(v)])) : x;
+  const name = accounts().callName(student), named = name ? new RegExp(`(?<![\\p{L}\\p{M}])${name}(?![\\p{L}\\p{M}])`, 'giu') : null;
+  const clean = (x: unknown): unknown => typeof x === 'string' ? (named ? hide(x.replace(named, '[name]')) : hide(x)) : more(x);
+  const hide = (x: string) => said.reduce((t, s) => t.split(s).join('[remembered]'), ASIDE.reduce((t, a) => t.replace(a, '$1 [remembered]'), x));
+  const more = (x: unknown): unknown => Array.isArray(x) ? x.map(clean) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, clean(v)])) : x;
   return clean(d) as Data;
 }
 /** What may be sent of a text: all of it, or only how long it is. */

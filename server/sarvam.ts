@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { PDFDocument } from 'pdf-lib';
+import { Worker } from 'node:worker_threads';
 import { DATA, env } from './env.ts';
 import { guard, record } from './budget.ts';
 import { step } from './smith.ts';
@@ -167,11 +167,26 @@ export const prism = (state: string, questions: Record<string, Question>): Promi
 
 export type Seen = Question | { type: 'score'; instructions: string; criteria: string[] };
 /** The same quick decisions about a text and pictures together. A late answer is of no use here, so it is tried only once. */
+/** A glance that takes longer than this is about a moment that has passed. The next one is worth more than waiting for it. */
+const SEEN_LATE = 2500;
+/** Most answers are there by now. Now and then one takes many times as long for no reason of its own, so then the same is asked once more, and whichever comes first counts. */
+const SEEN_SLOW = 650;
+/** The first good answer of one or two tries. It fails only when both do. */
+export function soonest<T>(ask: () => Promise<T>, slow: number, again: () => void = () => {}): Promise<T> {
+  return new Promise((ok, no) => {
+    let open = 0, more = true;
+    const go = () => { open++; ask().then((x) => { more = false; clearTimeout(t); ok(x); }, (e) => { open--; if (more) next(); else if (!open) no(e); }); };
+    const next = () => { if (!more) return; more = false; clearTimeout(t); again(); go(); }, t = setTimeout(next, slow);
+    go();
+  });
+}
 export const clef = (state: string, images: string[], questions: Record<string, Seen>): Promise<Record<string, any>> => step('clef', { kind: 'llm', by: 'sarvam', model: 'clef', in: { state, questions, images: images.length } }, async (end) => {
   guard();
-  const res = await call('/v2/systemone', json({ model: 'clef', state, images: images.map((x) => `data:image/jpeg;base64,${x}`), questions }), 1, 8000);
-  const out = await res.json() as any;
-  end.inr = (out.usage.input_tokens * 20) / 1e6; end.tokens = { in: out.usage.input_tokens, out: 0 }; end.out = { answers: out.answers };
+  const body = json({ model: 'clef', state, images: images.map((x) => `data:image/jpeg;base64,${x}`), questions }), one = async () => (await call('/v2/systemone', body, 1, SEEN_LATE)).json() as Promise<any>;
+  let sent = 1;
+  const out = await soonest(one, SEEN_SLOW, () => { sent++; });
+  // One that was overtaken is paid for as well.
+  end.inr = (sent * out.usage.input_tokens * 20) / 1e6; end.tokens = { in: out.usage.input_tokens, out: 0 }; end.out = { answers: out.answers };
   record('sarvam:clef', { inr: end.inr });
   return out.answers;
 });
@@ -202,18 +217,26 @@ async function parseChunk(bytes: Uint8Array, lang: string): Promise<any[]> {
 const plain = (s: string) => s.replace(/<\/t[dh]>\s*<t[dh][^>]*>/g, ' | ').replace(/<\/tr>/g, ' ; ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 const HIDDEN = new Set(['page-number', 'header', 'footer', 'folio', 'advertisement']);
 
+interface Cut { total: number; /** Null means the whole file. */ parts: { from: number; bytes: Uint8Array | null }[] }
+let splitting: Promise<unknown> = Promise.resolve();
+/** One file at a time, because each needs a lot of memory. A file that takes longer than `ms` is damaged. */
+export function split(bytes: Uint8Array, most: number, ms = 30_000): Promise<Cut> {
+  const mine = splitting.then(() => new Promise<Cut>((done, fail) => {
+    const w = new Worker(new URL('./split.mjs', import.meta.url), { workerData: { bytes, most, each: MAX_PER_JOB }, execArgv: [], env: {}, resourceLimits: { maxOldGenerationSizeMb: 256 } });
+    let first = true;
+    // Only what happens first counts: ending the thread is itself an exit.
+    const over = (f: () => void) => { if (!first) return; first = false; clearTimeout(t); void w.terminate().then(f, f); };
+    const t = setTimeout(() => over(() => fail(new Error('The PDF could not be cut into parts in time.'))), ms);
+    w.once('message', (c: Cut) => over(() => done(c))); w.once('error', (e) => over(() => fail(e))); w.once('exit', () => over(() => fail(new Error('The PDF could not be opened.'))));
+  }));
+  splitting = mine.catch(() => {});
+  return mine;
+}
+
 export async function readPdf(bytes: Uint8Array, sourceId: string, maxPages: number): Promise<{ pages: Page[]; total: number }> {
-  const doc = await PDFDocument.load(bytes, { ignoreEncryption: true });
-  const total = doc.getPageCount(), take = Math.min(total, maxPages);
-  const starts = Array.from({ length: Math.ceil(take / MAX_PER_JOB) }, (_, i) => i * MAX_PER_JOB);
-  const parts = await Promise.all(starts.map(async (from) => {
-    const to = Math.min(from + MAX_PER_JOB, take);
-    let chunk = bytes;
-    if (from > 0 || to < total) {
-      const part = await PDFDocument.create();
-      for (const p of await part.copyPages(doc, Array.from({ length: to - from }, (_, i) => from + i))) part.addPage(p);
-      chunk = await part.save();
-    }
+  const { total, parts: cuts } = await split(bytes, maxPages);
+  const parts = await Promise.all(cuts.map(async ({ from, bytes: part }) => {
+    const chunk = part ?? bytes;
     return (await parseChunk(chunk, '')).map((p) => ({ ...p, page_num: p.page_num + from }));
   }));
   const all = parts.flat().sort((a, b) => a.page_num - b.page_num).map((p): Page => {

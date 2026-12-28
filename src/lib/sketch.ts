@@ -1,3 +1,4 @@
+import { realColours } from '../../shared/colours.ts';
 /** What the learner guessed. `marks` are the lines they drew, in the picture's own coordinates. `svg` is the tutor's picture. */
 export interface Guessed { text: string; marks: string[]; svg: string; before: number }
 
@@ -6,7 +7,7 @@ const PINK = '#d6145f';
 export const boxOf = (svg: string): [number, number] => { const m = svg.match(/viewBox="0 0 (\d+) (\d+)"/); return m ? [+m[1], +m[2]] : [860, 640]; };
 
 async function paint(g: Guessed, parts: number): Promise<string> {
-  const [w, h] = boxOf(g.svg), doc = new DOMParser().parseFromString(g.svg, 'image/svg+xml').documentElement;
+  const [w, h] = boxOf(g.svg), doc = new DOMParser().parseFromString(realColours(g.svg), 'image/svg+xml').documentElement;
   doc.querySelectorAll('[data-part]').forEach((x) => { if (Number(x.getAttribute('data-part')) > parts) x.remove(); });
   doc.setAttribute('width', String(w)); doc.setAttribute('height', String(h));
   for (const d of g.marks) { const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); Object.entries({ d, fill: 'none', stroke: PINK, 'stroke-width': '12', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }).forEach(([k, v]) => p.setAttribute(k, v)); doc.append(p); }

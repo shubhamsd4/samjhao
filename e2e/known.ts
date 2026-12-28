@@ -15,6 +15,7 @@ await Promise.all(([['desktop', 1440, 900], ['phone', 390, 844]] as [string, num
   m.save(me, { type: 'interest', fact: 'Plays cricket a lot.', quote: 'cricket' });
   m.save(me, { type: 'learning', fact: 'Asks for a drawn illustration when they do not understand, such as forces drawn on an object.', quote: 'draw' });
   m.save(me, { type: 'learning', fact: 'Learns best by trying things out themselves.', quote: 'try' });
+  m.learn(me, 'Investing', { level: 'some', said: true, knows: ['What a share is', 'Dividends', 'Index funds', 'Risk', 'Taxes on gains', 'Demat account'], gaps: ['P/E ratio'] }); m.learn(me, 'Optics', { gaps: ['Total internal reflection'] });
   m.note(me, { lesson: 'l1', title: 'Friction', covered: 'How friction acts against sliding.', mixed: 'Thought friction pushes the way the box slides.', helped: 'An arrow drawn on the box.' });
   m.note(me, { lesson: 'l2', title: 'Why the sky is blue', covered: 'How air scatters blue light the most.', mixed: '', helped: '' });
   p.on('pageerror', (e: any) => errors.push(e.message)); await p.setViewport({ width: w, height: h });
@@ -22,6 +23,12 @@ await Promise.all(([['desktop', 1440, 900], ['phone', 390, 844]] as [string, num
   const facts = () => m.facts(me).map((f) => f.fact), focus = () => p.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent ?? ''), page = () => p.$eval('.known', (e) => e.textContent!);
   const type = async (t: string) => { await p.$eval('.known textarea', (e) => (e as HTMLTextAreaElement).select()); await p.keyboard.type(t); };
   await p.goto(`${url}/#/you`); await p.waitForSelector('.known li'); await shot('1-page');
+  const subject = (n: string) => m.skills(me).find((s) => s.subject === n);
+  ok('what they know is shown, with what needs another look', /InvestingNew to meI know the basicsI know it wellYou understand(?:[^,]+, ){4}.*1 more.*Worth another lookP\/E ratio/.test(await page()), (await page()).slice(0, 400));
+  ok('the level they gave is chosen, and an unknown one asks', await p.evaluate(() => (document.querySelector('[aria-label="How well you know Investing"]') as HTMLSelectElement).value === 'some' && (document.querySelector('[aria-label="How well you know Optics"]') as HTMLSelectElement).value === ''));
+  ok('the level can be picked with a thumb', await p.$$eval('.known select', (all) => all.every((e) => e.getBoundingClientRect().height >= 44)));
+  await p.select('[aria-label="How well you know Investing"]', 'strong'); await rest(400); ok('a level can be put right', subject('Investing')?.level === 'strong' && subject('Investing')?.said === true, subject('Investing'));
+  await p.click('[aria-label="Delete what is known about: Optics"]'); await p.waitForSelector('.sure[open]'); ok('deleting a subject asks first', !!subject('Optics')); await p.click('.sure .danger'); await p.waitForFunction(() => !document.querySelector('.sure')); ok('and deletes only that one', !subject('Optics') && !!subject('Investing')); await shot('1b-skills');
   await p.click('[aria-label="Edit: Plays cricket a lot."]'); await p.waitForSelector('.known textarea');
   ok('the box opens with the words in it, ready to type', (await p.$eval('.known textarea', (e) => (e as HTMLTextAreaElement).value)) === 'Plays cricket a lot.' && (await focus()) === 'What your teacher remembers'); await shot('2-edit');
   await type('Something else'); await p.keyboard.press('Escape'); await rest(200);

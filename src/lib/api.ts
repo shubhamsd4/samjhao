@@ -2,12 +2,18 @@ import type { Cue, CueAsk } from '../../shared/cues.ts';
 import type { TeacherId } from '../../shared/teachers.ts';
 import { snapshots, type Guessed } from './sketch.ts';
 import { student, type Known } from './student.ts';
+import type { AskPart, Item, Marked, PracticeAsk, Say, Spot, Turn } from '../../shared/study.ts';
+import type { Level, Skill } from '../../shared/level.ts';
 import type { AskAt, FactType, Note, Outcome, Tried } from '../../shared/student.ts';
-import type { Activity, CheckPart, Glance, GlanceAsk, Judged, Learner, Lesson, Line, Look, LookAsk, Photo, Progress, ReplyPart } from '../../shared/types.ts';
+import type { Activity, Care, CheckPart, Glance, GlanceAsk, Judged, Learner, Lesson, Line, Look, LookAsk, Photo, Progress, ReplyPart } from '../../shared/types.ts';
+
+/** The free lessons are used: they log in first. */
+export class LogInFirst extends Error {}
 
 async function check(res: Response): Promise<Response> {
   if (res.ok) return res;
-  const body = await res.json().catch(() => null) as { error?: string } | null;
+  const body = await res.json().catch(() => null) as { error?: string; login?: boolean } | null;
+  if (body?.login) throw new LogInFirst(body.error);
   throw new Error(body?.error ?? 'The tutor can’t be reached. Check that it is running, then try again.');
 }
 const me = () => ({ 'x-student': student() });
@@ -27,19 +33,23 @@ async function read<T>(res: Response, each: (x: T) => void) {
   }
 }
 
-export interface Where { step: number; stage: string; line: string; history: { heard: string; said: string }[]; /** The option they picked in the quiz about this idea. */ picked?: number; /** The activity they are trying at home. */ doing?: string; /** They spoke while the lesson was paused. */ paused?: boolean; /** How they came across on camera just now. */ seems?: string; /** Their camera is on. */ camera?: boolean; /** What they are holding up right now. */ shows?: string; /** What was last read on their page. */ page?: string; /** The teacher tells the idea again by itself, like this. */ redo?: string }
+export interface Where { step: number; stage: string; line: string; history: { heard: string; said: string }[]; /** The option they picked in the quiz about this idea. */ picked?: number; /** The activity they are trying at home. */ doing?: string; /** They spoke while the lesson was paused. */ paused?: boolean; /** The question about themselves they are answering before the lesson. */ meeting?: string; /** How they came across on camera just now. */ seems?: string; /** Their camera is on. */ camera?: boolean; /** What they are holding up right now. */ shows?: string; /** What was last read on their page. */ page?: string; /** The teacher tells the idea again by itself, like this. */ redo?: string }
 
 export const api = {
-  async create(input: { text: string; lang: string; teacher: TeacherId; files: File[]; voice?: Blob; from?: string }, each: (p: Progress) => void, signal: AbortSignal) {
+  async create(input: { text: string; lang: string; teacher: TeacherId; files: File[]; voice?: Blob; from?: string; how?: 'self'; at?: number }, each: (p: Progress) => void, signal: AbortSignal) {
     const form = new FormData();
     form.append('text', input.text);
     form.append('lang', input.lang);
     form.append('teacher', input.teacher);
     if (input.from) form.append('from', input.from);
+    if (input.how) form.append('how', input.how);
+    if (input.at) form.append('at', String(input.at));
     if (input.voice) { form.set('text', ''); form.append('by', input.text); form.append('voice', input.voice, 'note.wav'); }
     input.files.forEach((f) => form.append('files', f));
     await read<Progress>(await fetch('/api/lessons', { method: 'POST', headers: me(), body: form, signal }), each);
   },
+  /** Asked before someone is sent to log in. Calls `each` only when they may be in danger. */
+  care: async (text: string, lang: string, teacher: TeacherId, each: (p: Care) => void) => read<Care>(await fetch('/api/care', post({ text, lang, teacher })), each),
   lesson: async (id: string) => (await check(await fetch(`/api/lessons/${id}`))).json() as Promise<Lesson>,
   /** How a teacher would greet someone, before there is a lesson. */
   begin: async (lang: string, teacher: TeacherId, first: boolean, fresh: boolean) => ((await (await check(await fetch('/api/begin', post({ lang, teacher, first, fresh })))).json()) as { line: Line | null }).line,
@@ -49,17 +59,34 @@ export const api = {
   async reply(id: string, heard: string, at: Where, each: (p: ReplyPart | { part: 'error' }) => void, signal: AbortSignal, frame?: string) {
     await read(await fetch(`/api/lessons/${id}/reply`, { ...post({ heard, ...at, frame }), signal }), each);
   },
+  // ---------- Reading or watching by oneself ----------
+  sayings: async (id: string) => (await check(await fetch(`/api/lessons/${id}/sayings`))).json() as Promise<Record<Say, Line>>,
+  ask: async (id: string, heard: string, spot: Spot, history: Turn[], typed: boolean, each: (p: AskPart) => void, signal: AbortSignal) => read<AskPart>(await fetch(`/api/lessons/${id}/ask`, { ...post({ heard, spot, history, typed }), signal }), each),
+  practice: async (id: string, a: PracticeAsk, signal: AbortSignal) => ((await (await check(await fetch(`/api/lessons/${id}/practice`, { ...post(a), signal }))).json()) as { items: Item[] }).items,
+  mark: async (id: string, i: Item, heard: string) => (await check(await fetch(`/api/lessons/${id}/mark`, post({ heard, ask: i.ask.caption, back: i.back.caption, quote: i.cite.quote })))).json() as Promise<Marked>,
+  practised: (id: string, i: Item, right: boolean) => { fetch(`/api/lessons/${id}/practised`, post({ ask: i.ask.caption, idea: i.idea, right })).catch(() => {}); },
+  asksLevel: async (id: string) => ((await (await check(await fetch(`/api/lessons/${id}/level`, { headers: me() }))).json()) as { ask: boolean }).ask,
+  saysLevel: async (id: string, x: { level: Level } | { asked: string; heard: string }) => ((await (await check(await fetch(`/api/lessons/${id}/level`, post(x)))).json()) as { told: boolean }).told,
+  frame: async (id: string, frame: string) => ((await (await check(await fetch(`/api/lessons/${id}/frame`, post({ frame })))).json()) as { text: string }).text,
+  translate: async (id: string, line: string) => ((await (await check(await fetch(`/api/lessons/${id}/translate`, post({ line })))).json()) as { line: Line }).line,
+
   log: (id: string, heard: string, did: string) => { fetch(`/api/lessons/${id}/log`, post({ heard, did })).catch(() => {}); },
   /** A question about the learner, when this is a good moment for one. */
-  wonder: async (id: string, at: AskAt, w: { step: number; line: string; recent: string[] }) => (await (await check(await fetch(`/api/lessons/${id}/wonder`, post({ at, ...w })))).json() as { line: Line | null }).line,
+  wonder: async (id: string, at: AskAt, w: { step: number; line: string; recent: string[]; heard?: string }) => (await (await check(await fetch(`/api/lessons/${id}/wonder`, post({ at, ...w })))).json() as { line: Line | null }).line,
+  /** What they said about themselves before the lesson. It may bring a new lesson, piece by piece. */
+  fit: async (id: string, said: { asked: string; heard: string }[], each: (p: Progress) => void, signal: AbortSignal) => read<Progress>(await fetch(`/api/lessons/${id}/fit`, { ...post({ said }), signal }), each),
   went: (id: string, step: string, outcome: Outcome, answer?: Learner['answers'][0], tried: Tried[] = []) => { fetch(`/api/lessons/${id}/went`, post({ step, outcome, answer, tried })).catch(() => {}); },
   /** The lesson is over or was left. It still arrives when the page is being closed. */
-  over: (id: string) => { fetch(`/api/lessons/${id}/over`, { ...post({}), keepalive: true }).catch(() => {}); },
+  over: (id: string, done = false) => { fetch(`/api/lessons/${id}/over`, { ...post({ done }), keepalive: true }).catch(() => {}); },
+  /** They are still here, and how far they are. */
+  here: (id: string, x: { n?: number; of?: number; done?: boolean }) => { fetch(`/api/lessons/${id}/here`, post(x)).catch(() => {}); },
   quiet: (id: string, at: Where) => { fetch(`/api/lessons/${id}/quiet`, post(at)).catch(() => {}); },
   /** Questions for the start page, chosen for this learner. */
   offers: async (lang: string) => { const x = (await (await check(await fetch(`/api/asks/${lang}`, { headers: me() }))).json() as { asks?: string[] }).asks; return Array.isArray(x) ? x : []; },
   /** What the teacher knows about this learner. */
-  known: async () => (await check(await fetch('/api/student', { headers: me() }))).json() as Promise<{ facts: Known[]; notes: Omit<Note, 'used'>[]; ideas: number }>,
+  known: async () => (await check(await fetch('/api/student', { headers: me() }))).json() as Promise<{ facts: Known[]; notes: Omit<Note, 'used'>[]; skills: Skill[]; ideas: number }>,
+  setLevel: async (id: number, level: Level) => { await check(await fetch(`/api/student/skills/${id}`, { ...post({ level }), method: 'PATCH' })); },
+  forgetSkill: async (id: number) => { await check(await fetch(`/api/student/skills/${id}`, { method: 'DELETE', headers: me() })); },
   /** `days` from today, for something coming up. */
   tell: async (type: FactType, words: string, days?: number) => { await check(await fetch('/api/student/facts', post({ type, fact: words, days }))); },
   /** Gives back the words as they were kept. */

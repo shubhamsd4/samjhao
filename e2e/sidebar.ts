@@ -7,16 +7,20 @@ fs.mkdirSync(out, { recursive: true });
 const base = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../evals/fixtures/light.json'), 'utf8'));
 base.sources.forEach((s: any) => { s.kind = 'pdf'; });
 const made = (id: string, title: string, kind = 'topic') => ({ ...structuredClone(base), id, title, kind, intro: [], steps: base.steps.map((s: any) => ({ ...s, state: 'full', slide: { ...s.slide, kind: 'made', cite: undefined, visual: { type: 'points', items: ['One', 'Two'] } } })) });
-const LESSONS: Record<string, any> = { aaa: made('aaa', 'Light and refraction, explained with a glass of water'), bbb: made('bbb', 'Why is the sky blue?') };
+const LESSONS: Record<string, any> = { aaa: made('aaa', 'Light and refraction, explained with a glass of water'), bbb: made('bbb', 'Why is the sky blue?'), ccc: made('ccc', 'Known already') };
+// Nothing left to teach in it, so it is over at once.
+LESSONS.ccc.steps.forEach((s: any) => { s.state = 'known'; });
 const wav = (() => { const n = 8000 * 1.5, b = Buffer.alloc(44 + n * 2); b.write('RIFF', 0); b.writeUInt32LE(36 + n * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22); b.writeUInt32LE(8000, 24); b.writeUInt32LE(16000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * 2, 40); return b; })();
 const browser = await puppeteer.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
 let bad = 0;
 const ok = (what: string, yes: boolean, more: unknown = '') => { if (!yes) bad++; console.log(yes ? 'ok  ' : 'FAIL', what, yes ? '' : JSON.stringify(more)); };
 const rest = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-async function tab(w: number, h: number, shelf: unknown[] | null) {
+async function tab(w: number, h: number, shelf: unknown[] | null, me: unknown = { ok: true }) {
   const ctx = await browser.createBrowserContext(), p = await ctx.newPage(), errors: string[] = [];
   await p.setViewport({ width: w, height: h });
+  // A busy computer can take a while to load a page.
+  const quick = p.setDefaultTimeout.bind(p); p.setDefaultTimeout = (ms) => { quick(ms); p.setDefaultNavigationTimeout(30_000); };
   p.on('pageerror', (e: any) => errors.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/404/.test(m.text())) errors.push(m.text()); });
   await p.evaluateOnNewDocument((list) => {
     (globalThis as any).__name = (f: unknown) => f;
@@ -29,13 +33,14 @@ async function tab(w: number, h: number, shelf: unknown[] | null) {
   p.on('request', (r) => {
     const u = new URL(r.url()), id = u.pathname.match(/^\/api\/lessons\/(\w+)/)?.[1], json = (x: unknown, status = 200) => r.respond({ status, contentType: 'application/json', body: JSON.stringify(x) });
     if (!u.pathname.startsWith('/api/')) return r.continue();
+    if (u.pathname === '/api/me') return json(me);
     if (u.pathname === '/api/net') return r.respond({ status: 200, contentType: 'text/event-stream', body: 'data: ok\n\n' });
     if (u.pathname.endsWith('/cues')) return json({});
     if (u.pathname.endsWith('/wonder')) return json({ line: null });
     if (u.pathname === '/api/speech') return r.respond({ status: 200, contentType: 'audio/wav', body: wav });
     if (id && /\/draw\//.test(u.pathname)) return json({ svg: null });
     if (id && u.pathname.endsWith(id)) return LESSONS[id] ? json(LESSONS[id]) : json({ error: 'This lesson was not found.' }, 404);
-    if (u.pathname === '/api/student' && r.method() === 'GET') return json({ facts: [{ id: 1, type: 'plan', fact: 'Has a board exam coming up.', at: 1 }, { id: 2, type: 'interest', fact: 'Plays a lot of cricket.', at: 2 }], ideas: 0 });
+    if (u.pathname === '/api/student' && r.method() === 'GET') return json({ facts: [{ id: 1, type: 'plan', fact: 'Has a board exam coming up.', at: 1 }, { id: 2, type: 'interest', fact: 'Plays a lot of cricket.', at: 2 }], ideas: 0, skills: [], notes: [] });
     return json({ ok: true });
   });
   return { p, errors };
@@ -61,6 +66,15 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as [str
   // A finger needs 44, a mouse 36.
   const least = w < 1000 ? 44 : 36, small = await p.$$eval('.side-bar button', (b, least) => b.filter((x) => x.offsetHeight > 0 && (x.offsetHeight < least || x.offsetWidth < least)).map((x) => x.innerText || x.ariaLabel), least);
   ok(`every button is at least ${least} px`, !small.length, small);
+  // The ideas of a lesson that isn't open.
+  const folds = (s: string) => p.$eval(s, (x) => x.getAttribute('aria-expanded')), rows = (s: string) => p.$$eval(`${s} .path button`, (b) => b.map((x) => x.className));
+  ok('ideas are folded away at first', (await folds('.last .fold')) === 'false' && (await folds('.peek')) === 'false' && !(await p.$('.path')));
+  await p.click('.last .fold'); await p.waitForSelector('.last .path');
+  const kept = await rows('.last'); ok('all ideas of the last lesson, and how each went', kept.length === S.length && kept.slice(0, 4).join() === 'done,skipped,now,coming', kept); await shot(p, '2-all-ideas');
+  await p.click('.peek'); await p.waitForSelector('.entry + .path'); const other = await rows('li'); ok('an earlier lesson opens too, with nothing begun', other.length >= S.length && !(await p.$('.entry + .path .now')), other); await shot(p, '2-two-open');
+  ok('still no sideways scrolling', await p.$eval('.shelf', (e) => e.scrollWidth <= e.clientWidth));
+  const tight = await p.$$eval('.shelf button', (b, least) => b.filter((x) => x.offsetHeight > 0 && (x.offsetHeight < least || x.offsetWidth < least)).map((x) => x.innerText || x.ariaLabel), least); ok('the ideas are big enough to press', !tight.length, tight);
+  await p.click('.last .fold'); await p.click('.peek'); await rest(100); ok('both fold away again', !(await p.$('.path')));
   await click(p, 'Light and refraction'); await p.waitForSelector('.live .made-slide');
   ok('opens an old lesson at the right idea', (await place(p)) === `${S.length} mein se 3`, await place(p)); ok('its address', (await hash(p)) === '#/lesson/aaa');
   await shot(p, '3-lesson');
@@ -100,16 +114,32 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as [str
   await p.keyboard.press('Escape'); await rest(150); ok('Cancel keeps it', !(await p.$('.sure')) && (await text(p, '.shelf')).includes('Neela aasman') && !!(await p.$('.side-bar')));
   await dots('Neela aasman'); await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter'); await p.waitForSelector('.sure[open]'); await p.click('.sure .danger'); await rest(200);
   ok('deletes only that one', !(await text(p, '.shelf')).includes('Neela aasman') && (await text(p, '.shelf')).includes('Light'));
+  // The name at the top left goes home from everywhere, also out of a running lesson.
+  await p.goto(`${url}/#/you`); { const name = phone ? '.top .name' : '.side-bar .name'; await p.waitForSelector(name); await rest(300); await p.click(name); } await p.waitForSelector('.start form'); ok('the name opens the home page', (await hash(p)) === '#/');
+  await openBar(); await click(p, 'Light and refraction'); await p.waitForSelector('.live .made-slide'); await p.click('.menu'); await p.waitForSelector('.side-bar .name'); await rest(300); await p.click('.side-bar .name'); await p.waitForSelector('.start form'); await rest(400);
+  ok('also from a lesson, which stops', (await hash(p)) === '#/' && !(await p.$('.live')) && (await mics(p)) === 0, await hash(p)); await shot(p, '8-home');
   await p.goto(`${url}/#/lesson/zzz`); await rest(500); ok('a missing lesson says so', (await text(p, 'h1')).includes('ab nahi'));
   ok('no errors in the page', !errors.length, errors); await p.close();
 
   const e = await tab(w, h, null); await e.p.goto(url); await e.p.waitForSelector('.box'); { await e.p.click('.menu'); await e.p.waitForSelector('.side-bar'); }
   ok('an empty list has one short line', (await text(e.p, '.shelf > p')).trim() === 'Lessons you start will show up here.'); await shot(e.p, '10-empty'); await e.p.close();
 
+  // In a tab of its own, because it changes where they are in the other lesson.
+  { const c = (await tab(w, h, SHELF)).p; c.setDefaultTimeout(12_000); await c.goto(url); await c.waitForSelector('.box'); if (phone) await c.click('.menu'); await c.waitForSelector('.peek');
+    await c.focus('.peek'); await c.keyboard.press('Enter'); await c.waitForSelector('.entry + .path'); await c.evaluate((t) => [...document.querySelectorAll<HTMLElement>('.entry + .path button')].find((x) => x.innerText.includes(t))!.click(), S[3].idea);
+    await c.waitForSelector('.live .made-slide'); ok('choosing an idea opens that lesson there', (await place(c)) === `${S.length} mein se 4` && (await hash(c)) === '#/lesson/bbb', await place(c)); await c.close(); }
+
+  // When the free lesson is used, logging in is the only way on from the end of a lesson.
+  for (const [what, me, both] of [['a guest with none left', { user: null, google: true, left: 0 }, false], ['a guest with one left', { user: null, google: true, left: 1 }, true]] as const) {
+    const g = (await tab(w, h, [...SHELF, entry('ccc', 0, 1)], me)).p; g.setDefaultTimeout(12_000); await g.goto(`${url}/#/lesson/ccc`); await g.waitForSelector('.pane .big'); await g.click('.pane .big'); await g.waitForSelector('.join .big');
+    const says = await g.$$eval('.join button', (b) => b.map((x) => (x as HTMLElement).innerText.trim())); ok(`the end, for ${what}`, says[0].includes('Google') && says.length === (both ? 2 : 1), says); await shot(g, `11-end-${both ? 'one' : 'none'}`);
+    if (!both) { await g.click('.menu'); await g.waitForSelector('.side-bar'); await click(g, 'New lesson'); await g.waitForSelector('.start form'); await rest(500); ok('a new page opens without asking', !(await g.$('dialog.log'))); await g.type('.row input[type=text]', 'Why is grass green?'); await g.waitForSelector('form .go'); await g.click('form .go'); ok('and a new lesson asks them to log in', !!(await g.waitForSelector('dialog.log[open]').catch(() => null))); await shot(g, '12-closed'); await g.goto(`${url}/#/lesson/aaa`); await rest(400); await g.reload(); await rest(1200); ok('an unfinished lesson can still be finished', !(await g.$('dialog.log')) && !!(await g.$('.pane .big'))); } await g.close();
+  }
+
   // Keyboard only.
   const k = (await tab(w, h, SHELF)).p; k.setDefaultTimeout(6000); await k.goto(url); await k.waitForSelector('.box'); await k.evaluate(() => (document.activeElement as HTMLElement)?.blur());
   const reach = async (want: string) => { for (let i = 0; i < 30; i++) { if (await k.evaluate((t) => { const a = document.activeElement as HTMLElement; return (a?.innerText + ' ' + a?.ariaLabel).includes(t); }, want)) return true; await k.keyboard.press('Tab'); } return false; };
-  await k.focus(phone ? '.menu' : '.new'); if (phone) { await k.keyboard.press('Enter'); await rest(300); } else for (const _ of [1, 2]) { await k.keyboard.down('Shift'); await k.keyboard.press('Tab'); await k.keyboard.up('Shift'); }
+  await k.focus(phone ? '.menu' : '.new'); if (phone) { await k.keyboard.press('Enter'); await rest(300); } else for (const _ of [1, 2, 3]) { await k.keyboard.down('Shift'); await k.keyboard.press('Tab'); await k.keyboard.up('Shift'); }
   ok('keyboard reaches a lesson', await reach('Light and refraction')); await k.keyboard.press('Enter'); await k.waitForSelector('.live .made-slide'); await rest(200);
   await k.focus('.live .menu'); await k.keyboard.press('Enter'); await k.waitForSelector('.path'); ok('keyboard reaches an idea', await reach(S[3].idea)); await k.keyboard.press('Enter'); await rest(400);
   ok('keyboard jumps there', (await place(k)) === `${S.length} mein se 4`, await place(k)); await k.close();

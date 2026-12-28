@@ -1,3 +1,4 @@
+import { realColours } from '../shared/colours.ts';
 /** Lets through only plain drawing markup, so a generated diagram can never run code or load anything. */
 const TAGS = new Set(['svg', 'g', 'path', 'line', 'rect', 'circle', 'ellipse', 'polyline', 'polygon', 'text', 'tspan', 'defs', 'marker', 'title']);
 const ATTRS = new Set(['viewbox', 'd', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'r', 'rx', 'ry', 'dx', 'dy', 'width', 'height', 'points', 'fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin',
@@ -25,7 +26,7 @@ export function cleanSvg(raw: string): string | null {
     }
     return `<${tag}${tag === 'svg' ? ' xmlns="http://www.w3.org/2000/svg"' : ''}${attrs.join('')}${self ? '/' : ''}>`;
   });
-  return ok && !open.length ? out : null;
+  return ok && !open.length ? realColours(out) : null;
 }
 
 export function svgProblems(svg: string, parts: number): string[] {

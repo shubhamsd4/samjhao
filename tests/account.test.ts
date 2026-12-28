@@ -49,7 +49,7 @@ describe('logging in with Google', () => {
     const g = await go(), r = await g.back();
     expect(g.q.get('redirect_uri')).toBe('http://localhost:3270/api/auth/google/back'); expect(r.headers.get('location')).toBe('/#/you');
     const set = r.headers.getSetCookie().find((x) => x.startsWith('samjhao-login='))!; expect(set).toMatch(/HttpOnly/); expect(set).toMatch(/SameSite=Lax/);
-    const me = await (await at('/api/me', cookies(r))).json(); expect(me).toEqual({ google: true, user: { id: expect.any(String), name: 'Asha', email: 'a@x.in' } });
+    const me = await (await at('/api/me', cookies(r))).json(); expect(me).toEqual({ google: true, left: null, user: { id: expect.any(String), name: 'Asha', email: 'a@x.in' } });
     expect((await (await at('/who', cookies(r), { headers: { 'x-student': 'some-guest-0123456789' } })).json()).user).toMatch(/^account-/);
     await at('/api/me/logout', cookies(r), { method: 'POST' }); expect((await (await at('/api/me', cookies(r))).json()).user).toBeNull();
   });

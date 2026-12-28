@@ -14,7 +14,7 @@ test.each(LANGUAGES)('$id has every text, with its blanks, in its own script', (
   for (const [k, v] of Object.entries(t)) {
     expect(v.trim(), k).toBeTruthy();
     expect(marks(v), k).toEqual(marks(en[k]));
-    const wrong = [...v.replace(NAMES, '')].filter((c) => /\p{L}/u.test(c) && !own.test(c));
+    const wrong = [...v.replace(NAMES, '').replace('Google', '')].filter((c) => /\p{L}/u.test(c) && !own.test(c));
     expect(wrong, `${k}: ${v}`).toEqual([]);
     expect(v, k).not.toMatch(/(?![0-9])\p{Nd}/u);
   }

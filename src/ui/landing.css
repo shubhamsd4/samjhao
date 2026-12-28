@@ -21,6 +21,36 @@
 .concept .card { max-width: 1360px; margin: 0 auto; border-radius: clamp(24px, 3cqi, 40px); background: var(--room); overflow: clip; transition: background-color .35s; }
 .concept h2 { padding: clamp(24px, 3cqi, 40px) 20px 0; text-align: center; }
 
+/* Who leads */
+.landing .lead { background: none; padding-top: 0; }
+.lead ul { margin-top: 32px; display: grid; grid-template-columns: 1fr 1fr; gap: clamp(16px, 2cqi, 24px); }
+.lead li { overflow: hidden; border-radius: 24px; background: #fff; }
+.lead svg.way { display: block; width: 100%; height: auto; }
+.lead li > div { padding: 18px 24px 24px; }
+.lead b, .clips b { display: block; font-size: 22px; line-height: 1.3; font-weight: 600; letter-spacing: -.015em; }
+.lead li p { margin-top: 4px; font-size: 17px; color: var(--muted); text-wrap: pretty; }
+
+/* Clips from the video */
+.landing .clips { background: none; }
+.clips .in { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 28px clamp(24px, 4cqi, 64px); align-items: start; }
+.clips h2 { font-size: clamp(30px, 3.5cqi, 46px); overflow-wrap: break-word; }
+.clips .tv { grid-area: 1 / 2 / 3; position: relative; align-self: center; }
+.clips .tv svg:first-child { display: block; width: 100%; height: auto; border-radius: clamp(18px, 2.4cqi, 28px); box-shadow: 0 10px 34px rgba(23, 19, 46, .14); }
+.clips .tv > i { position: absolute; right: 4%; bottom: 20%; width: 18%; aspect-ratio: 1; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 4px #fff; }
+.clips .tv .portrait { width: 100%; height: 100%; }
+.clips .ask { position: absolute; top: -7%; left: 4%; max-width: 62%; padding: 10px 18px; border-radius: 20px 20px 20px 6px; background: var(--ink); color: #fff; font-size: clamp(16px, 1.7cqi, 21px); line-height: 1.35; font-weight: 600; animation: said .3s ease-out; }
+.clips ol { margin: 0 0 0 -18px; display: grid; gap: 6px; }
+.clips li button { width: 100%; padding: 14px 18px; border-radius: 18px; text-align: left; transition: background-color .2s; }
+.clips li button:hover { background: color-mix(in srgb, var(--room) 50%, transparent); }
+.clips li button[aria-pressed=true] { background: var(--room); }
+.clips li span { display: block; font-size: 17px; line-height: 1.45; color: var(--soft-ink); }
+.tv.seen .head { animation: along 3.8s linear forwards; }
+.tv.seen .puff { transform-origin: 320px 124px; animation: puff 1.3s ease-in-out infinite alternate; }
+@keyframes along { to { transform: translateX(96px); } }
+@keyframes puff { from { transform: scale(.88); opacity: .75; } }
+@keyframes said { from { transform: translateY(8px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tv.seen .head, .tv.seen .puff, .clips .ask { animation: none; } }
+
 /* The lesson */
 .landing .play { height: 360vh; padding: 0; background: var(--room); transition: background-color .35s; }
 .stage { position: sticky; top: 0; height: 100vh; height: 100dvh; max-width: 1360px; margin: 0 auto; padding: 40px var(--edge); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(24px, 4cqi, 64px); align-items: center; }
@@ -108,14 +138,20 @@
   .landing .options b { font-size: 18px; }
   .landing .options span { font-size: 28px; gap: 10px; }
   .bring ul { grid-template-columns: 1fr; }
+  .clips .in { grid-template-columns: minmax(0, 1fr); }
+  .clips .tv { grid-area: auto; margin-top: 3cqi; }
 }
 @media (max-height: 760px) { .landing .stage h2 i { display: inline; margin-right: .4em; } }
 @container (max-width: 700px) {
   .landing { font-size: 16px; }
+  .lead ul { grid-template-columns: 1fr; }
+  .lead b, .clips b { font-size: 19px; }
+  .lead li p, .clips li span { font-size: 16px; }
+  .lead li > div { padding: 14px 18px 18px; }
   .faces { grid-template-columns: 1fr; gap: 10px; }
   .faces button { height: 84px; flex-direction: row; align-items: center; }
   .faces .portrait { position: absolute; top: 6px; right: 48px; width: 84px; }
   .faces button > i { top: 30px; right: 16px; }
   .tongues button { font-size: 18px; }
 }
-.landing :is(h2, .heard, .who b, .tongues button):not(:lang(en), :lang(hi-Latn)) { letter-spacing: 0; line-height: 1.4; }
+.landing :is(h2, .heard, .who b, .lead b, .clips b, .tongues button):not(:lang(en), :lang(hi-Latn)) { letter-spacing: 0; line-height: 1.4; }

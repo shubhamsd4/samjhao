@@ -1,20 +1,28 @@
 /** Getting to know the learner: when to ask them something about themselves, and what is kept of what they say. */
 import { claude, hasClaude, loop } from './claude.ts';
 import { prism } from './sarvam.ts';
-import { aboutThem, factText, lessonSoFar, SAFETY } from './context.ts';
+import { aboutThem, nameLine, slipped, factText, lessonSoFar, SAFETY } from './context.ts';
 import { DAY, memory, sameFact, wasSaid, type Memory, type NewFact } from './memory.ts';
 import { skillsFor, skillText } from './skills.ts';
-import { voiceRules, wishRules } from './lesson.ts';
+import { voiceRules, manner } from './lesson.ts';
 import { forScreen, forVoice } from './words.ts';
 import { noteText, recall } from './notes.ts';
+import { whereFrom } from './pickup.ts';
 import { newTurn, trace, type Session } from './session.ts';
 import { FACT_TYPES, type AskAt, type Fact } from '../shared/student.ts';
+import { skillsOn } from './pitch.ts';
+import type { Pitch } from '../shared/level.ts';
 import type { Lesson, Line } from '../shared/types.ts';
 
 // ---------- What to find out ----------
 
-export const MOST_ASKED = 2;
+/** Questions about themselves in one lesson, and all questions together with those about how much they know. */
+export const MOST_ASKED = 2, MOST_ALL = 3;
+const ABOUT_LEVEL = ['level', 'aim', 'depth'];
 const TOPICS = {
+  level: 'how much they already know about this subject: whether they have learned or done any of it before, or are starting fresh',
+  aim: 'what they want this for: what they would like to be able to do or decide with it',
+  depth: 'whether this is the right depth for them, or they would rather go deeper, or slower',
   how_it_went: 'how this went, which they had told you about: ',
   why: 'why they want to learn this, or what they hope to do with it',
   enjoys: 'what they enjoy doing in their free time',
@@ -26,16 +34,19 @@ const TOPICS = {
 } as const;
 type Topic = keyof typeof TOPICS;
 /** What is not known yet and fits this moment. Null when nobody should be asked anything now. */
-export function wonder(s: Session, at: AskAt, m: Memory = memory(), now = Date.now(), title = ''): { topic: Topic; find: string } | null {
-  if (s.asked.length >= MOST_ASKED || s.asked.some((q) => q.at === at)) return null;
+export function wonder(s: Session, at: AskAt, m: Memory = memory(), now = Date.now(), title = '', pitch?: Pitch, /** They have just answered the first question at the start. */ second = false): { topic: Topic; find: string } | null {
+  if (s.asked.length >= MOST_ALL || s.asked.filter((q) => !ABOUT_LEVEL.includes(q.topic)).length >= MOST_ASKED || s.asked.filter((q) => q.at === at).length >= (second && at === 'start' ? 2 : 1)) return null;
   // Someone who let a question pass isn't asked again in this lesson.
-  if (s.asked.some((q) => q.open)) return null;
+  if (!second && s.asked.some((q) => q.open)) return null;
   const facts = m.facts(s.student), has = (t: Fact['type']) => facts.some((f) => f.type === t), fresh = (t: Topic, days: number) => now - m.askedAt(s.student, t) > days * DAY && !s.asked.some((q) => q.topic === t);
   const over = facts.find((f) => f.about !== null && f.about < now - DAY / 2 && f.used < f.about);
   const last = m.record(s.student, 1)[0]?.at ?? 0;
+  // Before anything else a teacher needs to know who they are teaching this to. What the question itself shows isn't asked.
+  const here = pitch ? skillsOn(s.student, pitch.subject, title, m) : [], level = !!pitch && !pitch.sure && !here.some((x) => x.level) && !s.asked.some((q) => q.topic === 'level'), fits = !s.asked.some((q) => ['level', 'depth'].includes(q.topic)) && !!pitch && !pitch.sure && [...s.went.values()].filter((o) => o === 'first').length >= 2;
+  if (second) return level ? { topic: 'level', find: TOPICS.level } : pitch && !here.length && !s.asked.some((q) => ['aim', 'why'].includes(q.topic)) ? { topic: 'aim', find: TOPICS.aim } : null;
   const order: [Topic, boolean][] = {
-    start: [['how_it_went', !!over], ['last_time', !!recall(s, title, m, now)], ['why', !has('goal') && fresh('why', 3)], ['enjoys', !has('interest') && fresh('enjoys', 3)], ['lately', facts.length > 0 && now - last > DAY && fresh('lately', 2)]],
-    right: [['enjoys', !has('interest') && fresh('enjoys', 3)], ['daily', fresh('daily', 5)]],
+    start: [['how_it_went', !!over], ['last_time', !!recall(s, title, m, now)], ['level', level], ['why', !has('goal') && fresh('why', 3)], ['enjoys', !has('interest') && fresh('enjoys', 3)], ['lately', facts.length > 0 && now - last > DAY && fresh('lately', 2)]],
+    right: [['depth', fits], ['enjoys', !has('interest') && fresh('enjoys', 3)], ['daily', fresh('daily', 5)]],
     confused: [['way', !has('learning') && fresh('way', 5)]],
     end: [['coming', !facts.some((f) => f.type === 'plan' && f.about! > now) && fresh('coming', 3)], ['enjoys', !has('interest') && fresh('enjoys', 3)]],
   }[at] as [Topic, boolean][];
@@ -47,8 +58,12 @@ export function wonder(s: Session, at: AskAt, m: Memory = memory(), now = Date.n
 /** Not for a question that is asked out of the blue. */
 export const TOO_PRIVATE = /\b(health|sick|ill(ness)?|disease|doctor|hospital|medicine|depress\w*|anxi\w*|divorc\w*|salary|income|loan|debt|religio\w*|caste|address)\b|बीमार|अस्पताल|तलाक|कर्ज|जाति|धर्म/i;
 /** Writes the question. The words are made for this moment; nothing is ever read from a list. */
-export async function question(l: Lesson, s: Session, at: AskAt, w: { step: number; line: string; recent: string[] }): Promise<Line | null> {
-  const title = l.title || l.topic || '', want = hasClaude() ? wonder(s, at, undefined, undefined, title) : null, past = want?.topic === 'last_time' ? recall(s, title) : null;
+export async function question(l: Lesson, s: Session, at: AskAt, w: { step: number; line: string; recent: string[]; /** What they answered to the first question at the start. */ heard?: string }): Promise<Line | null> {
+  // They were in the middle of it. The one thing to ask is whether to go on from there.
+  if (at === 'start' && l.from !== undefined) return w.heard ? null : whereFrom(l).catch((e) => { console.error('where from:', (e as Error).message); return null; });
+  // Who the lesson is for is worked out in its first seconds, while the teacher is still greeting.
+  if (at === 'start' && hasClaude()) for (let n = 0; n < 40 && !l.pitch && !l.steps.length; n++) await new Promise((r) => setTimeout(r, 100));
+  const second = at === 'start' && !!w.heard, title = l.title || l.topic || '', want = hasClaude() ? wonder(s, at, undefined, undefined, title, l.pitch, second) : null, past = want?.topic === 'last_time' ? recall(s, title) : null;
   if (!want || s.busy.has('asking')) return null;
   s.busy.add('asking');
   const turn = newTurn(), t0 = Date.now();
@@ -63,7 +78,7 @@ Name that earlier subject in a few words, then ask one small question that lets 
 At most 24 words in all, with one question mark. Light and curious, never like a test. Never say or hint what the right answer is, and never say that they were wrong or confused.
 
 HOW YOU SPEAK
-${voiceRules(l.lang, l.teacher)}${wishRules(l.wishes)}`, `THE EARLIER LESSON: ${noteText(past)}\nTHE LESSON THAT IS ABOUT TO BEGIN: ${title || l.sources[0]?.name || ''}`, form) : await claude('wonder', `You are a live voice teacher sitting next to one learner. You are about to ask them one thing about themselves, because you want to know who you are teaching.
+${voiceRules(l.lang, l.teacher)}${manner(l)}`, `THE EARLIER LESSON: ${noteText(past)}\nTHE LESSON THAT IS ABOUT TO BEGIN: ${title || l.sources[0]?.name || ''}`, form) : await claude('wonder', `You are a live voice teacher sitting next to one learner. You are about to ask them one thing about themselves, because you want to know who you are teaching.
 
 ${SAFETY}
 
@@ -71,16 +86,16 @@ SKILL
 ${skillText(skillsFor(['asking'], false))}
 
 HOW YOU SPEAK
-${voiceRules(l.lang, l.teacher)}${wishRules(l.wishes)}
-A warm word is allowed here. If the question does not fit after what was just said, return "".`, `TOPIC OF THE LESSON: ${l.title || l.topic || l.sources[0]?.name || ''}
+${voiceRules(l.lang, l.teacher)}${manner(l)}
+${second ? 'Only the question itself, in one sentence, with no reaction before it.' : 'A warm word is allowed here.'} If the question does not fit after what was just said, return "".${second ? ' They have just answered your first question, and you have already reacted to it, so ask this one straight away. If their answer already tells it, or they did not really answer, asked something themselves or want to get going, return "".' : ''}${ABOUT_LEVEL.includes(want.topic) ? ' Name the subject the way people talk about it. It must be easy for a complete beginner and for an old hand to answer, and sound like interest, never like a test or a form.' : ''}`, `TOPIC OF THE LESSON: ${l.title || l.topic || l.sources[0]?.name || ''}
 ${l.steps[w.step] && at !== 'start' ? `${lessonSoFar(l, w, s)}\n` : ''}MOMENT: ${{ start: `the lesson has not begun yet${first ? '; you are only now getting to know them' : '; you have taught them before'}`, right: 'they have just got something right', confused: 'they were stuck, and have understood it now', end: 'the lesson is over, and you have just said a closing sentence' }[at]}
 YOU HAVE JUST SAID: ${w.line || '(nothing)'}
-${aboutThem(s, want.find)}
+${at === 'start' ? aboutThem(s, want.find).replace(nameLine(s.student), '') : aboutThem(s, want.find)}
 SAID LATELY: ${w.recent.slice(-4).join(' | ') || 'nothing'}
 
-FIND OUT: ${want.find}`, form)) as { ask: string };
+${second ? `THEY HAVE JUST ANSWERED YOUR FIRST QUESTION "${s.asked.at(-1)?.text ?? ''}" WITH: ${w.heard}\n` : ''}FIND OUT: ${want.find}`, form)) as { ask: string };
     const say = forVoice(r.ask.replace(/\p{Extended_Pictographic}|\u200d|\ufe0f/gu, '').trim(), l.lang);
-    const good = /[?？]/.test(say) && say.length < 260 && !(!past && TOO_PRIVATE.test(say) && at !== 'end' && want.topic !== 'how_it_went');
+    const good = !slipped(say, l) && /[?？]/.test(say) && say.length < 260 && !(!past && TOO_PRIVATE.test(say) && !(ABOUT_LEVEL.includes(want.topic) && TOO_PRIVATE.test(title)) && at !== 'end' && want.topic !== 'how_it_went');
     trace({ turn, lesson: l.id, who: 'fast', what: `asks about: ${want.topic}`, ok: good, ms: Date.now() - t0 });
     if (!good) return null;
     const line: Line = { say, caption: forScreen(say, l.lang), focus: [] };

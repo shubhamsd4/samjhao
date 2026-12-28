@@ -95,6 +95,8 @@ export class Voice {
     return result;
   }
   stop() { this.stopNow?.(); }
+  /** When this line can be heard at once. */
+  async ready(text: string) { const c = this.clip(text); await Promise.race([c.live, c.whole]); }
   /** Near-silence the moment someone starts to speak, before it's known whether they really did. */
   duck(on: boolean) { this.audio.volume = on ? 0.06 : 1; }
   speed(x: number) { this.pace = x; this.audio.playbackRate = this.audio.defaultPlaybackRate = x * (this.even.get(this.now) ?? 1); }

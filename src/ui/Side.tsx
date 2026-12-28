@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
-import { lessons, remove, rename, watch, type Shelved } from '../lib/shelf.ts';
+import { lessons, placeOf, remove, rename, watch, type Shelved } from '../lib/shelf.ts';
 import type { Tutor } from '../lib/tutor.ts';
-import { ideaState } from '../lib/tutor.ts';
+import { ideaState, wentState, type IdeaState } from '../lib/tutor.ts';
+import type { Step } from '../../shared/types.ts';
 import { api } from '../lib/api.ts';
 import type { Known as Fact } from '../lib/student.ts';
 import { teacher, type TeacherId } from '../../shared/teachers.ts';
@@ -11,7 +12,7 @@ import { useHost } from './Room.tsx';
 import { Bin, Cross, Down, KindIcon, More, Next, Pencil, Plus, StateIcon } from './icons.tsx';
 import { Sure } from './Sure.tsx';
 
-export interface SideProps { at: 'start' | 'known' | 'lesson'; id: string | null; tutor: Tutor | null; fresh: () => void; about: () => void; open: (l: Shelved) => void; idea: (i: number) => void }
+export interface SideProps { at: 'start' | 'known' | 'lesson'; id: string | null; tutor: Tutor | null; /** They are reading or watching by themselves right now. */ reading?: boolean; fresh: () => void; about: () => void; /** At the idea they chose, or else where they stopped. */ open: (l: Shelved, idea?: number) => void; idea: (i: number) => void }
 /** Whether the ideas are folded away is kept, so it stays that way in the next lesson too. */
 const FOLD = 'samjhao:folded';
 const wasFolded = () => { try { return localStorage.getItem(FOLD) === '1'; } catch { return false; } };
@@ -19,18 +20,19 @@ const KIND = { pdf: 'PDF', video: 'Video', topic: 'Topic', voice: 'Voice note' }
 
 export const useWide = () => useSyncExternalStore((f) => { const m = matchMedia('(min-width: 1000px)'); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, () => matchMedia('(min-width: 1000px)').matches);
 
-export function Side({ at, id, tutor, fresh, about, open, idea, close }: SideProps & { close?: () => void }) {
-  const list = useSyncExternalStore(watch, lessons), [naming, setNaming] = useState(''), [going, setGoing] = useState<Shelved | null>(null), bar = useRef<HTMLElement>(null), [folded, setFolded] = useState(wasFolded);
+export function Side({ at, id, tutor, reading, fresh, about, open, idea, close }: SideProps & { close?: () => void }) {
+  const list = useSyncExternalStore(watch, lessons), [naming, setNaming] = useState(''), [going, setGoing] = useState<Shelved | null>(null), bar = useRef<HTMLElement>(null), [folded, setFolded] = useState(wasFolded), [shown, setShown] = useState<string[]>([]);
+  const peek = (id: string) => setShown(shown.includes(id) ? shown.filter((x) => x !== id) : [...shown, id]);
   const fold = () => { setFolded(!folded); try { localStorage.setItem(FOLD, folded ? '' : '1'); } catch { /* Blocked: it lasts until the page is closed. */ } };
   // The open lesson, or else the one they were in last.
-  const top = list.find((l) => l.id === id) ?? list[0], rest = list.filter((l) => l !== top), live = !!tutor && top?.id === id;
+  const top = list.find((l) => l.id === id) ?? list[0], rest = list.filter((l) => l !== top), live = (!!tutor || !!reading) && !!top && top.id === id;
   // The keyboard goes back to the button the menu came from.
   const back = (id: string) => requestAnimationFrame(() => bar.current?.querySelector<HTMLElement>(`[data-of="${id}"]`)?.focus());
   const named = (l: Shelved) => <Rename l={l} done={(byKey) => { setNaming(''); if (byKey) back(l.id); }} />;
   const options = (l: Shelved) => <Options l={l} rename={() => setNaming(l.id)} drop={() => setGoing(l)} />;
   return (
     <nav className="side-bar" aria-label="Lessons" ref={bar}>
-      <div className="brand"><b>Samjhao</b>{close && <button className="dot" aria-label="Close" title="Close" onClick={close}><Cross /></button>}</div>
+      <div className="brand"><button className="name" aria-label="Samjhao, home page" onClick={fresh}>Samjhao</button>{close && <button className="dot" aria-label="Close" title="Close" onClick={close}><Cross /></button>}</div>
       <div className="shelf">
         {top && <section className="last" aria-label={live ? 'This lesson' : 'Your last lesson'}>
           {naming === top.id ? <div className="go">{named(top)}<Progress l={top} /><span><small>{place(top)}</small></span></div> : <>
@@ -40,9 +42,13 @@ export function Side({ at, id, tutor, fresh, about, open, idea, close }: SidePro
             </button>
             {options(top)}
           </>}
-          {live && <>
+          {live && tutor && <>
             <button className="fold" aria-expanded={!folded} onClick={fold}>Ideas in this lesson<Down /></button>
-            {!folded && <Ideas tutor={tutor!} go={idea} />}
+            {!folded && <Ideas tutor={tutor} go={idea} />}
+          </>}
+          {!live && !top.self && top.of > 1 && <>
+            <button className="fold" aria-expanded={shown.includes(top.id)} onClick={() => peek(top.id)}>All {top.of} ideas<Down /></button>
+            {shown.includes(top.id) && <Kept l={top} go={(i) => open(top, i)} />}
           </>}
         </section>}
         <button className={top ? 'new' : 'new only'} aria-current={at === 'start' ? 'page' : undefined} onClick={fresh}><Plus />New lesson</button>
@@ -53,9 +59,11 @@ export function Side({ at, id, tutor, fresh, about, open, idea, close }: SidePro
             <div className="entry">
               {naming === l.id ? <div className="go"><i><KindIcon of={l.kind} /></i>{named(l)}</div> : <>
                 <button className="go" title={called(l)} onClick={() => open(l)}><i><KindIcon of={l.kind} /></i><span><b>{called(l)}</b><small>{place(l)}<span className="sr">, {KIND[l.kind]}</span></small></span></button>
+                {!l.self && l.of > 1 && <button className="dot peek" aria-expanded={shown.includes(l.id)} aria-label={`All ${l.of} ideas in ${called(l)}`} title={`All ${l.of} ideas`} onClick={() => peek(l.id)}><Down /></button>}
                 {options(l)}
               </>}
             </div>
+            {!l.self && shown.includes(l.id) && <Kept l={l} go={(i) => open(l, i)} />}
           </li>)}</ul>
         </>}
       </div>
@@ -67,7 +75,7 @@ export function Side({ at, id, tutor, fresh, about, open, idea, close }: SidePro
 }
 
 const called = (l: Shelved) => l.name ?? l.title;
-const place = (l: Shelved) => (l.done ? 'Finished' : `Idea ${l.n} of ${l.of}`);
+const place = (l: Shelved) => (l.self ? (l.of ? `${l.kind === 'video' ? 'Minute' : 'Page'} ${l.n} of ${l.of}` : l.kind === 'video' ? 'Watch it yourself' : 'Read it yourself') : l.done ? 'Finished' : `Idea ${l.n} of ${l.of}`);
 /** Lessons from before there was a choice have no teacher. */
 const Mini = ({ id }: { id: TeacherId }) => <i className="mini" style={{ background: teacher(id).bg }}><Portrait id={teacher(id).id} box="-150 -140 300 300" /></i>;
 /** One piece for each idea: behind them, the one they are at, still to come. The words next to it say the same. */
@@ -126,11 +134,31 @@ const SAY = { now: 'You are here', done: 'Finished', known: 'You knew this', aga
 function Ideas({ tutor, go }: { tutor: Tutor; go: (i: number) => void }) {
   const s = useSyncExternalStore(tutor.subscribe, tutor.snapshot);
   if (!s.lesson) return null;
+  return <Path steps={s.lesson.steps} of={(_, i) => ideaState(s, i)} wait={s.building} go={go} />;
+}
+
+/** Ideas that were read before are there at once the next time. */
+const read = new Map<string, Step[]>();
+/** The ideas of a lesson that isn't open. Choosing one opens the lesson there. */
+function Kept({ l, go }: { l: Shelved; go: (i: number) => void }) {
+  const [steps, setSteps] = useState(read.get(l.id)), [lost, setLost] = useState(false), [again, setAgain] = useState(0);
+  useEffect(() => {
+    let on = true;
+    setLost(false);
+    api.lesson(l.id).then((x) => { read.set(l.id, x.steps); if (on) setSteps(x.steps); }, () => { if (on) setLost(true); });
+    return () => { on = false; };
+  }, [l.id, again]);
+  if (!steps) return <p className="path-note" role="status">{lost ? <>The ideas could not be loaded. <button onClick={() => setAgain(again + 1)}>Try again</button></> : 'Loading the ideas'}</p>;
+  const at = placeOf(l.id), begun = at > 0 || Object.keys(l.marks).length > 0;
+  return <Path steps={steps} of={(x, i) => (begun && !l.done && i === at ? 'now' : wentState(l.marks[x.id], x))} go={go} />;
+}
+
+function Path({ steps, of, wait = false, go }: { steps: Step[]; of: (x: Step, i: number) => IdeaState; wait?: boolean; go: (i: number) => void }) {
   return (
-    <ol className="path" aria-label="Ideas in this lesson">{s.lesson.steps.map((x, i) => {
+    <ol className="path" aria-label="Ideas in this lesson">{steps.map((x, i) => {
       if (!x || x.state === 'dropped') return null;
-      const st = ideaState(s, i);
-      return <li key={x.id}><button className={st} aria-current={st === 'now' ? 'step' : undefined} disabled={s.building || st === 'known'} onClick={() => go(i)}><StateIcon of={st} /><span>{x.idea}<small className={st === 'done' || st === 'coming' ? 'sr' : ''}>{SAY[st]}</small></span></button></li>;
+      const st = of(x, i);
+      return <li key={x.id}><button className={st} aria-current={st === 'now' ? 'step' : undefined} disabled={wait || st === 'known'} onClick={() => go(i)}><StateIcon of={st} /><span>{x.idea}<small className={st === 'done' || st === 'coming' ? 'sr' : ''}>{SAY[st]}</small></span></button></li>;
     })}</ol>
   );
 }

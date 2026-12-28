@@ -1,7 +1,8 @@
 import type { Server } from 'node:http';
 import { WebSocket, WebSocketServer } from 'ws';
 import { sarvamKey } from './sarvam.ts';
-import { guard, record } from './budget.ts';
+import { guard, payer, payFor, record } from './budget.ts';
+import { addressOf } from './address.ts';
 import { language } from '../shared/languages.ts';
 
 export function listenUrl(lang: string, terms: string[]): string {
@@ -22,7 +23,7 @@ export function listen(server: Server, dial?: Dial) {
     if (url.pathname !== '/api/listen') return; // Vite's own socket
     const origin = req.headers.origin;
     if (origin && new URL(origin).host !== req.headers.host) { socket.destroy(); return; }
-    wss.handleUpgrade(req, socket, head, (ws) => bridge(ws, url, dial));
+    payFor({ address: addressOf(req) }, () => wss.handleUpgrade(req, socket, head, (ws) => bridge(ws, url, dial)));
   });
 }
 
@@ -124,8 +125,9 @@ function bridge(browser: WebSocket, url: URL, dial?: Dial) {
   try { guard(0.02); } catch (e) { tell({ event: 'error', message: (e as Error).message, fatal: true }); browser.close(); return; }
   const words = (x: unknown) => { try { const t = JSON.parse(String(x || '[]')); return Array.isArray(t) ? t.map((w) => String(w).slice(0, 60)) : []; } catch { return []; } };
   const ear = new Ear(url.searchParams.get('lang') ?? '', words(url.searchParams.get('terms')), tell, dial);
+  const from = payer();
   let billed = false;
-  const end = () => { ear.close(); if (!billed) { billed = true; record('sarvam:listen', { inr: (ear.sent / SECOND / 60) * 0.49 }); } browser.close(); };
+  const end = () => { ear.close(); if (!billed) { billed = true; record('sarvam:listen', { inr: (ear.sent / SECOND / 60) * 0.49 }, from); } browser.close(); };
   browser.on('message', (data, binary) => { if (binary) ear.hear(data as Buffer); else { const t = words(data.toString()); if (t.length) ear.learn(t); } });
   browser.on('close', end);
   browser.on('error', end);

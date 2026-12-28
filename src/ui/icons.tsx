@@ -10,6 +10,7 @@ export const Paper = () => <svg width="42" height="54" viewBox="0 0 42 54" aria-
 export const Captions = ({ off }: { off: boolean }) => <svg {...base} width="30" height="30" strokeWidth="2.2"><rect x="2.5" y="4.5" width="19" height="15" rx="3.5" /><path d="M6.5 11H10M13.5 11H17.5M6.5 15H13M16.5 15H17.5" />{off && <path d="M3 2L21 22" strokeWidth="2.6" />}</svg>;
 export const Pause = ({ paused }: { paused: boolean }) => <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden fill="currentColor"><path d={paused ? 'M7 4.5V19.5L19.5 12Z' : 'M6 4.5H10V19.5H6ZM14 4.5H18V19.5H14Z'} /></svg>;
 export const MicIcon = ({ off }: { off: boolean }) => <svg {...base} width="28" height="28" strokeWidth="2.2"><rect x="9" y="2.5" width="6" height="12" rx="3" fill="currentColor" /><path d="M5 11.5a7 7 0 0 0 14 0M12 18.5V21.5" />{off && <path d="M3 2L21 22" strokeWidth="2.8" />}</svg>;
+export const Phone = () => <svg {...base} width="20" height="20" strokeWidth="2.2"><path d="M5 3.500H8.500L10.500 8.500L8 10.200A12 12 0 0 0 13.800 16L15.500 13.500L20.500 15.500V19A2 2 0 0 1 18.400 21A17 17 0 0 1 3 5.600A2 2 0 0 1 5 3.500Z" /></svg>;
 export const EndCall = () => <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden fill="currentColor"><path d="M12 8.6c-3.9 0-7.3 1.2-9.6 3.2-.8.7-1 1.8-.5 2.7l1 1.7c.5.8 1.4 1.1 2.3.8l2.7-1c.8-.3 1.3-1 1.3-1.800V12.400c1.800-.5 3.800-.5 5.600 0V14.200c0 .8.500 1.500 1.300 1.800l2.700 1c.900.300 1.800 0 2.300-.8l1-1.700c.500-.9.300-2-.5-2.700C19.300 9.800 15.900 8.600 12 8.600Z" /></svg>;
 export const Stop = () => <svg width="30" height="30" viewBox="0 0 24 24" aria-hidden fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2.5" /></svg>;
 export const Menu = () => <svg {...base} width="28" height="28" strokeWidth="2.4"><path d="M4 7H20M4 12H20M4 17H14" /></svg>;
@@ -22,3 +23,15 @@ export const KindIcon = ({ of }: { of: 'pdf' | 'video' | 'topic' | 'voice' }) =>
 export const More = () => <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden fill="currentColor"><circle cx="5" cy="12" r="2.1" /><circle cx="12" cy="12" r="2.1" /><circle cx="19" cy="12" r="2.1" /></svg>;
 /** Each state has its own shape, so it never depends on colour alone. */
 export const StateIcon = ({ of }: { of: string }) => <svg {...base} width="22" height="22" strokeWidth="2.6">{of === 'now' ? <circle cx="12" cy="12" r="7" fill="currentColor" /> : of === 'done' || of === 'known' ? <path d="M4 13L9.5 18.5L20 6" /> : of === 'skipped' ? <path d="M5 6L12 12L5 18M13 6L20 12L13 18" /> : of === 'again' ? <path d="M19 12a7 7 0 1 1-2.2-5.1M19 3V7.5H14.5" /> : <circle cx="12" cy="12" r="7" />}</svg>;
+/** Opens something to its full size. */
+export const Grow = () => <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M14 4H20V10M20 4L13 11M10 20H4V14M4 20L11 13" /></svg>;
+export const Close = () => <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M5 5L19 19M19 5L5 19" /></svg>;
+export const QuizIcon = () => <svg {...base} width="18" height="18" strokeWidth="2.2"><path d="M3 6.500L5 8.500L8.500 4.500M3 16.500L5 18.500L8.500 14.500M13 6.500H21M13 16.500H21" /></svg>;
+export const CardsIcon = () => <svg {...base} width="18" height="18" strokeWidth="2.2"><rect x="3" y="8" width="13" height="13" rx="3" /><path d="M8 4.500H17A3.500 3.500 0 0 1 20.500 8V17" /></svg>;
+export const Send = () => <svg {...base} width="22" height="22" strokeWidth="2.6"><path d="M12 20V4.500M5.500 11L12 4.500L18.500 11" /></svg>;
+export const Prev = () => <svg {...base} width="20" height="20" strokeWidth="2.4"><path d="M15 5.500L8.500 12L15 18.500" /></svg>;
+export const CameraIcon = ({ off }: { off: boolean }) => <svg {...base} width="22" height="22" strokeWidth="2.2"><rect x="2" y="6" width="13" height="12" rx="3" /><path d="M15 11L21.500 7.500V16.500L15 13Z" />{off && <path d="M3 2L20 22" strokeWidth="2.600" />}</svg>;
+export const Bubble = () => <svg {...base} width="22" height="22" strokeWidth="2.2"><path d="M4 5H20V16.500H11L7 20V16.500H4Z" /></svg>;
+/** The four corners of a picture, with something in it. */
+export const FrameIcon = () => <svg {...base} width="20" height="20" strokeWidth="2.2"><path d="M3 8V5.500A2.500 2.500 0 0 1 5.500 3H8M16 3H18.500A2.500 2.500 0 0 1 21 5.500V8M21 16V18.500A2.500 2.500 0 0 1 18.500 21H16M8 21H5.500A2.500 2.500 0 0 1 3 18.500V16M8 10H16M8 14H13" /></svg>;
+export const Sound = () => <svg {...base} width="22" height="18" strokeWidth="2.6"><path d="M3 10V14M8 7V17M13 4V20M18 8V16M22 11V13" /></svg>;

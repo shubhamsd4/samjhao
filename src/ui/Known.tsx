@@ -4,6 +4,7 @@ import { api } from '../lib/api.ts';
 import type { Known as Fact } from '../lib/student.ts';
 import type { Note as Kept } from '../../shared/student.ts';
 import { MOST_WORDS, type FactType } from '../../shared/student.ts';
+import { LEVELS, type Level, type Skill } from '../../shared/level.ts';
 import { Cross, Pencil, Plus } from './icons.tsx';
 import { Sure } from './Sure.tsx';
 import './known.css';
@@ -48,16 +49,28 @@ function Tell({ done, close }: { done: () => Promise<void>; close: () => void })
   );
 }
 
+const LEVEL: Record<Level, string> = { new: 'New to me', some: 'I know the basics', strong: 'I know it well' };
+/** One subject: what is clear, what is worth another look, and a level the learner can put right. */
+function Subject({ s, set, bin }: { s: Skill; set: (l: Level) => void; bin: () => void }) {
+  const list = (name: string, all: string[]) => all.length > 0 && <div><dt>{name}</dt><dd>{all.slice(0, 5).join(', ')}{all.length > 5 && <details><summary>{all.length - 5} more</summary>{all.slice(5).join(', ')}</details>}</dd></div>;
+  return (
+    <li className="lesson"><div><p>{s.subject}</p>
+      <select aria-label={`How well you know ${s.subject}`} value={s.level} onChange={(e) => set(e.target.value as Level)}>{!s.level && <option value="" disabled>How well do you know it?</option>}{LEVELS.map((l) => <option key={l} value={l}>{LEVEL[l]}</option>)}</select>
+      <dl>{list('You understand', s.knows)}{list('Worth another look', s.gaps)}</dl></div>
+      <button className="dot bin" aria-label={`Delete what is known about: ${s.subject}`} title="Delete" onClick={bin}><Cross /></button></li>
+  );
+}
+
 type Note = Omit<Kept, 'used'>;
 /** Everything the teacher remembers about this learner, in plain sight. They can add to it, and put right or delete each thing. */
 export function Known() {
-  const [facts, setFacts] = useState<Fact[] | null>(null), [problem, setProblem] = useState(''), [notes, setNotes] = useState<Note[]>([]), [asking, setAsking] = useState<Fact | Note | null>(null), [open, setOpen] = useState<number | 'new' | null>(null), [said, setSaid] = useState('');
+  const [facts, setFacts] = useState<Fact[] | null>(null), [problem, setProblem] = useState(''), [notes, setNotes] = useState<Note[]>([]), [skills, setSkills] = useState<Skill[]>([]), [asking, setAsking] = useState<Fact | Note | Skill | null>(null), [open, setOpen] = useState<number | 'new' | null>(null), [said, setSaid] = useState('');
   const { user } = useAccount();
   const head = useRef<HTMLHeadingElement>(null), main = useRef<HTMLElement>(null);
-  const load = () => { setProblem(''); api.known().then((k) => { setFacts(k.facts); setNotes(k.notes); }, () => setProblem('This can’t be shown right now. Check that the tutor is running.')); };
+  const load = () => { setProblem(''); api.known().then((k) => { setFacts(k.facts); setNotes(k.notes); setSkills(k.skills); }, () => setProblem('This can’t be shown right now. Check that the tutor is running.')); };
   useEffect(load, [user?.id]);
   // The side bar shows how much there is.
-  useEffect(() => { if (facts) dispatchEvent(new Event('samjhao:facts')); }, [facts, notes]);
+  useEffect(() => { if (facts) dispatchEvent(new Event('samjhao:facts')); }, [facts, notes, skills]);
   const gone = (what: string) => { setAsking(null); setSaid(what); requestAnimationFrame(() => head.current?.focus()); };
   const shut = (id: number | 'new') => { setOpen(null); requestAnimationFrame(() => main.current?.querySelector<HTMLElement>(`[data-edit="${id}"]`)?.focus()); };
   return (
@@ -65,12 +78,19 @@ export function Known() {
       <main ref={main}>
         <h1 ref={head} tabIndex={-1}>What I know about you</h1>
         <p className="lead">Your teacher remembers what you tell them, and what has helped you in lessons, to teach you in the way that suits you. You can also say “forget that” in a lesson.</p>
+        {user && <p className="called">Your teacher calls you by your first name, from your Google account ({user.name}). To be called something else, just say so in a lesson.</p>}
         {problem && <p className="wrong" role="alert">{problem} {!facts && <button className="plain" onClick={load}>Try again</button>}</p>}
         <p className="sr" aria-live="polite">{said}</p>
         {facts && (open === 'new'
           ? <div className="tell"><Tell close={() => shut('new')} done={async () => { const k = await api.known().catch(() => null); if (k) setFacts(k.facts); else load(); setSaid('Added.'); shut('new'); }} /></div>
           : <button className="add" data-edit="new" onClick={() => { setSaid(''); setOpen('new'); }}><Plus />Add something</button>)}
-        {facts?.length === 0 && !notes.length && <p className="empty">Nothing yet. As you talk in lessons, what helps your teacher will show up here. You can also add it yourself.</p>}
+        {facts?.length === 0 && !notes.length && !skills.length && <p className="empty">Nothing yet. As you talk in lessons, what helps your teacher will show up here. You can also add it yourself.</p>}
+        {skills.length > 0 && (
+          <section aria-labelledby="k-skills">
+            <h2 id="k-skills">What you know</h2>
+            <ul>{skills.map((s) => <Subject key={s.id} s={s} bin={() => { setSaid(''); setAsking(s); }} set={(level) => { const was = skills; setProblem(''); setSaid(''); setSkills(was.map((x) => (x.id === s.id ? { ...x, level, said: true } : x))); api.setLevel(s.id, level).then(() => setSaid('Saved.'), () => { setSkills(was); setProblem('That could not be saved. Please try again.'); }); }} />)}</ul>
+          </section>
+        )}
         {KINDS.map(([type, name]) => {
           const mine = facts?.filter((f) => f.type === type) ?? [];
           return mine.length > 0 && (
@@ -96,6 +116,7 @@ export function Known() {
             ))}</ul>
           </section>
         )}
+        {asking && 'subject' in asking && <Sure title="Delete this?" yes="Delete" close={() => setAsking(null)} act={() => api.forgetSkill(asking.id).then(() => { setSkills((all) => all.filter((x) => x.id !== asking.id)); gone('Deleted.'); })}><p className="quote">{asking.subject}</p><p>Your teacher will forget how much you know about this, and start fresh next time.</p></Sure>}
         {asking && 'lesson' in asking && <Sure title="Delete this note?" yes="Delete" close={() => setAsking(null)} act={() => api.forgetNote(asking.lesson).then(() => { setNotes((all) => all.filter((x) => x.lesson !== asking.lesson)); gone('Deleted.'); })}><p className="quote">{asking.title}</p><p>Your teacher will forget how this lesson went. The lesson itself stays in your list.</p></Sure>}
         {asking && 'fact' in asking && <Sure title="Delete this?" yes="Delete" close={() => setAsking(null)} act={() => api.forget(asking.id).then(() => { setFacts((all) => all!.filter((x) => x.id !== asking.id)); gone('Deleted.'); })}><p className="quote">{asking.fact}</p><p>Your teacher will forget it. This can’t be undone.</p></Sure>}
       </main>

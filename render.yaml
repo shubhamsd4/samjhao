@@ -1,0 +1,55 @@
+# Samjhao on Render: one server that stays on, with a disk for lessons, voices, accounts and what is remembered.
+services:
+  - type: web
+    runtime: node
+    name: samjhao
+    region: singapore
+    plan: 0.5c-512mb
+    branch: main
+    autoDeployTrigger: 'off'
+    # The build needs the tools that running doesn't.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    disk:
+      name: samjhao-data
+      mountPath: /opt/render/project/src/.data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: 22.18.0
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: ANTHROPIC_WORKSPACE_ID
+        sync: false
+      # US dollars: altogether, in one day, and by one visitor in one day.
+      - key: SAMJHAO_BUDGET_USD
+        value: '40'
+      - key: SAMJHAO_DAY_USD
+        value: '10'
+      - key: SAMJHAO_VISITOR_USD
+        value: '3'
+      # Lessons before someone is asked to log in, and the secret in the link that lifts this: /api/pass?code=...
+      - key: SAMJHAO_FREE_LESSONS
+        value: '1'
+      - key: SAMJHAO_PASS
+        generateValue: true
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      # The Google email that may open the owner's page (#/dashboard), and people to leave out of its numbers: emails, or one lesson of a guest.
+      - key: SAMJHAO_OWNER
+        sync: false
+      - key: SAMJHAO_LEAVE_OUT
+        sync: false
+      # Reads YouTube videos, because YouTube refuses servers.
+      - key: GEMINI_API_KEY
+        sync: false
+      # What fits in 512 MB of memory when several people add files at once.
+      - key: SAMJHAO_UPLOAD_MB
+        value: '25'
+      - key: NODE_OPTIONS
+        value: --max-old-space-size=320
