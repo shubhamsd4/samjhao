@@ -106,8 +106,8 @@ async function see(what: string, name: string) {
   for (const p of b.parts) {
     const at = settle(b, [go(p.id)], plain)[0], s = { ...at, at: { ...at.at, moment: 0, ...(has('beat') ? { beat: 0 } : {}) } }, title = `${p.id}: ${p.en}`, lit = shoot(v, { title, ...s }), dot = v.spot(p.id);
     // The same view without the light. What differs is what the learner sees of this part.
-    v.show('', false); for (let i = 0; i < 25; i++) v.frame(0.1); const off = document.createElement('canvas'); off.width = W; off.height = H; off.getContext('2d')!.drawImage(v.renderer.domElement, 0, 0, W, H);
-    v.hidden = new Set([...s.hide, p.id]); for (let i = 0; i < 25; i++) v.frame(0); v.frame(1.5); const gone = document.createElement('canvas'); gone.width = W; gone.height = H; gone.getContext('2d')!.drawImage(v.renderer.domElement, 0, 0, W, H);
+    const aside = [...s.hide, ...(b.clears?.[p.id] ?? [])]; v.hidden = new Set(aside); v.show('', false); for (let i = 0; i < 25; i++) v.frame(0.1); const off = document.createElement('canvas'); off.width = W; off.height = H; off.getContext('2d')!.drawImage(v.renderer.domElement, 0, 0, W, H);
+    v.hidden = new Set([...aside, p.id]); for (let i = 0; i < 25; i++) v.frame(0); v.frame(1.5); const gone = document.createElement('canvas'); gone.width = W; gone.height = H; gone.getContext('2d')!.drawImage(v.renderer.domElement, 0, 0, W, H);
     const A = off.getContext('2d')!.getImageData(0, 0, W, H).data, B = gone.getContext('2d')!.getImageData(0, 0, W, H).data; let n = 0; for (let i = 0; i < A.length; i += 4) if (Math.abs(A[i] - B[i]) + Math.abs(A[i + 1] - B[i + 1]) + Math.abs(A[i + 2] - B[i + 2]) + Math.abs(A[i + 3] - B[i + 3]) > 40) n++;
     const part = (n / (W * H)) * 100, bad = part < 0.15; if (bad) unseen.push(p.id); shots.push({ title, c: lit, dot, note: bad ? 'CANNOT BE SEEN when lit' : undefined });
   }
