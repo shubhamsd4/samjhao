@@ -11,9 +11,9 @@ const CLIPS: Clip[] = [{ id: 'act', file: 'Act', en: 'what happens, in every kin
 export const ACID: Body = {
   id: 'acid', near: 0.55, inside: [], view: [0.1, 0.2, 1],
   glow: { acid: 0.4, base: 0.25, water: 0.2, litmus: 0.12, scale: 0.06, hplus: 0.25, ohminus: 0.06, salt: 0.12, lemon: 0.25, soap: 0.3, food: 0.3, mucus: 0.5, stomach: 0.3 },
-  words: ['acid', 'acids', 'acidic', 'alkali', 'alkalis', 'alkaline', 'acids bases', 'acid base', 'litmus', 'ph scale', 'ph', 'neutralisation', 'neutralization', 'neutralise', 'amla', 'aml', 'kshaar', 'kshar', 'amla kshaar', 'lemon sour', 'nimbu khatta', 'soap slippery', 'sabun chikna', 'antacid', 'acid stomach', 'tezaab', 'indicator acid', 'अम्ल', 'क्षार', 'आम्ल', 'आम्लारी', 'தேஜாப்'],
+  words: ['acid', 'acids', 'acidic', 'alkali', 'alkalis', 'alkaline', 'acids bases', 'acid base', 'litmus', 'ph scale', 'ph', 'neutralisation', 'neutralization', 'neutralise', 'amla', 'aml', 'kshaar', 'kshar', 'amla kshaar', 'lemon sour', 'nimbu khatta', 'soap slippery', 'sabun chikna', 'antacid', 'acid stomach', 'tezaab', 'indicator acid', 'अम्ल', 'क्षार', 'आम्ल', 'आम्लारी'],
   stems: ['अम्ल', 'क्षारक', 'लिटमस', 'तेज़ाब', 'तेजाब', 'एसिड', 'नींबू खट्ट', 'साबुन चिकन', 'उदासीनीकरण', 'অ্যাসিড', 'এসিড', 'ক্ষারক', 'অম্ল', 'লিটমাস', 'লেবু টক', 'সাবান পিছল', 'அமில', 'லிட்மஸ்', 'எலுமிச்சை புளி', 'சோப்பு வழுக்கு', 'ఆమ్ల', 'క్షారాల', 'లిట్మస్', 'నిమ్మకాయ పుల్ల', 'సబ్బు జారు', 'आम्लारी', 'आम्ल', 'लिंबू आंबट', 'साबण बुळबुळीत', 'ઍસિડ', 'એસિડ', 'લિટમસ', 'લીંબુ ખાટ', 'સાબુ લપસણ', 'ಆಮ್ಲ ಪ್ರತ್ಯಾಮ್ಲ', 'ಪ್ರತ್ಯಾಮ್ಲ', 'ಆಮ್ಲಗಳ', 'ಆಮ್ಲ', 'ಲಿಟ್ಮಸ್', 'ನಿಂಬೆ ಹುಳಿ', 'ಸೋಪು ಜಾರ', 'ആസിഡ', 'ലിറ്റ്മസ', 'നാരങ്ങ പുളി', 'സോപ്പ വഴുവഴു', 'ਤੇਜ਼ਾਬ', 'ਐਸਿਡ', 'ਲਿਟਮਸ', 'ਨਿੰਬੂ ਖੱਟ', 'ਸਾਬਣ ਤਿਲਕ', 'ଅମ୍ଳ', 'କ୍ଷାରକ', 'ଲିଟମସ', 'ଲେମ୍ବୁ ଖଟା', 'ସାବୁନ ଖସଡ଼ା'],
-  not: ['rain', 'amino', 'nucleic', 'fatty', 'dna', 'attack', 'metals', 'वर्षा', 'बारिश', 'बर्षा', 'amino', 'अमीनो', 'ಆಮ್ಲಜನಕ', 'ଅମ୍ଳଜାନ', 'phone'],
+  not: ['rain', 'amino', 'nucleic', 'fatty', 'dna', 'attack', 'metals', 'vitamin', 'ascorbic', 'वर्षा', 'बारिश', 'अमीनो', 'ಆಮ್ಲಜನಕ', 'ଅମ୍ଳଜାନ', 'phone'],
   name: 'Acid aur base', ask: 'Nimbu khatta aur sabun chikna kyun hota hai?', file: '/models/acid.glb',
   credit: 'Samjhao', source: 'https://github.com/shubhamsd4/samjhao', licence: 'our own model',
   kinds: KINDS,
