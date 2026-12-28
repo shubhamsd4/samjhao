@@ -28,7 +28,7 @@ export class Model3D implements Viewer {
   part = ''; hidden = new Set<string>(); onPick: (part: string) => void = () => {};
   private pieces: Piece[] = []; private face: THREE.Vector3; readonly cut: THREE.Plane;
   private open = 0; private shownOpen = 0; private apart = 0; private shownApart = 0; private speed = 1; private shownSpeed = 1; private moment: number | undefined; private moves: Move[] = []; private move = 0;
-  private kind = 1; /** The ball round each of the things in the file, or round the only one. */ private homes: { c: THREE.Vector3; r: number }[] = [{ c: V(), r: R }];
+  private kind = 1; /** The ball round each of the things in the file, or round the only one. */ private homes: { c: THREE.Vector3; r: number; /** With what only shows when it is open. */ all: number }[] = [{ c: V(), r: R, all: R }];
   /** Only for a model with a skeleton: what is where in each movement. */
   private posed: Posed[] = []; private soft = false;
   private mixer: THREE.AnimationMixer | null = null; private goal: { eye: THREE.Vector3; to: THREE.Vector3 } | null = null;
@@ -71,12 +71,13 @@ export class Model3D implements Viewer {
       const m = o as THREE.Mesh; if (!m.isMesh) { if ((o as THREE.Light).isLight) o.visible = false; return; }
       const id = named(m), cover = has(m, this.body.cutaway?.goes) ? 'goes' : has(m, this.body.cutaway?.comes) ? 'comes' : '', kind = (this.body.kinds?.findIndex((k) => has(m, k.nodes)) ?? -1) + 1; let p = this.pieces.find((x) => x.id === id && x.cover === cover && x.kind === kind);
       if (!p) this.pieces.push((p = { id, cover, kind, meshes: [], middle: V(), r: 0, away: V(), look: { glow: { value: 0 }, dim: { value: 0 }, gone: { value: 0 }, shift: { value: V() }, cut: { value: 0 } } }));
+      if (m.userData.sign) m.raycast = () => {}; // Words in the air: a name's line must not run through them.
       m.frustumCulled = false; if ((m as THREE.SkinnedMesh).isSkinnedMesh) (m as THREE.SkinnedMesh).boundingSphere = new THREE.Sphere(V(), Infinity); // It would be measured once, and the skin moves on.
       m.material = Array.isArray(m.material) ? m.material.map((x) => this.skin(x, p.look)) : this.skin(m.material, p.look); p.meshes.push(m);
     });
     for (const p of this.body.parts) if (!this.pieces.some((x) => x.id === p.id)) throw new Error(`The model has no ${p.en}.`);
     for (const p of this.pieces) { const b = new THREE.Box3(); p.meshes.forEach((m) => b.expandByObject(m, true)); const s = ball(p.meshes, b); p.middle.copy(s.c); p.r = Math.min(s.r, R); }
-    this.body.kinds?.forEach((k, i) => { const list = this.pieces.filter((p) => p.kind === i + 1).flatMap((p) => p.meshes), b = new THREE.Box3(); if (!list.length) throw new Error(`The model has no ${k.en}.`); list.forEach((m) => b.expandByObject(m, true)); this.homes[i + 1] = ball(list, b); });
+    this.body.kinds?.forEach((k, i) => { const mine = this.pieces.filter((p) => p.kind === i + 1), list = mine.filter((p) => p.cover !== 'comes').flatMap((p) => p.meshes), b = new THREE.Box3(); if (!list.length) throw new Error(`The model has no ${k.en}.`); list.forEach((m) => b.expandByObject(m, true)); const { c, r } = ball(list, b); this.homes[i + 1] = { c, r, all: ball(mine.flatMap((p) => p.meshes), b, c).r }; });
     // The pieces of one part stay together.
     for (const p of this.pieces) { const whole = this.pieces.filter((x) => x.id === p.id && x.kind === p.kind).sort((a, b) => b.r - a.r)[0]; if (p.id) { p.middle.copy(whole.middle); p.r = whole.r; } }
     // Parts go straight out from the middle. Those that all have the same middle, one inside another, are laid out in a row by size.
@@ -126,7 +127,7 @@ export class Model3D implements Viewer {
           outgoingLight = mix(outgoingLight, vec3(dot(outgoingLight, vec3(0.3, 0.6, 0.1))) * vec3(0.6, 0.65, 0.75), uDim * 0.7);
           // Something see-through steps back when another part is lit, and gets fuller when it is lit itself.
           #ifndef OPAQUE
-            diffuseColor.a = mix(diffuseColor.a * (1.0 - 0.5 * uDim), min(1.0, diffuseColor.a + 0.3), uGlow);
+            diffuseColor.a = mix(diffuseColor.a * (1.0 - 0.5 * uDim), min(1.0, diffuseColor.a + 0.3 * min(1.0, diffuseColor.a * 8.0)), uGlow);
           #endif
           float edge = 0.4;
           #ifdef STANDARD
@@ -193,7 +194,7 @@ export class Model3D implements Viewer {
       box = q ? q.clone().expandByScalar(q.getSize(V()).length() < high * 0.6 ? R * 0.14 : 0) : m.whole; far = 0; to = q ? mid.lerp(q.getCenter(V()), 0.95) : mid;
       out = q ? this.side(part, m) : !clip && this.body.view ? V(...this.body.view) : V().setFromSphericalCoords(1, (90 - (clip?.tilt ?? 8)) * RAD, (clip?.turn ?? 20) * RAD);
     } else {
-      const home = this.homes[this.body.kinds ? this.kind : 0], near = this.body.near ?? 0.45, c = p ? p.middle.clone().addScaledVector(p.away, this.apart) : home.c.clone(), whole = Math.max(home.r, ...(this.apart ? this.pieces : []).map((x) => x.middle.clone().addScaledVector(x.away, this.apart).length() + x.r * Math.min(1, this.apart * 9)));
+      const home = this.homes[this.body.kinds ? this.kind : 0], near = this.body.near ?? 0.45, c = p ? p.middle.clone().addScaledVector(p.away, this.apart) : home.c.clone(), whole = Math.max(this.open > 0.35 ? home.all : home.r, ...(this.apart ? this.pieces : []).map((x) => x.middle.clone().addScaledVector(x.away, this.apart).length() + x.r * Math.min(1, this.apart * 9)));
       // A part is shown with some of what is around it, so the learner knows where it is.
       far = fit(p ? Math.min(whole, Math.max(p.r * 1.9, whole * near)) : whole) * 1.08; to = home.c.clone().lerp(c, near >= 1 ? 0 : p && p.r > whole * 0.7 ? 0.3 : 0.9); c.sub(home.c);
       out = this.open > 0.35 ? this.face.clone().add(V(0.28, 0.22, 0.1)) : this.body.view ? V(...this.body.view) : c.length() > 0.2 && this.apart < 0.3 ? V(c.x, c.y * 0.6 + 0.15, c.z + R * 0.55) : V(0.35, 0.3, 1);
