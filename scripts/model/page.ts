@@ -13,6 +13,8 @@ import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BODIES, rest, settle, type Move } from '../../shared/play/bodies.ts';
 import { APART, OPEN, TURNS, ZOOM, type Body } from '../../shared/play/card.ts';
 import { viewer, type Viewer } from '../../src/play/viewer.ts';
+import { MeshoptEncoder } from 'meshoptimizer/encoder';
+import { order, pack, round } from './pack.ts';
 
 const send = async (name: string, body: BodyInit) => { const r = await fetch(`/save/${encodeURIComponent(name)}`, { method: 'POST', body }); if (!r.ok) throw new Error(`Could not save ${name}.`); };
 const triangles = (g: THREE.BufferGeometry) => Math.round((g.index?.count ?? g.attributes.position.count) / 3);
@@ -40,7 +42,7 @@ function standard(m: THREE.Material): THREE.Material {
 }
 
 async function make(url: string, id: string, o: { turn: number[]; triangles: number; texture: number }) {
-  const f = await open(url), top = new THREE.Group(), turned = new THREE.Group(); await MeshoptSimplifier.ready;
+  const f = await open(url), top = new THREE.Group(), turned = new THREE.Group(); await MeshoptSimplifier.ready; await MeshoptEncoder.ready;
   turned.rotation.set(...(o.turn.map((d) => (d * Math.PI) / 180) as [number, number, number])); turned.name = 'turned'; top.name = id; top.add(turned.add(f.scene));
   const drop: THREE.Object3D[] = []; f.scene.traverse((x) => { if ((x as THREE.Light).isLight || (x as THREE.Camera).isCamera || (x as THREE.Line).isLine || (x as THREE.Points).isPoints) drop.push(x); }); drop.forEach((x) => x.removeFromParent());
   const all = meshes(f.scene), before = all.reduce((n, m) => n + triangles(m.geometry), 0), share = Math.min(1, o.triangles / before), done = new Map<string, THREE.BufferGeometry>(), taken = new Set<string>();
@@ -67,10 +69,11 @@ async function make(url: string, id: string, o: { turn: number[]; triangles: num
       }
       if (!g.attributes.normal) g.computeVertexNormals();
     }
-    done.set(key, g); m.geometry = g;
+    g = order(g); done.set(key, g); m.geometry = g;
   }
-  const glb = (await new GLTFExporter().parseAsync(top, { binary: true, animations: f.animations, maxTextureSize: o.texture })) as ArrayBuffer;
-  await send(`${id}.glb`, glb); return { before, after: all.reduce((n, m) => n + triangles(m.geometry), 0), bytes: glb.byteLength };
+  const after = all.reduce((n, m) => n + triangles(m.geometry), 0); round(all, new Set(f.animations.flatMap((c) => c.tracks.map((t) => THREE.PropertyBinding.parseTrackName(t.name).nodeName))));
+  const glb = await pack((await new GLTFExporter().parseAsync(top, { binary: true, animations: f.animations, maxTextureSize: o.texture })) as ArrayBuffer);
+  await send(`${id}.glb`, glb as BodyInit); return { before, after, bytes: glb.byteLength };
 }
 
 /** A card for a file that has none yet: every shape is a part. */

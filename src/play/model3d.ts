@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Body, Clip } from '../../shared/play/card.ts';
 import type { Viewer } from './viewer.ts';
@@ -48,7 +49,7 @@ export class Model3D implements Viewer {
   }
 
   async load() {
-    const file = await new GLTFLoader().loadAsync(this.body.file), all = file.scene, fit = new THREE.Group(); fit.add(all); this.scene.add(fit);
+    const file = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(this.body.file), all = file.scene, fit = new THREE.Group(); fit.add(all); this.scene.add(fit);
     const wanted = this.body.clips?.map((c) => c.file) ?? (this.body.clip ? [this.body.clip] : null), clips = file.animations.filter((c) => !wanted || wanted.includes(c.name));
     for (const w of wanted ?? []) if (!clips.some((c) => c.name === w)) throw new Error(`The model has no animation called ${w}. It has: ${file.animations.map((c) => c.name).join(', ') || 'none'}.`);
     if (clips.length) {
