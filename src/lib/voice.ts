@@ -58,11 +58,12 @@ export class Voice {
   /** The shape of the speaker's lips. Shut until there is something to hear. */
   get mouth(): Lips { return this.stopNow && this.sounding && !this.audio.paused ? this.lips.shape() : SHUT; }
 
-  /** `onStart` is called when the line is first heard, not when it is asked for. */
+  /** `onStart` is called when the line is first heard, not when it is asked for. It fails when nothing could be heard at all, so that nobody goes on as if it had been said. */
   async play(text: string, speed: number, onStart: () => void): Promise<'ended' | 'stopped'> {
     this.stop();
-    let done!: (how: 'ended' | 'stopped') => void;
-    const result = new Promise<'ended' | 'stopped'>((r) => { done = r; });
+    let done!: (how: 'ended' | 'stopped') => void, mute!: (e: Error) => void;
+    const result = new Promise<'ended' | 'stopped'>((r, no) => { done = r; mute = no; });
+    result.catch(() => {});
     const mine = this.stopNow = () => { if (this.stopNow === mine) this.stopNow = null; this.audio.pause(); done('stopped'); };
     // What has to be said now is fetched before anything that was only being prepared, and it starts before the whole of it is there.
     const get = () => { const c = this.clip(text), k = this.queue.findIndex((x) => x.text === text); if (k >= 0) { this.queue.unshift(...this.queue.splice(k, 1)); this.go(); } return Promise.race([c.whole, c.live]); };
@@ -77,9 +78,10 @@ export class Voice {
     this.audio.onplaying = () => { if (this.stopNow !== mine) return; this.sounding = true; this.lips.follow(this.audio); start(); };
     this.audio.src = url;
     this.speed(speed);
-    const over = () => { start(); if (this.stopNow === mine) { this.stopNow = null; done('ended'); } };
+    const over = () => { if (this.stopNow !== mine) return; this.stopNow = null; if (this.sounding) done('ended'); else mute(new Error('No sound came.')); };
     this.audio.onended = this.audio.onerror = over;
-    const begin = () => this.audio.play().catch(() => { if (this.stopNow === mine) mine(); });
+    // A browser that wants a tap first is not a broken clip.
+    const begin = () => this.audio.play().catch((e) => { if (this.stopNow === mine) { if (e?.name === 'NotAllowedError') mine(); else over(); } });
     if (url.startsWith('blob:')) await begin();
     else {
       // If playing it early doesn't work, the finished clip is played instead.

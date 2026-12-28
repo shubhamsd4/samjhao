@@ -48,6 +48,8 @@ export interface State {
   mic: 'asking' | 'on' | 'blocked' | 'offline';
   /** With no internet the lesson waits, and goes on where it was. */
   net: 'ok' | 'slow' | 'down';
+  /** The teacher's voice doesn't come, though the internet is there. Lines are shown long enough to read. */
+  noVoice: boolean;
   outcomes: Record<number, Outcome>;
   error: string;
   /** Something went wrong just now, shown on the screen for a moment. It is never spoken. */
@@ -128,7 +130,7 @@ export function pieces(line: Line): Line[] {
 export class Tutor {
   state: State = {
     lesson: null, building: true, view: { kind: 'prep' }, mode: 'wait', caption: '', heard: '', focus: [], reached: 0, own: false,
-    paused: false, muted: false, speed: 1, captions: true, mic: 'asking', net: 'ok', outcomes: {}, error: '', notice: '', pictures: {}, photos: {}, camera: false, holding: false, care: null, help: null, guess: null,
+    paused: false, muted: false, speed: 1, captions: true, mic: 'asking', net: 'ok', noVoice: false, outcomes: {}, error: '', notice: '', pictures: {}, photos: {}, camera: false, holding: false, care: null, help: null, guess: null,
   };
   private listeners = new Set<() => void>();
   private time: Timing;
@@ -736,7 +738,7 @@ export class Tutor {
       if (this.skipLine) { this.skipLine = false; return false; }
       this.saying = line.say;
       this.set({ caption: line.caption, mode: 'speak' });
-      const how = await this.voice.play(line.say, this.state.speed, () => this.look(line)).catch(() => 'silent' as const);
+      const how = await this.voice.play(line.say, this.state.speed, () => this.heardLine(line)).catch(() => 'silent' as const);
       if (how === 'silent' && tries++ < 5 && await this.reconnect(line)) continue;
       if (how !== 'stopped') { await this.clear(); this.enough = false; return true; }
       await this.clear();
@@ -1154,7 +1156,7 @@ export class Tutor {
       if (mine !== this.turn || this.closed) throw new Stale();
       this.saying = line.say;
       this.set({ mode: 'speak', caption: line.caption });
-      const how = await this.voice.play(line.say, this.state.speed, () => this.look(line)).catch(() => 'silent' as const);
+      const how = await this.voice.play(line.say, this.state.speed, () => this.heardLine(line)).catch(() => 'silent' as const);
       if (how === 'silent' && tries++ < 5 && await this.reconnect(line)) continue;
       if (mine !== this.turn || this.closed) throw new Stale();
       // Only a pause says the line again. If something else cut it off, that is what should be heard.
@@ -1688,9 +1690,18 @@ export class Tutor {
   toggleCaptions() { this.set({ captions: !this.state.captions }); }
   setMic(mic: State['mic']) { this.set({ mic }); }
   setNet(net: State['net']) { if (net !== this.state.net) { if (this.state.net === 'down') this.heardAt = Date.now(); this.set({ net }); } }
+  /** The line can be heard, so the voice is there. */
+  private heardLine(line: Line) { if (this.state.noVoice) this.set({ noVoice: false }); this.look(line); }
   /** A line without sound: on a bad connection it is said again once that is over. True when it should be. */
   private async reconnect(line: Line): Promise<boolean> {
-    if (this.state.net === 'ok') { this.look(line); await this.rest(1500 + line.caption.length * 45); return false; }
+    if (this.state.net === 'ok') {
+      // They read it instead: as long as saying it would take, unless something else comes up.
+      this.set({ noVoice: true }); this.look(line);
+      const turn = this.turn; let read = false;
+      const t = setTimeout(() => { read = true; this.set({}); }, (1500 + line.caption.length * 70) / this.state.speed);
+      try { await this.until(() => read || this.closed || !!this.jump || this.turn !== turn); } finally { clearTimeout(t); }
+      return false;
+    }
     while (this.state.net === 'down' && !this.closed) await this.changed.promise;
     return true;
   }

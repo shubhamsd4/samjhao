@@ -96,12 +96,12 @@ export function Live({ session, home, menu, self }: { session: Session; home: ()
         <div className="words">
           {typing || noMic ? (
             <form onSubmit={(e) => { e.preventDefault(); const f = field.current!; if (f.value.trim()) tutor.type(f.value); f.value = ''; setTyping(false); }}>
-              {noMic && s.captions && <div className="caption" aria-live="polite">{caption}</div>}
+              {noMic && (s.captions || s.noVoice) && <div className="caption" aria-live="polite">{caption}</div>}
               <input ref={field} className="typing" onInput={() => session.tutor.typing()} aria-label={t.typeLabel} placeholder={t.typeHere} onBlur={() => setTyping(false)} onKeyDown={(e) => { if (e.key === 'Escape') setTyping(false); }} />
             </form>
-          ) : (s.captions || listening) && <div className="caption" aria-live="polite">{caption}</div>}
+          ) : (s.captions || listening || s.noVoice) && <div className="caption" aria-live="polite">{caption}</div>}
           {s.help && <Helplines who={s.help} />}
-          <div className={s.net === 'ok' || s.paused ? 'hint' : 'hint net'} role="status">{s.net !== 'ok' && !s.paused ? (s.net === 'down' ? t.netDown : t.netSlow) : t.told(s.error || s.notice) || hint(s, t, noMic)}</div>
+          <div className={s.net === 'ok' || s.paused ? 'hint' : 'hint net'} role="status">{s.net !== 'ok' && !s.paused ? (s.net === 'down' ? t.netDown : t.netSlow) : t.told(s.error || s.notice) || (s.noVoice && !s.paused && !listening ? t.noVoice : hint(s, t, noMic))}</div>
         </div>
         <SelfView tutor={tutor} t={t} />
         <div className="controls">
