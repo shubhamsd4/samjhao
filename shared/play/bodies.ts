@@ -1,10 +1,11 @@
 /** The library of 3D models. A model is kept here once and used in every lesson: a file in public/models and a card in shared/play/models. */
 import type { Lang } from '../languages.ts';
 import type { Body } from './card.ts';
+import { BODY } from './models/body.ts';
 import { HEART } from './models/heart.ts';
 export type { Body, Knob, Part } from './card.ts';
 
-export const BODIES: Record<string, Body> = { heart: HEART };
+export const BODIES: Record<string, Body> = { heart: HEART, body: BODY };
 
 /** The model a text is about, if the library has one. */
 export const bodyFor = (text: string): Body | null => { const has = new Set(text.normalize('NFC').toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? []); return Object.values(BODIES).find((b) => b.words.some((w) => has.has(w.normalize('NFC'))) || [...has].some((h) => b.stems.some((w) => h.startsWith(w.normalize('NFC'))))) ?? null; };
