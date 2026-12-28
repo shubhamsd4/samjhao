@@ -84,3 +84,18 @@ test('the best angle of a part is only where the learner begins: an angle that i
   const b = { ...BODIES.heart, knobs: [...BODIES.heart.knobs, { id: 'zoom', label: '', min: 50, max: 400, value: 100, unit: '%', means: '', free: true }], best: { lv: { open: 40, turn: 30, zoom: 200 } } }, s = settle(b, [note(b, 'lv'), note(b, 'lv turn=90 zoom=100'), note(b, 'lv open=100'), note(b, 'rv'), note(b, 'lv turn=-90')]);
   expect(s.map((x) => [x.at.open, x.at.turn, x.at.zoom])).toEqual([[40, 30, 200], [40, 90, 100], [40, 90, 100], [40, undefined, undefined], [40, -90, 200]]);
 });
+
+test('every movement is in the file, and what it uses are parts of the model', () => {
+  for (const b of Object.values(BODIES)) { const f = fs.readFileSync(path.join(import.meta.dirname, '../public', b.file)), names = (JSON.parse(f.toString('utf8', 20, 20 + f.readUInt32LE(12))).animations ?? []).map((a: any) => a.name), ids = b.parts.map((p) => p.id); expect(b.knobs.some((k) => k.id === 'move')).toBe(!!b.clips); for (const c of b.clips ?? []) { expect(names).toContain(c.file); expect(c.id).toMatch(/^[a-z]+$/); for (const p of [...(c.uses ?? []), ...(c.helps ?? [])]) expect(ids).toContain(p); } }
+});
+test('the teacher chooses a movement by its name or number, and it starts afresh', () => {
+  const b = BODIES.muscles; expect(note(b, 'whole move=pushup').set).toEqual([{ id: 'move', to: 2 }]); expect(note(b, 'whole move=1.4').set).toEqual([{ id: 'move', to: 1 }]); expect(note(b, 'whole move=99').set[0].to).toBe(b.clips!.length); expect(note(b, 'whole move=dance').set).toEqual([]);
+  const s = settle(b, [note(b, 'whole move=squat turn=90'), note(b, 'whole moment=50 speed=0'), note(b, 'whole move=pushup'), note(b, 'quads')]);
+  expect(s.map((x) => [x.at.move, x.at.turn, x.at.moment, x.at.speed])).toEqual([[1, 90, undefined, 100], [1, 90, 50, 0], [2, undefined, undefined, 100], [2, undefined, undefined, 100]]);
+  expect(sheet(b)).toContain('1: a squat, which uses quads, glutes'); expect(bodyFor('Squat dikhao')?.id).toBe('muscles'); expect(bodyFor('தசைகள் எப்படி வேலை செய்கின்றன')?.id).toBe('muscles');
+});
+test('a muscle is never lit in a model that has only its skeleton left', () => {
+  const b = BODIES.muscles; expect(settle(b, [note(b, 'bones move=squat'), note(b, 'biceps')]).map((x) => x.at.open)).toEqual([100, 0]);
+});
+test.each(['Car ka engine kaise kaam karta hai?', 'How a petrol engine works', 'इंजन कैसे काम करता है', 'গাড়ির ইঞ্জিন', 'கார் இன்ஜின் எப்படி வேலை செய்கிறது', 'కారు ఇంజిన్ ఎలా పనిచేస్తుంది', 'गाडीचं इंजिन कसं चालतं', 'કારનું એન્જિન', 'ಕಾರಿನ ಎಂಜಿನ್ ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ', 'കാറിന്റെ എഞ്ചിൻ', 'ਕਾਰ ਦਾ ਇੰਜਣ', 'କାର ଇଞ୍ଜିନ କିପରି କାମ କରେ'])('the engine is found in: %s', (x) => { expect(bodyFor(x)?.id).toBe('engine'); });
+test('other engines are left alone', () => { for (const x of ['Search engine', 'Bhaap ka engine aur railway', 'The steam engine']) expect(bodyFor(x)).toBeNull(); });

@@ -56,7 +56,8 @@ async function make(url: string, id: string, o: { turn: number[]; triangles: num
     for (const x of mats) if (!x.transparent && !x.alphaTest) for (const v of Object.values(x)) if (v instanceof THREE.Texture) v.userData.mimeType = 'image/jpeg';
     const key = `${m.geometry.uuid} ${pictures}`; if (done.has(key)) { m.geometry = done.get(key)!; continue; }
     let g = m.geometry.clone(); g.deleteAttribute('tangent'); for (const n of ['uv1', 'uv2', 'uv3']) g.deleteAttribute(n); if (!pictures) g.deleteAttribute('uv');
-    const still = !(m as THREE.SkinnedMesh).isSkinnedMesh && !Object.keys(g.morphAttributes).length && !g.groups.length && !(g.attributes.position as any).isInterleavedBufferAttribute;
+    // A skin over a skeleton can be shrunk too: every point that stays keeps its own bones.
+    const still = !Object.keys(g.morphAttributes).length && !g.groups.length && !(g.attributes.position as any).isInterleavedBufferAttribute;
     if (still) {
       if (!g.index) g = mergeVertices(g, 1e-5);
       if (share < 1 && triangles(g) > 200) {
@@ -106,6 +107,7 @@ async function see(what: string, name: string) {
   const add = (title: string, m: Move) => { const s = settle(b, [m], plain)[0]; shots.push({ title, c: shoot(v, { title, ...s }) }); };
   add('front', go('', { turn: 0, tilt: 0 })); add('its left side (turn 90)', go('', { turn: 90, tilt: 0 })); add('back (turn 180)', go('', { turn: 180, tilt: 0 })); add('from above (tilt 80)', go('', { turn: 0, tilt: 80 }));
   if (has('open')) add('open 100', go('', { open: 100 })); if (has('apart')) add('apart 100', go('', { apart: 100 })); if (has('moment')) for (const m of [0, 25, 50, 75]) add(`moment ${m}`, go('', { moment: m }));
+  if (has('move')) b.clips?.forEach((c, i) => [0, 50].forEach((moment) => add(`move ${i + 1} (${c.id}), moment ${moment}`, go('', { move: i + 1, moment }))));
   for (const p of b.parts) {
     const at = settle(b, [go(p.id)], plain)[0], s = { ...at, at: { ...at.at, moment: 0, ...(has('beat') ? { beat: 0 } : {}) } }, title = `${p.id}: ${p.en}`, lit = shoot(v, { title, ...s }), dot = v.spot(p.id);
     // The same view without the light. What differs is what the learner sees of this part.
