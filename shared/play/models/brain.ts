@@ -1,0 +1,47 @@
+import { APART, OPEN, TURNS, ZOOM, type Body } from '../card.ts';
+
+const LOBES = ['frontal', 'parietal', 'temporal', 'occipital'];
+export const BRAIN: Body = {
+  id: 'brain',
+  words: ['nervous system', 'brain', 'brains', 'cerebrum', 'cerebellum', 'cerebral', 'brainstem', 'hippocampus', 'thalamus', 'hypothalamus', 'pituitary', 'dimaag', 'dimag', 'dimaagh', 'mastishk', 'ब्रेन', 'ਬ੍ਰੇਨ'],
+  stems: ['दिमाग', 'मस्तिष्क', 'मेंदू', 'মস্তিষ্ক', 'মগজ', 'மூளை', 'మెదడ', 'మస్తిష్క', 'મગજ', 'ಮೆದುಳ', 'തലച്ചോ', 'മസ്തിഷ്ക', 'ਦਿਮਾਗ', 'ମସ୍ତିଷ୍କ'],
+  inside: ['callosum', 'thalamus', 'hypothalamus', 'pituitary', 'hippocampus', 'whitematter'],
+  best: {
+    frontal: { turn: 45, tilt: 15 }, parietal: { turn: 110, tilt: 35 }, temporal: { turn: 85, tilt: 0 }, occipital: { turn: 140, tilt: 10 }, cerebellum: { turn: 125, tilt: -5 }, brainstem: { turn: 80, tilt: -10 }, pituitary: { open: 100, apart: 0 },
+    callosum: { open: 100, apart: 0 }, thalamus: { open: 100, apart: 0 }, hypothalamus: { open: 100, apart: 0 }, hippocampus: { open: 0, apart: 0, turn: 60, tilt: 20 }, whitematter: { open: 0, apart: 0, turn: 70, tilt: 20 },
+  },
+  clears: { hippocampus: [...LOBES, 'whitematter', 'callosum'], whitematter: LOBES },
+  cut: [1, 0, 0], view: [1, 0.35, 0.55],
+  away: { frontal: [0, 0.015, 0.06], parietal: [0, 0.065, -0.01], temporal: [0, -0.035, 0.03], occipital: [0, 0.01, -0.065], cerebellum: [0, -0.05, -0.05], brainstem: [0, -0.085, 0], callosum: [0, 0, 0], thalamus: [0, 0, 0], hypothalamus: [0, 0, 0], pituitary: [0, -0.07, 0.03], hippocampus: [0, 0, 0], whitematter: [0, 0, 0] },
+  name: 'Dimaag', ask: 'Dimaag ka kaun sa hissa kya kaam karta hai?', file: '/models/brain.glb',
+  credit: 'BodyParts3D, © The Database Center for Life Science', source: 'https://github.com/slorksmo/Human-Atlas', licence: 'CC BY 4.0', changed: 'fits',
+  parts: [
+    { id: 'frontal', name: 'Frontal lobe (aage)', en: 'frontal lobe', nodes: ['frontal'] },
+    { id: 'parietal', name: 'Parietal lobe (upar)', en: 'parietal lobe', nodes: ['parietal'] },
+    { id: 'temporal', name: 'Temporal lobe (kaan ke paas)', en: 'temporal lobe', nodes: ['temporal'] },
+    { id: 'occipital', name: 'Occipital lobe (peeche)', en: 'occipital lobe', nodes: ['occipital'] },
+    { id: 'cerebellum', name: 'Cerebellum', en: 'cerebellum', nodes: ['cerebellum'] },
+    { id: 'brainstem', name: 'Brain stem', en: 'brain stem', nodes: ['brainstem'] },
+    { id: 'callosum', name: 'Corpus callosum', en: 'corpus callosum', nodes: ['callosum'] },
+    { id: 'thalamus', name: 'Thalamus', en: 'thalamus', nodes: ['thalamus'] },
+    { id: 'hypothalamus', name: 'Hypothalamus', en: 'hypothalamus', nodes: ['hypothalamus'] },
+    { id: 'pituitary', name: 'Pituitary gland', en: 'pituitary gland', nodes: ['pituitary'] },
+    { id: 'hippocampus', name: 'Hippocampus', en: 'hippocampus', nodes: ['hippocampus'] },
+    { id: 'whitematter', name: 'White matter', en: 'white matter', nodes: ['whitematter'] },
+  ],
+  names: {
+    hi: ['फ्रंटल लोब', 'पैराइटल लोब', 'टेम्पोरल लोब', 'ऑक्सिपिटल लोब', 'अनुमस्तिष्क', 'मस्तिष्क स्तंभ', 'कॉर्पस कैलोसम', 'थैलेमस', 'हाइपोथैलेमस', 'पीयूष ग्रंथि', 'हिप्पोकैम्पस', 'श्वेत पदार्थ'],
+    bn: ['ফ্রন্টাল লোব', 'প্যারাইটাল লোব', 'টেম্পোরাল লোব', 'অক্সিপিটাল লোব', 'লঘুমস্তিষ্ক', 'মস্তিষ্ককাণ্ড', 'করপাস ক্যালোসাম', 'থ্যালামাস', 'হাইপোথ্যালামাস', 'পিটুইটারি গ্রন্থি', 'হিপোক্যাম্পাস', 'শ্বেত পদার্থ'],
+    ta: ['முன்மூளை மடல்', 'உச்சி மடல்', 'பக்க மடல்', 'பின் மடல்', 'சிறுமூளை', 'மூளைத்தண்டு', 'கார்பஸ் கலோசம்', 'தலாமஸ்', 'ஹைப்போதலாமஸ்', 'பிட்யூட்டரி சுரப்பி', 'ஹிப்போகேம்பஸ்', 'வெண்பொருள்'],
+    te: ['ఫ్రంటల్ లోబ్', 'పెరైటల్ లోబ్', 'టెంపోరల్ లోబ్', 'ఆక్సిపిటల్ లోబ్', 'చిన్న మెదడు', 'మెదడు కాండం', 'కార్పస్ కెలోసం', 'థాలమస్', 'హైపోథాలమస్', 'పిట్యూటరీ గ్రంథి', 'హిప్పోక్యాంపస్', 'తెల్ల పదార్థం'],
+    mr: ['फ्रंटल लोब', 'पॅरायटल लोब', 'टेम्पोरल लोब', 'ऑक्सिपिटल लोब', 'लहान मेंदू', 'मेंदूचा स्तंभ', 'कॉर्पस कॅलोसम', 'थॅलॅमस', 'हायपोथॅलॅमस', 'पिट्यूटरी ग्रंथी', 'हिप्पोकॅम्पस', 'पांढरा भाग'],
+    gu: ['ફ્રન્ટલ લોબ', 'પેરાઇટલ લોબ', 'ટેમ્પોરલ લોબ', 'ઑક્સિપિટલ લોબ', 'નાનું મગજ', 'મગજનું થડ', 'કોર્પસ કેલોસમ', 'થેલેમસ', 'હાઇપોથેલેમસ', 'પિટ્યુટરી ગ્રંથિ', 'હિપ્પોકેમ્પસ', 'શ્વેત દ્રવ્ય'],
+    kn: ['ಫ್ರಂಟಲ್ ಲೋಬ್', 'ಪೆರೈಟಲ್ ಲೋಬ್', 'ಟೆಂಪೊರಲ್ ಲೋಬ್', 'ಆಕ್ಸಿಪಿಟಲ್ ಲೋಬ್', 'ಕಿರುಮೆದುಳು', 'ಮೆದುಳಿನ ಕಾಂಡ', 'ಕಾರ್ಪಸ್ ಕ್ಯಾಲೋಸಮ್', 'ಥಾಲಮಸ್', 'ಹೈಪೋಥಾಲಮಸ್', 'ಪಿಟ್ಯುಟರಿ ಗ್ರಂಥಿ', 'ಹಿಪ್ಪೊಕ್ಯಾಂಪಸ್', 'ಬಿಳಿ ದ್ರವ್ಯ'],
+    ml: ['ഫ്രണ്ടൽ ലോബ്', 'പരൈറ്റൽ ലോബ്', 'ടെമ്പറൽ ലോബ്', 'ഓക്സിപിറ്റൽ ലോബ്', 'സെറിബെല്ലം', 'മസ്തിഷ്കകാണ്ഡം', 'കോർപ്പസ് കലോസം', 'തലാമസ്', 'ഹൈപ്പോതലാമസ്', 'പിറ്റ്യൂട്ടറി ഗ്രന്ഥി', 'ഹിപ്പോകാമ്പസ്', 'വൈറ്റ് മാറ്റർ'],
+    pa: ['ਫਰੰਟਲ ਲੋਬ', 'ਪੈਰਾਈਟਲ ਲੋਬ', 'ਟੈਂਪੋਰਲ ਲੋਬ', 'ਔਕਸੀਪੀਟਲ ਲੋਬ', 'ਛੋਟਾ ਦਿਮਾਗ', 'ਦਿਮਾਗ ਦਾ ਤਣਾ', 'ਕਾਰਪਸ ਕੈਲੋਸਮ', 'ਥੈਲੇਮਸ', 'ਹਾਈਪੋਥੈਲੇਮਸ', 'ਪਿਟਿਊਟਰੀ ਗ੍ਰੰਥੀ', 'ਹਿੱਪੋਕੈਂਪਸ', 'ਚਿੱਟਾ ਪਦਾਰਥ'],
+    od: ['ଫ୍ରଣ୍ଟାଲ୍ ଲୋବ୍', 'ପାରାଇଟାଲ୍ ଲୋବ୍', 'ଟେମ୍ପୋରାଲ୍ ଲୋବ୍', 'ଅକ୍ସିପିଟାଲ୍ ଲୋବ୍', 'ଅନୁମସ୍ତିଷ୍କ', 'ମସ୍ତିଷ୍କ କାଣ୍ଡ', 'କର୍ପସ୍ କାଲୋସମ୍', 'ଥାଲାମସ୍', 'ହାଇପୋଥାଲାମସ୍', 'ପିଟୁଇଟାରୀ ଗ୍ରନ୍ଥି', 'ହିପୋକାମ୍ପସ୍', 'ଶ୍ୱେତ ପଦାର୍ଥ'],
+  },
+  knobs: [{ ...OPEN, means: 'how far the left half is cut away: 0 is the whole brain, 100 is cut between its two halves and shows the deep parts' }, APART, ...TURNS, ZOOM],
+  facts: 'The colours only tell the parts apart: a living brain is pinkish grey. The four lobes together are the cerebrum, in two halves; each half mostly runs the other side of the body. Frontal: planning, deciding, speaking, and at its back edge moving the body. Parietal: touch and where things are. Temporal: hearing, understanding words, memory. Occipital, at the back: seeing. All lobes work together on almost everything. Cerebellum: balance and smooth movement. Brain stem (midbrain, pons, medulla): breathing, heartbeat, swallowing, without our thinking of it; it goes on into the spinal cord. Corpus callosum: the bridge of nerve fibres between the two halves. Thalamus: passes on almost all messages from the senses. Hypothalamus: hunger, thirst, body heat; it guides the pituitary gland, which makes hormones. Hippocampus: makes new memories. White matter: the wiring under the thin grey surface. Lighting the hippocampus or the white matter takes the lobes away by itself. Pulled apart, the deep parts stay inside the white matter. Nothing moves in this model. Not in it: nerve cells, signals, skull, blood vessels, the insula, the spinal cord and the nerves of the body.',
+  tries: ['Yaadein kahan banti hain?', 'Dimaag ko beech se kaat kar dikhao', 'Dekhne ka kaam kaun sa hissa karta hai?', 'Sab hisse alag karke dikhao'],
+};

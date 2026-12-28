@@ -2,10 +2,12 @@
 import type { Lang } from '../languages.ts';
 import type { Body } from './card.ts';
 import { BODY } from './models/body.ts';
+import { BRAIN } from './models/brain.ts';
+import { EYE } from './models/eye.ts';
 import { HEART } from './models/heart.ts';
 export type { Body, Knob, Part } from './card.ts';
 
-export const BODIES: Record<string, Body> = { heart: HEART, body: BODY };
+export const BODIES: Record<string, Body> = { heart: HEART, body: BODY, brain: BRAIN, eye: EYE };
 
 /** The model a text is about, if the library has one. An entry of several words needs all of them, in any order, and wins over single words. */
 export const bodyFor = (text: string): Body | null => {
