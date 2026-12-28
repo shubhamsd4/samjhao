@@ -25,7 +25,7 @@ export default function Model({ body, show, title, lang }: { body: string; show?
   const lit = picked && picked.on === show ? picked.part : show?.part ?? '', gone = (mine?.on === theirs ? mine.hide : show?.hide ?? []).filter((p) => p !== lit), away = gone.join(' ');
   const t = words(lang), b = BODIES[body], called = nameOf(b, lit, lang), part = b.parts.find((p) => p.id === lit), usual = b.knobs.find((k) => k.id === 'beat')?.value, beat = show && usual && Math.abs(show.at.beat - usual) >= 1 ? Math.round(show.at.beat) : 0, slow = show && show.at.speed > 0 && show.at.speed < 100 && show.at.moment === undefined;
   useEffect(() => {
-    let on = true, there = false, was = performance.now(), frame = 0; const el = box.current!; let k: Kept;
+    let on = true, there = false, was = performance.now(), frame = 0, right: boolean | null = null, at: { part: string; x: number; y: number } | null = null; const el = box.current!; let k: Kept;
     // A device without 3D still gets the lesson, in words.
     try { k = keep(body); } catch (e) { console.error('model:', e); setState('failed'); return; }
     const v = k.view;
@@ -37,9 +37,12 @@ export default function Model({ body, show, title, lang }: { body: string; show?
       v.frame(dt);
       const s = v.part ? v.spot(v.part) : null, n = tag.current;
       if (s && n) {
-        // The name stands beside the model, on the side of its part, with a line to it.
-        const right = s.x > el.clientWidth / 2, x = right ? el.clientWidth - n.offsetWidth - 4 : 4, y = Math.min(el.clientHeight - 60, Math.max(28, s.y - 70));
-        n.style.transform = `translate(${x}px, ${y - n.offsetHeight / 2}px)`; line.current!.setAttribute('d', `M${right ? x - 4 : x + n.offsetWidth + 4} ${y} L${s.x} ${s.y}`);
+        // The name stands beside its part, with a line to it. Where there is no room beside it, as on a phone, it goes above or below: a name must not cover what it names.
+        const W = el.clientWidth, H = el.clientHeight, w = n.offsetWidth, h = n.offsetHeight / 2, room = 28;
+        if (right === null || Math.abs(s.x - W / 2) > 24) right = s.x > W / 2;
+        const fits = right ? W - w - 4 - s.x > room : s.x - w - 4 > room, x = fits ? (right ? W - w - 4 : 4) : Math.min(W - w - 4, Math.max(4, s.x - w / 2)), y = fits ? Math.min(H - h - 8, Math.max(h + 8, s.y - 70)) : s.y > H / 2 ? h + 4 : H - h - 4;
+        const ease = at && at.part === v.part ? 1 - Math.exp(-dt * 9) : 1; at = { part: v.part, x: (at?.x ?? 0) + (x - (at?.x ?? 0)) * ease, y: (at?.y ?? 0) + (y - (at?.y ?? 0)) * ease };
+        n.style.transform = `translate(${at.x}px, ${at.y - h}px)`; line.current!.setAttribute('d', `M${Math.min(at.x + w, Math.max(at.x, s.x))} ${Math.min(at.y + h, Math.max(at.y - h, s.y))} L${s.x} ${s.y}`);
       }
     };
     frame = requestAnimationFrame(run);
