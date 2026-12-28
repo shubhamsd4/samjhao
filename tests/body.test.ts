@@ -84,3 +84,6 @@ test('the best angle of a part is only where the learner begins: an angle that i
   const b = { ...BODIES.heart, knobs: [...BODIES.heart.knobs, { id: 'zoom', label: '', min: 50, max: 400, value: 100, unit: '%', means: '', free: true }], best: { lv: { open: 40, turn: 30, zoom: 200 } } }, s = settle(b, [note(b, 'lv'), note(b, 'lv turn=90 zoom=100'), note(b, 'lv open=100'), note(b, 'rv'), note(b, 'lv turn=-90')]);
   expect(s.map((x) => [x.at.open, x.at.turn, x.at.zoom])).toEqual([[40, 30, 200], [40, 90, 100], [40, 90, 100], [40, undefined, undefined], [40, -90, 200]]);
 });
+
+test.each(['Car ka engine kaise kaam karta hai?', 'How a petrol engine works', 'इंजन कैसे काम करता है', 'গাড়ির ইঞ্জিন', 'கார் இன்ஜின் எப்படி வேலை செய்கிறது', 'కారు ఇంజిన్ ఎలా పనిచేస్తుంది', 'गाडीचं इंजिन कसं चालतं', 'કારનું એન્જિન', 'ಕಾರಿನ ಎಂಜಿನ್ ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ', 'കാറിന്റെ എഞ്ചിൻ', 'ਕਾਰ ਦਾ ਇੰਜਣ', 'କାର ଇଞ୍ଜିନ କିପରି କାମ କରେ'])('the engine is found in: %s', (x) => { expect(bodyFor(x)?.id).toBe('engine'); });
+test('other engines are left alone', () => { for (const x of ['Search engine', 'Bhaap ka engine aur railway', 'The steam engine']) expect(bodyFor(x)).toBeNull(); });

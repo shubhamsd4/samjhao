@@ -15,6 +15,12 @@ export function join(list: any[], material: (m: any) => THREE.Material): THREE.M
   return [...by].map(([m, gs]) => new THREE.Mesh(mergeGeometries(gs)!, m));
 }
 
+/** The same shapes as one single mesh, with their colours painted on. For the many small things that move: `like` gives the shine of them all. */
+export function paint(list: any[], material: (m: any) => THREE.MeshStandardMaterial, like: THREE.MeshStandardMaterial): THREE.Mesh {
+  const all = join(list, material).map((m) => { const g = m.geometry, c = (m.material as THREE.MeshStandardMaterial).color, n = g.attributes.position.count; g.setAttribute('color', new THREE.BufferAttribute(new Uint16Array(Array.from({ length: n }, () => [c.r, c.g, c.b].map((x) => Math.round(x * 65535))).flat()), 3, true)); return g; });
+  return new THREE.Mesh(mergeGeometries(all)!, like);
+}
+
 /** Films the movement: `set(t)` puts everything where it is at t, from 0 to 1. Only what moves is kept. */
 export function record(name: string, seconds: number, frames: number, list: THREE.Object3D[], set: (t: number) => void): THREE.AnimationClip {
   const times = Array.from({ length: frames + 1 }, (_, i) => (i / frames) * seconds), all = list.map(() => ({ position: [] as number[], quaternion: [] as number[], scale: [] as number[] }));
