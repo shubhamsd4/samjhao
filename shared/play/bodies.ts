@@ -32,6 +32,7 @@ import { DAYNIGHT } from './models/daynight.ts';
 import { SEASONS } from './models/seasons.ts';
 import { SOLAR } from './models/solarsystem.ts';
 import { PRISM } from './models/prism.ts';
+import { SOUND } from './models/sound.ts';
 import { LENS } from './models/lens.ts';
 export type { Body, Clip, Kind, Knob, Part } from './card.ts';
 
@@ -62,6 +63,7 @@ export const BODIES: Record<string, Body> = {
   honeybee: HONEYBEE,
   flower: FLOWER,
   lens: LENS,
+  sound: SOUND,
   states: STATES,
   atom: ATOM,
   twocircuits: TWOCIRCUITS,
