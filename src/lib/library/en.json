@@ -34,7 +34,9 @@
   "electricity": "Electricity",
   "machines": "Machines",
   "matter": "Matter",
+  "reactions": "Reactions",
   "shapes": "Shapes",
+  "numbers": "Numbers",
   "hardware": "Hardware"
  },
  "lessons": {
@@ -247,6 +249,48 @@
    "Why is it hot in June in India?",
    "Is it summer because the Earth is nearer the Sun?",
    "When it is summer here, what is it in Australia?"
+  ],
+  "periodic": [
+   "Periodic table",
+   "Why are the elements arranged like this?",
+   "Where is gold?",
+   "Why are elements in one column alike?",
+   "Which elements are gases?"
+  ],
+  "bond": [
+   "How bonds form",
+   "How do atoms join each other?",
+   "How is salt formed?",
+   "What does sharing electrons mean?",
+   "What happens when a bond breaks?"
+  ],
+  "acid": [
+   "Acids and bases",
+   "Why is lemon sour and soap slippery?",
+   "How does litmus change colour?",
+   "What happens if you mix the two?",
+   "Why is there acid in the stomach?"
+  ],
+  "fractions": [
+   "Fractions",
+   "Which is bigger, a half or a quarter?",
+   "Cut a pizza into 8 pieces",
+   "Why are 1/2 and 2/4 equal?",
+   "How do you add two fractions?"
+  ],
+  "graph": [
+   "Graphs",
+   "What does a line on a graph tell you?",
+   "What are x and y?",
+   "When is the line straight?",
+   "How do you read a cricket run graph?"
+  ],
+  "angles": [
+   "Angles",
+   "Where do you see a 90 degree angle?",
+   "How do you measure an angle?",
+   "Add up the angles of a triangle",
+   "How many degrees are there in a clock face?"
   ]
  }
 }

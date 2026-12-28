@@ -34,7 +34,9 @@
   "electricity": "Bijli",
   "machines": "Machine",
   "matter": "Matter",
+  "reactions": "Reactions",
   "shapes": "Shapes",
+  "numbers": "Numbers",
   "hardware": "Hardware"
  },
  "lessons": {
@@ -247,6 +249,48 @@
    "June mein garmi kyun hoti hai?",
    "Kya garmi mein Dharti Suraj ke paas hoti hai?",
    "Jab yahan garmi hai, tab Australia mein kya hota hai?"
+  ],
+  "periodic": [
+   "Periodic table",
+   "Elements ko aise kyun sajaya gaya hai?",
+   "Sona kahan hai?",
+   "Ek column ke elements milte-julte kyun hain?",
+   "Gas wale elements kaunse hain?"
+  ],
+  "bond": [
+   "Bond kaise banta hai",
+   "Atom ek doosre se judte kaise hain?",
+   "Namak kaise banta hai?",
+   "Electron baantna kya hota hai?",
+   "Bond tootne par kya hota hai?"
+  ],
+  "acid": [
+   "Acid aur base",
+   "Nimbu khatta aur sabun chikna kyun hota hai?",
+   "Litmus ka rang kaise badalta hai?",
+   "Dono ko milao toh kya hoga?",
+   "Pet mein acid kyun hota hai?"
+  ],
+  "fractions": [
+   "Bhinn (fractions)",
+   "Aadha aur ek chauthai mein bada kaun?",
+   "Pizza ko 8 hisson mein kaato",
+   "1/2 aur 2/4 barabar kyun hain?",
+   "Do bhinn kaise jodte hain?"
+  ],
+  "graph": [
+   "Graph",
+   "Graph par ek line kya batati hai?",
+   "x aur y kya hain?",
+   "Line seedhi kab hoti hai?",
+   "Cricket ka run graph kaise padhein?"
+  ],
+  "angles": [
+   "Kon (angles)",
+   "90 degree ka kon kahan-kahan dikhta hai?",
+   "Kon ko naapte kaise hain?",
+   "Triangle ke kon jodo",
+   "Ghadi mein kitne degree hote hain?"
   ]
  }
 }

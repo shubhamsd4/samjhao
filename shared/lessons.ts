@@ -32,26 +32,40 @@ export const CARDS: Record<string, Card> = {
   computer: { year: 6, find: 'computer cpu ram', model: 'computer' },
   solids: { year: 8, find: 'solids cube cone geometry maths math ganit', model: 'solids' },
   motor: { year: 10, find: 'magnet motor electricity', model: 'motor' },
+  periodic: { year: 10, find: 'periodic table elements', model: 'periodic' },
+  bond: { year: 10, find: 'chemical bond ionic covalent', model: 'bond' },
+  acid: { year: 10, find: 'acid base ph litmus reaction', model: 'acid' },
+  fractions: { year: 6, find: 'fractions half quarter pizza', model: 'fractions' },
+  graph: { year: 9, find: 'graph coordinate algebra line', model: 'graph' },
+  angles: { year: 6, find: 'angle triangle degree geometry', model: 'angles' },
 };
 export interface Subject { id: string; /** What its shelf shows. */ first: string[]; chapters: Record<string, string[]> }
 export const SUBJECTS: Subject[] = [
-  { id: 'biology', first: ['eye', 'heart', 'butterfly', 'dna'], chapters: {
+  { id: 'biology', first: ['eye', 'heart', 'dna'], chapters: {
     body: ['heart', 'brain', 'eye', 'body', 'muscles'],
     cells: ['animalcell', 'plantcell', 'bacterium', 'dna'],
     animals: ['butterfly', 'butterflylife', 'frog', 'froglife', 'honeybee'],
     plants: ['flower'],
   } },
-  { id: 'geography', first: ['volcano', 'solarsystem', 'plates', 'seasons'], chapters: {
+  { id: 'geography', first: ['volcano', 'solarsystem'], chapters: {
     earth: ['volcano', 'plates', 'earthlayers'],
     space: ['solarsystem', 'daynight', 'seasons'],
   } },
-  { id: 'physics', first: ['engine', 'motor', 'circuit', 'twocircuits'], chapters: {
+  { id: 'physics', first: ['motor', 'engine'], chapters: {
     electricity: ['circuit', 'twocircuits', 'motor'],
     machines: ['engine'],
   } },
-  { id: 'chemistry', first: ['atom', 'molecules', 'states'], chapters: { matter: ['atom', 'molecules', 'states'] } },
-  { id: 'maths', first: ['solids'], chapters: { shapes: ['solids'] } },
-  { id: 'computer', first: ['computer'], chapters: { hardware: ['computer'] } },
+  { id: 'chemistry', first: ['acid', 'states', 'atom', 'periodic'], chapters: {
+    matter: ['atom', 'molecules', 'states', 'periodic'],
+    reactions: ['bond', 'acid'],
+  } },
+  { id: 'maths', first: ['fractions', 'angles'], chapters: {
+    shapes: ['solids', 'angles'],
+    numbers: ['fractions', 'graph'],
+  } },
+  { id: 'computer', first: ['computer'], chapters: {
+    hardware: ['computer'],
+  } },
 ];
 /** Right under the chat box. */
 export const FRONT = ['eye', 'volcano', 'solarsystem', 'atom'];
