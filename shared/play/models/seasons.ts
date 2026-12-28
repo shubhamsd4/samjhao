@@ -1,0 +1,40 @@
+import { SPEED, TURNS, ZOOM, type Body } from '../card.ts';
+
+const EARTHS = ['june', 'september', 'december', 'march'], each = (end: string) => EARTHS.map((e) => `${e}_${end}`);
+export const SEASONS: Body = {
+  id: 'seasons',
+  words: ['solstice', 'solstices', 'equinox', 'equinoxes', 'seasons earth', 'seasons change', 'seasons changing', 'seasons sun', 'seasons why', 'seasons happen', 'seasons cause', 'seasons causes', 'seasons year', 'season change', 'season earth', 'day length', 'earth tilt', 'earth tilted', 'earth revolution', 'earth revolves', 'summer winter', 'mausam badal', 'mausam badalta', 'mausam badalte', 'mausam kyun', 'mausam kyon', 'ritu', 'rituyen', 'rituein', 'ritu parivartan', 'garmi sardi', 'sardi garmi', 'prithvi parikrama', 'ऋतु', 'ऋतुएँ', 'ऋतुएं', 'ऋतुओं', 'मौसम बदलता', 'मौसम बदलते', 'मौसम परिवर्तन', 'पृथ्वी परिक्रमण', 'পৃথিবীর বার্ষিক', 'ঋতু', 'பருவகாலங்கள்', 'பருவ காலங்கள்', 'ઋતુ', 'ઋતુઓ', 'ਰੁੱਤਾਂ', 'ਰੁੱਤ', 'ଋତୁ', 'seasons', 'revolution earth'],
+  stems: ['ऋतू', 'ऋतुपरिवर्तन', 'ঋতুপরিবর্তন', 'ঋতুর', 'ঋতুচক্র', 'பருவகால', 'பருவ மாற்ற', 'రుతువు', 'ఋతువు', 'ઋતુચક્ર', 'ಋತು', 'ഋതു', 'ਰੁੱਤਾਂ ਬਦਲ', 'ଋତୁ ପରିବର୍ତ୍ତନ', 'ଋତୁଚକ୍ର', 'ঋতু', 'ઋતુ', 'ഋതുക്ക', 'ਰੁੱਤ', 'ଋତୁ'],
+  not: ['cricket', 'match', 'test', 'football', 'fashion', 'shift', 'ipl', 'padhai', 'study', 'studying', 'मैच', 'netflix', 'electron', 'electronic', 'series'],
+  inside: [],
+  name: 'Mausam kaise badalte hain', ask: 'Garmi aur sardi kyun aati hai?',
+  file: '/models/seasons.glb', credit: 'hyqzz, Solar Wanderer (MIT); pictures by Solar System Scope', source: 'https://www.solarsystemscope.com/textures/', licence: 'CC BY 4.0', changed: 'moves',
+  parts: [
+    { id: 'sun', name: 'Sooraj', en: 'Sun', nodes: ['sun'] },
+    { id: 'june', name: '21 June', en: '21 June', nodes: ['june'] },
+    { id: 'september', name: '23 September', en: '23 September', nodes: ['september'] },
+    { id: 'december', name: '22 December', en: '22 December', nodes: ['december'] },
+    { id: 'march', name: '21 March', en: '21 March', nodes: ['march'] },
+    { id: 'axis', name: 'Prithvi ka axis (dhuri)', en: "Earth's axis", nodes: each('axis') },
+    { id: 'night', name: 'Raat wala hissa', en: 'night side', nodes: each('night') },
+    { id: 'cancer', name: 'Kark rekha', en: 'Tropic of Cancer', nodes: each('cancer') },
+    { id: 'path', name: 'Prithvi ka orbit (raasta)', en: "Earth's orbit", nodes: ['path'] },
+  ],
+  names: {
+    hi: ['सूर्य', '21 जून', '23 सितंबर', '22 दिसंबर', '21 मार्च', 'पृथ्वी का अक्ष', 'रात वाला हिस्सा', 'कर्क रेखा', 'पृथ्वी की कक्षा'],
+    bn: ['সূর্য', '21 জুন', '23 সেপ্টেম্বর', '22 ডিসেম্বর', '21 মার্চ', 'পৃথিবীর অক্ষ', 'রাতের দিক', 'কর্কটক্রান্তি রেখা', 'পৃথিবীর কক্ষপথ'],
+    ta: ['சூரியன்', '21 ஜூன்', '23 செப்டம்பர்', '22 டிசம்பர்', '21 மார்ச்', 'பூமியின் அச்சு', 'இரவுப் பக்கம்', 'கடகரேகை', 'பூமியின் சுற்றுப்பாதை'],
+    te: ['సూర్యుడు', '21 జూన్', '23 సెప్టెంబర్', '22 డిసెంబర్', '21 మార్చి', 'భూమి అక్షం', 'రాత్రి వైపు', 'కర్కటరేఖ', 'భూమి కక్ష్య'],
+    mr: ['सूर्य', '21 जून', '23 सप्टेंबर', '22 डिसेंबर', '21 मार्च', 'पृथ्वीचा आस', 'रात्रीची बाजू', 'कर्कवृत्त', 'पृथ्वीची कक्षा'],
+    gu: ['સૂર્ય', '21 જૂન', '23 સપ્ટેમ્બર', '22 ડિસેમ્બર', '21 માર્ચ', 'પૃથ્વીની ધરી', 'રાતવાળો ભાગ', 'કર્કવૃત્ત', 'પૃથ્વીની ભ્રમણકક્ષા'],
+    kn: ['ಸೂರ್ಯ', '21 ಜೂನ್', '23 ಸೆಪ್ಟೆಂಬರ್', '22 ಡಿಸೆಂಬರ್', '21 ಮಾರ್ಚ್', 'ಭೂಮಿಯ ಅಕ್ಷ', 'ರಾತ್ರಿಯ ಭಾಗ', 'ಕರ್ಕಾಟಕ ಸಂಕ್ರಾಂತಿ ವೃತ್ತ', 'ಭೂಮಿಯ ಕಕ್ಷೆ'],
+    ml: ['സൂര്യൻ', '21 ജൂൺ', '23 സെപ്റ്റംബർ', '22 ഡിസംബർ', '21 മാർച്ച്', 'ഭൂമിയുടെ അച്ചുതണ്ട്', 'രാത്രിയുള്ള ഭാഗം', 'ഉത്തരായനരേഖ', 'ഭൂമിയുടെ ഭ്രമണപഥം'],
+    pa: ['ਸੂਰਜ', '21 ਜੂਨ', '23 ਸਤੰਬਰ', '22 ਦਸੰਬਰ', '21 ਮਾਰਚ', 'ਧਰਤੀ ਦਾ ਧੁਰਾ', 'ਰਾਤ ਵਾਲਾ ਪਾਸਾ', 'ਕਰਕ ਰੇਖਾ', 'ਧਰਤੀ ਦਾ ਪੰਧ'],
+    od: ['ସୂର୍ଯ୍ୟ', '21 ଜୁନ', '23 ସେପ୍ଟେମ୍ବର', '22 ଡିସେମ୍ବର', '21 ମାର୍ଚ୍ଚ', 'ପୃଥିବୀର ଅକ୍ଷ', 'ରାତି ପାଖ', 'କର୍କଟକ୍ରାନ୍ତି', 'ପୃଥିବୀର କକ୍ଷପଥ'],
+  },
+  knobs: [{ ...SPEED, means: 'how fast every Earth turns about its axis: 100 is one day in 12 seconds, 0 stands still' }, ...TURNS, ZOOM],
+  near: 0.36, glow: { sun: 0.3, june: 0.05, september: 0.05, december: 0.05, march: 0.05 }, view: [0.32, 0.62, 1],
+  best: { june: { turn: 0, tilt: 8 }, december: { turn: 0, tilt: 8 }, september: { turn: 90, tilt: 8 }, march: { turn: 90, tilt: 8 }, axis: { turn: 14, tilt: 24, zoom: 115 }, cancer: { turn: 14, tilt: 24, zoom: 115 }, night: { turn: 12, tilt: 40 }, path: { tilt: 45, turn: 10 } },
+  facts: 'ONE Earth, shown at four places of its yearly way round the Sun, not four Earths: 21 June on the left, 23 September in front, 22 December on the right, 21 March at the back. It moves in the direction of the arrows, against the clock seen from above the north. The axis leans by 23.4 degrees and always points the same way (here to the right, in truth to the Pole Star): THIS makes the seasons, not the distance to the Sun, which hardly changes; the Earth is even a little nearer to the Sun in January. 21 June: the north end leans towards the Sun, so the northern half gets more direct light and longer days: summer in the north, winter in the south, the longest day in India, and the Sun stands straight above the Tropic of Cancer at noon. 22 December: the north end leans away from the Sun: winter in the north, summer in the south, the shortest day in India. 21 March and 23 September: neither end leans towards the Sun: day and night are about 12 hours each everywhere. Day and night come from the Earth turning about its axis once in 24 hours: a place turns out of the bright half into the dark half and back. The bright half always faces the Sun. In June the North Pole stays in the light the whole day, in December it stays in the dark. India also has the monsoon, which comes with the summer heating of the land. The four Earths stand still on the way and only turn about their axis. NOT true to size: the Sun is in truth 109 times as wide as the Earth and very far away. The model does NOT show the Moon, eclipses, rain, clouds, or the Earth moving from place to place: say so if asked. One whole day in India, the phases of the Moon and eclipses are in the model daynight.',
+  tries: ['June mein garmi kyun hoti hai?', 'Din aur raat kaise hote hain?', 'December mein kya badal jaata hai?', 'Axis tedha kyun hai, dikhao'],
+};

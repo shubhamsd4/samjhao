@@ -1,4 +1,0 @@
-The solar system (solarsystem.glb), day and night (daynight.glb) and the inside of the Earth (earthlayers.glb): the pictures of the Sun, the planets, the Moon and Saturn's rings are by Solar System Scope (INOVE), https://www.solarsystemscope.com/textures/
-They are based on NASA elevation and imagery data and are under CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
-They were taken from the copies in https://github.com/hyqzz/Solar-Wanderer, whose THIRD_PARTY_NOTICES.md names the same source and licence.
-Changed: made smaller, and put on shapes of our own. The shapes, the orbits and the movement are ours.

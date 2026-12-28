@@ -23,7 +23,7 @@ One line each: what happened, then what to do.
 - Parts that travel, such as planets, left the picture as soon as they were lit, because a part's middle was measured once. `follow: true` in the card makes the camera go along. Then take pictures of a small part while it moves: others pass in front of it, so list them in `clears`.
 - Something flat and wide looked tiny, because the ball around it had to fit. With `follow` the outer circle is fitted instead.
 - "ग्रह" as a stem also catches "ग्रहण" (eclipse), so short words go into `words`, which must match whole.
-- Shapes that a school book draws with a ruler (atom, circuit, solids, DNA) are quicker and clearer made by code than searched for: `scripts/model/from/shapes.ts` has balls, sticks and tubes. No licence to follow either.
+- Shapes that a school book draws with a ruler (atom, circuit) are quicker and clearer made by code than searched for: `scripts/model/from/shapes.ts` has balls, sticks and tubes. No licence to follow either.
 - Look at each picture as a pupil would. In the first circuit electrons floated in the gap of the open switch, which teaches the opposite of what is meant; every check had passed.
 - `lamp` makes one part the only light. Its shadows are on only in movements with `shadows: true`: with the sizes of a drawing, the shadow of the Earth fell on every full moon.
 - A thing seen from another one (`seenFrom`, the Moon from the Earth) must have empty space between them: its orbit went through the Earth's axis in the picture, so `clears` takes that away.
@@ -31,3 +31,18 @@ One line each: what happened, then what to do.
 - உருளை is a cylinder and the beginning of a potato, 'फुल' of a butterfly in Marathi: test the words that only begin alike.
 - Parts that only exist in one movement (lava, a sea) are scaled to almost nothing at rest and held at full size in that movement; `best: { lava: { move: 1 } }` starts it when the part is lit. Leave them where they will be, so that the frame already has room for them.
 - `tests/split.test.ts` counts timer ticks and fails when pictures are taken at the same time: run it again alone before looking for a fault.
+- A part that goes round the middle, such as a planet, is followed by the view by itself, when the card has no `follow`. Choose one way: this one needs nothing in the card; `follow` is for a model with `lamp`, `seenFrom` or a movement `about` one part. `see` freezes movement, so look at such a model in `slide` too.
+- Orange light on blue turns purple. Keep `glow` near 0.06 for blue things.
+- Night on a planet: a see-through dark half ball beside it that no part owns (`night` in globe.ts). It does not catch taps.
+- Lines thinner than about 1.3 screen points show as dots.
+- Words in the air, such as 104.5°, get `userData.sign = true`, so that no name line points at them.
+- An opened model that spins can turn its cut away from the learner. Say in the card to stop it: speed=0 moment=0.
+- Check the science too: one source drew the force on a motor's coil the wrong way.
+- `slide --set` takes one list with commas: `--set open=100,speed=0`. Given twice, only one counts.
+- Two builders changed model3d.ts at once. `git merge-file` with the version both started from left four small places to join by hand; taking either file whole would have lost the other's work.
+- Five models were made twice on two branches. Look at the list of models on every branch first, not only on main. A clone may fetch only one branch: `git fetch origin play:refs/remotes/origin/play`.
+- Of two models of one thing, take pictures of both with `see` and lay them side by side, then keep one. The one that does something (DNA unzips, a cube unfolds) beat the one that only stands there. Join the `words`, `stems` and `not` of both cards: each knew words that the other had missed.
+- Two models that both know a word: decide which one it brings up, move the word to that card, and write the choice down as a test. "seasons" is seasons, day and night is daynight.
+- One-word forms need their own stem: "सूर्यग्रहण" and "সূর্যগ্রহণ" brought up nothing, because only the second half was in the card.
+- A card that names another model in its facts has to change when that model goes: search all cards for its id.
+- The view that follows a travelling part went after one electron of the atom and one particle of the gas, because a part of many balls was measured by its largest one. A part is followed only when all its shapes move together. After a change to the viewer, take the pictures of the older models that move as well.

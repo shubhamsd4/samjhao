@@ -1,0 +1,40 @@
+import { APART, MOMENT, SPEED, TURNS, ZOOM, type Body } from '../card.ts';
+
+export const MOTOR: Body = {
+  id: 'motor',
+  words: ['motor', 'motors', 'commutator', 'electromotor', 'मोटर', 'মোটর', 'மோட்டார்', 'మోటార్', 'મોટર', 'ಮೋಟಾರ್', 'മോട്ടോർ', 'മോട്ടോറിന്റെ', 'ਮੋਟਰ', 'ମୋଟର'],
+  stems: ['विद्युत मोटर', 'इलेक्ट्रिक मोटर', 'मोटरी', 'মোটরে', 'மோட்டார', 'மோட்டர்', 'మోటారు', 'మోటర్', 'મોટરન', 'ಮೋಟಾರ', 'ಮೋಟರ್', 'മോട്ടോ', 'ମୋଟର୍', 'कम्यूटेटर', 'दिक्परिवर्तक', 'कॉम्युटेटर'],
+  // A motor car, a motorcycle and motor nerves are something else.
+  not: ['motorcycle', 'motorbike', 'motorway', 'neuron', 'nerve', 'vehicle', 'skill', 'insurance'],
+  inside: [], name: 'Electric motor', ask: 'Electric motor bijli se kaise ghoomti hai?', file: '/models/motor.glb',
+  credit: 'Rakib Ul Hasan Rabin, Science', source: 'https://github.com/RuHRabin/Science', licence: 'MIT', changed: 'fits',
+  parts: [
+    { id: 'coil', name: 'Taar ki coil', en: 'coil of copper wire', nodes: ['coil'] },
+    { id: 'north', name: 'Chumbak ka N pole', en: 'magnet, north pole', nodes: ['north'] },
+    { id: 'south', name: 'Chumbak ka S pole', en: 'magnet, south pole', nodes: ['south'] },
+    { id: 'commutator', name: 'Commutator', en: 'commutator (split ring)', nodes: ['commutator'] },
+    { id: 'brushes', name: 'Brush', en: 'brushes', nodes: ['brushes'] },
+    { id: 'battery', name: 'Battery aur taar', en: 'battery and its wires', nodes: ['battery', 'wires'] },
+    { id: 'axle', name: 'Dhuri', en: 'axle', nodes: ['axle'] },
+    { id: 'field', name: 'Chumbakiya kshetra', en: 'magnetic field', nodes: ['field'] },
+    { id: 'force', name: 'Dhakka (bal)', en: 'force on the wire', nodes: ['force_right', 'force_left'] },
+    { id: 'current', name: 'Bijli ki dhaara', en: 'current in the coil', nodes: ['current_right', 'current_left'] },
+  ],
+  names: {
+    hi: ['तार की कुंडली', 'चुंबक का उत्तरी ध्रुव', 'चुंबक का दक्षिणी ध्रुव', 'कम्यूटेटर', 'ब्रश', 'बैटरी और तार', 'धुरी', 'चुंबकीय क्षेत्र', 'तार पर बल', 'विद्युत धारा'],
+    bn: ['তারের কুণ্ডলী', 'চুম্বকের উত্তর মেরু', 'চুম্বকের দক্ষিণ মেরু', 'কমিউটেটর', 'ব্রাশ', 'ব্যাটারি ও তার', 'অক্ষদণ্ড', 'চৌম্বক ক্ষেত্র', 'তারের উপর বল', 'তড়িৎ প্রবাহ'],
+    ta: ['கம்பிச் சுருள்', 'காந்தத்தின் வட துருவம்', 'காந்தத்தின் தென் துருவம்', 'திசை மாற்றி வளையம்', 'தூரிகைகள்', 'பேட்டரியும் கம்பிகளும்', 'அச்சு', 'காந்தப் புலம்', 'கம்பியின் மீதான விசை', 'மின்னோட்டம்'],
+    te: ['తీగ చుట్ట', 'అయస్కాంత ఉత్తర ధ్రువం', 'అయస్కాంత దక్షిణ ధ్రువం', 'కమ్యుటేటర్', 'బ్రష్‌లు', 'బ్యాటరీ, తీగలు', 'ఇరుసు', 'అయస్కాంత క్షేత్రం', 'తీగపై బలం', 'విద్యుత్ ప్రవాహం'],
+    mr: ['तारेचे वेटोळे', 'चुंबकाचा उत्तर ध्रुव', 'चुंबकाचा दक्षिण ध्रुव', 'कॉम्युटेटर', 'ब्रश', 'बॅटरी आणि तारा', 'आस', 'चुंबकीय क्षेत्र', 'तारेवरील बल', 'विद्युत धारा'],
+    gu: ['તારનું ગૂંચળું', 'ચુંબકનો ઉત્તર ધ્રુવ', 'ચુંબકનો દક્ષિણ ધ્રુવ', 'કમ્યુટેટર', 'બ્રશ', 'બેટરી અને તાર', 'ધરી', 'ચુંબકીય ક્ષેત્ર', 'તાર પરનું બળ', 'વિદ્યુતપ્રવાહ'],
+    kn: ['ತಂತಿಯ ಸುರುಳಿ', 'ಕಾಂತದ ಉತ್ತರ ಧ್ರುವ', 'ಕಾಂತದ ದಕ್ಷಿಣ ಧ್ರುವ', 'ಕಮ್ಯುಟೇಟರ್', 'ಬ್ರಷ್‌ಗಳು', 'ಬ್ಯಾಟರಿ ಮತ್ತು ತಂತಿಗಳು', 'ಅಕ್ಷದಂಡ', 'ಕಾಂತಕ್ಷೇತ್ರ', 'ತಂತಿಯ ಮೇಲಿನ ಬಲ', 'ವಿದ್ಯುತ್ ಪ್ರವಾಹ'],
+    ml: ['കമ്പിച്ചുരുൾ', 'കാന്തത്തിന്റെ ഉത്തരധ്രുവം', 'കാന്തത്തിന്റെ ദക്ഷിണധ്രുവം', 'കമ്മ്യൂട്ടേറ്റർ', 'ബ്രഷുകൾ', 'ബാറ്ററിയും കമ്പികളും', 'അച്ചുതണ്ട്', 'കാന്തികക്ഷേത്രം', 'കമ്പിയിലെ ബലം', 'വൈദ്യുതപ്രവാഹം'],
+    pa: ['ਤਾਰ ਦੀ ਕੁੰਡਲੀ', 'ਚੁੰਬਕ ਦਾ ਉੱਤਰੀ ਧਰੁਵ', 'ਚੁੰਬਕ ਦਾ ਦੱਖਣੀ ਧਰੁਵ', 'ਕਮਿਊਟੇਟਰ', 'ਬੁਰਸ਼', 'ਬੈਟਰੀ ਅਤੇ ਤਾਰਾਂ', 'ਧੁਰੀ', 'ਚੁੰਬਕੀ ਖੇਤਰ', 'ਤਾਰ ਉੱਤੇ ਬਲ', 'ਬਿਜਲੀ ਦੀ ਧਾਰਾ'],
+    od: ['ତାରର କୁଣ୍ଡଳୀ', 'ଚୁମ୍ବକର ଉତ୍ତର ମେରୁ', 'ଚୁମ୍ବକର ଦକ୍ଷିଣ ମେରୁ', 'କମ୍ୟୁଟେଟର', 'ବ୍ରଶ', 'ବ୍ୟାଟେରୀ ଓ ତାର', 'ଅକ୍ଷଦଣ୍ଡ', 'ଚୁମ୍ବକୀୟ କ୍ଷେତ୍ର', 'ତାର ଉପରେ ବଳ', 'ବିଦ୍ୟୁତ ସ୍ରୋତ'],
+  },
+  knobs: [SPEED, { ...MOMENT, means: 'stops the motor at one moment of a turn: 37 and 87 the coil lies flat between the magnets, where the push turns it best; 12 and 62 it stands upright, where the ring changes the current over and there is no push. Use 37 to explain the push or the current. Setting speed lets it run on' }, APART, ...TURNS, ZOOM],
+  best: { coil: { turn: 25, tilt: 30, zoom: 110 }, north: { turn: -25, tilt: 18, zoom: 85 }, south: { turn: 25, tilt: 18, zoom: 85 }, commutator: { turn: 20, tilt: 38, zoom: 125 }, brushes: { turn: 20, tilt: 38, zoom: 115 }, battery: { turn: 15, tilt: 25 }, axle: { turn: 35, tilt: 42, zoom: 105 }, field: { turn: 12, tilt: 22 }, force: { turn: 15, tilt: 20 }, current: { turn: 22, tilt: 42 } },
+  away: { coil: [0, 1.7, -0.3], north: [-0.9, 0, 0], south: [0.9, 0, 0], commutator: [0, 0.75, 0.5], brushes: [0, 0, 0.35], battery: [0, -0.1, 1.1], axle: [0, 0, 0], field: [0, 0, 0], force: [0, 1.7, -0.3], current: [0, 1.7, -0.3] },
+  facts: 'A simple motor that runs on a battery, as in a school book. Red is the north pole (N) and blue the south pole (S) of the magnets. The blue see-through arrows are the magnetic field: it goes from north to south. What happens, in order: 1. Current comes from the plus end of the battery through the red wire, the left brush and the left half of the ring into the coil. 2. It flows away from you along the left side of the coil and towards you along the right side (yellow arrows). 3. The field pushes on a wire that carries current: the right side goes up and the left side goes down (pink arrows). The two opposite pushes turn the coil. 4. After half a turn the sides have changed places. The two halves of the ring now touch the other brushes, so the current in the coil changes its direction. So whichever side is on the right is always pushed up, and the coil keeps turning the same way, against the clock as seen from the battery. At the moment of the change there is no push, and the coil swings through. Without the split ring it would rock to and fro and stop. The push is at right angles to both the field and the current: the left-hand rule, with the first finger for the field, the middle finger for the current and the thumb for the push. More current, stronger magnets or more turns of wire push harder; the battery turned round makes it turn the other way. Electrical energy becomes movement: this is how fans, mixers and pumps turn. The brushes stand still and only touch the ring. The model does NOT show electrons, sparks, an iron core, the curved magnets and many coils of a real motor, a switch, or a generator with full rings: say so if asked. Its strength, current and direction cannot be changed here, and it turns far slower than a real one.',
+  tries: ['Coil kyun ghoomti hai?', 'Commutator kya karta hai?', 'Coil par dhakka kahan lagta hai?', 'Motor ke parts alag karke dikhao'],
+};

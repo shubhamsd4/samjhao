@@ -13,3 +13,8 @@ export const tube = (name: string, points: THREE.Vector3[], r: number, m: THREE.
 export const hold = (o: THREE.Object3D, what: 'quaternion' | 'scale' | 'position', seconds: number) => { const v = o[what].toArray() as number[]; return what === 'quaternion' ? new THREE.QuaternionKeyframeTrack(`${o.name}.quaternion`, [0, seconds], [...v, ...v]) : new THREE.VectorKeyframeTrack(`${o.name}.${what}`, [0, seconds], [...v, ...v]); };
 /** Numbers that look random and are the same every time. */
 export const dice = (seed = 7) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+/** A picture from the --source folder, made smaller. */
+export async function picture(name: string, width: number) {
+  const i = await new THREE.ImageLoader().loadAsync(`/given/${name}.webp`), c = document.createElement('canvas'); c.width = width; c.height = Math.max(8, Math.round((width * i.height) / i.width)); const x = c.getContext('2d')!; x.imageSmoothingQuality = 'high'; x.drawImage(i, 0, 0, c.width, c.height);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}

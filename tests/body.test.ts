@@ -100,6 +100,11 @@ test('a muscle is never lit in a model that has only its skeleton left', () => {
 test.each(['Car ka engine kaise kaam karta hai?', 'How a petrol engine works', 'इंजन कैसे काम करता है', 'গাড়ির ইঞ্জিন', 'கார் இன்ஜின் எப்படி வேலை செய்கிறது', 'కారు ఇంజిన్ ఎలా పనిచేస్తుంది', 'गाडीचं इंजिन कसं चालतं', 'કારનું એન્જિન', 'ಕಾರಿನ ಎಂಜಿನ್ ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ', 'കാറിന്റെ എഞ്ചിൻ', 'ਕਾਰ ਦਾ ਇੰਜਣ', 'କାର ଇଞ୍ଜିନ କିପରି କାମ କରେ'])('the engine is found in: %s', (x) => { expect(bodyFor(x)?.id).toBe('engine'); });
 test('other engines are left alone', () => { for (const x of ['Search engine', 'Bhaap ka engine aur railway', 'The steam engine']) expect(bodyFor(x)).toBeNull(); });
 test.each(['Computer ke andar kya hota hai?', 'Parts of a computer', 'कंप्यूटर के अंदर क्या है', 'কম্পিউটারের ভিতরে কী আছে', 'கணினியின் பாகங்கள்', 'కంప్యూటర్ భాగాలు', 'संगणकाचे भाग', 'કમ્પ્યુટરના ભાગો', 'ಕಂಪ್ಯೂಟರ್ ಭಾಗಗಳು', 'കമ്പ്യൂട്ടറിന്റെ ഭാഗങ്ങൾ', 'ਕੰਪਿਊਟਰ ਦੇ ਹਿੱਸੇ', 'କମ୍ପ୍ୟୁଟରର ଅଂଶ'])('the computer is found in: %s', (x) => { expect(bodyFor(x)?.id).toBe('computer'); });
+test.each(['Saurmandal ke grah', 'The solar system', 'How do planets move round the Sun?', 'सौरमंडल', 'সৌরজগৎ', 'சூரிய குடும்பம்', 'సౌర కుటుంబం', 'सूर्यमाला', 'સૂર્યમંડળ', 'ಸೌರವ್ಯೂಹ', 'സൗരയൂഥം', 'ਸੂਰਜੀ ਪਰਿਵਾਰ', 'ସୌରଜଗତ'])('the solar system is found in: %s', (x) => { expect(bodyFor(x)?.id).toBe('solarsystem'); });
+test('other suns and planets are left alone', () => { for (const x of ['How a solar panel system works', 'Save our planet from plastic', 'Mercury in a thermometer', 'Mars chocolate']) expect(bodyFor(x)).toBeNull(); });
+test.each(['Prithvi ke andar kya hai?', 'Layers of the Earth', 'पृथ्वी की परतें', 'पृथ्वी के अंदर क्या है', 'পৃথিবীর স্তর', 'பூமியின் அடுக்குகள்', 'భూమి పొరలు', 'पृथ्वीचे अंतरंग', 'પૃથ્વીના સ્તરો', 'ಭೂಮಿಯ ಪದರಗಳು', 'ഭൂമിയുടെ പാളികൾ', 'ਧਰਤੀ ਦੀਆਂ ਪਰਤਾਂ', 'ପୃଥିବୀର ସ୍ତର'])('the Earth is found in: %s', (x) => { expect(bodyFor(x)?.id).toBe('earth'); });
+test.each(['Din aur raat kaise hote hain?', 'दिन और रात कैसे होते हैं', 'দিন ও রাত', 'இரவும் பகலும்', 'పగలు రాత్రి ఎలా', 'दिवस आणि रात्र', 'દિવસ અને રાત', 'ಹಗಲು ರಾತ್ರಿ', 'രാത്രിയും പകലും', 'ਦਿਨ ਅਤੇ ਰਾਤ', 'ଦିନ ଓ ରାତି', 'सूर्यग्रहण', 'সূর্যগ্রহণ', 'சூரிய கிரகணம்', 'How the Earth rotates'])('day and night are found in: %s', (x) => { expect(bodyFor(x)?.id).toBe('daynight'); });
+test('the ground, a night match and the four seasons of a shop are left alone', () => { for (const x of ['Earthworms in the soil', 'India wins the day night cricket match', 'Save the Earth', 'Football season', 'Earthing in a plug']) expect(bodyFor(x)).toBeNull(); });
 
 test.each([
   ['animalcell', ['What is a cell?', 'कोशिका क्या है', 'Koshika ke andar kya hota hai', 'কোষ কী', 'செல் என்றால் என்ன', 'కణం అంటే ఏమిటి', 'पेशी म्हणजे काय', 'કોષ શું છે', 'ಜೀವಕೋಶ ಎಂದರೇನು', 'കോശം എന്താണ്', 'ਸੈੱਲ ਕੀ ਹੈ', 'କୋଷ କଣ']],
@@ -114,21 +119,32 @@ test.each([
 ])('%s brings up %s', (x, id) => { expect(bodyFor(x)?.id).toBe(id); });
 test('the water cycle, a bank and Bengaluru bring up no animal', () => { for (const x of ['The water cycle', 'जीवन क्या है', 'ব্যাঙ্ক কীভাবে কাজ করে', 'ବେଙ୍ଗାଲୁରୁ']) expect(bodyFor(x)).toBeNull(); });
 
-test.each(['Solar system ke grah', 'सौरमंडल के ग्रह', 'Which planet is the biggest?', 'সৌরজগৎ', 'சூரிய குடும்பம்', 'సౌర కుటుంబం', 'सूर्यमाला', 'સૌરમંડળ', 'ಸೌರವ್ಯೂಹ', 'സൗരയൂഥം', 'ਸੂਰਜੀ ਮੰਡਲ', 'ସୌରଜଗତ', 'Rings of Saturn'])('"%s" brings up the solar system', (x) => { expect(bodyFor(x)?.id).toBe('solarsystem'); });
+test.each(['Solar system ke grah', 'सौरमंडल के ग्रह', 'Which planet is the biggest?', 'What is a planet?', 'Life on Mars', 'সৌরজগৎ', 'சூரிய குடும்பம்', 'సౌర కుటుంబం', 'सूर्यमाला', 'સૌરમંડળ', 'ಸೌರವ್ಯೂಹ', 'സൗരയൂഥം', 'ਸੂਰਜੀ ਮੰਡਲ', 'ସୌରଜଗତ', 'Rings of Saturn'])('"%s" brings up the solar system', (x) => { expect(bodyFor(x)?.id).toBe('solarsystem'); });
 test('sunlight, a horoscope and solar panels bring up no solar system', () => { for (const x of ['Photosynthesis and sunlight', 'Kundli mein Mangal grah', 'Solar panel', 'Mercury in a thermometer']) expect(bodyFor(x), x).toBeNull(); });
 test.each([
-  ['daynight', ['Din aur raat kaise hote hain?', 'दिन और रात', 'सूर्य ग्रहण', 'Solar eclipse', 'Phases of the moon', 'Why do we have seasons?', 'সূর্যগ্রহণ গ্রহণ', 'கிரகணம்', 'గ్రహణం', 'ਸੂਰਜ ਗ੍ਰਹਿਣ', 'ଋତୁ']],
-  ['earthlayers', ['Layers of the Earth', 'Prithvi ke andar kya hai?', 'पृथ्वी की परतें', 'পৃথিবীর স্তর', 'பூமியின் அடுக்குகள்', 'భూమి పొరలు', 'ಭೂಮಿಯ ಪದರಗಳು', 'ഭൂമിയുടെ പാളികൾ']],
+  ['daynight', ['Din aur raat kaise hote hain?', 'दिन और रात', 'सूर्य ग्रहण', 'Solar eclipse', 'Phases of the moon', 'সূর্যগ্রহণ গ্রহণ', 'கிரகணம்', 'గ్రహణం', 'ਸੂਰਜ ਗ੍ਰਹਿਣ']],
+  // The seasons have a model of their own, with June and December side by side. The day, the Moon and eclipses are in daynight.
+  ['seasons', ['Why do we have seasons?', 'Why do we have seasons on Earth?', 'Seasons', 'Mausam kyun badalta hai', 'Ritu parivartan', 'Garmi aur sardi kyun aati hai?', 'Summer solstice', 'Revolution of the Earth', 'ऋतुएँ', 'ऋतू', 'ঋতু পরিবর্তন', 'பருவகாலங்கள்', 'ఋతువులు', 'ઋતુઓ', 'ಋತುಗಳು', 'ഋതുക്കൾ', 'ਰੁੱਤਾਂ', 'ଋତୁ']],
+  ['earth', ['Layers of the Earth', 'Prithvi ke andar kya hai?', 'पृथ्वी की परतें', 'পৃথিবীর স্তর', 'பூமியின் அடுக்குகள்', 'భూమి పొరలు', 'ಭೂಮಿಯ ಪದರಗಳು', 'ഭൂമിയുടെ പാളികൾ']],
   ['flower', ['Parts of a flower', 'Phool ke hisse', 'फूल के भाग', 'परागण', 'ফুলের অংশ', 'பூவின் பாகங்கள்', 'పువ్వు భాగాలు', 'फुलाचे भाग', 'ફૂલના ભાગો', 'ಹೂವಿನ ಭಾಗಗಳು', 'പൂവിന്റെ ഭാഗങ്ങൾ', 'ਫੁੱਲ ਦੇ ਭਾਗ', 'ଫୁଲର ଅଂଶ']],
   ['atom', ['Structure of an atom', 'Parmanu kya hai?', 'परमाणु की संरचना', 'পরমাণুর গঠন', 'அணுவின் அமைப்பு', 'పరమాణు నిర్మాణం', 'अणू', 'પરમાણુ', 'ಪರಮಾಣು', 'ആറ്റം', 'ਪਰਮਾਣੂ', 'ପରମାଣୁ', 'Atom is like a solar system']],
-  ['molecules', ['Water molecule', 'Covalent bonds', 'अणु क्या है', 'அது ஒரு மூலக்கூறு', 'रेणू', 'തന്മാത്ര']],
+  ['molecules', ['Water molecule', 'Covalent bonds', 'अणु क्या है', 'அது ஒரு மூலக்கூறு', 'CO2', 'Methane ka shape', 'रेणू', 'തന്മാത്ര']],
   ['states', ['Solid, liquid and gas', 'States of matter', 'Thos, drav aur gas', 'ठोस, द्रव और गैस', 'কঠিন, তরল ও গ্যাস', 'ఘన, ద్రవ, వాయు']],
   ['twocircuits', ['Series and parallel circuits', 'Series aur parallel mein farak', 'श्रेणीक्रम और समांतरक्रम', 'What is a parallel circuit?', 'ಸರಣಿ ಮತ್ತು ಸಮಾಂತರ ಜೋಡಣೆ']],
   ['volcano', ['How a volcano erupts', 'Jwalamukhi kaise phatta hai', 'ज्वालामुखी', 'আগ্নেয়গিরি', 'எரிமலை எப்படி வெடிக்கிறது', 'అగ్నిపర్వతం', 'ആഗ്നേയ അഗ്നിപർവ്വതം', 'ਜਵਾਲਾਮੁਖੀ', 'ଆଗ୍ନେୟଗିରି']],
   ['plates', ['Why do earthquakes happen?', 'Bhukamp kyun aata hai', 'भूकंप', 'ভূমিকম্প', 'நிலநடுக்கம்', 'భూకంపం', 'ભૂકંપ', 'ಭೂಕಂಪ', 'ഭൂകമ്പം', 'ਭੂਚਾਲ', 'ଭୂମିକମ୍ପ', 'Himalaya kaise bana?', 'Tectonic plates of the Earth']],
   ['circuit', ['Electric circuit', 'Battery se bulb kaise jalta hai', 'विद्युत परिपथ', 'তড়িৎ বর্তনী', 'மின்சுற்று', 'ਬਿਜਲੀ ਸਰਕਟ']],
-  ['solids', ['3D shapes', 'Volume of a cylinder', 'घन और घनाभ', 'கனசதுரம்', 'Cone aur sphere']],
-  ['dna', ['What is DNA?', 'डीएनए क्या है', 'ডিএনএ', 'டிஎன்ஏ', 'DNA molecule']],
+  ['solids', ['3D shapes', 'Volume of a cylinder', 'घन और घनाभ', 'கனசதுரம்', 'Cone aur sphere', 'Cube ka net']],
+  ['dna', ['What is DNA?', 'डीएनए क्या है', 'ডিএনএ', 'டிஎன்ஏ', 'DNA molecule', 'Chromosomes']],
+  ['motor', ['Electric motor kaise ghoomti hai?', 'How a motor works', 'विद्युत मोटर', 'মোটর', 'மின் மோட்டார்', 'ਮੋਟਰ']],
 ])('%s comes up in many languages', (id, texts) => { for (const x of texts) expect(bodyFor(x)?.id, x).toBe(id); });
-test('words with another meaning bring up none of the newer models', () => { for (const x of ['Atom bomb', 'Pyramids of Egypt', 'Food pyramid', 'Rainbow through a prism', 'LPG cylinder', 'A flowchart', 'Cricket season in India', 'Integrated circuit', 'உருளைக்கிழங்கு', 'The ozone layer of the Earth', 'Solid waste', 'Parallel lines', 'Fourier series', 'Number plates', 'Lava lamp']) expect(bodyFor(x), x).toBeNull(); });
+test('words with another meaning bring up none of the newer models', () => { for (const x of ['Atom bomb', 'Pyramids of Egypt', 'Food pyramid', 'Rainbow through a prism', 'LPG cylinder', 'A flowchart', 'Cricket season in India', 'Integrated circuit', 'உருளைக்கிழங்கு', 'The ozone layer of the Earth', 'CO2 emissions', 'Solid waste', 'Parallel lines', 'Fourier series', 'Number plates', 'Lava lamp']) expect(bodyFor(x), x).toBeNull(); });
 test('a bee or a butterfly on a flower is about the animal', () => { expect(bodyFor('Why does a honeybee visit flowers?')?.id).toBe('honeybee'); expect(bodyFor('Butterfly on a flower')?.id).toBe('butterfly'); });
+
+import { KIND, type Body, type Kind } from '../shared/play/card.ts';
+test('of several things in one file only one is shown: another one starts afresh, and a part brings the thing that has it', () => {
+  const kinds: Kind[] = [{ id: 'one', en: 'one', nodes: ['a'], parts: ['lv', 'rv'] }, { id: 'two', en: 'two', nodes: ['b'], parts: ['lv', 'ra'] }], b: Body = { ...BODIES.heart, inside: [], best: undefined, kinds, knobs: [...BODIES.heart.knobs, KIND(kinds)] };
+  const s = settle(b, [note(b, 'lv hide=rv open=40'), note(b, 'ra'), note(b, 'lv'), note(b, 'rv kind=two'), note(b, 'whole kind=one')]);
+  expect(s.map((x) => [x.part, x.at.kind, x.at.open, x.hide.join()])).toEqual([['lv', 1, 40, 'rv'], ['ra', 2, 0, ''], ['lv', 2, 0, ''], ['', 2, 0, ''], ['', 1, 0, '']]);
+  for (const m of Object.values(BODIES)) { expect(m.knobs.some((k) => k.id === 'kind')).toBe(!!m.kinds); for (const k of m.kinds ?? []) { expect(k.id).toMatch(/^[a-z]+$/); for (const p of k.parts) expect(m.parts.map((x) => x.id)).toContain(p); } if (m.kinds) for (const p of m.parts) expect(m.kinds.some((k) => k.parts.includes(p.id)), p.id).toBe(true); }
+});

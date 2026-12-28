@@ -2,6 +2,7 @@
 import type { Lang } from '../languages.ts';
 import type { Body } from './card.ts';
 import { COMPUTER } from './models/computer.ts';
+import { EARTH } from './models/earth.ts';
 import { BODY } from './models/body.ts';
 import { BRAIN } from './models/brain.ts';
 import { ENGINE } from './models/engine.ts';
@@ -11,25 +12,26 @@ import { BUTTERFLY } from './models/butterfly.ts';
 import { FROGLIFE } from './models/froglife.ts';
 import { FROG } from './models/frog.ts';
 import { HONEYBEE } from './models/honeybee.ts';
+import { DNA } from './models/dna.ts';
+import { MOLECULES } from './models/molecules.ts';
+import { MOTOR } from './models/motor.ts';
+import { SOLID } from './models/solids.ts';
 import { HEART } from './models/heart.ts';
 import { ANIMALCELL } from './models/animalcell.ts';
 import { BACTERIUM } from './models/bacterium.ts';
 import { PLANTCELL } from './models/plantcell.ts';
 import { MUSCLE } from './models/muscles.ts';
-import { EARTHLAYERS } from './models/earthlayers.ts';
 import { FLOWER } from './models/flower.ts';
-import { DNA } from './models/dna.ts';
 import { STATES } from './models/states.ts';
 import { ATOM } from './models/atom.ts';
-import { MOLECULES } from './models/molecules.ts';
 import { CIRCUIT } from './models/circuit.ts';
-import { SOLIDS } from './models/solids.ts';
 import { TWOCIRCUITS } from './models/twocircuits.ts';
 import { VOLCANO } from './models/volcano.ts';
 import { PLATES } from './models/plates.ts';
 import { DAYNIGHT } from './models/daynight.ts';
-import { SOLARSYSTEM } from './models/solarsystem.ts';
-export type { Body, Clip, Knob, Part } from './card.ts';
+import { SEASONS } from './models/seasons.ts';
+import { SOLAR } from './models/solarsystem.ts';
+export type { Body, Clip, Kind, Knob, Part } from './card.ts';
 
 // When a text fits two models the first wins, so one that many lessons mention, such as the animal cell, is last.
 export const BODIES: Record<string, Body> = {
@@ -39,25 +41,27 @@ export const BODIES: Record<string, Body> = {
   eye: EYE,
   muscles: MUSCLE,
   daynight: DAYNIGHT,
-  solarsystem: SOLARSYSTEM,
   volcano: VOLCANO,
   plates: PLATES,
-  earthlayers: EARTHLAYERS,
   engine: ENGINE,
   computer: COMPUTER,
+  motor: MOTOR,
+  dna: DNA,
+  molecules: MOLECULES,
+  solids: SOLID,
+  seasons: SEASONS,
+  earth: EARTH,
+  solarsystem: SOLAR,
   butterflylife: BUTTERFLYLIFE,
   butterfly: BUTTERFLY,
   froglife: FROGLIFE,
   frog: FROG,
   honeybee: HONEYBEE,
   flower: FLOWER,
-  dna: DNA,
   states: STATES,
   atom: ATOM,
-  molecules: MOLECULES,
   twocircuits: TWOCIRCUITS,
   circuit: CIRCUIT,
-  solids: SOLIDS,
   bacterium: BACTERIUM,
   plantcell: PLANTCELL,
   animalcell: ANIMALCELL,
@@ -72,11 +76,16 @@ export const bodyFor = (text: string): Body | null => {
 export const rest = (b: Body): Record<string, number> => Object.fromEntries(b.knobs.filter((k) => !k.free).map((k) => [k.id, k.value]));
 export interface View { part: string; at: Record<string, number>; hide: string[] }
 /** Each step's changes, added up, so every line knows by itself how the model is set.
- * A part inside is never lit in a shut model, a lit part is never hidden, a new heart rate is not shown in slow motion, an angle stays until another part is lit, and a new movement is shown from its own best side, running. */
+ * A part inside is never lit in a shut model, a lit part is never hidden, a new heart rate is not shown in slow motion, an angle stays until another part is lit, and a new movement is shown from its own best side, running.
+ * Another kind starts afresh, and a part that this kind does not have brings the first one that has it. */
 export function settle(b: Body, steps: Move[], from: View = { part: '', at: rest(b), hide: [] }): View[] {
   let { part, at, hide } = from;
   return steps.map((s) => {
     const sets = Object.fromEntries(s.set.map((x) => [x.id, x.to])), was = at.speed, before = part;
+    if (b.kinds) {
+      const has = (n: number) => !s.part || b.kinds![n - 1].parts.includes(s.part), to = sets.kind ?? (has(at.kind) ? at.kind : b.kinds.findIndex((_, i) => has(i + 1)) + 1);
+      if (!has(to)) s = { ...s, part: '' }; if (to !== at.kind) { at = { ...rest(b), kind: to }; hide = []; part = ''; }
+    }
     at = { ...at }; if (s.part !== part || ['turn', 'tilt'].some((k) => k in sets)) { delete at.turn; delete at.tilt; }
     if (s.part !== part) delete at.zoom; if ('speed' in sets) delete at.moment;
     if ('move' in sets && sets.move !== at.move) { delete at.moment; delete at.turn; delete at.tilt; delete at.zoom; if (at.speed === 0) at.speed = 100; }
@@ -99,7 +108,7 @@ export const sheet = (b: Body, lang: Lang = 'en') => `PARTS (each one can also b
 export function note(b: Body, text: string): Move {
   const pairs = [...text.toLowerCase().matchAll(/([a-z]+)\s*=\s*([a-z]+(?:\s*,\s*[a-z]+)*|-?[\d.]+)/g)], list = (k: string) => pairs.filter((m) => m[1] === k).flatMap((m) => m[2].split(/\s*,\s*/));
   let words = text.toLowerCase(); for (const m of pairs) words = words.replace(m[0], ' ');
-  return known(b, { part: (words.match(/[a-z]+/g) ?? []).find((w) => b.parts.some((p) => p.id === w)), set: pairs.map((m) => { const move = m[1] === 'move' ? (b.clips ?? []).findIndex((c) => c.id === m[2]) + 1 : 0; return { id: m[1], to: move || Number(m[2]) }; }), hide: list('hide'), back: list('back') });
+  return known(b, { part: (words.match(/[a-z]+/g) ?? []).find((w) => b.parts.some((p) => p.id === w)), set: pairs.map((m) => { const move = (m[1] === 'move' ? b.clips ?? [] : m[1] === 'kind' ? b.kinds ?? [] : []).findIndex((c) => c.id === m[2]) + 1; return { id: m[1], to: move || Number(m[2]) }; }), hide: list('hide'), back: list('back') });
 }
 
 /** What the learner sees from here on. `back` brings hidden parts back; 'all' is every part. */
