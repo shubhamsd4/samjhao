@@ -100,3 +100,11 @@ test('a muscle is never lit in a model that has only its skeleton left', () => {
 test.each(['Car ka engine kaise kaam karta hai?', 'How a petrol engine works', 'इंजन कैसे काम करता है', 'গাড়ির ইঞ্জিন', 'கார் இன்ஜின் எப்படி வேலை செய்கிறது', 'కారు ఇంజిన్ ఎలా పనిచేస్తుంది', 'गाडीचं इंजिन कसं चालतं', 'કારનું એન્જિન', 'ಕಾರಿನ ಎಂಜಿನ್ ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ', 'കാറിന്റെ എഞ്ചിൻ', 'ਕਾਰ ਦਾ ਇੰਜਣ', 'କାର ଇଞ୍ଜିନ କିପରି କାମ କରେ'])('the engine is found in: %s', (x) => { expect(bodyFor(x)?.id).toBe('engine'); });
 test('other engines are left alone', () => { for (const x of ['Search engine', 'Bhaap ka engine aur railway', 'The steam engine']) expect(bodyFor(x)).toBeNull(); });
 test.each(['Computer ke andar kya hota hai?', 'Parts of a computer', 'कंप्यूटर के अंदर क्या है', 'কম্পিউটারের ভিতরে কী আছে', 'கணினியின் பாகங்கள்', 'కంప్యూటర్ భాగాలు', 'संगणकाचे भाग', 'કમ્પ્યુટરના ભાગો', 'ಕಂಪ್ಯೂಟರ್ ಭಾಗಗಳು', 'കമ്പ്യൂട്ടറിന്റെ ഭാഗങ്ങൾ', 'ਕੰਪਿਊਟਰ ਦੇ ਹਿੱਸੇ', 'କମ୍ପ୍ୟୁଟରର ଅଂଶ'])('the computer is found in: %s', (x) => { expect(bodyFor(x)?.id).toBe('computer'); });
+
+import { KIND, type Body, type Kind } from '../shared/play/card.ts';
+test('of several things in one file only one is shown: another one starts afresh, and a part brings the thing that has it', () => {
+  const kinds: Kind[] = [{ id: 'one', en: 'one', nodes: ['a'], parts: ['lv', 'rv'] }, { id: 'two', en: 'two', nodes: ['b'], parts: ['lv', 'ra'] }], b: Body = { ...BODIES.heart, inside: [], best: undefined, kinds, knobs: [...BODIES.heart.knobs, KIND(kinds)] };
+  const s = settle(b, [note(b, 'lv hide=rv open=40'), note(b, 'ra'), note(b, 'lv'), note(b, 'rv kind=two'), note(b, 'whole kind=one')]);
+  expect(s.map((x) => [x.part, x.at.kind, x.at.open, x.hide.join()])).toEqual([['lv', 1, 40, 'rv'], ['ra', 2, 0, ''], ['lv', 2, 0, ''], ['', 2, 0, ''], ['', 1, 0, '']]);
+  for (const m of Object.values(BODIES)) { expect(m.knobs.some((k) => k.id === 'kind')).toBe(!!m.kinds); for (const k of m.kinds ?? []) { expect(k.id).toMatch(/^[a-z]+$/); for (const p of k.parts) expect(m.parts.map((x) => x.id)).toContain(p); } if (m.kinds) for (const p of m.parts) expect(m.kinds.some((k) => k.parts.includes(p.id)), p.id).toBe(true); }
+});

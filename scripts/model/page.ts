@@ -111,6 +111,7 @@ async function see(what: string, name: string) {
   add('front', go('', { turn: 0, tilt: 0 })); add('its left side (turn 90)', go('', { turn: 90, tilt: 0 })); add('back (turn 180)', go('', { turn: 180, tilt: 0 })); add('from above (tilt 80)', go('', { turn: 0, tilt: 80 }));
   if (has('open')) add('open 100', go('', { open: 100 })); if (has('apart')) add('apart 100', go('', { apart: 100 })); if (has('moment')) for (const m of [0, 25, 50, 75]) add(`moment ${m}`, go('', { moment: m }));
   if (has('move')) b.clips?.forEach((c, i) => [0, 50].forEach((moment) => add(`move ${i + 1} (${c.id}), moment ${moment}`, go('', { move: i + 1, moment }))));
+  b.kinds?.forEach((k, i) => { add(`kind ${i + 1} (${k.id})`, go('', { kind: i + 1 })); if (has('moment') && !b.knobs.find((k) => k.id === 'moment')!.free) add(`kind ${i + 1}, moment 100`, go('', { kind: i + 1, moment: 100 })); });
   for (const p of b.parts) {
     const at = settle(b, [go(p.id)], plain)[0], s = { ...at, at: { ...at.at, moment: 0, ...(has('beat') ? { beat: 0 } : {}) } }, title = `${p.id}: ${p.en}`, lit = shoot(v, { title, ...s }), dot = v.spot(p.id);
     // The same view without the light. What differs is what the learner sees of this part.

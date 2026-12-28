@@ -5,6 +5,8 @@ export interface Part { id: string; /** In Hinglish. */ name: string; en: string
 export interface Knob { id: string; label: string; min: number; max: number; value: number; unit: string; means: string; /** Only set when somebody asks: otherwise the model finds its own view. */ free?: boolean; /** Goes round: 270 is the same as -90. */ round?: boolean; /** Only whole numbers. */ whole?: boolean }
 /** One movement of a model that has several. The parts it `uses` glow while it runs, and those that only `helps` glow less. */
 export interface Clip { id: string; /** The file's own name for it. */ file: string; en: string; uses?: string[]; helps?: string[]; /** The side it is best seen from, in degrees, as in TURNS. */ turn?: number; tilt?: number }
+/** One of several things in one file, of which only one is shown at a time: one molecule, one solid shape. */
+export interface Kind { id: string; en: string; /** The file's own names for it. */ nodes: string[]; /** The card's parts that it has. */ parts: string[] }
 export interface Body {
   id: string;
   /** Words that a lesson about it has in it, in every language. "life butterfly" needs both words, in any order, and wins over a card that has only "butterfly". */
@@ -44,6 +46,8 @@ export interface Body {
   clip?: string;
   /** Movements the teacher chooses from by voice. The card takes MOVE(clips) as a knob. Before one is chosen the model stands as its file has it. */
   clips?: Clip[];
+  /** Things the teacher chooses from by voice, one at a time, each in the middle of the file. The card takes KIND(kinds) as a knob, and the first one is there from the start. */
+  kinds?: Kind[];
 }
 
 /** Every model can be turned to an exact angle. */
@@ -60,3 +64,5 @@ export const SPEED: Knob = { id: 'speed', label: 'Raftaar', min: 0, max: 200, va
 export const MOMENT: Knob = { id: 'moment', label: 'Yahan roko', min: 0, max: 100, value: 0, unit: '%', free: true, means: 'holds the movement still at one moment: 0 is its beginning, 50 its middle, 100 its end. Setting speed lets it run on' };
 /** For a file with several movements: 0 is standing still, 1 the first one. */
 export const MOVE = (clips: Clip[]): Knob => ({ id: 'move', label: 'Harkat', min: 0, max: clips.length, value: 0, unit: '', whole: true, means: `which movement it makes. 0: it stands still. ${clips.map((c, i) => `${i + 1}: ${c.en}${c.uses?.length ? `, which uses ${c.uses.join(', ')}` : ''}${c.helps?.length ? `, helped by ${c.helps.join(', ')}` : ''}`).join('. ')}.${clips.some((c) => c.uses?.length) ? ' While it moves and no part is lit, all the parts it uses glow by themselves and those that help glow a little: so to show what works in a movement, light no part' : ''}` });
+/** For a file with several things: 1 is the first one. */
+export const KIND = (kinds: Kind[]): Knob => ({ id: 'kind', label: 'Kaun sa', min: 1, max: kinds.length, value: 1, unit: '', whole: true, means: `which one is shown. Only one can be seen at a time, and each has only the parts named here. ${kinds.map((k, i) => `${i + 1}: ${k.en} (${k.parts.join(', ')})`).join('. ')}. Always set it before you speak of another one` });
