@@ -9,6 +9,8 @@ export interface Body {
   words: string[];
   /** Beginnings of such words, for languages that add endings to them. */
   stems: string[];
+  /** Beginnings of words that mean another thing is meant: a cell with "battery" or "phone" beside it is not the living one. */
+  not?: string[];
   /** Parts that can only be seen when it is open or pulled apart. */
   inside: string[];
   /** The settings a part needs to be seen at all, when open at 100 is not right for it. They always win, but turn, tilt and zoom are only where the learner begins: an angle that is asked for wins over them. */

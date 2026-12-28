@@ -6,11 +6,12 @@ import { ANIMALCELL } from './models/animalcell.ts';
 import { PLANTCELL } from './models/plantcell.ts';
 export type { Body, Knob, Part } from './card.ts';
 
-export const BODIES: Record<string, Body> = { heart: HEART, animalcell: ANIMALCELL, plantcell: PLANTCELL };
+// The cells: when a text fits two of them the first wins, so the one that any cell brings up is last.
+export const BODIES: Record<string, Body> = { heart: HEART, plantcell: PLANTCELL, animalcell: ANIMALCELL };
 
 /** The model a text is about, if the library has one. An entry of several words needs all of them, in any order, and wins over single words. */
 export const bodyFor = (text: string): Body | null => {
-  const has = [...new Set(text.normalize('NFC').toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [])], all = Object.values(BODIES), many = (w: string) => w.includes(' ');
+  const has = [...new Set(text.normalize('NFC').toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [])], all = Object.values(BODIES).filter((b) => !b.not?.some((w) => has.some((h) => h.startsWith(w.normalize('NFC'))))), many = (w: string) => w.includes(' ');
   const word = (w: string) => w.normalize('NFC').split(' ').every((x) => has.includes(x)), stem = (w: string) => w.normalize('NFC').split(' ').every((x) => has.some((h) => h.startsWith(x)));
   return all.find((b) => b.words.some((w) => many(w) && word(w)) || b.stems.some((w) => many(w) && stem(w))) ?? all.find((b) => b.words.some(word) || b.stems.some(stem)) ?? null;
 };
