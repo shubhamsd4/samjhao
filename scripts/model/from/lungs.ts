@@ -114,7 +114,9 @@ export default async () => {
   // The outer skin and, turned inside out, the inner one: a wall this thin would tear in one net.
   const outer = solid(both(0.02, whole, (_x, y) => y - 3.7), [-2.6, -1.9, -2.7], [2.6, 3.9, 1.2], 0.072), lining = solid(both(0.02, inner, (_x, y) => y - 3.62), [-2.6, -1.9, -2.7], [2.6, 3.9, 1.2], 0.072); { const i = lining.index!.array, n = lining.attributes.normal.array; for (let k = 0; k < i.length; k += 3) [i[k], i[k + 1]] = [i[k + 1], i[k]]; for (let k = 0; k < n.length; k++) n[k] *= -1; }
   const wall = front(join([new THREE.Mesh(outer), new THREE.Mesh(lining)], () => cream)[0].geometry, 0.002), rose = '#de8a80', edge = '#b8433f';
-  const cutAt = (g: THREE.BufferGeometry) => split(split(g, (p) => p.y - 3.5)[1], (p) => Math.min(p.y - 2.95, 0.6 - Math.abs(p.x))), [bronTop, sacLow] = cutAt(wall.stays), [faceTop, faceLow] = cutAt(wall.face!);
+  const cutAt = (g: THREE.BufferGeometry) => split(split(g, (p) => p.y - 3.5)[1], (p) => Math.min(p.y - 2.95, 0.6 - Math.abs(p.x))), [bronTop, sacLow] = cutAt(wall.stays);
+  // The cut edge is a flat sheet, cut along the outer and the inner skin, so that the hollow stays open: `halve` cannot tell the two outlines of a wall this thin apart.
+  const sheet = split(split(new THREE.PlaneGeometry(5.2, 5.6, 84, 90).translate(0, 1.0, 0.025), (p) => whole(p.x, p.y, 0))[1], (p) => inner(p.x, p.y, 0))[0], [faceTop, faceLow] = cutAt(sheet);
   const g = group('sacbody'); part(g, 'airsac', [sacLow, clay(rose, 0.5)], [faceLow, clay(edge, 0.55)]); part(g, 'airtube', [bronTop, clay('#e7c79b', 0.5)], [faceTop, clay('#b98a55', 0.55)]);
   // The blood comes dark, goes round the sac and leaves bright red.
   const dark = '#5a4fa8', red = '#e2332c', cap = new THREE.CatmullRomCurve3([V(-2.75, 0.95, 0.35), V(-2.1, 0.8, 0.3), V(-1.5, 0.45, 0.14), ...Array.from({ length: 11 }, (_, i) => { const a = Math.PI * (1.02 + (i / 10) * 0.96); return V(Math.cos(a) * 1.25, Math.sin(a) * 1.25, 0); }), V(1.5, 0.45, 0.14), V(2.1, 0.8, 0.3), V(2.75, 0.95, 0.35)], false, 'centripetal');
