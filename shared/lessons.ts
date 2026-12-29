@@ -48,11 +48,15 @@ export const CARDS: Record<string, Card> = {
   sound: { year: 9, find: 'sound wave pitch echo', model: 'sound' },
   gravity: { year: 9, find: 'gravity force newton weight', model: 'gravity' },
   pulley: { year: 6, find: 'pulley lever simple machine', model: 'pulley' },
+  lungs: { year: 10, find: 'lungs breathing oxygen', model: 'lungs' },
+  kidney: { year: 10, find: 'kidney urine', model: 'kidney' },
+  teeth: { year: 7, find: 'teeth tooth cavity', model: 'teeth' },
+  ear: { year: 8, find: 'ear hearing sound', model: 'ear' },
 };
 export interface Subject { id: string; /** What its shelf shows. */ first: string[]; chapters: Record<string, string[]> }
 export const SUBJECTS: Subject[] = [
-  { id: 'biology', first: ['eye', 'heart', 'dna'], chapters: {
-    body: ['heart', 'brain', 'eye', 'body', 'muscles'],
+  { id: 'biology', first: ['eye', 'heart', 'lungs', 'dna'], chapters: {
+    body: ['heart', 'lungs', 'brain', 'eye', 'ear', 'teeth', 'kidney', 'body', 'muscles'],
     cells: ['animalcell', 'plantcell', 'bacterium', 'dna'],
     animals: ['butterfly', 'butterflylife', 'frog', 'froglife', 'honeybee'],
     plants: ['flower'],

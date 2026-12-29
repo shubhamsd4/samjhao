@@ -364,6 +364,34 @@
    "Do pulley lagao toh kya hoga?",
    "Lever kaise kaam karta hai?",
    "Kuein par pulley kyun hoti hai?"
+  ],
+  "lungs": [
+   "Phephde",
+   "Saans lene par phephdon mein kya hota hai?",
+   "Oxygen khoon mein kaise jaati hai?",
+   "Saans phoolti kyun hai?",
+   "Dhuan phephdon ko kya karta hai?"
+  ],
+  "kidney": [
+   "Gurde",
+   "Gurde khoon saaf kaise karte hain?",
+   "Peshaab kaise banta hai?",
+   "Do gurde kyun hote hain?",
+   "Paani kam piyein toh kya hota hai?"
+  ],
+  "teeth": [
+   "Daant",
+   "Daant mein keeda kaise lagta hai?",
+   "Daant ke andar kya hota hai?",
+   "Doodh ke daant kyun girte hain?",
+   "Brush karne se kya hota hai?"
+  ],
+  "ear": [
+   "Kaan",
+   "Kaan awaaz ko kaise sunta hai?",
+   "Awaaz ka raasta dikhao",
+   "Kaan ka parda kya karta hai?",
+   "Ghoomne par chakkar kyun aata hai?"
   ]
  }
 }

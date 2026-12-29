@@ -364,6 +364,34 @@
    "What if we use two pulleys?",
    "How does a lever work?",
    "Why is there a pulley at a well?"
+  ],
+  "lungs": [
+   "Lungs",
+   "What happens in the lungs when you breathe in?",
+   "How does oxygen get into the blood?",
+   "Why do we get out of breath?",
+   "What does smoke do to the lungs?"
+  ],
+  "kidney": [
+   "Kidneys",
+   "How do kidneys clean the blood?",
+   "How is urine made?",
+   "Why do we have two kidneys?",
+   "What happens if you drink too little water?"
+  ],
+  "teeth": [
+   "Teeth",
+   "How does a tooth get a cavity?",
+   "What is inside a tooth?",
+   "Why do milk teeth fall out?",
+   "What does brushing do?"
+  ],
+  "ear": [
+   "The ear",
+   "How does the ear hear sound?",
+   "Show the path of the sound",
+   "What does the eardrum do?",
+   "Why do you feel dizzy after spinning?"
   ]
  }
 }
