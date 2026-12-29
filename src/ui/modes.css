@@ -1,4 +1,4 @@
-/* The ways of learning: small buttons under the chat box, and in a panel during the lesson. The picked one fills with the same yellow, whichever it is. Its icon stays like the others. */
+/* The ways of learning: small buttons under the chat box, and in a panel during the lesson. The picked one fills with the dark shade of the room, which is the teacher's shirt, like the round button. Its icon stays like the others. */
 .modes { display: flex; gap: 12px; }
 .modes button, .own { position: relative; border-radius: 20px; background: #fffc; color: var(--ink); text-align: left; transition: background-color .25s, box-shadow .25s; }
 .modes button { flex: 1 1 0; min-width: 0; min-height: 66px; padding: 8px 62px 8px 16px; }
@@ -12,13 +12,13 @@
 .own b { font-size: 19px; line-height: 24px; font-weight: 600; letter-spacing: -.02em; }
 .own small { margin-top: 2px; font-size: 14px; line-height: 19px; }
 .own svg { position: absolute; right: -24px; bottom: 0; height: 76px; width: 271px; }
-:is(.modes button, .own)[aria-pressed=true] { background: #ffc21a; box-shadow: 0 0 0 3px #fff, 0 10px 22px 2px #17132e3d; }
+:is(.modes button, .own)[aria-pressed=true] { --edge: #fff; background: var(--shirt); color: #fff; box-shadow: 0 0 0 3px #fff, 0 10px 22px 2px #17132e3d; }
 .mode-means { font-size: 15px; line-height: 22px; font-weight: 500; }
 :is(.modes, .own) b:not(:lang(en), :lang(hi-Latn)) { letter-spacing: 0; }
 
 .modes.small { gap: 8px; }
 .modes.small button { min-height: 60px; padding: 8px 42px 8px 11px; background: #f1f0f6; }
-.modes.small [aria-pressed=true] { background: #ffc21a; }
+.modes.small [aria-pressed=true] { background: var(--shirt); }
 .modes.small b { font-size: 16px; white-space: nowrap; }
 .modes.small svg { right: 8px; bottom: 14px; width: 32px; height: 32px; }
 .modes.small small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }

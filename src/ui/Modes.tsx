@@ -8,10 +8,11 @@ import './modes.css';
 
 /** How the teacher looks in each way of learning. They hold the thing that is on its button. */
 export const POSE: Record<Mode | 'self', Mood> = { normal: 'sip', fast: 'timing', exam: 'marking', self: 'calm' };
+/** `--edge` is what lies on the card itself, so it turns light on a dark one. */
 const THING: Record<Mode, ReactNode> = {
-  normal: <><path d="M12 12 H36 L33 43 H15 Z" fill="#b5652b" /><path d="M12 12 H36 L35.2 19 H12.8 Z" fill="#f3dcc6" /><path d="M20 8 C17 5 23 3 20 0 M28 8 C25 5 31 3 28 0" fill="none" stroke="#17132e" strokeWidth="2.5" strokeLinecap="round" /></>,
-  fast: <><rect x="20" y="2" width="8" height="7" rx="2" fill="#17132e" /><circle cx="24" cy="27" r="18" fill="#17132e" /><circle cx="24" cy="27" r="14" fill="#fff" /><path d="M24 27 V13 A14 14 0 0 1 36 34 Z" fill="#c9372c" /></>,
-  exam: <><rect x="7" y="4" width="28" height="38" rx="3" fill="#fff" stroke="#17132e" strokeWidth="2.5" /><path d="M13 13 H28 M13 20 H24" stroke="#17132e" strokeWidth="2.5" strokeLinecap="round" /><path d="M13 30 L18 35 L28 24" fill="none" stroke="#c9372c" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" /><path d="M44 14 L35 35 L33 42 L39 37 L47 16 Z" fill="#c9372c" /></>,
+  normal: <><path d="M12 12 H36 L33 43 H15 Z" fill="#b5652b" /><path d="M12 12 H36 L35.2 19 H12.8 Z" fill="#f3dcc6" /><path d="M20 8 C17 5 23 3 20 0 M28 8 C25 5 31 3 28 0" fill="none" stroke="var(--edge, #17132e)" strokeWidth="2.5" strokeLinecap="round" /></>,
+  fast: <><rect x="20" y="2" width="8" height="7" rx="2" fill="var(--edge, #17132e)" /><circle cx="24" cy="27" r="18" fill="var(--edge, #17132e)" /><circle cx="24" cy="27" r="14" fill="#fff" /><path d="M24 27 V13 A14 14 0 0 1 36 34 Z" fill="#c9372c" /></>,
+  exam: <><rect x="7" y="4" width="28" height="38" rx="3" fill="#fff" stroke="var(--edge, #17132e)" strokeWidth="2.5" /><path d="M13 13 H28 M13 20 H24" stroke="#17132e" strokeWidth="2.5" strokeLinecap="round" /><path d="M13 30 L18 35 L28 24" fill="none" stroke="#c9372c" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" /><path d="M44 14 L35 35 L33 42 L39 37 L47 16 Z" fill="var(--edge, #c9372c)" /></>,
 };
 type T = ReturnType<typeof words>;
 const more = (t: T, m: Mode) => t[`${m}More`];
