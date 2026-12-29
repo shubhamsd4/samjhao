@@ -1,3 +1,4 @@
+import { again } from '../lib/again.ts';
 import { Fragment, useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import { lazy, Suspense } from 'react';
 import { isFilm } from '../../shared/play/scene.ts';
@@ -5,8 +6,8 @@ import type { Lang } from '../../shared/languages.ts';
 import { realColours } from '../../shared/colours.ts';
 import type { MadeSlide as Made, Photo, Visual } from '../../shared/types.ts';
 
-const Film = lazy(() => import('./Film.tsx').catch((e) => { console.error('scene:', e); return { default: () => <></> }; }));
-const Model = lazy(() => import('./Model.tsx').catch((e) => { console.error('model:', e); return { default: () => <></> }; }));
+const Film = lazy(() => again(() => import('./Film.tsx')).catch((e) => { console.error('scene:', e); return { default: () => <></> }; }));
+const Model = lazy(() => again(() => import('./Model.tsx')).catch((e) => { console.error('model:', e); return { default: () => <></> }; }));
 
 /** A slide the tutor made. Its picture builds up as each sentence is spoken. */
 export function MadeSlide({ slide, focus, reached, svg, photo, head, note, over, wait, book, lang }: { lang: Lang; /** Shown while the picture is being drawn. */ wait: string; slide: Made; focus: string[]; reached: number; svg?: string; photo?: Photo; /** Shown instead of the title. */ head?: string; note?: ReactNode; /** Lies over the picture. */ over?: ReactNode; /** Where it comes from, shown quietly beside it. */ book?: ReactNode }) {

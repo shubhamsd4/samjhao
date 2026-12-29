@@ -667,6 +667,8 @@ app.all('/api/*', (c) => c.json({ error: 'Not found.' }, 404));
 const server = createServer();
 if (process.env.NODE_ENV === 'production') {
   app.use('*', serveStatic({ root: path.relative(process.cwd(), path.join(ROOT, 'dist')) || 'dist' }));
+  // A file that is gone is not the start page: a browser would take that for the file itself.
+  app.get('*', (c, next) => (/\.[a-z0-9]{2,5}$/i.test(c.req.path) ? c.text('Not found.', 404) : next()));
   app.get('*', (c) => c.html(fs.readFileSync(path.join(ROOT, 'dist/index.html'), 'utf8')));
   server.on('request', getRequestListener(app.fetch));
 } else {

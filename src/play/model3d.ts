@@ -1,4 +1,5 @@
 /** Draws any 3D model from its file and its card: turns it, comes closer, cuts it open, pulls it apart, lights parts up, hides them, and plays the file's own animation. */
+import { again } from '../lib/again.ts';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -53,7 +54,7 @@ export class Model3D implements Viewer {
   }
 
   async load() {
-    const file = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(this.body.file), all = file.scene, fit = new THREE.Group(); fit.add(all); this.scene.add(fit);
+    const file = await again(() => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(this.body.file)), all = file.scene, fit = new THREE.Group(); fit.add(all); this.scene.add(fit);
     const wanted = this.body.clips?.map((c) => c.file) ?? (this.body.clip ? [this.body.clip] : null), clips = file.animations.filter((c) => !wanted || wanted.includes(c.name));
     for (const w of wanted ?? []) if (!clips.some((c) => c.name === w)) throw new Error(`The model has no animation called ${w}. It has: ${file.animations.map((c) => c.name).join(', ') || 'none'}.`);
     if (clips.length) {
