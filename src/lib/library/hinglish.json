@@ -31,6 +31,7 @@
   "plants": "Paudhe",
   "earth": "Dharti",
   "space": "Space",
+  "water": "Paani aur mausam",
   "electricity": "Bijli",
   "machines": "Machine",
   "light": "Roshni",
@@ -392,6 +393,41 @@
    "Awaaz ka raasta dikhao",
    "Kaan ka parda kya karta hai?",
    "Ghoomne par chakkar kyun aata hai?"
+  ],
+  "photosynthesis": [
+   "Photosynthesis",
+   "Patta dhoop se khaana kaise banata hai?",
+   "Paani patte tak kaise pahunchta hai?",
+   "Oxygen kahan se nikalti hai?",
+   "Raat ko kya hota hai?"
+  ],
+  "seed": [
+   "Beej se paudha",
+   "Beej mein se paudha kaise nikalta hai?",
+   "Jad pehle nikalti hai ya patta?",
+   "Beej ko kya kya chahiye?",
+   "Beej ke andar kya hota hai?"
+  ],
+  "watercycle": [
+   "Paani ka chakra",
+   "Baarish ka paani aata kahan se hai?",
+   "Paani bhaap kaise banta hai?",
+   "Baadal kaise bante hain?",
+   "Baarish ke baad paani kahan jaata hai?"
+  ],
+  "river": [
+   "Nadi",
+   "Nadi pahaad se samundar tak kaise pahunchti hai?",
+   "Nadi mud-ti kyun hai?",
+   "Delta kaise banta hai?",
+   "Baadh kyun aati hai?"
+  ],
+  "cyclone": [
+   "Toofan",
+   "Samundar mein toofan kaise banta hai?",
+   "Toofan ghoomta kyun hai?",
+   "Toofan ki aankh kya hoti hai?",
+   "Toofan zameen par kamzor kyun padta hai?"
   ]
  }
 }

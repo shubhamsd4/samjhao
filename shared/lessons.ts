@@ -52,6 +52,11 @@ export const CARDS: Record<string, Card> = {
   kidney: { year: 10, find: 'kidney urine', model: 'kidney' },
   teeth: { year: 7, find: 'teeth tooth cavity', model: 'teeth' },
   ear: { year: 8, find: 'ear hearing sound', model: 'ear' },
+  photosynthesis: { year: 7, find: 'photosynthesis leaf plant', model: 'photosynthesis' },
+  seed: { year: 6, find: 'seed germination plant', model: 'seed' },
+  watercycle: { year: 7, find: 'water cycle rain cloud evaporation', model: 'watercycle' },
+  river: { year: 9, find: 'river delta flood', model: 'river' },
+  cyclone: { year: 8, find: 'cyclone storm weather', model: 'cyclone' },
 };
 export interface Subject { id: string; /** What its shelf shows. */ first: string[]; chapters: Record<string, string[]> }
 export const SUBJECTS: Subject[] = [
@@ -59,11 +64,12 @@ export const SUBJECTS: Subject[] = [
     body: ['heart', 'lungs', 'brain', 'eye', 'ear', 'teeth', 'kidney', 'body', 'muscles'],
     cells: ['animalcell', 'plantcell', 'bacterium', 'dna'],
     animals: ['butterfly', 'butterflylife', 'frog', 'froglife', 'honeybee'],
-    plants: ['flower'],
+    plants: ['flower', 'photosynthesis', 'seed'],
   } },
-  { id: 'geography', first: ['volcano', 'solarsystem'], chapters: {
+  { id: 'geography', first: ['volcano', 'solarsystem', 'watercycle', 'cyclone'], chapters: {
     earth: ['volcano', 'plates', 'earthlayers'],
     space: ['solarsystem', 'daynight', 'seasons'],
+    water: ['watercycle', 'river', 'cyclone'],
   } },
   { id: 'physics', first: ['motor', 'lens', 'engine', 'pulley'], chapters: {
     electricity: ['circuit', 'twocircuits', 'motor'],

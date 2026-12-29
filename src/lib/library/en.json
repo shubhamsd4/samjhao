@@ -31,6 +31,7 @@
   "plants": "Plants",
   "earth": "The Earth",
   "space": "Space",
+  "water": "Water and weather",
   "electricity": "Electricity",
   "machines": "Machines",
   "light": "Light",
@@ -392,6 +393,41 @@
    "Show the path of the sound",
    "What does the eardrum do?",
    "Why do you feel dizzy after spinning?"
+  ],
+  "photosynthesis": [
+   "Photosynthesis",
+   "How does a leaf make food from sunlight?",
+   "How does water reach the leaf?",
+   "Where does the oxygen come out?",
+   "What happens at night?"
+  ],
+  "seed": [
+   "From seed to plant",
+   "How does a plant come out of a seed?",
+   "Which comes out first, the root or the leaf?",
+   "What does a seed need?",
+   "What is inside a seed?"
+  ],
+  "watercycle": [
+   "The water cycle",
+   "Where does rain water come from?",
+   "How does water turn into vapour?",
+   "How do clouds form?",
+   "Where does the water go after it rains?"
+  ],
+  "river": [
+   "River",
+   "How does a river get from the mountains to the sea?",
+   "Why does a river bend?",
+   "How does a delta form?",
+   "Why do floods happen?"
+  ],
+  "cyclone": [
+   "Cyclone",
+   "How does a cyclone form over the sea?",
+   "Why does a cyclone spin?",
+   "What is the eye of a cyclone?",
+   "Why does a cyclone get weaker over land?"
   ]
  }
 }
