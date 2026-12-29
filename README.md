@@ -36,15 +36,15 @@ Click a picture to play the film, about a minute each. The cartoon student has a
 
 <table>
 <tr>
-<td width="50%" valign="top"><a href="docs/media/youtube.mp4"><img src="docs/media/youtube.jpg" alt="Play: a lesson from a YouTube video"></a><br><b>Learn from a video</b><br>Meera plays only the part that matters. Say "wait, I didn't get this" and she finds an easier way.</td>
-<td width="50%" valign="top"><a href="docs/media/camera.mp4"><img src="docs/media/camera.jpg" alt="Play: the teacher checks work on paper"></a><br><b>Show your work</b><br>Hold your paper up. Rao sir finds the exact line that went wrong, and lets you fix it.</td>
+<td width="50%" valign="top"><a href="https://cdn.jsdelivr.net/gh/shubhamsd4/samjhao@7f00bc6/docs/media/youtube.mp4"><img src="docs/media/youtube.jpg" alt="Play: a lesson from a YouTube video"></a><br><b>Learn from a video</b><br>Meera plays only the part that matters. Say "wait, I didn't get this" and she finds an easier way.</td>
+<td width="50%" valign="top"><a href="https://cdn.jsdelivr.net/gh/shubhamsd4/samjhao@7f00bc6/docs/media/camera.mp4"><img src="docs/media/camera.jpg" alt="Play: the teacher checks work on paper"></a><br><b>Show your work</b><br>Hold your paper up. Rao sir finds the exact line that went wrong, and lets you fix it.</td>
 </tr>
 <tr>
-<td valign="top"><a href="docs/media/read-it-myself.mp4"><img src="docs/media/read-it-myself.jpg" alt="Play: reading a PDF with a teacher beside you, in Marathi"></a><br><b>Read it yourself</b><br>Your PDF, your speed. Pick a line, ask Zoya in Marathi, and she draws it.</td>
-<td valign="top"><a href="docs/media/watch-it-myself.mp4"><img src="docs/media/watch-it-myself.jpg" alt="Play: watching a video with a teacher beside you, in Telugu"></a><br><b>Watch it yourself</b><br>Ask Rao sir in Telugu and the video stops by itself. He says so when the answer isn't in the video.</td>
+<td valign="top"><a href="https://cdn.jsdelivr.net/gh/shubhamsd4/samjhao@7f00bc6/docs/media/read-it-myself.mp4"><img src="docs/media/read-it-myself.jpg" alt="Play: reading a PDF with a teacher beside you, in Marathi"></a><br><b>Read it yourself</b><br>Your PDF, your speed. Pick a line, ask Zoya in Marathi, and she draws it.</td>
+<td valign="top"><a href="https://cdn.jsdelivr.net/gh/shubhamsd4/samjhao@7f00bc6/docs/media/watch-it-myself.mp4"><img src="docs/media/watch-it-myself.jpg" alt="Play: watching a video with a teacher beside you, in Telugu"></a><br><b>Watch it yourself</b><br>Ask Rao sir in Telugu and the video stops by itself. He says so when the answer isn't in the video.</td>
 </tr>
 <tr>
-<td valign="top"><a href="docs/media/memory.mp4"><img src="docs/media/memory.jpg" alt="Play: the teachers remember what you like"></a><br><b>They remember you</b><br>Tell Dadi you love cricket. Next time, Kabir teaches projectile motion with a six.</td>
+<td valign="top"><a href="https://cdn.jsdelivr.net/gh/shubhamsd4/samjhao@7f00bc6/docs/media/memory.mp4"><img src="docs/media/memory.jpg" alt="Play: the teachers remember what you like"></a><br><b>They remember you</b><br>Tell Dadi you love cricket. Next time, Kabir teaches projectile motion with a six.</td>
 <td valign="top"><a href="https://samjhao-yzrt.onrender.com"><img src="docs/media/lessons.jpg" alt="The page with the ready lessons"></a><br><b>Or start with a ready lesson</b><br>30 of them, sorted by subject and class.</td>
 </tr>
 </table>
