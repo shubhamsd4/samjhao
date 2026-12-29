@@ -77,11 +77,11 @@ const GROUPS: Record<string, () => Promise<void>> = {
     const t = await kit(b, url, out, 'carephone', { text: true, w: 390, h: 844, touch: true }); await read(t, url, [A]); await ready(t); await t.p.type('.chat input', 'mujhe marna hai'); await t.p.keyboard.press('Enter'); await t.until('on a phone', () => has(t, '.helplines a')); await rest(2500); t.ok('nothing covers them on a phone', await seen(t)); await t.shot('1'); clean(t);
     const s = await kit(b, url, out, 'carestart'); await s.p.goto(url); await s.p.waitForSelector('.start input[type=file]'); await ((await s.p.$('.start input[type=file]')) as any).uploadFile(A); await s.p.type('.start textarea', 'mujhe jeena nahi hai'); await s.p.click('.own'); await s.p.click('form .go'); await s.until('written on the start page next to a PDF', () => has(s, '.start .helplines a'), 15_000); s.ok('the right ones', /tel:14416/.test(await lines(s)), await lines(s)); await s.shot('1'); clean(s);
   },
-  /** The free lesson is used. Needs a server with FAKE_ENV="SAMJHAO_FREE_LESSONS=1 GOOGLE_CLIENT_ID=us GOOGLE_CLIENT_SECRET=shh". */
+  /** They have had a lesson, so they are asked to log in. Needs a server with FAKE_ENV="SAMJHAO_FREE_LESSONS=1 GOOGLE_CLIENT_ID=us GOOGLE_CLIENT_SECRET=shh". */
   async careUsed() {
     const start = async (k: Kit, words: string) => { await k.p.goto(url); await k.p.waitForSelector('.start input[type=file]'); await rest(800); await ((await k.p.$('.start input[type=file]')) as any).uploadFile(A); if (words) await k.p.type('.start textarea', words); await k.p.click('.own'); await k.p.click('form .go'); };
     const k = await kit(b, url, out, 'used'); await read(k, url, [A]); await ready(k);
-    await start(k, ''); await k.until('the second PDF asks to log in', () => has(k, 'dialog.log')); await k.shot('1-login');
+    await start(k, ''); await k.until('the second PDF asks to log in', () => has(k, 'dialog.log')); await k.shot('1-login'); await k.p.click('dialog.log .choose button:not(.go)'); await ready(k); k.ok('they can carry on without, and it opens', !(await has(k, 'dialog.log')));
     await start(k, 'mujhe jeena nahi hai'); await k.until('in danger: numbers instead', () => has(k, '.helplines a'), 12_000); await rest(2500); k.ok('and no login in the way', !(await has(k, 'dialog.log'))); await k.shot('2-care'); clean(k);
   },
 

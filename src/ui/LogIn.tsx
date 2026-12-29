@@ -7,7 +7,7 @@ import { Close, Google } from './icons.tsx';
 import type { Ask } from './Start.tsx';
 import './sure.css';
 
-/** A guest who has had their free lesson logs in to begin another. They can close this and look around. What they asked for is waiting when they come back. */
+/** A guest who begins another lesson is asked to log in. However they close this, the lesson begins without. After logging in, what they asked for is waiting. */
 export function LogIn({ ask, problem, close }: { ask: Ask | null; problem: string; close: () => void }) {
   const box = useRef<HTMLDialogElement>(null), yes = useRef<HTMLButtonElement>(null), [busy, setBusy] = useState(false), lang = ask?.lang ?? localStorage.getItem('samjhao:lang') ?? 'hinglish', t = words(lang);
   const name = t.named(ask?.teacher ?? teacher(localStorage.getItem('samjhao:teacher') ?? undefined).id);
@@ -23,7 +23,7 @@ export function LogIn({ ask, problem, close }: { ask: Ask | null; problem: strin
         <h2 id="log-title">{t.nextTitle}</h2>
         <p id="log-text">{ask ? fill(t.nextWhy, { name }) : t.remember}</p>
         {problem && <p role="alert">{problem}</p>}
-        <div className="choose"><button ref={yes} className="go" disabled={busy} onClick={() => void go()}><Google />{t.google}</button></div>
+        <div className="choose"><button onClick={shut}>{t.carryOn}</button><button ref={yes} className="go" disabled={busy} onClick={() => void go()}><Google />{t.google}</button></div>
       </div>
     </dialog>
   );

@@ -7,13 +7,14 @@ const { free, left, take, inviting } = await import('../server/free.ts');
 const { login } = await import('../server/login.ts');
 const CODE = 'aB3+dE6/gH9kL2mN5pQ8rS1tU4vW7xY0=';
 const app = new Hono(); login(app); free(app);
-let back: (() => void) | null = null;
-app.post('/start', (c) => { back = take(c); return c.json({ ok: !!back }); });
+let back = () => {};
+app.post('/start', (c) => { const was = left(c); back = take(c); return c.json({ ok: was !== 0 }); });
 app.get('/left', (c) => c.json({ left: left(c), inviting: inviting(c) }));
 /** One browser at one address. */
 const who = (id: string, address: string, cookie = '') => {
   const ask = (path: string, method = 'GET') => app.request(`http://localhost${path}`, { method, headers: { host: 'localhost', ...(id ? { 'x-student': id } : {}), cookie } }, { incoming: { headers: {}, socket: { remoteAddress: address } } });
-  return { ask, start: async () => (await (await ask('/start', 'POST')).json()).ok as boolean, left: async () => (await (await ask('/left')).json()).left as number | null };
+  return { ask, /** Counts a lesson, and says whether it was one before they are asked to log in. */
+  start: async () => (await (await ask('/start', 'POST')).json()).ok as boolean, left: async () => (await (await ask('/left')).json()).left as number | null };
 };
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 let n = 0;
@@ -27,24 +28,27 @@ describe('free lessons', () => {
     expect(await (await a.ask('/api/me')).json()).toEqual({ user: null, google: true, left: 0 });
     expect(await guest().start()).toBe(true);
   });
+  it('counts nothing more once they are asked, so giving back a later one changes nothing', async () => {
+    const a = guest(); await a.start(); await a.start(); back(); expect(await a.left()).toBe(0);
+  });
   it('gives it back when the lesson could not be made', async () => {
-    const a = guest(); await a.start(); back!();
+    const a = guest(); await a.start(); back();
     expect(await a.left()).toBe(1); expect(await a.start()).toBe(true);
   });
-  it('never holds back someone who logged in, and invites only guests', async () => {
+  it('never asks someone who logged in, and invites only guests', async () => {
     const u = accounts().enter('g-free', 'Asha', ''), a = who(id(++n), 'here', `samjhao-login=${accounts().login(u.id)}`);
     for (let i = 0; i < 9; i++) expect(await a.start()).toBe(true);
     expect(await (await a.ask('/left')).json()).toEqual({ left: null, inviting: false });
     expect(await (await guest().ask('/left')).json()).toEqual({ left: 1, inviting: true });
   });
-  it('lets five people share an address, and stops someone who keeps coming as new', async () => {
+  it('lets five people share an address, and asks someone who keeps coming as new', async () => {
     for (let i = 0; i < 5; i++) expect(await guest('college').start()).toBe(true);
     expect(await guest('college').start()).toBe(false); expect(await guest('home').start()).toBe(true);
   });
   it('counts a browser that names nobody by its address', async () => {
     const a = who('', 'curl'); expect(await a.start()).toBe(true); expect(await a.start()).toBe(false);
   });
-  it('has no limit when none is set, or when there is no way to log in', async () => {
+  it('asks nobody when no number is set, or when there is no way to log in', async () => {
     (globalThis as any).ENV = {}; const a = guest(); for (let i = 0; i < 3; i++) expect(await a.start()).toBe(true); expect(await a.left()).toBeNull();
     (globalThis as any).ENV = { SAMJHAO_FREE_LESSONS: '1', GOOGLE_CLIENT_ID: '' }; expect(await a.left()).toBeNull();
   });

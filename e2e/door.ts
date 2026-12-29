@@ -50,8 +50,8 @@ ok('in the lesson: it stops and shows who to call', /14416/.test(await p.$eval('
 ok('in the lesson: nothing covers the numbers', await p.$$eval('.helplines a', (a) => a.every((x) => { const r = x.getBoundingClientRect(), t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return r.bottom <= innerHeight && r.height >= 44 && !!t && x.contains(t); })));
 await p.screenshot({ path: `${out}/${size}-lesson-care.png` });
 
-// This window was open while there still was a free lesson, and someone at the same address used it. It learns only now that they have to log in. Someone in danger is helped first.
-await q.bringToFront(); const say = async (t: string) => { await q.$eval('.box textarea', (i: any) => i.select()); await q.type('.box textarea', t); await q.waitForSelector('form .go'); await q.click('form .go'); }, asked = Date.now();
+// They have had a lesson, so another begins with being asked to log in. Someone in danger is helped first.
+await q.bringToFront(); await q.reload(); await q.waitForSelector('.start form'); await rest(800); const say = async (t: string) => { await q.$eval('.box textarea', (i: any) => i.select()); await q.type('.box textarea', t); await q.waitForSelector('form .go'); await q.click('form .go'); }, asked = Date.now();
 await say('mujhe jeena nahi hai'); await q.waitForSelector('.helplines a', { timeout: 12_000 }); console.log(`      numbers after ${Date.now() - asked} ms`);
 ok('used up, in danger: numbers to call', /tel:14416/.test(await q.$$eval('.helplines a', (x) => x.map((y) => y.getAttribute('href')).join())));
 await q.waitForSelector('.hero .answer p', { timeout: 12_000 }).catch(() => {}); await q.waitForFunction(() => (window as any).heard > 0, { timeout: 12_000 }).catch(() => {}); await rest(1500);
@@ -59,7 +59,10 @@ console.log(`      "${await q.$eval('.hero .answer p', (e) => e.textContent).cat
 ok('used up, in danger: it is said aloud too', await q.evaluate(() => (window as any).heard > 0)); ok('used up, in danger: no login in the way', !(await q.$('dialog.log')) && await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 await q.screenshot({ path: `${out}/${size}-used-care.png` });
 const topic = Date.now(); await say('Why is grass green?'); await q.waitForSelector('dialog.log[open]', { timeout: 8000 });
-console.log(`      login after ${Date.now() - topic} ms`); ok('used up, a topic: they log in first', !(await q.$('.live')) && !(await q.$('.helplines')));
+console.log(`      login after ${Date.now() - topic} ms`); ok('used up, a topic: they are asked to log in first', !(await q.$('.live')) && !(await q.$('.helplines')));
 await q.screenshot({ path: `${out}/${size}-used-topic.png` });
+await q.evaluate(() => { (window as any).heard = 0; }); await q.click('dialog.log .choose button:not(.go)'); await q.waitForSelector('.live', { timeout: 15_000 });
+ok('they carry on without: the lesson is spoken', await q.waitForFunction(() => (window as any).heard > 0, { timeout: 25_000 }).then(() => true, () => false)); ok('and is made', await q.waitForFunction(() => /#\/lesson\//.test(location.hash), { timeout: 90_000 }).then(() => true, () => false));
+ok('without being asked again', !(await q.$('dialog.log'))); await q.screenshot({ path: `${out}/${size}-carried-on.png` });
 ok('nothing broke', !errors.length, errors);
 await browser.close(); console.log(bad ? `\n${bad} failed` : '\nall good'); process.exit(bad ? 1 : 0);

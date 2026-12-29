@@ -1,4 +1,4 @@
-/** Someone who has not logged in gets a few whole lessons to see what it is like. After that they log in, which is free. */
+/** Someone who has not logged in gets a few whole lessons to see what it is like. After that they are asked to log in, and can carry on without. */
 import { timingSafeEqual } from 'node:crypto';
 import type { IncomingMessage } from 'node:http';
 import type { Context, Hono } from 'hono';
@@ -9,9 +9,8 @@ import { env } from './env.ts';
 import { guestOf, ready, userOf } from './login.ts';
 
 const PASS = 'samjhao-pass', DAY = 86_400_000;
-/** Many people can share one address, such as a college, but someone who keeps clearing their browser is stopped. */
+/** Many people can share one address, such as a college, but someone who keeps clearing their browser is asked too. */
 const SHARED = 5;
-export const LOG_IN = 'Log in to start your next lesson. It’s free.';
 
 /** Links lose characters like "+" on the way, so only letters and numbers count. */
 const plain = (s: string) => s.replace(/[^A-Za-z0-9]/g, '');
@@ -19,7 +18,7 @@ const pass = () => { const p = plain(env('SAMJHAO_PASS')); return p.length >= 16
 const same = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
 const passed = (c: Context) => { const p = pass(); return !!p && same(getCookie(c, PASS) ?? '', p); };
 
-/** How many lessons a guest gets, or null when there is no limit for this person. Nobody is held back when they have no way to log in. */
+/** How many lessons a guest gets before they are asked to log in, or null when this person is never asked. */
 function most(c: Context): number | null {
   const n = Number(env('SAMJHAO_FREE_LESSONS') || NaN);
   return !Number.isFinite(n) || !ready(c) || userOf(c) || passed(c) ? null : n;
@@ -30,18 +29,17 @@ function whoIs(c: Context, now: number) {
   return { guest: g ? keyOf(g) : at, at };
 }
 
-/** Free lessons that are left. Null means no limit. */
+/** Lessons that are left before they are asked. Null means they never are. Nobody is refused. */
 export function left(c: Context, now = Date.now()): number | null {
   const n = most(c);
   if (n === null) return null;
   const { guest, at } = whoIs(c, now), used = accounts().used(guest, at, now - DAY);
   return Math.max(0, Math.min(n - used.guest, n * SHARED - used.address));
 }
-/** Takes one free lesson. Null means there is none left. What comes back undoes it, for a lesson that could not be made. */
-export function take(c: Context, now = Date.now()): (() => void) | null {
+/** Counts one lesson. What comes back undoes it, for a lesson that could not be made. */
+export function take(c: Context, now = Date.now()): () => void {
   const l = left(c, now);
-  if (l === null) return () => {};
-  if (l < 1) return null;
+  if (!l) return () => {};
   const { guest, at } = whoIs(c, now), id = accounts().use(guest, at, now);
   return () => accounts().unuse(id);
 }

@@ -31,7 +31,7 @@ services:
         value: '10'
       - key: SAMJHAO_VISITOR_USD
         value: '3'
-      # Lessons before someone is asked to log in, and the secret in the link that lifts this: /api/pass?code=...
+      # Lessons before someone is asked to log in (they can carry on without), and the secret in the link that stops the asking: /api/pass?code=...
       - key: SAMJHAO_FREE_LESSONS
         value: '1'
       - key: SAMJHAO_PASS

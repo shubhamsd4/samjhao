@@ -8,8 +8,8 @@ const WHOSE = 'samjhao:account';
 let me: Me = { user: null, google: false, left: null }, waiting: ReturnType<typeof setTimeout> | undefined, busy: Promise<void> | null = null, again = false;
 const listeners = new Set<() => void>();
 const set = (next: Me) => { me = next; listeners.forEach((f) => f()); };
-/** They have had their free lessons, and have not logged in. */
-export const mustEnter = () => !me.user && me.google && me.left === 0;
+/** They have had a lesson or more, and have not logged in. */
+export const mayEnter = () => !me.user && me.google && me.left === 0;
 export const useAccount = () => useSyncExternalStore((f) => { listeners.add(f); return () => listeners.delete(f); }, () => me);
 
 const whose = () => { try { return localStorage.getItem(WHOSE) ?? ''; } catch { return ''; } };

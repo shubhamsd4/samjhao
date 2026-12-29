@@ -1,7 +1,7 @@
 import type { Lips } from '../lib/lips.ts';
 import { isNew, met, takeWords } from '../lib/begin.ts';
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { api, LogInFirst } from '../lib/api.ts';
+import { api } from '../lib/api.ts';
 import { takeAsk } from '../lib/kept.ts';
 import { LogIn } from './LogIn.tsx';
 import { Mic } from '../lib/mic.ts';
@@ -9,7 +9,7 @@ import { Tutor } from '../lib/tutor.ts';
 import { Voice } from '../lib/voice.ts';
 import { Files } from '../lib/pdf.ts';
 import { add, keep, lessons, placeOf, unlisted, touch, watch } from '../lib/shelf.ts';
-import { enter, load, mustEnter, start, useAccount } from '../lib/account.ts';
+import { enter, load, mayEnter, start, useAccount } from '../lib/account.ts';
 import { noteName } from '../lib/note.ts';
 import type { Lesson } from '../../shared/types.ts';
 import { Live } from './Live.tsx';
@@ -28,8 +28,8 @@ import { beginStudy, videoIn, type StudySession } from '../lib/begin-study.ts';
 import { Study } from './Study.tsx';
 
 export interface Session { n: number; who: TeacherId; tutor: Tutor; files: Files; loud: { set: (x: number) => void }; names: string[]; text: string; voice: boolean; mouth: () => Lips }
-/** After the free lessons nothing opens without logging in, except a lesson they are still in the middle of. */
-const barred = (id: string | null) => mustEnter() && !lessons().some((x) => x.id === id && !x.done);
+/** After the first lesson a guest is asked to log in when they begin another, not when they go on with one. They can carry on without. */
+const invited = (id: string | null) => mayEnter() && !lessons().some((x) => x.id === id && !x.done);
 /** How long the login waits for the look at what they wrote. When it takes longer, help still takes its place. */
 const LOOK = 1500;
 const NO_TOPIC = 'Type a topic or a question you want to learn.';
@@ -47,7 +47,7 @@ export function App() {
   const [open, setOpen] = useState(false), [visit, setVisit] = useState(0), wide = useWide();
   // Someone new sees the page on its own. The side bar comes once there is a lesson to keep in it.
   const { user, google } = useAccount(), some = useSyncExternalStore(watch, lessons).length > 0, bar = wide && (some || !!user || route.at !== 'start');
-  const [asking, setAsking] = useState<{ ask: Ask | null } | null>(null), [kept, setKept] = useState(false);
+  const [asking, setAsking] = useState<{ ask: Ask | null; on: () => void } | null>(null), [kept, setKept] = useState(false);
   const stop = useRef<() => void>(() => {}), run = useRef(0), live = useRef<string | null>(null);
 
   /** Ends the open lesson: its voice, its microphone and anything it was still waiting for. */
@@ -66,12 +66,14 @@ export function App() {
   // Lessons begun before there was a list are added to it once.
   useEffect(() => { unlisted().forEach((id) => api.lesson(id).then((l) => add(l, 0), () => {})); }, []);
 
-  /** Their free lesson is used, so they log in first. Someone in danger is told who to call instead, and is asked for nothing. */
-  const turnAway = useCallback((ask: Ask | null, voice: Voice | null) => {
-    if (!ask?.text.trim() || ask.voice || !voice) { voice?.close(); setAsking({ ask }); void load(); return; }
+  /** They said no to logging in, so the lesson begins without asking again. */
+  const passing = useRef(false), pass = (f: () => void) => () => { passing.current = true; try { f(); } finally { passing.current = false; } };
+  /** Asks them to log in, and `on` begins the lesson when they would rather not. Someone in danger is told who to call instead, and is asked for nothing. */
+  const invite = useCallback((ask: Ask | null, voice: Voice | null, on: () => void) => {
+    if (!ask?.text.trim() || ask.voice || !voice) { voice?.close(); setAsking({ ask, on }); void load(); return; }
     const mine = run.current, gone = () => mine !== run.current;
     let cared = false;
-    const wall = () => { if (!cared && !gone()) setAsking({ ask }); }, late = setTimeout(wall, LOOK);
+    const wall = () => { if (!cared && !gone()) setAsking({ ask, on }); }, late = setTimeout(wall, LOOK);
     setProblem(''); setSaid(null);
     api.care(ask.text, ask.lang, ask.teacher, ({ line, help }) => {
       if (gone() || !help?.length) return;
@@ -84,26 +86,26 @@ export function App() {
   const beginSelf = useCallback((lang: string, who: TeacherId, ask: Ask | null, id: string | null, film: boolean) => {
     // Only a tap can allow sound, so the voice for an answer on the start page is made ready here too.
     const aside = ask ? new Voice(lang, who) : null; aside?.unlock();
-    if (barred(id ?? ask?.from ?? null)) { leave(); turnAway(ask, aside); return; }
+    if (!passing.current && invited(id ?? ask?.from ?? null)) { leave(); invite(ask, aside, pass(() => beginSelf(lang, who, ask, id, film))); return; }
     leave(); setKept(false); setProblem(''); setSaid(null);
     const mine = run.current, gone = () => mine !== run.current;
     const s = beginStudy(mine, lang, who, ask, film, {
       ready: (l) => { aside?.close(); if (gone()) return; void load(); live.current = l.id; history.pushState(null, '', `#/lesson/${l.id}`); setRoute(here()); },
-      failed: (e) => { if (gone()) return; leave(); if (e instanceof LogInFirst) turnAway(ask, aside); else { aside?.close(); setProblem(e.message); } },
+      failed: (e) => { if (gone()) return; leave(); aside?.close(); setProblem(e.message); },
       asked: (p) => { if (gone()) return; leave(); setSaid({ line: p.line, help: p.help, voice: aside! }); setLast({ ...ask!, text: '' }); setVisit((n) => n + 1); },
     });
     const quiet = api.net(() => {});
     stop.current = () => { quiet(); s.stop(); stop.current = () => {}; };
     live.current = id; setStudy(s.session);
     if (id) api.lesson(id).then((l) => { if (!gone()) s.open(l); }, () => { if (!gone()) leave(); });
-  }, [leave, turnAway]);
+  }, [leave, invite]);
 
   /** Everything that needs a tap (sound and the microphone) starts here, inside the tap. */
   const begin = useCallback(async (lang: string, who: TeacherId, ask: Ask | null, id: string | null, idea?: number) => {
     const kept = id ? lessons().find((x) => x.id === id) : undefined;
     if (ask?.how === 'self') return beginSelf(lang, who, ask, null, !!videoIn(ask.text));
     if (kept?.self) return beginSelf(lang, who, null, id, kept.kind === 'video');
-    if (barred(id)) { leave(); const v = ask ? new Voice(lang, who) : null; v?.unlock(); turnAway(ask, v); return; }
+    if (!passing.current && invited(id)) { leave(); const v = ask ? new Voice(lang, who) : null; v?.unlock(); invite(ask, v, pass(() => void begin(lang, who, ask, id, idea))); return; }
     leave(); setKept(false);
     const mine = run.current, gone = () => mine !== run.current;
     setProblem(''); setSaid(null);
@@ -151,12 +153,12 @@ export function App() {
         if (p.type === 'error' && !tutor.state.lesson?.steps.some((s) => s?.state === 'slide' || s?.state === 'full')) { leave(); setProblem(p.message); }
       };
       tutor.onAnew = arrived;
-      api.create(ask!, (p) => { tutor.progress(p); arrived(p); }, abort.signal).catch((e: Error) => { if (e.name === 'AbortError' || gone()) return; leave(); if (e instanceof LogInFirst) turnAway(ask, aside); else setProblem(e.message); });
+      api.create(ask!, (p) => { tutor.progress(p); arrived(p); }, abort.signal).catch((e: Error) => { if (e.name === 'AbortError' || gone()) return; leave(); setProblem(e.message); });
     }
     let step = -1;
     tutor.subscribe(() => { const s = tutor.state; if (s.lesson && !s.building && !gone() && (step >= 0 || s.view.kind === 'done')) keep(s.lesson, step, s.outcomes, s.view.kind === 'done'); });
     tutor.run(from, (i) => { step = i; }, first, words);
-  }, [leave, beginSelf, turnAway]);
+  }, [leave, beginSelf, invite]);
 
   // Tells the server now and then that they are still in the lesson. A pause or another tab doesn't count.
   useEffect(() => {
@@ -179,7 +181,7 @@ export function App() {
   const all = () => { shut(); setLast(null); setKept(false); go('#/lessons'); };
   const side: SideProps = {
     at: route.at, id: session || study ? live.current : route.id, tutor, reading: !!study, fresh: home, all, about: () => { held.current = null; setOpen(false); go('#/you'); },
-    idea: (i) => { if (barred(live.current)) { home(); return setAsking({ ask: null }); } held.current = null; setOpen(false); tutor?.goTo(i); },
+    idea: (i) => { held.current = null; setOpen(false); tutor?.goTo(i); },
     open: (l, i) => {
       if (study && live.current === l.id) return shut();
       if (tutor && live.current === l.id) return i === undefined ? shut() : side.idea(i);
@@ -201,7 +203,7 @@ export function App() {
           : route.at === 'lessons' && !problem && !said && !kept ? <Library begin={ask1} ask={(text) => { home(); setLast({ text, files: [], lang: localStorage.getItem('samjhao:lang') ?? 'hinglish', teacher: teacher(localStorage.getItem('samjhao:teacher') ?? '').id }); }} />
           : <Start key={visit} problem={problem} said={said} first={last} back={kept && !!user} all={all} begin={ask1} />}
       </div>
-      {asking && !user && <LogIn ask={asking.ask} problem={problem} close={() => setAsking(null)} />}
+      {asking && !user && <LogIn ask={asking.ask} problem={problem} close={() => { setAsking(null); asking.on(); }} />}
     </div>
   );
 }

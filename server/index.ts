@@ -11,7 +11,7 @@ import { DATA, ROOT, env } from './env.ts';
 import { carryOn, going, heard as noted, inLesson, request, told as noteTold, tracing, type Going } from './smith.ts';
 import { LIMIT, payFor, spent } from './budget.ts';
 import { addressOf } from './address.ts';
-import { free, inviting, left, LOG_IN, take } from './free.ts';
+import { free, inviting, take } from './free.ts';
 import { dictate, hearRecording, readPdf, readSpeech, startSpeech, sarvamKey } from './sarvam.ts';
 import { readVideo, videoId } from './youtube.ts';
 import { activity } from './home.ts';
@@ -208,7 +208,6 @@ app.post('/api/care', async (c) => {
 });
 
 app.post('/api/lessons', bodyLimit({ maxSize: MAX_ALL + 100_000, onError: (c) => c.json({ error: `Those files are too large. Add up to ${Math.round(MAX_ALL / 1024 / 1024)} MB at a time.` }, 413) }), async (c) => {
-  if (left(c) === 0) return c.json({ error: LOG_IN, login: true }, 401);
   const form = await (Number(c.req.header('content-length') ?? Infinity) > 1_000_000 ? inTurn(() => c.req.formData()) : c.req.formData()), student = studentOf(c);
   const text = String(form.get('text') ?? '').trim().slice(0, 500);
   const lang = language(String(form.get('lang') ?? '')).id as Lang;
@@ -235,7 +234,6 @@ app.post('/api/lessons', bodyLimit({ maxSize: MAX_ALL + 100_000, onError: (c) =>
   // Only a PDF or a video can be read or watched by oneself. It is the same material, so changing over to that costs nothing.
   const self = form.get('how') === 'self' && (!!pdfs.length || !!video || old?.kind === 'pdf' || old?.kind === 'video'), at = Number(form.get('at') ?? NaN);
   const giveBack = self && old ? () => {} : take(c);
-  if (!giveBack) return c.json({ error: LOG_IN, login: true }, 401);
   c.header('content-type', 'application/x-ndjson; charset=utf-8');
   c.header('cache-control', 'no-store');
   return stream(c, async (out) => {
@@ -245,7 +243,7 @@ app.post('/api/lessons', bodyLimit({ maxSize: MAX_ALL + 100_000, onError: (c) =>
     let fit: Promise<unknown> = Promise.resolve();
     const tell = (p: Progress) => { last = last.then(() => (p.type === 'error' ? null : fit)).then((bad) => bad || out.write(JSON.stringify('lesson' in p ? { ...p, lesson: shown(p.lesson) } : p) + '\n')).catch(() => {}); };
     try {
-      // A hello or a joke gets an answer. It is not made into a lesson, and it doesn't use up a free one.
+      // A hello or a joke gets an answer. It is not made into a lesson, and it isn't counted.
       const focus = old ? old.topic ?? '' : link ? text.replace(link, '').trim() : text, kind = old || pcm ? null : await atDoor(focus, !!link || pdfs.length > 0);
       if (kind) { giveBack(); tell({ type: 'ask', ...await welcome(kind, focus, lang, who) }); await last; return; }
       tell({ type: 'in' });

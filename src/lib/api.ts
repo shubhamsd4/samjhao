@@ -8,13 +8,9 @@ import type { Level, Skill } from '../../shared/level.ts';
 import type { AskAt, FactType, Note, Outcome, Tried } from '../../shared/student.ts';
 import type { Activity, Care, CheckPart, Glance, GlanceAsk, Judged, Learner, Lesson, Line, Look, LookAsk, Photo, Progress, ReplyPart } from '../../shared/types.ts';
 
-/** The free lessons are used: they log in first. */
-export class LogInFirst extends Error {}
-
 async function check(res: Response): Promise<Response> {
   if (res.ok) return res;
-  const body = await res.json().catch(() => null) as { error?: string; login?: boolean } | null;
-  if (body?.login) throw new LogInFirst(body.error);
+  const body = await res.json().catch(() => null) as { error?: string } | null;
   throw new Error(body?.error ?? 'The tutor can’t be reached. Check that it is running, then try again.');
 }
 const me = () => ({ 'x-student': student() });

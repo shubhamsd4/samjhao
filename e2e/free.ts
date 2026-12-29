@@ -1,4 +1,4 @@
-/** One free lesson, then logging in, in real Chrome with a pretend Google. No models, so it costs nothing.
+/** One lesson, then being asked to log in, which can be passed over, in real Chrome with a pretend Google. No models, so it costs nothing.
  * Start a server with its own data: `SAMJHAO_DATA=<new folder> SAMJHAO_BUDGET_USD=0 SAMJHAO_FREE_LESSONS=1 SAMJHAO_GOOGLE=http://localhost:3299 GOOGLE_CLIENT_ID=us GOOGLE_CLIENT_SECRET=shh PORT=3298 npx tsx server/index.ts`
  * then `npx tsx e2e/free.ts http://localhost:3298 <data folder> <out folder>` */
 import { createHash } from 'node:crypto';
@@ -35,13 +35,14 @@ for (const [size, w, h, lang] of [['desktop', 1280, 800, 'hinglish'], ['phone', 
   const start = async () => { const by = '.start form .go'; await p.waitForSelector(by); await p.click(by); };
   await p.type('.box textarea', 'Why is the sky blue?'); await start(); await rest(1200);
   ok('the first lesson is not held back, and one that fails is not counted', !(await p.$('dialog.log')) && counted() === before, [counted(), before]);
-  // The page doesn't know yet that the free lesson is used, so the server says it, and what they asked for is kept.
-  await p.goto('about:blank'); await p.goto(url); await p.waitForSelector('.start form'); await rest(500); used(guest);
+  // The page doesn't know yet that the free lesson is used, so it is told first. What they asked for is kept.
+  await p.goto('about:blank'); await p.goto(url); await p.waitForSelector('.start form'); await rest(500); used(guest); await p.reload(); await p.waitForSelector('.start form'); await rest(800);
   await (await p.$('input[type=file]'))!.uploadFile(pdf); await p.type('.box textarea', 'only page two'); await start(); await p.waitForSelector('dialog.log[open]'); await rest(300);
   await p.screenshot({ path: `${out}/${size}-1-ask.png` });
   const fits = await p.$eval('dialog.log', (d) => { const r = d.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && d.scrollWidth <= d.clientWidth && [...d.querySelectorAll('button')].every((b) => b.offsetHeight >= 44); }); ok('the second asks them to log in, and it fits', fits);
-  const closed = async (how: () => Promise<unknown>) => { await how(); await rest(200); const ok = !(await p.$('dialog.log')) && (await p.$eval('.box textarea', (i: any) => i.value)) === 'only page two' && /notes\.pdf/.test(await said(p)); await start(); await p.waitForSelector('dialog.log[open]'); await rest(200); return ok; };
-  ok('the cross closes it, what they asked for stays, and it comes again for the next try', await closed(() => p.click('dialog.log .shut'))); ok('so does Escape', await closed(() => p.keyboard.press('Escape'))); ok('and a click beside it', await closed(() => p.mouse.click(5, 5)));
+  // The PDF is not a real one and there is no money, so the lesson fails after the server has let it in. What they asked for comes back.
+  const closed = async (how: () => Promise<unknown>) => { const sent = p.waitForResponse((r) => r.url().endsWith('/api/lessons')); await how(); const let1 = (await sent).status(); await p.waitForSelector('.start form'); await rest(600); const good = let1 === 200 && !(await p.$('dialog.log')) && (await p.$eval('.box textarea', (i: any) => i.value)) === 'only page two' && /notes\.pdf/.test(await said(p)); await start(); await p.waitForSelector('dialog.log[open]'); await rest(200); return good; };
+  ok('“Carry on” begins the lesson, and it asks again for the next one', await closed(() => p.click('dialog.log .choose button:not(.go)'))); ok('so does the cross', await closed(() => p.click('dialog.log .shut'))); ok('so does Escape', await closed(() => p.keyboard.press('Escape'))); ok('and a click beside it', await closed(() => p.mouse.click(5, 5)));
   const enter = async () => { await p.waitForSelector('dialog.log[open]'); await Promise.all([p.waitForNavigation(), p.click('dialog.log .go')]); await p.waitForSelector('.start form'); await rest(900); };
   yes = false; await enter(); ok('changing their mind at Google keeps what they asked, without a complaint', !(await p.$('dialog.log')) && !(await p.$('.start [role=alert]')) && (await p.$eval('.box textarea', (i: any) => i.value)) === 'only page two' && !(await p.$('.start .back'))); await start(); await rest(200);
   yes = true; await enter(); await p.waitForSelector('.start .back'); await p.screenshot({ path: `${out}/${size}-2-back.png` });
@@ -54,6 +55,6 @@ for (const [size, w, h, lang] of [['desktop', 1280, 800, 'hinglish'], ['phone', 
   for (const at of ['#/you', '#/lesson/nothing', '#/']) { await p.goto('about:blank'); await p.goto(`${url}/${at}`); await rest(1500); ok(`nothing in the way at ${at}`, !(await p.$('dialog.log')) && (await said(p)).length > 20); }
   await p.type('.box textarea', 'Why is grass green?'); await p.waitForSelector('form .go'); await p.click('form .go'); ok('a new lesson asks them to log in', !!(await p.waitForSelector('dialog.log[open]').catch(() => null)));
   await p.screenshot({ path: `${out}/closed.png` }); await Promise.all([p.waitForNavigation(), p.click('dialog.log .go')]); await rest(1200); ok('and not after logging in', !(await p.$('dialog.log'))); }
-// A browser that doesn't know its count yet is told by the server.
-{ const g = '00000000-0000-4000-8000-0000000000aa'; used(g); const f = new FormData(); f.set('text', 'hi there'); const r = await fetch(`${url}/api/lessons`, { method: 'POST', headers: { 'x-student': g }, body: f }); ok('the server itself refuses a second one', r.status === 401 && (await r.json()).login === true); }
+// The server refuses nobody.
+{ const g = '00000000-0000-4000-8000-0000000000aa'; used(g); const f = new FormData(); f.set('text', 'hi there'); const r = await fetch(`${url}/api/lessons`, { method: 'POST', headers: { 'x-student': g }, body: f }); ok('the server lets a second one in', r.status === 200, r.status); await r.body?.cancel(); }
 await browser.close(); google.close(); console.log(bad ? `\n${bad} failed` : '\nall good'); process.exit(bad ? 1 : 0);
