@@ -46,3 +46,12 @@ One line each: what happened, then what to do.
 - One-word forms need their own stem: "सूर्यग्रहण" and "সূর্যগ্রহণ" brought up nothing, because only the second half was in the card.
 - A card that names another model in its facts has to change when that model goes: search all cards for its id.
 - The view that follows a travelling part went after one electron of the atom and one particle of the gas, because a part of many balls was measured by its largest one. A part is followed only when all its shapes move together. After a change to the viewer, take the pictures of the older models that move as well.
+- Never give a group in the file the name of the model id: the root has that name, so the first kind swallows everything.
+- With several kinds, let one movement work in every kind (one animation holds the tracks of them all). Then no pair of kind and movement shows nothing.
+- `see` films movements only in the first kind. Run `npx tsx e2e/models.ts <folder> 1/1 <id>`: it opens every kind with every movement on a phone, and fails when something is empty or stands still.
+- A thin hollow wall (an air sac) cut with `halve` was closed right across, so the bubble looked solid, and every test passed. Cut a flat sheet along both skins with `split` instead, and look at the picture.
+- Light rays and pale things vanish on the yellow page: put a dark plate behind them. Name its material `one side`, or the model is hidden when it is turned round.
+- Record only the key moments of a movement, and use few travelling things, not many small ones: half of one file was descriptions of tracks.
+- The viewer fits a model into a ball, so wide flat scenes look small on a phone. Build compact.
+- Blue parts need a `glow` of about 0.1, or the orange light turns them purple. White parts need about 0.8.
+- After several builders finish, run every lesson question of every language through `bodyFor` with all cards together: each builder saw only their own.
