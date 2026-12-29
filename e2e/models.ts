@@ -17,18 +17,20 @@ const look = async () => { const b = await (await p.$('.model canvas'))!.screens
 const differ = (a: number[], b: number[]) => a.filter((x, i) => Math.abs(x - b[i]) > 24).length;
 const ids = Object.keys(BODIES).filter((id, i) => (only ? only.split(',').includes(id) : true) && i % parts === mine - 1);
 for (const id of ids) {
-  const b = BODIES[id], kinds = b.kinds?.length ? b.kinds.map((_, i) => i + 1) : [0], moves = (b.clips ?? []).map((_, i) => i + 1), moved = new Map<number, number>(); said.length = 0;
+  const b = BODIES[id], kinds = b.kinds?.length ? b.kinds.map((_, i) => i + 1) : [0], moves = (b.clips ?? []).map((_, i) => i + 1), moved = new Map<number, number>(); let still: number[] = []; said.length = 0;
   for (const k of kinds) for (const m of [0, ...moves]) {
     const at = `${id}${k ? ` kind ${k}` : ''}${m ? ` move ${m}` : ''}`;
     try {
       await p.goto(url); await p.waitForFunction('window.slide && window.show', { timeout: 60_000 }); await p.evaluate((...a) => (window as any).slide(...a), id, 'hi', '', { ...(k && { kind: k }), ...(m && { move: m }) }); await p.waitForSelector('.model.ready, .model.failed', { timeout: 40_000 });
       if (await p.$('.model.failed')) { fail(`${at} could not be opened`); continue; }
       await wait(1300); const one = await look(), page = one[0]; if (one.filter((x) => Math.abs(x - page) > 24).length < 250) fail(`${at}: hardly anything is drawn`);
-      if (m) { let most = 0; for (let i = 0; i < 3 && most < 12; i++) { await wait(500); most = Math.max(most, differ(one, await look())); } moved.set(m, Math.max(moved.get(m) ?? 0, most)); }
+      if (!m) still = one;
+      // Some movements only light up what they are about.
+      if (m) { let most = still.length ? differ(still, one) : 0; for (let i = 0; i < 3 && most < 12; i++) { await wait(500); most = Math.max(most, differ(one, await look())); } moved.set(m, Math.max(moved.get(m) ?? 0, most)); }
       await p.screenshot({ path: `${out}/${id}-${k}-${m}.png` as `${string}.png` });
     } catch (e) { fail(`${at}: ${(e as Error).message.slice(0, 160)}`); }
   }
-  for (const [m, n] of moved) if (n < 12) fail(`${id}: "${b.clips![m - 1].id}" moves nothing (${n})`);
+  for (const [m, n] of moved) if (n < 12) fail(`${id}: "${b.clips![m - 1].id}" shows nothing (${n})`);
   if (said.length) fail(`${id} says: ${[...new Set(said)].join(' | ')}`);
   console.log('done', id, kinds.length, 'kinds', moves.length, 'moves', [...moved.values()].join(' '));
 }
