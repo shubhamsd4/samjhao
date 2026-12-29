@@ -77,6 +77,8 @@ export class Study {
   state: StudyState;
   /** Set by the screen. */
   player: Player | null = null;
+  /** A place in the video that was asked for before the player was there. */
+  wanted: number | null = null;
   onCamera: () => void = () => {};
   onTeach: () => void = () => {};
   onEnd: () => void = () => {};
@@ -542,7 +544,7 @@ export class Study {
     if (stopped) this.keep();
   }
 
-  seek(t: number) { const to = Math.max(0, this.state.length ? Math.min(t, this.state.length - 1) : t); this.set({ time: to }); this.player?.seek(to); this.keep(); }
+  seek(t: number) { const to = Math.max(0, this.state.length ? Math.min(t, this.state.length - 1) : t); this.set({ time: to }); if (this.player) this.player.seek(to); else if (this.video) this.wanted = to; this.keep(); }
 
   // ---------- Speaking up by herself ----------
 

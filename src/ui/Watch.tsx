@@ -27,6 +27,7 @@ export function Watch({ study, s, videoId }: { study: Study; s: StudyState; vide
             if (over) return;
             player.getIframe().title = 'Video';
             study.player = { play: () => player.playVideo(), pause: () => player.pauseVideo(), seek: (t) => player.seekTo(t, true), time: () => player.getCurrentTime() };
+            if (study.wanted !== null) study.player.seek(study.wanted); study.wanted = null;
             const look = () => { const state = player.getPlayerState?.(); study.watches(player.getCurrentTime?.() || study.state.time, player.getDuration?.() || 0, state === 1 || state === 3); };
             look(); watch = setInterval(look, 250);
           },
