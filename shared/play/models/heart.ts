@@ -1,7 +1,7 @@
 import { TURNS, type Body } from '../card.ts';
 
 export const HEART: Body = {
-  id: 'heart', words: ['heart', 'hearts', 'heartbeat', 'cardiac', 'ventricle', 'ventricles', 'atrium', 'atria', 'dil', 'dhadkan', 'दिल', 'धड़कन', 'हार्ट', 'হার্ট', 'ஹார்ட்', 'హార్ట్', 'હાર્ટ', 'ಹಾರ್ಟ್', 'ഹാർട്ട്', 'ਦਿਲ', 'ਹਾਰਟ', 'ହାର୍ଟ'], stems: ['हृदय', 'হৃদ', 'হৃৎ', 'இதய', 'గుండె', 'హృదయ', 'હૃદય', 'ಹೃದಯ', 'ഹൃദയ', 'ହୃଦ'], inside: ['septum', 'tricuspid', 'pulmonary', 'mitral', 'aortic', 'papillary'], best: { pulmonary: { open: 40 } }, name: 'Dil', ask: 'Dil khoon ko ek hi taraf kaise dhakelta hai?', file: '/models/heart.glb',
+  id: 'heart', words: ['heart', 'hearts', 'heartbeat', 'cardiac', 'ventricle', 'ventricles', 'atrium', 'atria', 'dil', 'dhadkan', 'दिल', 'धड़कन', 'हार्ट', 'হার্ট', 'ஹார்ட்', 'హార్ట్', 'હાર્ટ', 'ಹಾರ್ಟ್', 'ഹാർട്ട്', 'ਦਿਲ', 'ਹਾਰਟ', 'ହାର୍ଟ'], stems: ['हृदय', 'হৃদ', 'হৃৎ', 'இதய', 'గుండె', 'హృదయ', 'હૃદય', 'ಹೃದಯ', 'ഹൃദയ', 'ହୃଦ', 'ହୃତ୍ପିଣ୍ଡ', 'ହୃତପିଣ୍ଡ'], inside: ['septum', 'tricuspid', 'pulmonary', 'mitral', 'aortic', 'papillary'], best: { pulmonary: { open: 40 } }, name: 'Dil', ask: 'Dil khoon ko ek hi taraf kaise dhakelta hai?', file: '/models/heart.glb',
   credit: 'Human Reference Atlas, heart-female v1.3', source: 'https://humanatlas.io/3d-reference-library', licence: 'CC BY 4.0', changed: 'moves', viewer: 'heart',
   parts: [
     { id: 'ra', name: 'Right atrium', en: 'right atrium', nodes: ['VH_F_right_cardiac_atrium'] },

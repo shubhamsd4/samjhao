@@ -1,7 +1,7 @@
 import { APART, MOMENT, SPEED, TURNS, ZOOM, type Body } from '../card.ts';
 
 export const HONEYBEE: Body = {
-  id: 'honeybee', words: ['bee', 'bees', 'honeybee', 'honeybees', 'madhumakkhi', 'madhumakhi', 'madhumakkhiyan', 'madhumakkhiyon'], stems: ['मधुमक्ख', 'मधु मक्ख', 'মৌমাছি', 'தேனீ', 'తేనెటీగ', 'मधमाश', 'મધમાખ', 'ಜೇನುನೊಣ', 'ಜೇನ್ನೊಣ', 'ಜೇನುಹುಳ', 'തേനീച്ച', 'ਮਧੂ ਮੱਖੀ', 'ਮਧੂਮੱਖੀ', 'ମହୁମାଛି'],
+  id: 'honeybee', words: ['bee', 'bees', 'honeybee', 'honeybees', 'madhumakkhi', 'madhumakhi', 'madhumakkhiyan', 'madhumakkhiyon', 'pollen carry', 'pollen carries'], stems: ['मधुमक्ख', 'मधु मक्ख', 'মৌমাছি', 'தேனீ', 'తేనెటీగ', 'मधमाश', 'મધમાખ', 'ಜೇನುನೊಣ', 'ಜೇನ್ನೊಣ', 'ಜೇನುಹುಳ', 'തേനീച്ച', 'ਮਧੂ ਮੱਖੀ', 'ਮਧੂਮੱਖੀ', 'ମହୁମାଛି', 'மகரந்த எடுத்து', 'ಪರಾಗ ಹೋಗು', 'ପରାଗରେଣୁ ନେଇ', 'ਸ਼ਹਿਦ ਮੱਖੀ'],
   inside: [], view: [0.95, 0.55, 1], best: { head: { turn: 48, tilt: 18 }, eyes: { turn: 60, tilt: 18 }, antennae: { turn: 48, tilt: 28 }, thorax: { turn: 50, tilt: 40 }, abdomen: { turn: 105, tilt: 24 }, forewings: { turn: 40, tilt: 48 }, hindwings: { turn: 150, tilt: 48 }, legs: { turn: 65, tilt: 4 }, pollenlegs: { turn: 95, tilt: 0, zoom: 62 } },
   name: 'Madhumakkhi', ask: 'Madhumakkhi phoolon se kya le jaati hai?', file: '/models/honeybee.glb', clip: 'hover',
   credit: 'Henry Luo, PolyAnimal', source: 'https://github.com/henry-luo/polyanimal', licence: 'MIT', changed: 'fits',

@@ -4,7 +4,7 @@ const EARTHS = ['june', 'september', 'december', 'march'], each = (end: string) 
 export const SEASONS: Body = {
   id: 'seasons',
   words: ['solstice', 'solstices', 'equinox', 'equinoxes', 'seasons earth', 'seasons change', 'seasons changing', 'seasons sun', 'seasons why', 'seasons happen', 'seasons cause', 'seasons causes', 'seasons year', 'season change', 'season earth', 'day length', 'earth tilt', 'earth tilted', 'earth revolution', 'earth revolves', 'summer winter', 'mausam badal', 'mausam badalta', 'mausam badalte', 'mausam kyun', 'mausam kyon', 'ritu', 'rituyen', 'rituein', 'ritu parivartan', 'garmi sardi', 'sardi garmi', 'prithvi parikrama', 'ऋतु', 'ऋतुएँ', 'ऋतुएं', 'ऋतुओं', 'मौसम बदलता', 'मौसम बदलते', 'मौसम परिवर्तन', 'पृथ्वी परिक्रमण', 'পৃথিবীর বার্ষিক', 'ঋতু', 'பருவகாலங்கள்', 'பருவ காலங்கள்', 'ઋતુ', 'ઋતુઓ', 'ਰੁੱਤਾਂ', 'ਰੁੱਤ', 'ଋତୁ', 'seasons', 'revolution earth'],
-  stems: ['ऋतू', 'ऋतुपरिवर्तन', 'ঋতুপরিবর্তন', 'ঋতুর', 'ঋতুচক্র', 'பருவகால', 'பருவ மாற்ற', 'రుతువు', 'ఋతువు', 'ઋતુચક્ર', 'ಋತು', 'ഋതു', 'ਰੁੱਤਾਂ ਬਦਲ', 'ଋତୁ ପରିବର୍ତ୍ତନ', 'ଋତୁଚକ୍ର', 'ঋতু', 'ઋતુ', 'ഋതുക്ക', 'ਰੁੱਤ', 'ଋତୁ'],
+  stems: ['ऋतू', 'ऋतुपरिवर्तन', 'ঋতুপরিবর্তন', 'ঋতুর', 'ঋতুচক্র', 'பருவகால', 'பருவ மாற்ற', 'రుతువు', 'ఋతువు', 'ઋતુચક્ર', 'ಋತು', 'ഋതു', 'ਰੁੱਤਾਂ ਬਦਲ', 'ଋତୁ ପରିବର୍ତ୍ତନ', 'ଋତୁଚକ୍ର', 'ঋতু', 'ઋતુ', 'ഋതുക്ക', 'ਰੁੱਤ', 'ଋତୁ', 'பருவங்கள் மாறு', 'பருவங்கள் ஏன்'],
   not: ['cricket', 'match', 'test', 'football', 'fashion', 'shift', 'ipl', 'padhai', 'study', 'studying', 'मैच', 'netflix', 'electron', 'electronic', 'series'],
   inside: [],
   name: 'Mausam kaise badalte hain', ask: 'Garmi aur sardi kyun aati hai?',

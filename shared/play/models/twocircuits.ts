@@ -7,8 +7,8 @@ const CLIPS: Clip[] = [
 
 export const TWOCIRCUITS: Body = {
   id: 'twocircuits', near: 0.5, glow: 0.3, inside: [], view: [0, 0.08, 1], best: { seriesbulbs: { zoom: 100 }, parallelbulbs: { zoom: 100 } },
-  words: ['series parallel', 'series circuit', 'parallel circuit', 'series circuits', 'parallel circuits', 'series connection', 'parallel connection', 'two bulbs', 'do bulb', 'shrenikram', 'samantarkram', 'shreni kram'],
-  stems: ['श्रेणीक्रम', 'समांतरक्रम', 'समानांतर क्रम', 'श्रेणी समांतर', 'श्रेणी परिपथ', 'पार्श्वक्रम', 'সিরিজ প্যারালাল', 'শ্রেণি সমান্তরাল', 'শ্রেণী সমান্তরাল', 'தொடர் பக்க', 'தொடர் இணை', 'தொடர் சுற்று', 'శ్రేణి సమాంతర', 'एकसर समांतर', 'શ્રેણી સમાંતર', 'ಸರಣಿ ಸಮಾಂತರ', 'ശ്രേണി സമാന്തര', 'ਲੜੀ ਸਮਾਂਤਰ', 'ଶ୍ରେଣୀ ସମାନ୍ତର'],
+  words: ['series parallel', 'series circuit', 'parallel circuit', 'series circuits', 'parallel circuits', 'series connection', 'parallel connection', 'two bulbs', 'do bulb', 'shrenikram', 'samantarkram', 'shreni kram', 'circuit home', 'circuits home', 'circuit ghar', 'series bulb', 'parallel bulb'],
+  stems: ['श्रेणीक्रम', 'समांतरक्रम', 'समानांतर क्रम', 'श्रेणी समांतर', 'श्रेणी परिपथ', 'पार्श्वक्रम', 'সিরিজ প্যারালাল', 'শ্রেণি সমান্তরাল', 'শ্রেণী সমান্তরাল', 'தொடர் பக்க', 'தொடர் இணை', 'தொடர் சுற்று', 'శ్రేణి సమాంతర', 'एकसर समांतर', 'શ્રેણી સમાંતર', 'ಸರಣಿ ಸಮಾಂತರ', 'ശ്രേണി സമാന്തര', 'ਲੜੀ ਸਮਾਂਤਰ', 'ଶ୍ରେଣୀ ସମାନ୍ତର', 'सीरीज पैरेलल', 'सीरीज़ पैरेलल', 'सर्किट घर', 'ശ്രേണീ സമാന്തര', 'ਲੜੀਵਾਰ ਸਰਕਟ', 'ਲੜੀਵਾਰ ਸਮਾਂਤਰ', 'ਸਰਕਟ ਘਰ', 'ସିରିଜ ପାରାଲାଲ', 'सीरीज बल्ब', 'पैरेलल बल्ब', 'श्रेणी बल्ब', 'সিরিজ বাল্ব', 'শ্রেণি বাল্ব', 'தொடர் பல்பு', 'శ్రేణి బల్బ్', 'एकसर बल्ब', 'શ્રેણી બલ્બ', 'ಸರಣಿ ಬಲ್ಬ್', 'ശ്രേണീ ബൾബ്', 'ਲੜੀਵਾਰ ਬਲਬ', 'ସିରିଜ ବଲ୍ବ'],
   not: ['taylor', 'fourier', 'netflix', 'lines', 'integrated'],
   name: 'Series aur parallel', ask: 'Series aur parallel mein kya farak hai?', file: '/models/twocircuits.glb',
   credit: 'Samjhao', source: 'https://github.com/shubhamsd4/samjhao', licence: 'our own model',

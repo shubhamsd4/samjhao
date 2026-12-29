@@ -3,7 +3,7 @@ import { OPEN, TURNS, ZOOM, type Body } from '../card.ts';
 export const EYE: Body = {
   id: 'eye',
   words: ['eye', 'eyes', 'eyeball', 'eyesight', 'retina', 'cornea', 'aankh', 'aankhen', 'aankhein', 'aankhon', 'ankh', 'ankhen', 'ankhon', 'कॉर्निया', 'रेटिना', 'கண்', 'కన్ను', 'కంటి', 'కళ్ళు', 'కళ్లు', 'ಕಣ್ಣು', 'കണ്ണ്', 'ਅੱਖ', 'ਅੱਖਾਂ', 'ਅੱਖਾ'],
-  stems: ['आँख', 'आंख', 'नेत्र', 'डोळ', 'চোখ', 'চক্ষু', 'கண்ணின', 'கண்கள', 'விழித்திரை', 'నేత్ర', 'આંખ', 'ಕಣ್ಣಿನ', 'ಕಣ್ಣುಗ', 'കണ്ണിന', 'കണ്ണുക', 'നേത്ര', 'ଆଖି', 'ଚକ୍ଷୁ'],
+  stems: ['आँख', 'आंख', 'नेत्र', 'डोळ', 'চোখ', 'চক্ষু', 'கண்ணின', 'கண்கள', 'விழித்திரை', 'నేత్ర', 'આંખ', 'ಕಣ್ಣಿನ', 'ಕಣ್ಣುಗ', 'കണ്ണിന', 'കണ്ണുക', 'നേത്ര', 'ଆଖି', 'ଚକ୍ଷୁ', 'கண்ணால', 'ಕಣ್ಣಿಗೆ'],
   inside: ['lens', 'ciliary', 'aqueous', 'vitreous', 'retina', 'choroid'],
   best: { pupil: { open: 0 }, iris: { turn: 25, tilt: 10 }, cornea: { turn: 50, tilt: 10 }, opticnerve: { turn: 140, tilt: 0 }, muscles: { open: 0, turn: 70, tilt: 20 } },
   clears: { opticnerve: ['muscles'] },

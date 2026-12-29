@@ -120,9 +120,12 @@ export const BODIES: Record<string, Body> = {
 
 /** The model a text is about, if the library has one. An entry of several words needs all of them, in any order, and wins over single words. */
 export const bodyFor = (text: string): Body | null => {
-  const has = [...new Set(text.normalize('NFC').toLowerCase().match(/[\p{L}\p{M}\p{N}]+/gu) ?? [])], all = Object.values(BODIES).filter((b) => !b.not?.some((w) => has.some((h) => h.startsWith(w.normalize('NFC'))))), many = (w: string) => w.includes(' ');
-  const word = (w: string) => w.normalize('NFC').split(' ').every((x) => has.includes(x)), stem = (w: string) => w.normalize('NFC').split(' ').every((x) => has.some((h) => h.startsWith(x)));
-  return all.find((b) => b.words.some((w) => many(w) && word(w)) || b.stems.some((w) => many(w) && stem(w))) ?? all.find((b) => b.words.some(word) || b.stems.some(stem)) ?? null;
+  // A joiner that nobody sees can stand inside a word (ହୃତ୍‌ପିଣ୍ଡ) or before its ending (ಎಲೆಕ್ಟ್ರಾನ್‌ಗಳು): the word counts whole and in its pieces.
+  const flat = (x: string) => x.normalize('NFC').toLowerCase(), whole = (x: string) => flat(x).replace(/[\u200c\u200d]/g, ''), has = [...new Set([flat(text), whole(text)].flatMap((x) => x.match(/[\p{L}\p{M}\p{N}]+/gu) ?? []))];
+  const all = Object.values(BODIES).filter((b) => !b.not?.some((w) => has.some((h) => h.startsWith(whole(w))))), many = (w: string) => w.includes(' ');
+  const word = (w: string) => whole(w).split(' ').every((x) => has.includes(x)), stem = (w: string) => whole(w).split(' ').every((x) => has.some((h) => h.startsWith(x)));
+  return all.find((b) => b.words.some((w) => many(w) && word(w)) || b.stems.some((w) => many(w) && stem(w))) ?? all.find((b) => b.words.some(word) || b.stems.some(stem))
+    ?? all.find((b) => b.alone?.some((w) => word(w) && whole(w).split(' ').length === has.filter((h) => h !== 'the').length)) ?? null;
 };
 export const rest = (b: Body): Record<string, number> => Object.fromEntries(b.knobs.filter((k) => !k.free).map((k) => [k.id, k.value]));
 export interface View { part: string; at: Record<string, number>; hide: string[] }

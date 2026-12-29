@@ -2,8 +2,8 @@ import { APART, MOMENT, SPEED, TURNS, ZOOM, type Body } from '../card.ts';
 
 export const MOTOR: Body = {
   id: 'motor',
-  words: ['motor', 'motors', 'commutator', 'electromotor', 'मोटर', 'মোটর', 'மோட்டார்', 'మోటార్', 'મોટર', 'ಮೋಟಾರ್', 'മോട്ടോർ', 'മോട്ടോറിന്റെ', 'ਮੋਟਰ', 'ମୋଟର'],
-  stems: ['विद्युत मोटर', 'इलेक्ट्रिक मोटर', 'मोटरी', 'মোটরে', 'மோட்டார', 'மோட்டர்', 'మోటారు', 'మోటర్', 'મોટરન', 'ಮೋಟಾರ', 'ಮೋಟರ್', 'മോട്ടോ', 'ମୋଟର୍', 'कम्यूटेटर', 'दिक्परिवर्तक', 'कॉम्युटेटर'],
+  words: ['motor', 'motors', 'commutator', 'electromotor', 'मोटर', 'মোটর', 'மோட்டார்', 'మోటార్', 'મોટર', 'ಮೋಟಾರ್', 'മോട്ടോർ', 'മോട്ടോറിന്റെ', 'ਮੋਟਰ', 'ମୋଟର', 'electricity fan', 'fan work', 'fan works', 'fan turn', 'fan turns', 'fan spin', 'fan spins', 'bijli pankha', 'pankha ghoomta', 'pankha ghumta', 'pankha chalta', 'pankha kaise'],
+  stems: ['विद्युत मोटर', 'इलेक्ट्रिक मोटर', 'मोटरी', 'মোটরে', 'மோட்டார', 'மோட்டர்', 'మోటారు', 'మోటర్', 'મોટરન', 'ಮೋಟಾರ', 'ಮೋಟರ್', 'മോട്ടോ', 'ମୋଟର୍', 'कम्यूटेटर', 'दिक्परिवर्तक', 'कॉम्युटेटर', 'पंखा घूम', 'पंखा बिजली', 'पंखा कैसे', 'पंखा चल', 'পাখা ঘোর', 'পাখা বিদ্যুৎ', 'ஃபேன் சுத்', 'ஃபேன் சுற்ற', 'ஃபேன் மின்சார', 'மின்விசிறி சுற்ற', 'மின்விசிறி எப்படி', 'ఫ్యాన్ తిర', 'ఫ్యాన్ కరెంట', 'ఫ్యాన్ ఎలా', 'पंखा फिर', 'पंखा कसा', 'પંખો ફર', 'પંખો વીજળી', 'પંખો કેવી', 'ಫ್ಯಾನ್ ತಿರು', 'ಫ್ಯಾನ್ ಕರೆಂಟ', 'ಫ್ಯಾನ್ ಹೇಗೆ', 'ഫാൻ കറങ്ങ', 'ഫാൻ വൈദ്യുതി', 'ഫാൻ എങ്ങനെ', 'ਪੱਖਾ ਘੁੰਮ', 'ਪੱਖਾ ਬਿਜਲੀ', 'ਪੱਖਾ ਕਿਵੇਂ', 'ଫ୍ୟାନ୍ ବୁଲ', 'ଫ୍ୟାନ୍ ବିଦ୍ୟୁତ', 'ପଙ୍ଖା ବୁଲ', 'మోటార్ల'],
   // A motor car, a motorcycle and motor nerves are something else.
   not: ['motorcycle', 'motorbike', 'motorway', 'neuron', 'nerve', 'vehicle', 'skill', 'insurance'],
   inside: [], name: 'Electric motor', ask: 'Electric motor bijli se kaise ghoomti hai?', file: '/models/motor.glb',

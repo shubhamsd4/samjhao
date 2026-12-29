@@ -13,7 +13,7 @@ export const PULLEY: Body = {
   id: 'pulley', near: 0.8, glow: { child: 0.3, load: 0.5, plank: 0.6, ring: 0.5 }, inside: [], view: [0.1, 0.14, 1],
   best: { near: { zoom: 170 } },
   words: ['pulley', 'pulleys', 'lever', 'levers', 'fulcrum', 'simple machine', 'simple machines', 'ghirni', 'ghirniyan', 'uttolak', 'charkhi kuein'],
-  stems: ['घिरनी', 'घिरनि', 'उत्तोलक', 'पुली', 'लीवर', 'কপিকল', 'কপিকল লিভার', 'கப்பி', 'நெம்புகோல்', 'కప్పీ', 'లీవర్', 'कप्पी', 'कप्प्या', 'तरफ कशी', 'तरफ काम', 'ગરગડી', 'ઉચ્ચાલન', 'ರಾಟೆ', 'ಸನ್ನೆ ಹೇಗೆ', 'ಸನ್ನೆ ಕೆಲಸ', 'കപ്പി', 'ഉത്തോലക', 'ਪੁਲੀ', 'ਲੀਵਰ', 'ପୁଲି', 'ଲିଭର'],
+  stems: ['घिरनी', 'घिरनि', 'उत्तोलक', 'पुली', 'लीवर', 'কপিকল', 'কপিকল লিভার', 'கப்பி', 'நெம்புகோல்', 'కప్పీ', 'లీవర్', 'कप्पी', 'कप्प्या', 'तरफ कशी', 'तरफ काम', 'ગરગડી', 'ઉચ્ચાલન', 'ರಾಟೆ', 'ಸನ್ನೆ ಹೇಗೆ', 'ಸನ್ನೆ ಕೆಲಸ', 'കപ്പി', 'ഉത്തോലക', 'ਪੁਲੀ', 'ਲੀਵਰ', 'ପୁଲି', 'ଲିଭର', 'লিভার ভারী', 'লিভার তোল', 'লিভার কপিকল'],
   // The liver has nearly the same name in some languages.
   not: ['liver', 'yakrit', 'যকৃৎ', 'যকৃত', 'রক্ত', 'হজম', 'clever'],
   name: 'Ghirni aur uttolak', ask: 'Ghirni se bhaari cheez uthana aasaan kaise hota hai?', file: '/models/pulley.glb',

@@ -12,7 +12,7 @@ export interface Body {
   /** Words that a lesson about it has in it, in every language. "life butterfly" needs both words, in any order, and wins over a card that has only "butterfly". */
   words: string[];
   /** Beginnings of such words, for languages that add endings to them. */
-  stems: string[];
+  stems: string[]; /** Topics that bring it up only when they are all that was typed: "The human body", but not "Lungs in the human body". */ alone?: string[];
   /** Beginnings of words that mean another thing is meant: a cell with "battery" or "phone" beside it is not the living one. */
   not?: string[];
   /** Parts that can only be seen when it is open or pulled apart. */

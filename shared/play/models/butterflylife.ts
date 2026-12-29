@@ -2,8 +2,8 @@ import { TURNS, ZOOM, type Body } from '../card.ts';
 
 export const BUTTERFLYLIFE: Body = {
   id: 'butterflylife',
-  words: ['caterpillar', 'caterpillars', 'chrysalis', 'metamorphosis', 'life butterfly', 'cycle butterfly', 'stages butterfly', 'lifecycle butterfly', 'jeevan titli', 'jivan titli', 'cycle titli', 'illi'],
-  stems: ['तितल जीवन', 'इल्ली', 'প্রজাপতি জীবন', 'শুঁয়োপোকা', 'শুঁয়াপোকা', 'பட்டாம்பூச்சி வாழ்க்கை', 'வண்ணத்துப்பூச்சி வாழ்க்கை', 'கம்பளிப்பூச்சி', 'సీతాకోక జీవ', 'గొంగళి', 'फुलपाख जीवन', 'सुरवंट', 'પતંગિય જીવન', 'ઈયળ', 'ಚಿಟ್ಟೆ ಜೀವನ', 'ಕಂಬಳಿಹುಳ', 'ചിത്രശലഭ ജീവിത', 'പൂമ്പാറ്റ ജീവിത', 'ശലഭപ്പുഴു', 'ਤਿਤਲ ਜੀਵਨ', 'ਸੁੰਡੀ', 'ପ୍ରଜାପତି ଜୀବନ', 'ସଁବାଳୁଆ'],
+  words: ['caterpillar', 'caterpillars', 'chrysalis', 'metamorphosis', 'life butterfly', 'cycle butterfly', 'stages butterfly', 'lifecycle butterfly', 'jeevan titli', 'jivan titli', 'cycle titli', 'illi', 'egg butterfly', 'eggs butterfly', 'anda titli', 'ande titli'],
+  stems: ['तितल जीवन', 'इल्ली', 'প্রজাপতি জীবন', 'শুঁয়োপোকা', 'শুঁয়াপোকা', 'பட்டாம்பூச்சி வாழ்க்கை', 'வண்ணத்துப்பூச்சி வாழ்க்கை', 'கம்பளிப்பூச்சி', 'సీతాకోక జీవ', 'గొంగళి', 'फुलपाख जीवन', 'सुरवंट', 'પતંગિય જીવન', 'ઈયળ', 'ಚಿಟ್ಟೆ ಜೀವನ', 'ಕಂಬಳಿಹುಳ', 'ചിത്രശലഭ ജീവിത', 'പൂമ്പാറ്റ ജീവിത', 'ശലഭപ്പുഴു', 'ਤਿਤਲ ਜੀਵਨ', 'ਸੁੰਡੀ', 'ପ୍ରଜାପତି ଜୀବନ', 'ସଁବାଳୁଆ', 'अंड तितल', 'ডিম প্রজাপতি', 'முட்டை பட்டாம்பூச்சி', 'முட்டை வண்ணத்துப்பூச்சி', 'గుడ్డు సీతాకోక', 'अंड फुलपाख', 'ઈંડા પતંગિય', 'ಮೊಟ್ಟೆ ಚಿಟ್ಟೆ', 'മുട്ട ചിത്രശലഭ', 'മുട്ട പൂമ്പാറ്റ', 'ਅੰਡ ਤਿਤਲ', 'ଅଣ୍ଡା ପ୍ରଜାପତି'],
   inside: [], glow: 0.25, view: [0.12, 0.16, 1], best: { egg: { turn: 10, tilt: 14, zoom: 88 }, caterpillar: { turn: 10, tilt: 16, zoom: 88 }, chrysalis: { turn: 10, tilt: 6, zoom: 88 }, adult: { turn: 0, tilt: 8, zoom: 88 } },
   name: 'Titli ka jeevan chakra', ask: 'Anda titli kaise banta hai?', file: '/models/butterflylife.glb', clip: 'Stages',
   credit: 'Henry Luo; wings: The Trustees of the Natural History Museum, London, BMNHE_1084121_53282', source: 'https://github.com/henry-luo/polyanimal', licence: 'MIT, wings CC BY 4.0', changed: 'fits',

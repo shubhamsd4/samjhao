@@ -3,7 +3,7 @@ import { SPEED, TURNS, ZOOM, type Body } from '../card.ts';
 export const ATOM: Body = {
   id: 'atom', near: 0.3, glow: 0.3, inside: [], view: [0.1, 0.15, 1], best: { innershell: { zoom: 100 }, outershell: { zoom: 100 }, electrons: { zoom: 100 } },
   words: ['atom', 'atoms', 'atomic', 'electron', 'electrons', 'proton', 'protons', 'neutron', 'neutrons', 'parmanu', 'paramanu', 'अणू', 'அணு', 'அணுவின்', 'அணுக்கள்', 'அணுவில்', 'ಪರಮಾಣು', 'ആറ്റം'],
-  stems: ['परमाणु', 'इलेक्ट्रॉन', 'প্রোটন', 'পরমাণু', 'ইলেকট্রন', 'எலக்ட்ரான்', 'புரோட்டான்', 'పరమాణు', 'ఎలక్ట్రాన్', 'इलेक्ट्रॉन्स', 'પરમાણુ', 'ઇલેક્ટ્રોન', 'ಎಲೆಕ್ಟ್ರಾನ್', 'ആറ്റത്തി', 'ഇലക്ട്രോൺ', 'ਪਰਮਾਣੂ', 'ਇਲੈਕਟ੍ਰਾਨ', 'ପରମାଣୁ', 'ଇଲେକ୍ଟ୍ରନ'],
+  stems: ['परमाणु', 'इलेक्ट्रॉन', 'প্রোটন', 'পরমাণু', 'ইলেকট্রন', 'எலக்ட்ரான்', 'புரோட்டான்', 'పరమాణు', 'ఎలక్ట్రాన్', 'इलेक्ट्रॉन्स', 'પરમાણુ', 'ઇલેક્ટ્રોન', 'ಎಲೆಕ್ಟ್ರಾನ್', 'ആറ്റത്തി', 'ഇലക്ട്രോൺ', 'ਪਰਮਾਣੂ', 'ਇਲੈਕਟ੍ਰਾਨ', 'ପରମାଣୁ', 'ଇଲେକ୍ଟ୍ରନ', 'அணுவுக்குள்', 'அணுவிற்குள்', 'अणूच्या', 'अणूत', 'अणूमध', 'ಪರಮಾಣುವಿನ'],
   not: ['bomb', 'nuclear', 'weapon', 'microscope', 'बम', 'বোমা', 'குண்டு', 'బాంబు', 'अणुबॉम्ब', 'બોમ્બ', 'ಬಾಂಬ್', 'ബോംബ', 'ਬੰਬ', 'ବୋମା'],
   name: 'Parmanu', ask: 'Parmanu ke andar kya hota hai?', file: '/models/atom.glb',
   credit: 'Samjhao', source: 'https://github.com/shubhamsd4/samjhao', licence: 'our own model',

@@ -24,6 +24,7 @@ test.each([40, 72, 120, 190])('at %i beats a minute the blood can only go one wa
   const [lub, dub] = sounds(bpm); expect(0 < lub && lub < dub && dub < 1).toBe(true);
 });
 import { bodyFor, note, settle } from '../shared/play/bodies.ts';
+import { CARDS } from '../shared/lessons.ts';
 import { guideFor, toMade, VISUAL_GUIDE } from '../server/lesson.ts';
 test('a lesson about the heart gets the model, another one does not', () => {
   expect(bodyFor('Dil kaise dhadakta hai?')?.id).toBe('heart'); expect(bodyFor('दिल कैसे काम करता है')?.id).toBe('heart'); expect(bodyFor('Dilli ka itihaas, hearty food')).toBeNull();
@@ -151,3 +152,20 @@ test('of several things in one file only one is shown: another one starts afresh
   expect(s.map((x) => [x.part, x.at.kind, x.at.open, x.hide.join()])).toEqual([['lv', 1, 40, 'rv'], ['ra', 2, 0, ''], ['lv', 2, 0, ''], ['', 2, 0, ''], ['', 1, 0, '']]);
   for (const m of Object.values(BODIES)) { expect(m.knobs.some((k) => k.id === 'kind')).toBe(!!m.kinds); for (const k of m.kinds ?? []) { expect(k.id).toMatch(/^[a-z]+$/); for (const p of k.parts) expect(m.parts.map((x) => x.id)).toContain(p); } if (m.kinds) for (const p of m.parts) expect(m.kinds.some((k) => k.parts.includes(p.id)), p.id).toBe(true); }
 });
+/** Follow-ups that are fairly about another model: "Where is its DNA?" */
+const FAIR: Record<string, string[]> = { bacterium: ['dna', 'animalcell'] };
+test.each(LANGUAGES.map((l) => l.id))('typed into the chat box, the questions of every lesson find its own model: %s', (l) => {
+  const rows = (JSON.parse(fs.readFileSync(`src/lib/library/${l}.json`, 'utf8')) as { lessons: Record<string, string[]> }).lessons;
+  for (const [id, c] of Object.entries(CARDS)) rows[id].forEach((q, i) => {
+    const found = bodyFor(q)?.id;
+    if (i === 1) expect(found, q).toBe(c.model);
+    else if (found && !FAIR[id]?.includes(found)) expect(found, q).toBe(c.model);
+  });
+});
+test('a joiner that nobody sees does not hide a word', () => { for (const [x, id] of [['ହୃତ୍\u200cପିଣ୍ଡ କିପରି କାମ କରେ', 'heart'], ['ବଲ୍\u200cବ କେମିତି ଜଳେ', 'circuit'], ['ಎಲೆಕ್ಟ್ರಾನ್\u200cಗಳು', 'atom']]) expect(bodyFor(x)?.id, x).toBe(id); });
+test.each([
+  ['Pankha kaise chalta hai?', 'motor'], ['पंखा कैसे चलता है?', 'motor'], ['Bulb kaise jalta hai', 'circuit'], ['How were the Himalayas formed?', 'plates'], ['हिमालय कैसे बना?', 'plates'], ['Where does food go after the stomach?', 'body'],
+  ['RAM aur hard disk mein kya farak hai', 'computer'], ['Heart disease kya hai', 'heart'], ['லிவர்', 'none'], ['Where is the heart in the human body?', 'heart'], ['Lungs in the human body', 'lungs'], ['The human body', 'body'], ['मानव शरीर', 'body'], ['Hormones in the human body', 'none'], ['লিভার কী কাজ করে?', 'body'], ['লিভার দিয়ে পাথর তোলা', 'pulley'],
+  ['वनस्पती पेशीच्या भागांची नावे', 'plantcell'], ['ପରାଗ କାହିଁକି ହୁଏ', 'daynight'], ['How do electrons go from sodium to chlorine in an ionic bond?', 'bond'], ['Butterfly wings', 'butterfly'],
+])('%s brings up %s', (x, id) => { expect(bodyFor(x)?.id ?? 'none', x).toBe(id); });
+test('fans of a team, a trek in the Himalaya and a pet bring up nothing', () => { for (const x of ['Virat Kohli ke fan', 'Football fans in Kerala', 'Himalaya trek ka plan', 'हिमालय में घूमने की जगह', 'Pet dog ka khayal', 'Bulb onion ki kheti', 'The parallel lines never meet', 'கண்ணாடி', 'बर्फ़ गिर रही है']) expect(bodyFor(x)?.id, x).toBeUndefined(); });
