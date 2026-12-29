@@ -1,0 +1,27 @@
+The computer in Samjhao is put together from these models.
+Each is under CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+We changed them: joined and simplified the shapes, made the pictures smaller, left out some surface pictures and small pieces, placed them together and made the fans turn.
+
+PC motherboard ASUS Prime H510M-K, by zhigulinsky (https://sketchfab.com/vladikzhil)
+https://sketchfab.com/3d-models/pc-motherboard-asus-prime-h510m-k-f9a6af88120f4a0f81cd4107ce533e3e
+
+CPU Ryzen 5 3600, by Fochdog (https://sketchfab.com/bazyaev08)
+https://sketchfab.com/3d-models/cpu-ryzen-5-3600-249fb5e8c1e94686a2c2b1cd6df72bc5
+
+(Free) AMD Wraith Stealth CPU Cooler, by PolyDavid (https://sketchfab.com/PolyDavid)
+https://sketchfab.com/3d-models/free-amd-wraith-stealth-cpu-cooler-ff1e128c191c4f808e60e7a7a523c9cc
+
+M.2 SSD (Free), by PolyDavid (https://sketchfab.com/PolyDavid)
+https://sketchfab.com/3d-models/m2-ssd-free-9965ed46375b49ee9b6f13c072fb51b4
+
+MSI GeForce RTX 3080 Gaming X Trio | Now Free!, by M E U (https://sketchfab.com/meu9MM98)
+https://sketchfab.com/3d-models/msi-geforce-rtx-3080-gaming-x-trio-now-free-e5356746dcec48f9868164bb9674ab9a
+
+WD Green 1TB Hard Disk HDD, by MG990, now MajdyModels (https://sketchfab.com/MG990)
+https://sketchfab.com/3d-models/wd-green-1tb-hard-disk-hdd-e9244f56e0724dd097570e29bae4b7c6
+
+PSU Power Supply Unit, by dhafintaufiqi21, now Groovex (https://sketchfab.com/dhafintaufiqi21)
+https://sketchfab.com/3d-models/psu-power-supply-unit-69ccd1be3a77497cb2acc9e39e7c52b3
+
+Found through PC Anatomy: https://github.com/brickshow/pc-anatomy
+The memory sticks are our own.

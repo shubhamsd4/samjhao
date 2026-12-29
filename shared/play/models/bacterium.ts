@@ -1,0 +1,35 @@
+import { MOMENT, OPEN, SPEED, TURNS, ZOOM, type Body } from '../card.ts';
+
+export const BACTERIUM: Body = {
+  id: 'bacterium', near: 0.3, words: ['bacteria cell', 'bacterial cell', 'bacterium cell', 'bacteria', 'bacterium', 'bacterial', 'coli', 'prokaryote', 'prokaryotes', 'prokaryotic', 'plasmid', 'plasmids', 'flagellum', 'flagella', 'jeevanu', 'जीवाणु'],
+  stems: ['बैक्टीरिया', 'बॅक्टेरिया', 'जीवाणू', 'जिवाणू', 'ব্যাকটেরিয়া', 'ব্যাক্টেরিয়া', 'பாக்டீரியா', 'బ్యాక్టీరియా', 'બેક્ટેરિયા', 'જીવાણુ', 'ಬ್ಯಾಕ್ಟೀರಿಯ', 'ബാക്ടീരിയ', 'ਬੈਕਟੀਰੀਆ', 'ਜੀਵਾਣੂ', 'ବ୍ୟାକ୍ଟେରିଆ', 'ଜୀବାଣୁ', 'प्रोकैरियोटिक'],
+  inside: ['capsule', 'wall', 'membrane', 'cytoplasm', 'nucleoid', 'plasmid', 'ribosome'], name: 'Bacteria', ask: 'Bacteria ke andar kya hota hai?', file: '/models/bacterium.glb',
+  credit: 'BEXONIA / Carlos Daniel Canon C., Learn Biology', source: 'https://github.com/bexonia/learn-biology', licence: 'MIT', changed: 'fits',
+  cutaway: { goes: ['capsule_goes', 'pili_goes'], comes: [] },
+  parts: [
+    { id: 'capsule', name: 'Capsule (bahari parat)', en: 'capsule', nodes: ['capsule'] },
+    { id: 'wall', name: 'Koshika bhitti', en: 'cell wall', nodes: ['wall'] },
+    { id: 'membrane', name: 'Koshika jhilli', en: 'cell membrane', nodes: ['membrane'] },
+    { id: 'cytoplasm', name: 'Cytoplasm', en: 'cytoplasm', nodes: ['cytoplasm'] },
+    { id: 'nucleoid', name: 'DNA (nucleoid)', en: 'DNA (nucleoid)', nodes: ['nucleoid'] },
+    { id: 'plasmid', name: 'Plasmid', en: 'plasmids', nodes: ['plasmid'] },
+    { id: 'ribosome', name: 'Ribosome', en: 'ribosomes', nodes: ['ribosome'] },
+    { id: 'flagellum', name: 'Flagella (poonchh)', en: 'flagella', nodes: ['flagellum'] },
+    { id: 'pili', name: 'Pili (chhote baal)', en: 'pili', nodes: ['pili'] },
+  ],
+  names: {
+    hi: ['बाहरी परत', 'कोशिका भित्ति', 'कोशिका झिल्ली', 'कोशिका द्रव्य', 'डीएनए', 'प्लाज्मिड', 'राइबोसोम', 'कशाभिका', 'छोटे रोएँ'],
+    bn: ['বাইরের আবরণ', 'কোষ প্রাচীর', 'কোষ পর্দা', 'সাইটোপ্লাজম', 'ডিএনএ', 'প্লাজমিড', 'রাইবোজোম', 'ফ্ল্যাজেলা', 'ছোট রোম'],
+    ta: ['வெளி உறை', 'செல் சுவர்', 'செல் சவ்வு', 'சைட்டோபிளாசம்', 'டிஎன்ஏ', 'பிளாஸ்மிட்', 'ரைபோசோம்', 'கசையிழை', 'சிறு மயிரிழைகள்'],
+    te: ['బయటి పొర', 'కణ కవచం', 'కణ త్వచం', 'కణద్రవ్యం', 'డీఎన్ఏ', 'ప్లాస్మిడ్', 'రైబోజోమ్‌లు', 'కశాభం', 'చిన్న రోమాలు'],
+    mr: ['बाहेरचं आवरण', 'पेशीभित्तिका', 'पेशीपटल', 'पेशीद्रव्य', 'डीएनए', 'प्लाझ्मिड', 'रायबोझोम', 'कशाभिका', 'लहान केस'],
+    gu: ['બહારનું આવરણ', 'કોષદીવાલ', 'કોષરસપટલ', 'કોષરસ', 'ડીએનએ', 'પ્લાઝમિડ', 'રિબોઝોમ', 'કશા', 'નાના રોમ'],
+    kn: ['ಹೊರ ಕವಚ', 'ಕೋಶ ಭಿತ್ತಿ', 'ಕೋಶ ಪೊರೆ', 'ಕೋಶದ್ರವ್ಯ', 'ಡಿಎನ್ಎ', 'ಪ್ಲಾಸ್ಮಿಡ್', 'ರೈಬೋಸೋಮ್', 'ಕಶಾಂಗ', 'ಸಣ್ಣ ರೋಮಗಳು'],
+    ml: ['പുറം ആവരണം', 'കോശഭിത്തി', 'കോശസ്തരം', 'കോശദ്രവ്യം', 'ഡിഎൻഎ', 'പ്ലാസ്മിഡ്', 'റൈബോസോം', 'ഫ്ലാജെല്ലം', 'ചെറു രോമങ്ങൾ'],
+    pa: ['ਬਾਹਰੀ ਪਰਤ', 'ਸੈੱਲ ਕੰਧ', 'ਸੈੱਲ ਝਿੱਲੀ', 'ਸੈੱਲ ਦ੍ਰਵ', 'ਡੀਐਨਏ', 'ਪਲਾਜ਼ਮਿਡ', 'ਰਾਈਬੋਸੋਮ', 'ਫਲੈਜੈਲਾ', 'ਛੋਟੇ ਵਾਲ'],
+    od: ['ବାହାର ଆବରଣ', 'କୋଷ ଭିତ୍ତି', 'କୋଷ ଝିଲ୍ଲୀ', 'କୋଷଜୀବକ', 'ଡିଏନଏ', 'ପ୍ଲାଜମିଡ୍', 'ରାଇବୋଜୋମ୍', 'କଶାଭିକା', 'ଛୋଟ ରୋମ'],
+  },
+  knobs: [OPEN, SPEED, MOMENT, ...TURNS, ZOOM],
+  facts: 'It is a rod-shaped bacterium like E. coli, one single cell, cut open: the front comes off when it is opened. From outside to inside: a soft capsule (yellow), a stiff cell wall (green), a thin membrane (orange), then the cytoplasm. It has no nucleus: its DNA (blue), one long closed ring, lies crumpled up in the middle. Plasmids (pink) are small extra rings of DNA, which bacteria can pass to each other; genes against antibiotics often travel on them. Dark blue dots are ribosomes, which build proteins. The long whips at one end are flagella: each turns like a screw, driven by a motor in the skin, and pushes the bacterium forward; the movement shows this, much slower than in life, where it turns more than a hundred times a second. The short hairs are pili: with them it holds on to surfaces. A real one is about 0.002 mm long, far smaller than an animal cell. Colours and sizes are only to tell parts apart. Not every bacterium has a capsule, flagella or plasmids, and other kinds are round or spiral. It has no mitochondria, ER, Golgi or chloroplasts. The real E. coli has a second thin membrane outside its wall, which is left out here, and flagella on all sides. It does not show the bacterium dividing: say so if asked.',
+  tries: ['Bacteria tairta kaise hai?', 'Iska DNA kahan hai?', 'Hamari koshika se kya alag hai?', 'Plasmid kya kaam karta hai?'],
+};

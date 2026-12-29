@@ -437,6 +437,8 @@ export class Study {
   pageOf(c: Cite) { return this.state.pages.findIndex((p) => p.source === c.sourceId && p.page === c.page) + 1; }
   private picture(s: MadeSlide) {
     const art: { ok?: boolean } = this.art = {};
+    // A 3D model is not drawn, so nothing has to wait for it.
+    if (s.visual.type === 'model') { art.ok = true; return; }
     void this.api.draw(this.id, s.id, (svg, photo) => this.set(photo ? { photos: { ...this.state.photos, [s.id]: photo } } : { pictures: { ...this.state.pictures, [s.id]: svg } })).then(() => { art.ok = !!(this.state.pictures[s.id] || this.state.photos[s.id]); }, () => { art.ok = false; this.set({ pictures: { ...this.state.pictures, [s.id]: null } }); });
   }
 

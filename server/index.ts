@@ -17,6 +17,7 @@ import { readVideo, videoId } from './youtube.ts';
 import { activity } from './home.ts';
 import { describe, isFrame, look, readWork } from './look.ts';
 import { watch } from './watch.ts';
+import { playRoutes } from './play.ts';
 import { learnWays } from './ways.ts';
 import { advance, buildLesson, diagramSlides, draw, MODE, newLesson, rebuild, replan, whoIs } from './lesson.ts';
 import { modeOf } from '../shared/modes.ts';
@@ -53,6 +54,7 @@ import { known, likes } from './lesson.ts';
 import { guestOf, login, userOf } from './login.ts';
 import { owner } from './owner.ts';
 import { jot } from './jot.ts';
+import { BODIES } from '../shared/play/bodies.ts';
 import { ASK_AT, FACT_TYPES, MOST_WORDS, OUTCOMES, WAYS, type Tried } from '../shared/student.ts';
 import type { Care, CheckPart, Learner, Lesson, Line, LookAsk, MadeSlide, Progress, ReplyPart, Source, Why } from '../shared/types.ts';
 
@@ -263,8 +265,9 @@ app.post('/api/lessons', bodyLimit({ maxSize: MAX_ALL + 100_000, onError: (c) =>
           return { id: `s${i + 1}`, kind: 'pdf', name: f.name, pages, moments: [], ...(total > pages.length ? { totalPages: total } : {}) };
         }));
       }
-      const lesson = newLesson(sources, lang, who), mode = modeOf(form.get('mode') ?? old?.mode);
+      const lesson = newLesson(sources, lang, who), mode = modeOf(form.get('mode') ?? old?.mode), model = old ? old.model : sources.length ? '' : String(form.get('model') ?? '');
       if (!self && mode !== 'normal') lesson.mode = mode;
+      if (model && Object.hasOwn(BODIES, model)) lesson.model = model;
       // The first page or the first seconds are the beginning, so that is a lesson like any other.
       if (old && Number.isFinite(at) && at > (old.kind === 'pdf' ? 1 : 15)) lesson.from = Math.round(at);
       if (old) for (const s of sources) { const f = path.join(FILES, `${old.id}-${s.id}.pdf`); if (fs.existsSync(f)) fs.copyFileSync(f, path.join(FILES, `${lesson.id}-${s.id}.pdf`)); }
@@ -656,6 +659,7 @@ function spoken(c: Context, key: string) {
   return stream(c, async (out) => { try { for await (const b of bits) await out.write(new Uint8Array(b)); } catch { c.env?.outgoing?.destroy?.(); } });
 }
 
+playRoutes(app);
 studyRoutes(app, { load, save, studentOf, oops: (m) => new Oops(m), show: (l, s) => { extras.set(`${l.id}/${s.id}`, s); drawing(l, s); } });
 owner(app);
 app.all('/api/*', (c) => c.json({ error: 'Not found.' }, 404));

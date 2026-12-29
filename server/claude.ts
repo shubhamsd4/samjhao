@@ -11,7 +11,9 @@ const MODEL = 'claude-opus-5-6';
 const EYES = 'claude-haiku-5-5';
 /** Draws the pictures: nearly as good as Opus here, at half the time and cost (evals/pictures.ts). */
 export const SKETCH = 'claude-sonnet-5-6';
-const PRICE = { [SKETCH]: { in: 2, out: 10 }, [MODEL]: { in: 4, out: 20 }, [EYES]: { in: 0.1, out: 0.5 } }; // dollars per million tokens
+/** Can write at once, without thinking first. */
+export const SWIFT = 'claude-sonnet-5-5';
+const PRICE = { [SWIFT]: { in: 2, out: 10 }, [SKETCH]: { in: 2, out: 10 }, [MODEL]: { in: 4, out: 20 }, [EYES]: { in: 0.1, out: 0.5 } }; // dollars per million tokens
 
 let made: Anthropic | null = null;
 const client = () => (made ??= new Anthropic({
@@ -87,8 +89,9 @@ async function send(label: string, system: string, content: Content, opts: Opts,
   guard((model === EYES ? 0.005 : 0.12) + (opts.web ?? 0) * 0.02);
   const run = client().beta.messages.stream({
     model, max_tokens: opts.eyes ? 3000 : 16000, system: opts.keep ? [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }] : system,
-    ...(model === EYES ? {} : { betas: ['server-side-fallback-2026-07-01' as const], fallbacks: 'default' as const }),
+    ...(model === EYES || model === SWIFT ? {} : { betas: ['server-side-fallback-2026-07-01' as const], fallbacks: 'default' as const }),
     output_config: { effort: opts.effort ?? 'low', ...(opts.schema ? { format: { type: 'json_schema' as const, schema: opts.schema } } : {}) },
+    ...(opts.quick && model === SWIFT ? { thinking: { type: 'between_tools' } as never } : {}),
     ...(opts.quick && model === EYES ? { thinking: { type: 'disabled' as const } } : {}),
     // Called directly, without the extra step that filters results in code, because someone is waiting.
     ...(opts.web ? { tools: [{ type: 'web_search_20260318' as const, name: 'web_search' as const, max_uses: opts.web, allowed_callers: ['direct' as const] }] } : {}),

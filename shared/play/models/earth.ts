@@ -1,0 +1,43 @@
+import { APART, MOMENT, OPEN, SPEED, TURNS, ZOOM, type Body } from '../card.ts';
+
+const cut = { open: 100, speed: 0, moment: 0 };
+export const EARTH: Body = {
+  id: 'earth',
+  words: ['equator', 'bhumadhya', 'vishuvat', 'earth layers', 'earth layer', 'earth crust', 'earth mantle', 'earth core', 'earth inside', 'earth interior', 'earth structure', 'earth made', 'earth centre', 'earth center', 'earth axis', 'tropic cancer', 'tropic capricorn', 'latitude longitude', 'latitudes longitudes', 'earth andar', 'earth parat', 'earth parten', 'prithvi andar', 'prithvi parat', 'prithvi parten', 'prithvi parte', 'prithvi sanrachna', 'dharti andar', 'dharti parat', 'dharti parten', 'kark rekha', 'makar rekha', 'पृथ्वी परत', 'पृथ्वी परतें', 'पृथ्वी परतों', 'धरती परतें', 'पृथ्वी अंदर', 'धरती अंदर', 'पृथ्वी भीतर', 'पृथ्वी आंतरिक', 'पृथ्वी संरचना', 'कर्क रेखा', 'मकर रेखा', 'भूमध्य रेखा', 'विषुवत रेखा', 'কর্কটক্রান্তি রেখা', 'ਕਰਕ ਰੇਖਾ', 'ਮਕਰ ਰੇਖਾ', 'ਭੂਮੱਧ ਰੇਖਾ', 'layers earth', 'layer earth', 'inside earth', 'structure earth', 'interior earth', 'earths core', 'inner core', 'outer core', 'crust mantle', 'prithvi partein', 'prithvi parton', 'पृथ्वीच्या आत'],
+  stems: ['भूपर्पटी', 'भूगर्भ', 'पृथ्वी थर', 'पृथ्वी अंतरंग', 'पृथ्वी अंतर्गत', 'पृथ्वी गाभ', 'विषुववृत्त', 'कर्कवृत्त', 'मकरवृत्त', 'পৃথিবী স্তর', 'পৃথিবীর স্তর', 'পৃথিবীর ভিতর', 'পৃথিবীর ভেতর', 'পৃথিবীর অভ্যন্তর', 'ভূত্বক', 'বিষুবরেখা', 'பூமியின் அடுக்கு', 'பூமியின் உள்', 'பூமியின் அமைப்பு', 'பூமியின் கரு', 'நிலநடுக்கோ', 'கடகரேகை', 'மகரரேகை', 'భూమి పొర', 'భూమి లోపల', 'భూమి నిర్మాణ', 'భూమి అంతర్', 'భూపటల', 'భూమధ్యరేఖ', 'కర్కటరేఖ', 'પૃથ્વી સ્તર', 'પૃથ્વી પડ', 'પૃથ્વી અંદર', 'પૃથ્વી આંતરિક', 'પૃથ્વી પેટાળ', 'ભૂકવચ', 'વિષુવવૃત્ત', 'કર્કવૃત્ત', 'ಭೂಮಿಯ ಪದರ', 'ಭೂಮಿಯ ಒಳ', 'ಭೂಮಿಯ ರಚನೆ', 'ಭೂಮಿಯ ಅಂತ', 'ಸಮಭಾಜಕ', 'ഭൂമിയുടെ പാളി', 'ഭൂമിയുടെ ഉൾ', 'ഭൂമിയുടെ ഘടന', 'ഭൂമിയുടെ അക', 'ഭൂവൽക്ക', 'ഭൂമധ്യരേഖ', 'ਧਰਤੀ ਪਰਤ', 'ਧਰਤੀ ਅੰਦਰ', 'ਧਰਤੀ ਬਣਤਰ', 'ପୃଥିବୀ ସ୍ତର', 'ପୃଥିବୀର ସ୍ତର', 'ପୃଥିବୀର ଭିତର', 'ପୃଥିବୀର ଗଠନ', 'ପୃଥିବୀର ଆଭ୍ୟନ୍ତରୀଣ', 'ଭୂତ୍ୱକ', 'ବିଷୁବରେଖା', 'पृथ्वी अंदर', 'पृथ्वी परत', 'पृथ्वी भीतर', 'पृथ्वी आंतरिक', 'धरती अंदर', 'धरती परत', 'পৃথিবী ভিতর', 'পৃথিবী ভেতর', 'পৃথিবী অভ্যন্তর', 'பூமி அடுக்கு', 'பூமி உள்', 'భూమి లోప', 'ಭೂಮಿ ಪದರ', 'ಭೂಮಿ ಒಳ', 'ഭൂമി പാളി', 'ഭൂമി ഉള്ള', 'ഭൂമി അകത്ത', 'ପୃଥିବୀ ଭିତର', 'பூமிக்குள்'],
+  not: ['ozone', 'climate', 'pollution', 'atmospher'],
+  inside: ['mantle', 'outercore', 'innercore'],
+  name: 'Prithvi', ask: 'Prithvi ke andar kya hai?',
+  file: '/models/earth.glb', credit: 'hyqzz, Solar Wanderer (MIT); pictures by Solar System Scope', source: 'https://www.solarsystemscope.com/textures/', licence: 'CC BY 4.0', changed: 'moves',
+  parts: [
+    { id: 'crust', name: 'Crust (upar ki parat)', en: 'crust, with land and sea on it', nodes: ['crust'] },
+    { id: 'mantle', name: 'Mantle', en: 'mantle', nodes: ['mantle'] },
+    { id: 'outercore', name: 'Outer core', en: 'outer core', nodes: ['outercore'] },
+    { id: 'innercore', name: 'Inner core', en: 'inner core', nodes: ['innercore'] },
+    { id: 'air', name: 'Baadal aur hawa', en: 'clouds and air', nodes: ['air'] },
+    { id: 'axis', name: 'Prithvi ka axis (dhuri)', en: 'axis', nodes: ['axis'] },
+    { id: 'equator', name: 'Bhumadhya rekha (Equator)', en: 'Equator', nodes: ['equator'] },
+    { id: 'cancer', name: 'Kark rekha', en: 'Tropic of Cancer', nodes: ['cancer'] },
+    { id: 'capricorn', name: 'Makar rekha', en: 'Tropic of Capricorn', nodes: ['capricorn'] },
+  ],
+  names: {
+    hi: ['भूपर्पटी (क्रस्ट)', 'मैंटल', 'बाहरी क्रोड', 'आंतरिक क्रोड', 'बादल और हवा', 'पृथ्वी का अक्ष', 'भूमध्य रेखा', 'कर्क रेखा', 'मकर रेखा'],
+    bn: ['ভূত্বক', 'ম্যান্টল', 'বহিঃকেন্দ্র', 'অন্তঃকেন্দ্র', 'মেঘ ও বাতাস', 'পৃথিবীর অক্ষ', 'বিষুবরেখা', 'কর্কটক্রান্তি রেখা', 'মকরক্রান্তি রেখা'],
+    ta: ['மேலோடு', 'மேன்டில்', 'வெளிக்கருவம்', 'உட்கருவம்', 'மேகங்களும் காற்றும்', 'பூமியின் அச்சு', 'நிலநடுக்கோடு', 'கடகரேகை', 'மகரரேகை'],
+    te: ['భూపటలం', 'మాంటిల్', 'బాహ్య కేంద్రకం', 'అంతర కేంద్రకం', 'మేఘాలు, గాలి', 'భూమి అక్షం', 'భూమధ్యరేఖ', 'కర్కటరేఖ', 'మకరరేఖ'],
+    mr: ['भूकवच', 'प्रावरण (मँटल)', 'बाह्य गाभा', 'अंतर्गाभा', 'ढग आणि हवा', 'पृथ्वीचा आस', 'विषुववृत्त', 'कर्कवृत्त', 'मकरवृत्त'],
+    gu: ['ભૂકવચ (પોપડો)', 'મેન્ટલ', 'બાહ્ય ભૂગર્ભ', 'આંતરિક ભૂગર્ભ', 'વાદળ અને હવા', 'પૃથ્વીની ધરી', 'વિષુવવૃત્ત', 'કર્કવૃત્ત', 'મકરવૃત્ત'],
+    kn: ['ಭೂಕವಚ', 'ಮ್ಯಾಂಟಲ್', 'ಹೊರ ಕೇಂದ್ರಗೋಳ', 'ಒಳ ಕೇಂದ್ರಗೋಳ', 'ಮೋಡ ಮತ್ತು ಗಾಳಿ', 'ಭೂಮಿಯ ಅಕ್ಷ', 'ಸಮಭಾಜಕ ವೃತ್ತ', 'ಕರ್ಕಾಟಕ ಸಂಕ್ರಾಂತಿ ವೃತ್ತ', 'ಮಕರ ಸಂಕ್ರಾಂತಿ ವೃತ್ತ'],
+    ml: ['ഭൂവൽക്കം', 'മാന്റിൽ', 'പുറക്കാമ്പ്', 'അകക്കാമ്പ്', 'മേഘങ്ങളും വായുവും', 'ഭൂമിയുടെ അച്ചുതണ്ട്', 'ഭൂമധ്യരേഖ', 'ഉത്തരായനരേഖ', 'ദക്ഷിണായനരേഖ'],
+    pa: ['ਧਰਤੀ ਦੀ ਪੇਪੜੀ', 'ਮੈਂਟਲ', 'ਬਾਹਰੀ ਕੋਰ', 'ਅੰਦਰੂਨੀ ਕੋਰ', 'ਬੱਦਲ ਅਤੇ ਹਵਾ', 'ਧਰਤੀ ਦਾ ਧੁਰਾ', 'ਭੂਮੱਧ ਰੇਖਾ', 'ਕਰਕ ਰੇਖਾ', 'ਮਕਰ ਰੇਖਾ'],
+    od: ['ଭୂତ୍ୱକ', 'ମ୍ୟାଣ୍ଟଲ', 'ବାହ୍ୟ କେନ୍ଦ୍ରମଣ୍ଡଳ', 'ଅନ୍ତଃ କେନ୍ଦ୍ରମଣ୍ଡଳ', 'ମେଘ ଓ ପବନ', 'ପୃଥିବୀର ଅକ୍ଷ', 'ବିଷୁବରେଖା', 'କର୍କଟକ୍ରାନ୍ତି', 'ମକରକ୍ରାନ୍ତି'],
+  },
+  knobs: [{ ...OPEN, means: 'takes a quarter of the Earth off: 0 is whole, 100 shows the layers inside. Set speed=0 and moment=0 with it, or the opening may turn away' }, { ...APART, means: 'lays the layers side by side by size: 0 is put together, 100 shows each layer as a ball of its own' }, { ...SPEED, value: 0, means: 'how fast the Earth turns about its axis: 0 stands still, 100 is one turn in 16 seconds. Only for a shut Earth' }, { ...MOMENT, means: 'turns the Earth to one side of it and holds it: 0 shows India and Asia, 25 Africa and the Atlantic, 50 the Americas, 75 the Pacific' }, ...TURNS, ZOOM],
+  glow: { crust: 0.05, air: 0.7 }, clears: { crust: ['air'] },
+  view: [-0.17, 0.28, 1], cut: [0.35, 0.08, 1],
+  best: { mantle: cut, outercore: cut, innercore: { ...cut, zoom: 75 }, axis: { open: 0, tilt: 8 }, equator: { open: 0 }, cancer: { open: 0, tilt: 20 }, capricorn: { open: 0, tilt: -8 } },
+  cutaway: { goes: ['land_goes', 'rock_goes', 'mantle_goes', 'outercore_goes', 'clouds_goes', 'equator_goes', 'cancer_goes', 'capricorn_goes'], comes: [] },
+  away: { crust: [-1.85, 0, 0], air: [-1.85, 0, 0], axis: [-1.85, 0, 0], equator: [-1.85, 0, 0], cancer: [-1.85, 0, 0], capricorn: [-1.85, 0, 0], mantle: [0.3, 0, 0], outercore: [1.95, 0, 0], innercore: [2.8, 0, 0] },
+  facts: 'A globe made from satellite pictures, tilted by 23.4 degrees as the real Earth is, with India in front. Opened, it shows four layers from outside to inside. Crust: the thin hard skin we live on, 5 km thick under the sea and up to 70 km under mountains such as the Himalaya. Mantle (red): hot rock, solid but slowly creeping, down to about 2,900 km; it is more than four fifths of the volume of the Earth. Outer core (yellow): liquid iron and nickel, down to about 5,150 km; its flow makes the magnetism of the Earth. Inner core (the pale ball in the middle): solid iron and nickel, about 5,000 degrees hot or more; it stays solid because the pressure is so great. The centre is 6,371 km down; the deepest hole ever drilled is about 12 km. The layers are TRUE to size, except the crust, which is drawn several times too thick: in truth it is as thin as the skin of an apple. The colours of the layers are chosen to tell them apart; nobody has seen them, we know them from earthquake waves. The axis is a line that we only imagine, from the North Pole to the South Pole; the Earth turns round it from west to east once in 24 hours, which makes day and night. The Equator is the yellow line in the middle; the red lines are the Tropic of Cancer (23.4 degrees north, it runs through India: Gujarat, Rajasthan, Madhya Pradesh, Chhattisgarh, Jharkhand, West Bengal, Tripura, Mizoram) and the Tropic of Capricorn (23.4 degrees south). The lines and the axis are not there in reality. The clouds are drawn a little too high. The model does NOT show day and night, borders of countries, tectonic plates, volcanoes, the parts of the mantle by name, or the Moon: say so if asked. The upper mantle goes down to about 660 km, the lower mantle from there to the core. Day and night are in the model daynight, plates and earthquakes in plates, a volcano in volcano.',
+  tries: ['Prithvi ko kholkar andar dikhao', 'Sabse garam parat kaun si hai?', 'Kark rekha kahan se jaati hai?', 'Prithvi ko ghumao'],
+};

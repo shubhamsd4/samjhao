@@ -112,6 +112,9 @@
 .practice :is(h3, .flash span):not(:lang(en), :lang(hi-Latn)) { letter-spacing: 0; line-height: 1.35; }
 .practice .q { margin: auto 0; padding: 24px 0 0; animation: show .3s ease-out; }
 .practice .q h3 { padding-right: 12px; }
+/* A question with a 3D model: the model on the left, the options next to it. */
+.practice .q.seen { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 20px 24px; } .q.seen > :not(.model-box, ol) { grid-column: 1 / -1; } .practice .q.seen h3 { font-size: 30px; line-height: 38px; }
+.q.seen .model-box { height: clamp(220px, 38vh, 340px); } .practice .q.seen ol { margin: 0; align-content: center; } .practice .q.seen .why { margin: 0; } .practice .q.seen ol button { font-size: 18px; line-height: 25px; }
 .practice ol { list-style: none; margin: 28px 0 0; padding: 0; display: grid; gap: 12px; }
 .practice ol button { width: 100%; min-height: 72px; padding: 12px 20px; display: flex; align-items: center; gap: 18px; border-radius: 18px; background: var(--tint); font-size: 21px; line-height: 28px; text-align: left; }
 .practice ol button:hover:not(:disabled) { background: var(--press); }
@@ -233,3 +236,7 @@
 /* On a short phone there is no page left to float over, so it takes the teacher's place. */
 @media (max-width: 900px) and (max-height: 700px) { .study:has(.mirror) .me { display: none; } .study .mirror .self { inset: 10px 0 auto auto; width: 76px; height: 57px; } }
 @media (max-width: 480px) { .prompts button { padding: 0 11px; font-size: 14px; } }
+@media (max-width: 900px) { .practice .q.seen { grid-template-columns: minmax(0, 1fr); gap: 10px; } .practice .q.seen h3 { font-size: 22px; line-height: 29px; } .q.seen .model-box { height: clamp(150px, 26vh, 230px); } .practice .q.seen ol button { font-size: 17px; line-height: 23px; } }
+/* A 3D model stands above the written words, where it is seen without scrolling. */
+.answer.written { display: flex; flex-direction: column; } .answer.written > * { flex: none; } .answer.written .drawing.solid { order: 1; margin: 0 0 10px; } .answer.written .drawing.solid ~ .from { order: 3; align-self: flex-start; } .answer.written:has(.solid) .lines { order: 2; }
+:is(.answer, .q.seen) .model .tag { max-width: 88%; font-size: 15px; line-height: 20px; } :is(.answer, .q.seen) .model figcaption { font-size: 11px; line-height: 15px; }

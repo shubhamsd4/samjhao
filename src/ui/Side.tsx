@@ -9,10 +9,11 @@ import { teacher, type TeacherId } from '../../shared/teachers.ts';
 import { Account } from './Account.tsx';
 import { Portrait } from './Face.tsx';
 import { useHost } from './Room.tsx';
-import { Bin, Cross, Down, KindIcon, More, Next, Pencil, Plus, StateIcon } from './icons.tsx';
+import { EVERY } from '../../shared/lessons.ts';
+import { Bin, Cross, Down, Grid, KindIcon, More, Next, Pencil, Plus, StateIcon } from './icons.tsx';
 import { Sure } from './Sure.tsx';
 
-export interface SideProps { at: 'start' | 'known' | 'lesson'; id: string | null; tutor: Tutor | null; /** They are reading or watching by themselves right now. */ reading?: boolean; fresh: () => void; about: () => void; /** At the idea they chose, or else where they stopped. */ open: (l: Shelved, idea?: number) => void; idea: (i: number) => void }
+export interface SideProps { at: 'start' | 'known' | 'lesson' | 'lessons'; id: string | null; tutor: Tutor | null; /** They are reading or watching by themselves right now. */ reading?: boolean; fresh: () => void; /** To the page with all the ready lessons. */ all: () => void; about: () => void; /** At the idea they chose, or else where they stopped. */ open: (l: Shelved, idea?: number) => void; idea: (i: number) => void }
 /** Whether the ideas are folded away is kept, so it stays that way in the next lesson too. */
 const FOLD = 'samjhao:folded';
 const wasFolded = () => { try { return localStorage.getItem(FOLD) === '1'; } catch { return false; } };
@@ -20,7 +21,7 @@ const KIND = { pdf: 'PDF', video: 'Video', topic: 'Topic', voice: 'Voice note' }
 
 export const useWide = () => useSyncExternalStore((f) => { const m = matchMedia('(min-width: 1000px)'); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, () => matchMedia('(min-width: 1000px)').matches);
 
-export function Side({ at, id, tutor, reading, fresh, about, open, idea, close }: SideProps & { close?: () => void }) {
+export function Side({ at, id, tutor, reading, fresh, all, about, open, idea, close }: SideProps & { close?: () => void }) {
   const list = useSyncExternalStore(watch, lessons), [naming, setNaming] = useState(''), [going, setGoing] = useState<Shelved | null>(null), bar = useRef<HTMLElement>(null), [folded, setFolded] = useState(wasFolded), [shown, setShown] = useState<string[]>([]);
   const peek = (id: string) => setShown(shown.includes(id) ? shown.filter((x) => x !== id) : [...shown, id]);
   const fold = () => { setFolded(!folded); try { localStorage.setItem(FOLD, folded ? '' : '1'); } catch { /* Blocked: it lasts until the page is closed. */ } };
@@ -52,6 +53,7 @@ export function Side({ at, id, tutor, reading, fresh, about, open, idea, close }
           </>}
         </section>}
         <button className={top ? 'new' : 'new only'} aria-current={at === 'start' ? 'page' : undefined} onClick={fresh}><Plus />New lesson</button>
+        <button className="to-all" aria-current={at === 'lessons' ? 'page' : undefined} onClick={all}><Grid />All lessons<span>{EVERY.length}</span></button>
         {!top && <p>Lessons you start will show up here.</p>}
         {rest.length > 0 && <>
           <h2 id="yours">{live ? 'Other lessons' : 'Earlier lessons'}</h2>

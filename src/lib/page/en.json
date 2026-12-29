@@ -14,7 +14,6 @@
    "Speaks 12 languages"
   ],
   "wait": "Wait!",
-  "cut": "Wait! Why didn’t the ball fall behind me?",
   "bring": "You bring something you want to understand",
   "bringSub": "Tap one to start with it.",
   "question": "Why does food cook faster in a pressure cooker?",
@@ -42,7 +41,7 @@
    "It picks out what matters and explains it step by step.",
    "Go at your own speed. Select any words, or stop at any frame, and ask about it."
   ],
-  "lesson": "It plans your lesson, then draws as it talks",
+  "lesson": "It plans your lesson, then explains in 3D and drawings as it talks",
   "lessonSub": "Your question becomes a few small ideas. Keep scrolling to follow the first one.",
   "ideas": [
    "Boiling water gets no hotter",
@@ -65,7 +64,7 @@
   ],
   "clipsMore": [
    "Not the whole video, only the clip for this idea.",
-   "The teacher draws what the clip showed.",
+   "The teacher explains what the clip showed, in 3D or with a drawing.",
    "Just say it, even in the middle of the lesson."
   ],
   "clipAsk": "Show me that clip again.",
@@ -99,12 +98,33 @@
    "Later, when you ask for more on inertia"
   ],
   "start": "Start a lesson",
-  "footer": "Samjhao is an AI teacher and can get things wrong, so check anything important. You can see and delete everything it remembers about you."
+  "footer": "Samjhao is an AI teacher and can get things wrong, so check anything important. You can see and delete everything it remembers about you.",
+  "steam": "Steam: water particles flying far apart",
+  "models": [
+   {
+    "name": "Engine",
+    "ask": "Why are these pistons going up and down?",
+    "say": "Petrol burns, the gas spreads out, and that pushes the piston down."
+   },
+   {
+    "name": "Volcano",
+    "ask": "Where does so much lava come from?",
+    "say": "From the magma chamber below. The pressure of the gas pushes it up."
+   },
+   {
+    "name": "Earth",
+    "ask": "The Earth is spinning, so why don’t we fall off?",
+    "say": "Gravity pulls us towards the Earth’s centre, all the time."
+   },
+   {
+    "name": "Butterfly",
+    "ask": "Does it have two wings or four?",
+    "say": "Four. Two in front and two behind. Look closely when it flies."
+   }
+  ]
  },
  "by": {
   "meera": {
-   "before": "You throw a ball straight up in a steady train, and it comes back into your hand, because…",
-   "answer": "Before your throw, the ball was already moving forward with the train at 20 metres a second. In the air, it keeps that speed.",
    "lines": [
     "Let’s start with an open pot of water, boiling at about 100 degrees.",
     "Now, under that same boiling water, we turn the flame up.",
@@ -132,8 +152,6 @@
    ]
   },
   "kabir": {
-   "before": "Yaar, you toss a ball straight up in a steady train, it lands in your hand, and…",
-   "answer": "The ball was already going forward at the train’s 20 metres a second before you threw it. It keeps that speed in the air.",
    "lines": [
     "Okay yaar, here’s an open pot of water, boiling away at about 100 degrees.",
     "Now we crank up the flame under that same boiling water.",
@@ -161,8 +179,6 @@
    ]
   },
   "zoya": {
-   "before": "Steady train. Throw a ball straight up. It returns to your hand, because…",
-   "answer": "The ball was already moving forward. Train’s speed, 20 metres a second. It keeps that speed in the air.",
    "lines": [
     "Open pot. Water boils at about 100 degrees.",
     "Same boiling water. Now turn the flame up.",
@@ -190,8 +206,6 @@
    ]
   },
   "rao": {
-   "before": "Observe that a ball thrown straight up in a steady train returns to your hand, because…",
-   "answer": "The ball was already moving forward at the train’s speed, 20 metres a second, and therefore keeps that speed while in the air.",
    "lines": [
     "Consider an open pot of water, which boils at about 100 degrees.",
     "Now we raise the flame under the same boiling water, so that it receives more heat.",
@@ -219,8 +233,6 @@
    ]
   },
   "dadi": {
-   "before": "Beta, Ramu threw his ball straight up in a steady train; it came back to his hand, and…",
-   "answer": "Beta, Ramu’s ball was already going forward with the train at 20 metres a second, and it kept that speed in the air.",
    "lines": [
     "Beta, in a Pune kitchen, Asha’s open pot of water was boiling at about 100 degrees.",
     "Asha was in a hurry, so she turned the flame up under that same boiling water.",

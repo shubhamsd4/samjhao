@@ -31,9 +31,13 @@ export type Visual =
   | { type: 'steps'; items: string[] }
   | { type: 'chart'; xLabel: string; yLabel: string; x: number[]; series: { name: string; values: number[] }[] }
   | { type: 'formula'; formula: string; parts: string[] }
-  | { type: 'diagram'; brief: string; labels: string[]; svg?: string; failed?: boolean }
+  /** With `film` it is a painted world that moves: `svg` then holds the rows of the scene (shared/play/scene.ts), one on each line. */
+  | { type: 'diagram'; brief: string; labels: string[]; svg?: string; failed?: boolean; film?: boolean }
   /** A real photo. `brief` is the drawing to make instead when no suitable photo is found. */
-  | { type: 'photo'; search: string; shows: string; brief: string; labels: string[]; photo?: Photo };
+  | { type: 'photo'; search: string; shows: string; brief: string; labels: string[]; photo?: Photo }
+  /** A 3D model from the library. While line n is spoken, the learner sees `shows[n]`: which part is lit, and how the model is set. */
+  | { type: 'model'; body: string; shows: Shown[] };
+export interface Shown { part: string; at: Record<string, number>; /** Parts taken away, so what is behind them can be seen. */ hide?: string[] }
 
 /** A photo from an open collection, with everything its licence asks to be shown. */
 export interface Photo { file: string; title: string; by: string; license: string; licenseUrl: string; page: string; alt: string; w: number; h: number }
@@ -101,6 +105,8 @@ export interface Lesson {
   recap?: true;
   /** What the learner asked for. */
   topic?: string;
+  /** The 3D model that goes with the ready lesson they chose. */
+  model?: string;
   /** Who it is written for. It never leaves the server. */
   pitch?: Pitch;
   /** How the learner asked to be taught from now on, in plain English, newest last. */

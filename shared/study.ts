@@ -1,6 +1,6 @@
 import { teacher } from './teachers.ts';
 import type { HelpFor } from './help.ts';
-import type { Cite, Line, MadeSlide } from './types.ts';
+import type { Cite, Line, MadeSlide, Visual } from './types.ts';
 
 /** Where the learner is in what they read or watch by themselves. `text` is what stands on that page, for a page that was not read by the server. */
 export interface Spot { source: string; page?: number; time?: number; /** When what they chose in a video ends. */ until?: number; /** The words they chose. */ line?: string; /** Those words are what can be seen in the picture of the video. */ seen?: boolean; /** Their browser can show her the picture. */ sees?: boolean; text?: string; /** The furthest they have got: the pages they were on, or the second they reached. */ read?: number[] }
@@ -29,7 +29,7 @@ export type AskPart =
   | { part: 'error'; message?: string };
 
 /** One quiz question or flashcard. A card has no options. */
-export interface Item { id: string; ask: Line; options: string[]; answer: number; /** What is right, in a few words: the back of a card, and what is said after a quiz answer. */ back: Line; cite: Cite; /** What it is about, in a few English words, for what is kept about what they know. */ idea?: string }
+export interface Item { id: string; ask: Line; options: string[]; answer: number; /** What is right, in a few words: the back of a card, and what is said after a quiz answer. */ back: Line; cite: Cite; /** What it is about, in a few English words, for what is kept about what they know. */ idea?: string; /** A 3D model that helps to work it out: first with nothing named, then with what shows the answer. */ visual?: Visual }
 export type Kind = 'quiz' | 'cards';
 export interface PracticeAsk { kind: Kind; scope: Scope; spot: Spot; n: number; /** Questions they had before, so that new ones come. */ had: string[] }
 export interface Marked { right: boolean; line: Line; /** It was no answer, but something that has to be answered with care. */ other?: boolean }

@@ -16,6 +16,7 @@ import { Live } from './Live.tsx';
 import { teacher, type TeacherId } from '../../shared/teachers.ts';
 import { Teachers } from './Teachers.tsx';
 import { Known } from './Known.tsx';
+import { Library } from './Library.tsx';
 import { Start, type Ask, type Said } from './Start.tsx';
 import { paint } from './Room.tsx';
 import { Language } from './Language.tsx';
@@ -32,9 +33,9 @@ const barred = (id: string | null) => mustEnter() && !lessons().some((x) => x.id
 /** How long the login waits for the look at what they wrote. When it takes longer, help still takes its place. */
 const LOOK = 1500;
 const NO_TOPIC = 'Type a topic or a question you want to learn.';
-type Route = { at: 'start' | 'known'; id: null } | { at: 'lesson'; id: string };
+type Route = { at: 'start' | 'known' | 'lessons'; id: null } | { at: 'lesson'; id: string };
 /** Every place has its own address, so back, forward and reload all land where they should. */
-const here = (): Route => { const id = location.hash.match(/^#\/lesson\/([\w-]+)$/)?.[1]; return id ? { at: 'lesson', id } : { at: location.hash === '#/you' ? 'known' : 'start', id: null }; };
+const here = (): Route => { const id = location.hash.match(/^#\/lesson\/([\w-]+)$/)?.[1]; return id ? { at: 'lesson', id } : { at: location.hash === '#/you' ? 'known' : location.hash === '#/lessons' ? 'lessons' : 'start', id: null }; };
 
 export function App() {
   const [session, setSession] = useState<Session | null>(null);
@@ -174,9 +175,10 @@ export function App() {
   useEffect(() => { if (open && tutor) return tutor.subscribe(() => { if (!tutor.state.paused) { held.current = null; setOpen(false); } }); }, [open, tutor]);
   useEffect(() => { setOpen(false); }, [route.at, route.id]);
 
-  const home = () => { shut(); setLast(null); setSaid(null); setKept(false); setVisit((n) => n + 1); go('#/'); };
+  const home = () => { shut(); setLast(null); setSaid(null); setKept(false); setVisit((n) => n + 1); go('#/'); scrollTo(0, 0); };
+  const all = () => { shut(); setLast(null); setKept(false); go('#/lessons'); };
   const side: SideProps = {
-    at: route.at, id: session || study ? live.current : route.id, tutor, reading: !!study, fresh: home, about: () => { held.current = null; setOpen(false); go('#/you'); },
+    at: route.at, id: session || study ? live.current : route.id, tutor, reading: !!study, fresh: home, all, about: () => { held.current = null; setOpen(false); go('#/you'); },
     idea: (i) => { if (barred(live.current)) { home(); return setAsking({ ask: null }); } held.current = null; setOpen(false); tutor?.goTo(i); },
     open: (l, i) => {
       if (study && live.current === l.id) return shut();
@@ -185,15 +187,19 @@ export function App() {
       go(`#/lesson/${l.id}`); begin(l.lang, l.teacher, null, l.id, i);
     },
   };
+  const ask1 = (a: Ask) => { setLast(a); begin(a.lang, a.teacher, a, null); };
   const drawer = <Drawer open={open && (!!session || !!study || !bar)} close={shut} side={side} />;
   if (study) return <>{drawer}<Study key={study.n} session={study} home={home} menu={() => menu.current()} teach={(at) => { const l = study.study.state.lesson; if (l) begin(l.lang, teacher(l.teacher).id, { text: '', files: [], lang: l.lang, teacher: teacher(l.teacher).id, from: l.id, at, over: study.study.sayOf('over') }, null); }} /></>;
   if (session) return <>{drawer}<Live key={session.n} session={session} home={home} menu={() => menu.current()} self={(l, at) => beginSelf(l.lang, teacher(l.teacher).id, { text: '', files: [], lang: l.lang, teacher: teacher(l.teacher).id, from: l.id, how: 'self', ...(at ? { at } : {}) }, null, l.kind === 'video')} /></>;
   return (
     <div className="shell">
-      {bar ? <Side {...side} /> : <>{drawer}<header className="top"><button className="menu" aria-label="Your lessons" title="Your lessons" onClick={() => menu.current()}><Menu /></button><button className="name" aria-label="Samjhao, home page" onClick={home}>Samjhao</button>{google && !user && <button className="enter" onClick={() => enter()}>Log in</button>}</header></>}
+      {bar ? <Side {...side} /> : <>{drawer}<header className="top"><button className="menu" aria-label="Your lessons" title="Your lessons" onClick={() => menu.current()}><Menu /></button><button className="name" aria-label="Samjhao, home page" onClick={home}>Samjhao</button><button className="to-all" aria-current={route.at === 'lessons' ? 'page' : undefined} onClick={all}>Lessons</button>{google && !user && <button className="enter" onClick={() => enter()}>Log in</button>}</header></>}
       <div className="pane">
         {route.at === 'lesson' ? <Resume key={route.id} id={route.id} begin={(l, lang, who) => { if (l.self) { if (lang === l.lang && who === teacher(l.teacher).id) beginSelf(lang, who, null, l.id, l.kind === 'video'); else beginSelf(lang, who, { text: '', files: [], lang, teacher: who, from: l.id, how: 'self' }, null, l.kind === 'video'); } else if (lang === l.lang && who === teacher(l.teacher).id) begin(lang, who, null, l.id); else begin(lang, who, { text: '', files: [], lang, teacher: who, from: l.id }, null); }} problem={problem} />
-          : route.at === 'known' ? <Known /> : <Start key={visit} problem={problem} said={said} first={last} back={kept && !!user} begin={(a) => { setLast(a); begin(a.lang, a.teacher, a, null); }} />}
+          : route.at === 'known' ? <Known />
+          // A lesson that could not begin says why at the chat box, with the question still in it.
+          : route.at === 'lessons' && !problem && !said && !kept ? <Library begin={ask1} ask={(text) => { home(); setLast({ text, files: [], lang: localStorage.getItem('samjhao:lang') ?? 'hinglish', teacher: teacher(localStorage.getItem('samjhao:teacher') ?? '').id }); }} />
+          : <Start key={visit} problem={problem} said={said} first={last} back={kept && !!user} all={all} begin={ask1} />}
       </div>
       {asking && !user && <LogIn ask={asking.ask} problem={problem} close={() => setAsking(null)} />}
     </div>

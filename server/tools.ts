@@ -5,6 +5,9 @@
  */
 import { z } from 'zod';
 import { hasClaude } from './claude.ts';
+import { showBody } from './body.ts';
+import { moveScene, noteScene, sceneNow } from './film.ts';
+import { BODIES, bodyFor } from '../shared/play/bodies.ts';
 import { LIMIT, spent } from './budget.ts';
 import { activity } from './home.ts';
 import { describe } from './look.ts';
@@ -76,6 +79,7 @@ async function draw(h: Hand, ask: string): Promise<Result> {
   if (q && slides.length && await tellsAnswer(slides, q)) return no('The picture would have given the quiz away, so it was not shown. Help in words, with another everyday example.');
   if (q) slides.forEach((slide) => h.tell({ part: 'slide', slide }));
   h.slides.push(...slides);
+  slides.forEach((s) => { if (s.visual.type === 'diagram' && s.visual.film) noteScene(h.l, h.m.step, s); });
   return slides.length ? ok(`Shown and explained: ${slides.map((s) => s.title).join('; ')}`) : no('No picture came out.');
 }
 
@@ -106,6 +110,18 @@ export const TOOLS: Tool[] = [
   { name: 'forget', speed: 'quick', takes: 'text', limit: 7, paid: true, input: words, first: true, can: always, about: 'delete something you know about them, when they ask you to forget it. What they want forgotten, or "everything"', run: forget },
   // ---- Slow: the deep teacher's.
   { name: 'draw', speed: 'slow', takes: 'text', limit: 60, paid: true, input: words, can: always, about: 'make a new picture, diagram, chart or slide and explain it. What it should show, in full, and in which language if they said so', run: (h, i) => draw(h, i.text) },
+  { name: 'show_model', speed: 'slow', takes: 'text', limit: 20, paid: true, input: words, can: ({ m }) => hasClaude() && !waitingFor(m), about: `show a real 3D model and move it yourself: turn it to any side or angle, open it or pull it apart, light a part up, hide parts and bring them back, make it go faster or slower, run it in slow motion, have it make a movement and show what works in it. You have: ${Object.keys(BODIES).join(', ')}. Always this and never draw for a question or a wish about one of these. What to show or change, in full`, run: async (h, i) => {
+    const b = bodyFor(`${i.text} ${h.heard}`) ?? (h.l.model ? BODIES[h.l.model] : null) ?? bodyFor(`${h.l.steps[h.m.step]?.idea ?? ''} ${h.l.title} ${h.l.topic ?? ''}`);
+    if (!b) return no('There is no 3D model of that. Use draw.');
+    const slide = await showBody(h.l, b, i.text, h.m.line, h.lines.at(-1)?.caption ?? '');
+    if (!slide) return no('The model could not show that.');
+    h.tell({ part: 'slide', slide }); h.slides.push(slide); return ok(`Shown and explained: ${slide.lines.map((x) => x.caption).join(' ')}`);
+  } },
+  { name: 'move_scene', speed: 'slow', takes: 'text', limit: 20, paid: true, input: words, can: ({ l, m }) => hasClaude() && !waitingFor(m) && !!sceneNow(l, m.step), about: 'change the living scene on screen yourself and explain what happens: more or less of something in it, faster, start it again, what if there were none. Always this and never draw when the wish is about what is already in the scene. What to change, in full', run: async (h, i) => {
+    const on = sceneNow(h.l, h.m.step), slide = on && await moveScene(h.l, h.m.step, on, i.text, h.m.line, h.lines.at(-1)?.caption ?? '');
+    if (!slide) return no('The scene on screen cannot show that. Use draw.');
+    h.tell({ part: 'slide', slide }); h.slides.push(slide); return ok(`Shown and explained: ${slide.lines.map((x) => x.caption).join(' ')}`);
+  } },
   { name: 'find_photo', speed: 'slow', takes: 'text', limit: 60, paid: true, input: words, can: () => hasClaude(), about: 'find a real photo of a real person, place, animal or thing and explain it. What it should show', run: (h, i) => draw(h, `Show a real photo of this, not a drawing: ${i.text}`) },
   { name: 'web_search', speed: 'slow', takes: 'text', limit: 25, paid: true, input: words, can: ({ m }) => hasClaude() && !waitingFor(m), about: 'look up a fact that changes or is recent: news, prices, scores, who holds an office now. The full question, with nothing about the learner in it', run: search },
   { name: 'teach_again', speed: 'slow', takes: 'text', limit: 40, paid: true, input: words, can: ({ l, m }) => !!l.steps[m.step] && !waitingFor(m), about: 'teach the idea on screen again in another way. How, in one English sentence, such as "with a cricket example" or "much shorter". Only for the idea on screen', run: async (h, i) => took(h, await reply(h.l, { ...h.m, paused: undefined, doing: undefined, redo: i.text }, h.heard, h.tell)) },

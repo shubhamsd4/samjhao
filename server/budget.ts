@@ -8,7 +8,7 @@ import { ROOT, env } from './env.ts';
 const LEDGER = process.env.SAMJHAO_LEDGER || path.join(ROOT, '.data', 'spend.jsonl');
 fs.mkdirSync(path.dirname(LEDGER), { recursive: true });
 const RUPEES_PER_DOLLAR = 85;
-export const LIMIT = Number(env('SAMJHAO_BUDGET_USD') || 100);
+export const LIMIT = Number(env('SAMJHAO_BUDGET_USD') || 150);
 /** For when anyone can open the app: the most that is spent in one day, by everyone together and by one visitor. No limit unless it is set. */
 const DAY = Number(env('SAMJHAO_DAY_USD') || Infinity), VISITOR = Number(env('SAMJHAO_VISITOR_USD') || Infinity);
 /** Several people can be behind one address, such as an office, so an address may spend more than one visitor. */

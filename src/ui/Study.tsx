@@ -105,7 +105,7 @@ export function Study({ session, home, menu, teach }: { session: StudySession; h
           {(art || written) && <div className={`answer${written ? ' written' : ''}`} key={a!.ask + (a!.slide?.id ?? '')}>
             {written && a!.ask && <p className="asked" lang={tag}>{a!.ask}</p>}
             {written && <div className="lines" lang={tag} aria-live="polite">{a!.lines.map((l, i) => <p key={i}>{l.caption}</p>)}{!a!.lines.length && <div className="writes"><p className="dim">{name} is writing<Dots /></p><Bars n={3} /></div>}</div>}
-            {art && <div className="drawing"><Picture visual={a!.slide!.visual} focus={focus} reached={a!.shown === undefined ? a!.now + 1 : Math.max(1, a!.shown)} svg={svg ?? undefined} photo={s.photos[a!.slide!.id]} title={a!.slide!.title} wait="Drawing" /></div>}
+            {art && <div className={a!.slide!.visual.type === 'model' ? 'drawing solid' : 'drawing'}><Picture visual={a!.slide!.visual} focus={focus} reached={a!.shown === undefined ? a!.now + 1 : Math.max(1, a!.shown)} svg={svg ?? undefined} photo={s.photos[a!.slide!.id]} title={a!.slide!.title} wait="Drawing" lang={language(lang).id} /></div>}
             {written && a!.cite && <button className="from" onClick={() => study.show(a!.cite!)}><b>{study.video ? clockOf(a!.cite.start ?? 0) : `Page ${study.pageOf(a!.cite) || a!.cite.page}`}</b>{a!.cite.quote && <q>{a!.cite.quote}</q>}</button>}
           </div>}
           {!written && caption && <p className={heard ? 'line heard' : 'line'} lang={tag} aria-live="polite">{caption}</p>}

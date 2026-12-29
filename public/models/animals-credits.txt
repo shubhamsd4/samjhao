@@ -1,0 +1,30 @@
+The butterfly, its life cycle, the frog, its life cycle and the honeybee (butterfly.glb, butterflylife.glb, frog.glb, froglife.glb, honeybee.glb) are made from PolyAnimal by Henry Luo: https://github.com/henry-luo/polyanimal
+Changed: taken apart into named parts, made smaller, and for the life cycles placed in a ring. The leaves, the twig and the arrows are ours.
+
+The butterfly's wings come from a photograph: The Trustees of the Natural History Museum, London, BMNHE_1084121_53282, https://www.gbif.org/occurrence/1291182366
+It is under CC BY 4.0: https://creativecommons.org/licenses/by/4.0/ Henry Luo cropped, mirrored and colour corrected it.
+The honeybee was coloured from two iNaturalist photographs under CC0 1.0: 446364357 and 363140578.
+
+The licence of everything else in them:
+
+MIT License
+
+Copyright (c) 2026 Henry Luo
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

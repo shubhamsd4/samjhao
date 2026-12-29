@@ -1,3 +1,4 @@
+import { isFilm } from '../../shared/play/scene.ts';
 import { fits } from '../../shared/types.ts';
 import { modeOf, type Mode as LessonMode } from '../../shared/modes.ts';
 import { isGoOn, added, isNod, isUnderstood, isUnsure, isUnfinished, command, isFiller, spokenOption, withoutStop } from '../../shared/commands.ts';
@@ -48,6 +49,8 @@ export interface State {
   mic: 'asking' | 'on' | 'blocked' | 'offline';
   /** With no internet the lesson waits, and goes on where it was. */
   net: 'ok' | 'slow' | 'down';
+  /** The teacher's voice doesn't come, though the internet is there. Lines are shown long enough to read. */
+  noVoice: boolean;
   outcomes: Record<number, Outcome>;
   error: string;
   /** Something went wrong just now, shown on the screen for a moment. It is never spoken. */
@@ -129,7 +132,7 @@ export function pieces(line: Line): Line[] {
 export class Tutor {
   state: State = {
     lesson: null, building: true, view: { kind: 'prep' }, mode: 'wait', caption: '', heard: '', focus: [], reached: 0, own: false,
-    paused: false, muted: false, speed: 1, captions: true, mic: 'asking', net: 'ok', outcomes: {}, error: '', notice: '', pictures: {}, photos: {}, camera: false, holding: false, care: null, help: null, guess: null,
+    paused: false, muted: false, speed: 1, captions: true, mic: 'asking', net: 'ok', noVoice: false, outcomes: {}, error: '', notice: '', pictures: {}, photos: {}, camera: false, holding: false, care: null, help: null, guess: null,
   };
   private listeners = new Set<() => void>();
   private time: Timing;
@@ -391,6 +394,8 @@ export class Tutor {
     if (this.state.photos[s.id] || (s.visual.type === 'photo' && s.visual.photo)) return true;
     const svg = this.state.pictures[s.id] ?? (s.visual.type === 'diagram' ? s.visual.svg : undefined);
     if (!svg) return false;
+    // A scene is there as soon as its world and first things are; later sentences need to know how it moves.
+    if (isFilm(svg)) return this.finished.has(s.id) || !this.drawing.has(s.id) || (n <= 1 ? svg.includes('"k":"thing"') : svg.includes(`"k":"try","label":"${n}"`));
     return this.finished.has(s.id) || !this.drawing.has(s.id) || [...svg.matchAll(/data-part="(\d+)"/g)].some((m) => Number(m[1]) >= n);
   }
   /** Whether waiting could still bring it. */
@@ -456,7 +461,7 @@ export class Tutor {
     this.set({ guess: any ? { slide: s.id, ask: g.ask, open: false, text, marks } : null });
     const svg = this.state.pictures[s.id] || (s.kind === 'made' && s.visual.type === 'diagram' && s.visual.svg) || '';
     let said: Line | null = null;
-    const ready = any ? this.api.guess(this.state.lesson!.id, i, { text, marks, svg, before: g.before }).then((l) => { said = l; }, (e) => console.error(e)) : null;
+    const ready = any ? this.api.guess(this.state.lesson!.id, i, { text, marks, svg: isFilm(svg) ? '' : svg, before: g.before }).then((l) => { said = l; }, (e) => console.error(e)) : null;
     if (ready) return async () => { await Promise.race([ready, this.rest(2500)]); if (said) await this.say(said); };
   }
   /** The learner drew a line on the picture. */
@@ -737,7 +742,7 @@ export class Tutor {
       if (this.skipLine) { this.skipLine = false; return false; }
       this.saying = line.say;
       this.set({ caption: line.caption, mode: 'speak' });
-      const how = await this.voice.play(line.say, this.state.speed, () => this.look(line)).catch(() => 'silent' as const);
+      const how = await this.voice.play(line.say, this.state.speed, () => this.heardLine(line)).catch(() => 'silent' as const);
       if (how === 'silent' && tries++ < 5 && await this.reconnect(line)) continue;
       if (how !== 'stopped') { await this.clear(); this.enough = false; return true; }
       await this.clear();
@@ -1155,7 +1160,7 @@ export class Tutor {
       if (mine !== this.turn || this.closed) throw new Stale();
       this.saying = line.say;
       this.set({ mode: 'speak', caption: line.caption });
-      const how = await this.voice.play(line.say, this.state.speed, () => this.look(line)).catch(() => 'silent' as const);
+      const how = await this.voice.play(line.say, this.state.speed, () => this.heardLine(line)).catch(() => 'silent' as const);
       if (how === 'silent' && tries++ < 5 && await this.reconnect(line)) continue;
       if (mine !== this.turn || this.closed) throw new Stale();
       // Only a pause says the line again. If something else cut it off, that is what should be heard.
@@ -1702,9 +1707,18 @@ export class Tutor {
   toggleCaptions() { this.set({ captions: !this.state.captions }); }
   setMic(mic: State['mic']) { this.set({ mic }); }
   setNet(net: State['net']) { if (net !== this.state.net) { if (this.state.net === 'down') this.heardAt = Date.now(); this.set({ net }); } }
+  /** The line can be heard, so the voice is there. */
+  private heardLine(line: Line) { if (this.state.noVoice) this.set({ noVoice: false }); this.look(line); }
   /** A line without sound: on a bad connection it is said again once that is over. True when it should be. */
   private async reconnect(line: Line): Promise<boolean> {
-    if (this.state.net === 'ok') { this.look(line); await this.rest(1500 + line.caption.length * 45); return false; }
+    if (this.state.net === 'ok') {
+      // They read it instead: as long as saying it would take, unless something else comes up.
+      this.set({ noVoice: true }); this.look(line);
+      const turn = this.turn; let read = false;
+      const t = setTimeout(() => { read = true; this.set({}); }, (1500 + line.caption.length * 70) / this.state.speed);
+      try { await this.until(() => read || this.closed || !!this.jump || this.turn !== turn); } finally { clearTimeout(t); }
+      return false;
+    }
     while (this.state.net === 'down' && !this.closed) await this.changed.promise;
     return true;
   }

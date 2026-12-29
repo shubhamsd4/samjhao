@@ -5,7 +5,7 @@ const [port, out] = process.argv.slice(2), url = `http://localhost:${port}`, w =
 await w.set({ down: ['anthropic'] }); await w.calls();
 const k = await kit(b, url, out, 'spare'), has = (sel: string) => k.p.evaluate((s) => !!document.querySelector(s), sel), models: Record<string, number> = {}, all: { to: string; body: any }[] = [];
 const collect = async () => { for (const c of await w.calls()) { all.push(c); if (/completions/.test(c.to)) models[c.body.model] = (models[c.body.model] ?? 0) + 1; } };
-await k.p.goto(url); await k.p.waitForSelector('form'); await k.p.type('input[type=text]', 'Friction kya hota hai'); await rest(200); await k.p.click('.go');
+await k.p.goto(url); await k.p.waitForSelector('form'); await k.p.type('.box textarea', 'Friction kya hota hai'); await rest(200); await k.p.click('.go');
 await k.until('the lesson begins', () => has('.head-end'), 40_000); await k.shot('1');
 await rest(1500); await k.shot('2'); await collect();
 await w.say('friction kam kaise kare'); await rest(6000); await collect(); await k.shot('3');

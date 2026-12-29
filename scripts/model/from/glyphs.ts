@@ -1,0 +1,47 @@
+/** Digits, signs and rounded slabs for models of our own: drawn as shapes, so they stay sharp from close by and need no picture. */
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mesh, V } from './shapes.ts';
+
+const O = 'M.4 5 C.4 1.5 1.4 0 3 0 C4.6 0 5.6 1.5 5.6 5 C5.6 8.5 4.6 10 3 10 C1.4 10 .4 8.5 .4 5', SIX = 'M4.9 9.4 C4.3 9.8 3.8 10 3.2 10 C1.3 10 .4 7.6 .4 4 C.4 1.4 1.4 0 3 0 C4.6 0 5.6 1.3 5.6 3.1 C5.6 4.9 4.6 6 3.1 6 C1.8 6 .8 5.2 .4 3.8';
+/** Pen strokes, 10 high and with y upwards. */
+const PEN: Record<string, string> = {
+  0: O, 1: 'M1.1 7.9 L3.2 10 L3.2 0', 2: 'M.5 7.6 C.6 9.2 1.6 10 3 10 C4.6 10 5.5 9 5.5 7.4 C5.5 5 .6 2.4 .4 0 L5.7 0', 3: 'M.6 8.4 C1 9.5 1.9 10 3 10 C4.5 10 5.3 9 5.3 7.7 C5.3 6.2 4.2 5.4 2.6 5.4 C4.5 5.4 5.6 4.4 5.6 2.8 C5.6 1 4.5 0 2.9 0 C1.6 0 .6 .7 .3 1.9', 4: 'M4.4 0 L4.4 10 L.2 3 L5.8 3', 5: 'M5.2 10 L1.2 10 L.8 5.6 C1.4 6.1 2.1 6.3 2.9 6.3 C4.6 6.3 5.6 5 5.6 3.2 C5.6 1.2 4.4 0 2.8 0 C1.6 0 .7 .6 .3 1.7', 6: SIX, 7: 'M.4 10 L5.6 10 L2 0', 8: 'M3 5.4 C1.6 5.4 .8 6.4 .8 7.7 C.8 9.1 1.7 10 3 10 C4.3 10 5.2 9.1 5.2 7.7 C5.2 6.4 4.4 5.4 3 5.4 C1.4 5.4 .4 4.3 .4 2.7 C.4 1 1.5 0 3 0 C4.5 0 5.6 1 5.6 2.7 C5.6 4.3 4.6 5.4 3 5.4', 9: '',
+  A: 'M0 0 L3.2 10 L6.4 0 M1.1 3.3 L5.3 3.3', B: 'M.6 0 L.6 10 L3.2 10 C4.9 10 5.6 9 5.6 7.7 C5.6 6.3 4.8 5.3 3.2 5.3 L.6 5.3 M3.2 5.3 C5 5.3 6 4.2 6 2.7 C6 1 5 0 3.2 0 L.6 0', C: 'M6 8.2 C5.4 9.4 4.5 10 3.4 10 C1.5 10 .4 8.2 .4 5 C.4 1.8 1.5 0 3.4 0 C4.5 0 5.4 .6 6 1.8', D: 'M.6 0 L.6 10 L2.6 10 C4.9 10 6 8.2 6 5 C6 1.8 4.9 0 2.6 0 L.6 0', E: 'M5.4 10 L.6 10 L.6 0 L5.4 0 M.6 5.2 L4.7 5.2', F: 'M5.4 10 L.6 10 L.6 0 M.6 5 L4.6 5', G: 'M6 8.2 C5.4 9.4 4.5 10 3.4 10 C1.5 10 .4 8.2 .4 5 C.4 1.8 1.5 0 3.4 0 C5.1 0 6.1 1.2 6.1 4.4 L3.6 4.4', H: 'M.6 0 L.6 10 M5.8 0 L5.8 10 M.6 5.2 L5.8 5.2', I: 'M1.4 0 L4.6 0 M1.4 10 L4.6 10 M3 0 L3 10', J: 'M4.8 10 L4.8 2.8 C4.8 1 4 0 2.6 0 C1.2 0 .4 .9 .3 2.5', K: 'M.6 0 L.6 10 M5.8 10 L.6 4 M2.4 6 L6 0', L: 'M.6 10 L.6 0 L5.4 0', M: 'M.4 0 L.4 10 L3.6 3.6 L6.8 10 L6.8 0', N: 'M.5 0 L.5 10 L5.9 0 L5.9 10', O: 'M.4 5 C.4 1.5 1.6 0 3.4 0 C5.2 0 6.4 1.5 6.4 5 C6.4 8.5 5.2 10 3.4 10 C1.6 10 .4 8.5 .4 5', P: 'M.6 0 L.6 10 L3.2 10 C5 10 5.8 8.8 5.8 7.2 C5.8 5.6 5 4.5 3.2 4.5 L.6 4.5', Q: '', R: 'M.6 0 L.6 10 L3.2 10 C5 10 5.8 8.8 5.8 7.4 C5.8 5.9 5 4.9 3.2 4.9 L.6 4.9 M3.4 4.9 L6 0', S: 'M5.5 8.3 C5 9.5 4.2 10 3.1 10 C1.6 10 .7 9 .7 7.7 C.7 4.4 5.8 6 5.8 2.6 C5.8 1 4.7 0 3.1 0 C1.7 0 .7 .7 .3 2', T: 'M.2 10 L6.2 10 M3.2 10 L3.2 0', U: 'M.6 10 L.6 3 C.6 1 1.6 0 3.2 0 C4.8 0 5.8 1 5.8 3 L5.8 10', V: 'M.2 10 L3.2 0 L6.2 10', W: 'M0 10 L2 0 L4 7.6 L6 0 L8 10', X: 'M.4 0 L6 10 M.4 10 L6 0', Y: 'M.2 10 L3.2 4.8 L6.2 10 M3.2 4.8 L3.2 0', Z: 'M.5 10 L5.9 10 L.4 0 L6 0',
+  'π': 'M0 6.6 L6.8 6.6 M1.9 6.6 L1.5 0 M4.7 6.6 L4.7 1.6 C4.7 .4 5.2 0 6.2 .3', r: 'M.7 0 L.7 6.8 M.7 3.8 C1.1 5.9 2.1 6.9 3.9 6.7', d: 'M5 10 L5 0 M5 3.4 C5 5.7 4.2 6.8 2.8 6.8 C1.3 6.8 .4 5.5 .4 3.4 C.4 1.3 1.3 0 2.8 0 C4.2 0 5 1.1 5 3.4', '?': 'M.5 7.7 C.7 9.3 1.7 10 3 10 C4.6 10 5.5 9 5.5 7.6 C5.5 5.4 3 5.4 3 3 M3 .1 L3 0', '!': 'M1 10 L1 3.4 M1 .1 L1 0', '.': 'M.6 .1 L.6 0', '+': 'M.4 5 L6 5 M3.2 2.2 L3.2 7.8', '=': 'M.4 3.5 L6 3.5 M.4 6.5 L6 6.5', '×': 'M.8 2.6 L5.6 7.4 M.8 7.4 L5.6 2.6', '✓': 'M.4 4.6 L2.8 1.6 L7 8.4', '✗': 'M.8 1.8 L6 8.2 M.8 8.2 L6 1.8',
+  '↑': 'M4 .6 L4 9.4 M.9 6.2 L4 9.4 L7.1 6.2', '→': 'M.4 5 L8.6 5 M5.6 8 L8.6 5 L5.6 2', '↱': 'M1.4 .6 L1.4 4 C1.4 6 2.4 7 4.4 7 L8 7 M5.4 9.6 L8 7 L5.4 4.4', '↰': 'M8 .6 L8 4 C8 6 7 7 5 7 L1.4 7 M4 9.6 L1.4 7 L4 4.4', '↻': 'M7.6 2.6 C6.8 1 5.6 .3 4.2 .3 C1.9 .3 .3 2 .3 4.4 C.3 6.8 1.9 8.5 4.2 8.5 C5.8 8.5 7 7.8 7.8 6.4 M8.2 9.2 L7.9 6.2 L5 6.6',
+};
+PEN[9] = PEN[6].replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x, y) => `${+(6 - +x).toFixed(2)} ${+(10 - +y).toFixed(2)}`); PEN.Q = `${PEN.O} M4 2.6 L6.4 -.4`;
+
+const lines = (c: string): THREE.Vector2[][] => {
+  const all: THREE.Vector2[][] = [], P = (x: number, y: number) => new THREE.Vector2(x, y);
+  for (const [, k, rest] of PEN[c].matchAll(/([MLC])([^MLC]*)/g)) { const n = (rest.match(/-?[\d.]+/g) ?? []).map(Number); if (k === 'M') all.push([P(n[0], n[1])]); else { const now = all.at(-1)!; if (k === 'L') now.push(P(n[0], n[1])); else now.push(...new THREE.CubicBezierCurve(now.at(-1)!, P(n[0], n[1]), P(n[2], n[3]), P(n[4], n[5])).getPoints(9).slice(1)); } }
+  return all;
+};
+/** Letters, digits and signs as one flat shape, `high` tall and with its middle at 0. `bold` is the width of the pen, 1.5 of 10. */
+export function letters(text: string, high: number, bold = 1.5, deep = high * 0.12): THREE.BufferGeometry {
+  const strokes: THREE.Vector2[][] = []; let x = 0, top = -Infinity, low = Infinity;
+  for (const c of text) { if (c === ' ') { x += 4; continue; } const mine = lines(c), xs = mine.flat().map((p) => p.x), a = Math.min(...xs), b = Math.max(...xs); mine.forEach((l) => strokes.push(l.map((p) => new THREE.Vector2(p.x - a + x, p.y)))); x += b - a + bold + 1.1; }
+  for (const p of strokes.flat()) { top = Math.max(top, p.y); low = Math.min(low, p.y); } const wide = x - bold - 1.1, mid = new THREE.Vector2(wide / 2, (top + low) / 2), s = high / 10, r = (bold / 2) * s, z = deep / 2, /** The sides stop a hair below the face, where they would shimmer through it. */ h = z * 0.97, pos: number[] = [], nor: number[] = [], idx: number[] = [], K = 14;
+  const put = (p: number[], n: number[]) => { pos.push(...p); nor.push(...n); return pos.length / 3 - 1; };
+  for (const l of strokes) { const q = l.map((p) => p.clone().sub(mid).multiplyScalar(s));
+    q.forEach((p) => { for (const side of [1, -1]) { const c = put([p.x, p.y, z * side], [0, 0, side]), ring = Array.from({ length: K }, (_, i) => put([p.x + r * Math.cos((i / K) * Math.PI * 2), p.y + r * Math.sin((i / K) * Math.PI * 2), z * side], [0, 0, side])); ring.forEach((a, i) => { const b = ring[(i + 1) % K]; idx.push(...(side > 0 ? [c, a, b] : [c, b, a])); }); }
+      const wall = Array.from({ length: K }, (_, i) => { const a = (i / K) * Math.PI * 2, n = [Math.cos(a), Math.sin(a), 0]; return [put([p.x + r * n[0], p.y + r * n[1], h], n), put([p.x + r * n[0], p.y + r * n[1], -h], n)]; }); wall.forEach((a, i) => { const b = wall[(i + 1) % K]; idx.push(a[0], a[1], b[0], b[0], a[1], b[1]); }); });
+    for (let i = 1; i < q.length; i++) { const a = q[i - 1], b = q[i], d = b.clone().sub(a); if (d.length() < 1e-6) continue; const n = new THREE.Vector2(-d.y, d.x).normalize(), w = n.clone().multiplyScalar(r);
+      for (const side of [1, -1]) { const v = [[a, 1], [a, -1], [b, 1], [b, -1]].map(([p, k]) => { const t = p as THREE.Vector2; return put([t.x + w.x * +k, t.y + w.y * +k, z * side], [0, 0, side]); }); idx.push(...(side > 0 ? [v[0], v[1], v[2], v[2], v[1], v[3]] : [v[0], v[2], v[1], v[2], v[3], v[1]])); }
+      for (const k of [1, -1]) { const m = [n.x * k, n.y * k, 0], v = [a, b].flatMap((t) => [h, -h].map((u) => put([t.x + w.x * k, t.y + w.y * k, u], m))); idx.push(...(k > 0 ? [v[0], v[2], v[1], v[2], v[3], v[1]] : [v[0], v[1], v[2], v[2], v[1], v[3]])); } } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setIndex(idx); return g;
+}
+/** The same as a mesh. In the air, where no name line may point at it: `air`. */
+export const write = (name: string, text: string, high: number, m: THREE.Material, at = V(), air = false, bold = 1.5) => { const x = mesh(name, letters(text, high, bold), m, at); if (air) x.userData.sign = true; return x; };
+/** A box with round edges. */
+export const soft = (name: string, w: number, h: number, d: number, m: THREE.Material, at = V(), r = Math.min(w, h, d) * 0.25, fine = 3) => mesh(name, new RoundedBoxGeometry(w, h, d, fine, r), m, at);
+/** A flat shape with a thickness and a soft edge. Its back is at z = 0. */
+export const plate = (name: string, points: number[][] | THREE.Shape, deep: number, m: THREE.Material, at = V(), edge = 0.03) => { const g = new THREE.ExtrudeGeometry(points instanceof THREE.Shape ? points : new THREE.Shape(points.map(([x, y]) => new THREE.Vector2(x, y))), { depth: deep - 2 * edge, bevelEnabled: edge > 0, bevelSize: edge, bevelThickness: edge, bevelOffset: -edge, bevelSegments: 3, curveSegments: 24 }); g.translate(0, 0, edge); return mesh(name, g, m, at); };
+/** A rectangle with round corners, with its middle at 0. */
+export const card = (w: number, h: number, r: number) => { const s = new THREE.Shape(), x = w / 2, y = h / 2; s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.absarc(x - r, -y + r, r, -Math.PI / 2, 0, false); s.lineTo(x, y - r); s.absarc(x - r, y - r, r, 0, Math.PI / 2, false); s.lineTo(-x + r, y); s.absarc(-x + r, y - r, r, Math.PI / 2, Math.PI, false); s.lineTo(-x, -y + r); s.absarc(-x + r, -y + r, r, Math.PI, Math.PI * 1.5, false); return s; };
+/** Several shapes of one colour as one, each where it stands. */
+export const one = (name: string, list: THREE.Mesh[], m = list[0].material as THREE.Material) => mesh(name, mergeGeometries(list.map((x) => { x.updateMatrix(); const g = (x.geometry.index ? x.geometry.toNonIndexed() : x.geometry.clone()).applyMatrix4(x.matrix); g.deleteAttribute('uv'); return g; }))!, m);
+/** From 0 to 1 between two moments, soft at both ends. */
+export const ease = (t: number, a: number, b: number) => { const x = Math.min(1, Math.max(0, (t - a) / (b - a))); return x * x * (3 - 2 * x); };

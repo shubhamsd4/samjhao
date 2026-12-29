@@ -1,35 +1,37 @@
 import type { Line } from '../../shared/types.ts';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Arrow, Away, Cross, Down, MicIcon, Paper, Plus } from './icons.tsx';
+import { Arrow, Cross, Down, MicIcon, Paper, Plus } from './icons.tsx';
 import { paint, Sitter } from './Room.tsx';
 import { Meaning, Modes, Own, POSE } from './Modes.tsx';
 import type { Mode } from '../../shared/modes.ts';
 import { Choose } from './Choose.tsx';
 import { useHello } from './hello.ts';
 import { getReady } from '../lib/begin.ts';
-import { dropAsks, useAsks } from '../lib/asks.ts';
 import { teacher, type TeacherId } from '../../shared/teachers.ts';
 import { Recorder } from './Recorder.tsx';
 import { isAudio, toWav, wavSeconds } from '../lib/note.ts';
 import { clockOf, fill, langTag, words } from '../lib/words.ts';
 import { Language } from './Language.tsx';
 import { Landing } from './Landing.tsx';
+import { Front, Sheet } from './Library.tsx';
 import { videoIn } from '../lib/begin-study.ts';
 import { Helplines } from './Helplines.tsx';
 import type { Voice } from '../lib/voice.ts';
 import type { HelpFor } from '../../shared/help.ts';
 
-export interface Ask { text: string; files: File[]; lang: string; teacher: TeacherId; voice?: Blob; from?: string; /** They read or watch it by themselves. */ how?: 'self'; /** What the teacher says as they take over. */ over?: Line; /** The teacher begins at this page, or this second. */ at?: number; /** The way of learning they picked. */ mode?: Mode }
+export interface Ask { text: string; files: File[]; lang: string; teacher: TeacherId; voice?: Blob; from?: string; /** They read or watch it by themselves. */ how?: 'self'; /** What the teacher says as they take over. */ over?: Line; /** The teacher begins at this page, or this second. */ at?: number; /** The way of learning they picked. */ mode?: Mode; /** The 3D model that goes with it, when it came from a ready lesson. */ model?: string }
 /** What the teacher answered when it was nothing to make a lesson of. */
 export interface Said { line: Line | null; help?: HelpFor[]; voice: Voice }
 const MAX = 5;
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function Start({ begin, problem, said, first, back }: { begin: (a: Ask) => void; problem: string; said: Said | null; first: Ask | null; /** They have just logged in, and what they asked for is here again. */ back?: boolean }) {
+export function Start({ begin, all, problem, said, first, back }: { begin: (a: Ask) => void; /** To the page with all the ready lessons. */ all: () => void; problem: string; said: Said | null; first: Ask | null; /** They have just logged in, and what they asked for is here again. */ back?: boolean }) {
   const [text, setText] = useState(first?.text ?? ''), [files, setFiles] = useState<File[]>(first?.files ?? []), [over, setOver] = useState(false), [note, setNote] = useState('');
   const [lang, setLang] = useState(() => localStorage.getItem('samjhao:lang') ?? 'hinglish'), t = words(lang);
-  const [who, setWho] = useState<TeacherId>(() => teacher(localStorage.getItem('samjhao:teacher') ?? '').id), hello = useHello(lang), asks = useAsks(lang);
-  const [voice, setVoice] = useState<Blob | null>(first?.voice ?? null);
+  const [who, setWho] = useState<TeacherId>(() => teacher(localStorage.getItem('samjhao:teacher') ?? '').id), hello = useHello(lang);
+  const [voice, setVoice] = useState<Blob | null>(first?.voice ?? null), [card, setCard] = useState('');
+  // A ready lesson that could not begin is still the same lesson when it is sent again.
+  const model = first?.model && text.trim() === first.text ? first.model : undefined;
   const [way, setWay] = useState<Mode | 'self'>(first?.how ?? first?.mode ?? 'normal');
   const pick = useRef<HTMLInputElement>(null), field = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => paint(who), [who]);
@@ -61,8 +63,7 @@ export function Start({ begin, problem, said, first, back }: { begin: (a: Ask) =
     if (!ready) return;
     hello.hush();
     if (voice && !text.trim()) { setNote(t.whose); field.current?.focus(); return; }
-    dropAsks();
-    begin({ text: text.trim(), files, lang, teacher: who, ...(voice ? { voice } : {}), ...(on === 'self' ? { how: on } : { mode: on }) });
+    begin({ text: text.trim(), files, lang, teacher: who, ...(voice ? { voice } : {}), ...(on === 'self' ? { how: on } : { mode: on }), ...(model ? { model } : {}) });
   };
   const pickTeacher = (t: TeacherId) => { setWho(t); localStorage.setItem('samjhao:teacher', t); }, pickLang = (l: string) => { setLang(l); localStorage.setItem('samjhao:lang', l); };
   /** Back up to the chat box, with a topic already in it or the file window open. */
@@ -116,14 +117,12 @@ export function Start({ begin, problem, said, first, back }: { begin: (a: Ask) =
           <Meaning lang={lang} on={on} />
           {choose && <Own who={who} lang={lang} film={film} on={on === 'self'} pick={() => setWay('self')} />}
         </section>
-        {!choose && !voice && <div className="room-asks" lang={langTag(lang)}>
-          <h2>{asks?.length ? t.yours : t.or}</h2>
-          {!asks ? <ul className="coming" aria-hidden>{[1, 2, 3].map((n) => <li key={n} />)}</ul> : <ul>{[...new Set([...asks, t.sky, t.ball, t.thunder])].slice(0, 3).map((q) => <li key={q}><button type="button" onClick={() => ask({ text: q })}>{q}<Away /></button></li>)}</ul>}
-        </div>}
+        {!choose && !voice && <Front lang={lang} text={text} open={(id) => { hello.hush(); setCard(id); }} all={all} />}
         {how}
         </div>
       </main>
     </div>
+    {card && <Sheet id={card} lang={lang} who={who} pick={pickTeacher} begin={(a) => { hello.hush(); begin(on === 'self' ? a : { ...a, mode: on }); }} close={() => setCard('')} />}
     <Landing who={who} lang={lang} hello={hello} pickTeacher={pickTeacher} pickLang={pickLang} ask={ask} />
     </>
   );

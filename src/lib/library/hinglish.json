@@ -1,0 +1,433 @@
+{
+ "ui": {
+  "lessons": "Lessons",
+  "all": "Sab {n} dekho",
+  "find": "Lesson dhoondo",
+  "clear": "Search saaf karo",
+  "every": "Sab",
+  "classes": "Sabhi classes",
+  "class": "Class {n}",
+  "span": "Class {a} se {b}",
+  "none": "Is par ready lesson nahi hai. Teacher naya bana dega.",
+  "make": "Naya lesson banao",
+  "empty": "Is class ke liye abhi yahan lesson nahi hai.",
+  "learn": "{name} se samjho",
+  "orAsk": "Ya seedha yeh poocho",
+  "close": "Band karo",
+  "ready": "Ready lessons"
+ },
+ "subjects": {
+  "biology": "Biology",
+  "geography": "Geography",
+  "physics": "Physics",
+  "chemistry": "Chemistry",
+  "maths": "Maths",
+  "computer": "Computer"
+ },
+ "chapters": {
+  "body": "Sharir",
+  "cells": "Cells",
+  "animals": "Jaanwar",
+  "plants": "Paudhe",
+  "earth": "Dharti",
+  "space": "Space",
+  "water": "Paani aur mausam",
+  "electricity": "Bijli",
+  "machines": "Machine",
+  "light": "Roshni",
+  "sound": "Awaaz aur bal",
+  "matter": "Matter",
+  "reactions": "Reactions",
+  "shapes": "Shapes",
+  "numbers": "Numbers",
+  "hardware": "Hardware",
+  "internet": "Internet aur code"
+ },
+ "lessons": {
+  "heart": [
+   "Dil",
+   "Dil khoon ko ek hi taraf kaise dhakelta hai?",
+   "Khoon ka poora raasta dikhao",
+   "Daudne par dil mein kya hota hai?",
+   "Valve ulta khoon kaise rokta hai?"
+  ],
+  "brain": [
+   "Dimaag",
+   "Dimaag ka kaun sa hissa kya kaam karta hai?",
+   "Yaadein kahan banti hain?",
+   "Dimaag ko beech se kaat kar dikhao",
+   "Dekhne ka kaam kaun sa hissa karta hai?"
+  ],
+  "eye": [
+   "Aankh",
+   "Aankh andhere mein bhi kaise dekh leti hai?",
+   "Roshni ka raasta dikhao",
+   "Putli chhoti-badi kaise hoti hai?",
+   "Aankh ko andar se dikhao"
+  ],
+  "body": [
+   "Hamara sharir",
+   "Khana pet mein jaakar kahan-kahan jaata hai?",
+   "Khane ka poora raasta dikhao",
+   "Saans lene par hawa kahan jaati hai?",
+   "Haddiyan hata kar andar dikhao"
+  ],
+  "muscles": [
+   "Maanspeshiyan",
+   "Squat karte waqt kaun si maanspeshiyan kaam karti hain?",
+   "Push-up mein kya hota hai?",
+   "Biceps aur triceps saath kaise kaam karte hain?",
+   "Sirf haddiyan dikhao"
+  ],
+  "animalcell": [
+   "Jantu koshika",
+   "Koshika ke andar kaun kya kaam karta hai?",
+   "Protein ka raasta dikhao",
+   "Mitochondria ko kholkar dikhao",
+   "Kendrak ke andar kya hai?"
+  ],
+  "plantcell": [
+   "Paudhe ki koshika",
+   "Paudhe ki koshika apna khaana kaise banati hai?",
+   "Chloroplast ke andar dikhao",
+   "Vacuole itna bada kyun hai?",
+   "Paudha murjhata kyun hai?"
+  ],
+  "bacterium": [
+   "Bacteria",
+   "Bacteria ke andar kya hota hai?",
+   "Bacteria tairta kaise hai?",
+   "Iska DNA kahan hai?",
+   "Hamari koshika se kya alag hai?"
+  ],
+  "dna": [
+   "DNA",
+   "DNA kya hota hai?",
+   "A kiske saath judta hai?",
+   "Gene kya hota hai?",
+   "DNA hamare sharir mein kahan hai?"
+  ],
+  "butterfly": [
+   "Titli",
+   "Titli ke pankh kitne hote hain?",
+   "Pankh dheere chalao",
+   "Titli ras kaise peeti hai?",
+   "Titli ke pair kahan se nikalte hain?"
+  ],
+  "butterflylife": [
+   "Titli ka jeevan chakra",
+   "Anda titli kaise banta hai?",
+   "Chaaron stage dikhao",
+   "Illi kya khaati hai?",
+   "Pyupa ke andar kya hota hai?"
+  ],
+  "frog": [
+   "Mendhak",
+   "Mendhak paani aur zameen dono par kaise rehta hai?",
+   "Mendhak ko kudao",
+   "Mendhak tairta kaise hai?",
+   "Mendhak aawaaz kaise nikaalta hai?"
+  ],
+  "froglife": [
+   "Mendhak ka jeevan chakra",
+   "Tadpole mendhak kaise banta hai?",
+   "Saare stage dikhao",
+   "Tadpole saans kaise leta hai?",
+   "Poonchh kahan chali jaati hai?"
+  ],
+  "honeybee": [
+   "Madhumakkhi",
+   "Madhumakkhi phoolon se kya le jaati hai?",
+   "Paraag kahan rakhti hai?",
+   "Pankh dheere chalao",
+   "Madhumakkhi ke kitne pankh hote hain?"
+  ],
+  "flower": [
+   "Phool ke hisse",
+   "Phool ke andar kya hota hai?",
+   "Phool ko kaat ke dikhao",
+   "Pollen kahan banta hai?",
+   "Beej kahan bante hain?"
+  ],
+  "solarsystem": [
+   "Saur mandal",
+   "Saur mandal mein kaun kaun se grah hain?",
+   "Sab grah ghumao",
+   "Shani ke chhalle paas se dikhao",
+   "Budh itna tez kyun ghoomta hai?"
+  ],
+  "daynight": [
+   "Din aur raat",
+   "Din aur raat kaise hote hain?",
+   "Jab yahan din hai, tab America mein raat kyun hoti hai?",
+   "Chand ka aakaar kyun badalta hai?",
+   "Surya grahan dikhao"
+  ],
+  "volcano": [
+   "Jwalamukhi",
+   "Jwalamukhi kaise phatta hai?",
+   "Eruption dikhao",
+   "Magma aur lava mein kya farak hai?",
+   "India mein jwalamukhi kahan hai?"
+  ],
+  "plates": [
+   "Dharti ki platein",
+   "Himalaya kaise bana?",
+   "Bhukamp kaise aata hai?",
+   "Do plates takrayein toh kya hota hai?",
+   "Plates alag ho jayein toh?"
+  ],
+  "earthlayers": [
+   "Prithvi ke andar",
+   "Prithvi ke andar kya hai?",
+   "Prithvi ko kaat ke dikhao",
+   "Sabse garam hissa kaunsa hai?",
+   "Inner core pighalta kyun nahi?"
+  ],
+  "atom": [
+   "Parmanu",
+   "Parmanu ke andar kya hota hai?",
+   "Electron ko dheere ghumao",
+   "Nucleus paas se dikhao",
+   "Atom ke beech mein kya hai?"
+  ],
+  "molecules": [
+   "Anu",
+   "Paani ka anu kaisa dikhta hai?",
+   "CO2 seedha kyun hai?",
+   "Double bond kya hota hai?",
+   "Methane ko ghumao"
+  ],
+  "states": [
+   "Thos, drav, gas",
+   "Barf, paani aur bhaap mein kya farak hai?",
+   "Barf ke kan dikhao",
+   "Ab ise gas bana do",
+   "Paani behta kyun hai?"
+  ],
+  "circuit": [
+   "Bijli ka circuit",
+   "Bulb kaise jalta hai?",
+   "Switch on karo",
+   "Electron kidhar jaate hain?",
+   "Taar toot jaye toh kya hoga?"
+  ],
+  "twocircuits": [
+   "Series aur parallel",
+   "Series aur parallel mein kya farak hai?",
+   "Ek bulb nikal do",
+   "Series mein bulb dheema kyun hai?",
+   "Ghar mein kaunsa circuit hota hai?"
+  ],
+  "engine": [
+   "Car ka engine",
+   "Car ka engine petrol se pahiya kaise ghumata hai?",
+   "Chaar stroke ek ek karke dikhao",
+   "Valve kab khulte hain?",
+   "Turbocharger kya karta hai?"
+  ],
+  "computer": [
+   "Computer ke andar",
+   "Computer ke andar kya kya hota hai?",
+   "CPU kahan hai aur kya karta hai?",
+   "RAM aur hard disk mein kya farak hai?",
+   "Saare parts alag karke dikhao"
+  ],
+  "solids": [
+   "3D shapes",
+   "Ghan aur ghanabh mein kya farak hai?",
+   "Cube ke kitne kone hote hain?",
+   "Cone aur cylinder mein kya farak hai?",
+   "Pyramid ko neeche se dikhao"
+  ],
+  "motor": [
+   "Chumbak aur motor",
+   "Bijli se pankha kaise ghoomta hai?",
+   "Chumbak ke do sire alag kyun hote hain?",
+   "Motor ke andar kya hota hai?",
+   "Generator ulta kaise chalta hai?"
+  ],
+  "seasons": [
+   "Mausam",
+   "Mausam kyun badalte hain?",
+   "June mein garmi kyun hoti hai?",
+   "Kya garmi mein Dharti Suraj ke paas hoti hai?",
+   "Jab yahan garmi hai, tab Australia mein kya hota hai?"
+  ],
+  "periodic": [
+   "Periodic table",
+   "Elements ko aise kyun sajaya gaya hai?",
+   "Sona kahan hai?",
+   "Ek column ke elements milte-julte kyun hain?",
+   "Gas wale elements kaunse hain?"
+  ],
+  "bond": [
+   "Bond kaise banta hai",
+   "Atom ek doosre se judte kaise hain?",
+   "Namak kaise banta hai?",
+   "Electron baantna kya hota hai?",
+   "Bond tootne par kya hota hai?"
+  ],
+  "acid": [
+   "Acid aur base",
+   "Nimbu khatta aur sabun chikna kyun hota hai?",
+   "Litmus ka rang kaise badalta hai?",
+   "Dono ko milao toh kya hoga?",
+   "Pet mein acid kyun hota hai?"
+  ],
+  "fractions": [
+   "Bhinn (fractions)",
+   "Aadha aur ek chauthai mein bada kaun?",
+   "Pizza ko 8 hisson mein kaato",
+   "1/2 aur 2/4 barabar kyun hain?",
+   "Do bhinn kaise jodte hain?"
+  ],
+  "graph": [
+   "Graph",
+   "Graph par ek line kya batati hai?",
+   "x aur y kya hain?",
+   "Line seedhi kab hoti hai?",
+   "Cricket ka run graph kaise padhein?"
+  ],
+  "angles": [
+   "Kon (angles)",
+   "90 degree ka kon kahan-kahan dikhta hai?",
+   "Kon ko naapte kaise hain?",
+   "Triangle ke kon jodo",
+   "Ghadi mein kitne degree hote hain?"
+  ],
+  "pythagoras": [
+   "Pythagoras",
+   "Seedhi ki lambai bina naape kaise pata chalegi?",
+   "3, 4, 5 ka triangle dikhao",
+   "Yeh rule kyun chalta hai?",
+   "Yeh kahan kaam aata hai?"
+  ],
+  "circle": [
+   "Vritt aur pi",
+   "Pi har gol cheez mein kyun aata hai?",
+   "Pahiye ko ek baar ghumao",
+   "Radius aur diameter mein kya farak hai?",
+   "Gole ka area kaise nikalte hain?"
+  ],
+  "internet": [
+   "Internet",
+   "Message ek second mein itni door kaise pahunchta hai?",
+   "Wi-Fi kya karta hai?",
+   "Website kahan rakhi hoti hai?",
+   "Samundar ke neeche cable kyun hai?"
+  ],
+  "binary": [
+   "0 aur 1",
+   "Computer sirf 0 aur 1 se sab kuch kaise karta hai?",
+   "Mera naam 0 aur 1 mein likho",
+   "5 ko binary mein kaise likhte hain?",
+   "Bit aur byte kya hai?"
+  ],
+  "code": [
+   "Code",
+   "Code likhne par app kaise chalta hai?",
+   "Loop kya hota hai?",
+   "Agar-warna wala code dikhao",
+   "Bug kya hota hai?"
+  ],
+  "prism": [
+   "Indradhanush",
+   "Indradhanush mein saat rang kahan se aate hain?",
+   "Prism se roshni nikaalo",
+   "Aasman neela kyun dikhta hai?",
+   "Lal rang upar kyun hota hai?"
+  ],
+  "lens": [
+   "Lens aur darpan",
+   "Chashma dhundhla kaise theek karta hai?",
+   "Lens roshni ko kaise modta hai?",
+   "Darpan mein ulta kyun dikhta hai?",
+   "Camera photo kaise banata hai?"
+  ],
+  "sound": [
+   "Awaaz",
+   "Awaaz hawa mein kaise chalti hai?",
+   "Moti aur patli awaaz mein kya farak hai?",
+   "Space mein awaaz kyun nahi hoti?",
+   "Goonj kaise banti hai?"
+  ],
+  "gravity": [
+   "Gurutvakarshan",
+   "Cheezein neeche hi kyun girti hain?",
+   "Bhaari cheez pehle girti hai kya?",
+   "Chand hum par kyun nahi girta?",
+   "Chand par wazan kam kyun hota hai?"
+  ],
+  "pulley": [
+   "Pulley aur lever",
+   "Pulley bhaari cheez ko halka kaise kar deti hai?",
+   "Do pulley lagao toh kya hoga?",
+   "Lever kaise kaam karta hai?",
+   "Kuein par pulley kyun hoti hai?"
+  ],
+  "lungs": [
+   "Phephde",
+   "Saans lene par phephdon mein kya hota hai?",
+   "Oxygen khoon mein kaise jaati hai?",
+   "Saans phoolti kyun hai?",
+   "Dhuan phephdon ko kya karta hai?"
+  ],
+  "kidney": [
+   "Gurde",
+   "Gurde khoon saaf kaise karte hain?",
+   "Peshaab kaise banta hai?",
+   "Do gurde kyun hote hain?",
+   "Paani kam piyein toh kya hota hai?"
+  ],
+  "teeth": [
+   "Daant",
+   "Daant mein keeda kaise lagta hai?",
+   "Daant ke andar kya hota hai?",
+   "Doodh ke daant kyun girte hain?",
+   "Brush karne se kya hota hai?"
+  ],
+  "ear": [
+   "Kaan",
+   "Kaan awaaz ko kaise sunta hai?",
+   "Awaaz ka raasta dikhao",
+   "Kaan ka parda kya karta hai?",
+   "Ghoomne par chakkar kyun aata hai?"
+  ],
+  "photosynthesis": [
+   "Photosynthesis",
+   "Patta dhoop se khaana kaise banata hai?",
+   "Paani patte tak kaise pahunchta hai?",
+   "Oxygen kahan se nikalti hai?",
+   "Raat ko kya hota hai?"
+  ],
+  "seed": [
+   "Beej se paudha",
+   "Beej mein se paudha kaise nikalta hai?",
+   "Jad pehle nikalti hai ya patta?",
+   "Beej ko kya kya chahiye?",
+   "Beej ke andar kya hota hai?"
+  ],
+  "watercycle": [
+   "Paani ka chakra",
+   "Baarish ka paani aata kahan se hai?",
+   "Paani bhaap kaise banta hai?",
+   "Baadal kaise bante hain?",
+   "Baarish ke baad paani kahan jaata hai?"
+  ],
+  "river": [
+   "Nadi",
+   "Nadi pahaad se samundar tak kaise pahunchti hai?",
+   "Nadi mud-ti kyun hai?",
+   "Delta kaise banta hai?",
+   "Baadh kyun aati hai?"
+  ],
+  "cyclone": [
+   "Toofan",
+   "Samundar mein toofan kaise banta hai?",
+   "Toofan ghoomta kyun hai?",
+   "Toofan ki aankh kya hoti hai?",
+   "Toofan zameen par kamzor kyun padta hai?"
+  ]
+ }
+}

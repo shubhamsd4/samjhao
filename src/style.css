@@ -42,6 +42,9 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .side-bar .new.only { margin-top: 0; background: var(--you); color: #fff; }
 .side-bar .new.only:hover { background: color-mix(in srgb, var(--you) 84%, var(--ink)); }
 .side-bar .new svg { width: 18px; height: 18px; }
+.side-bar .to-all { display: flex; align-items: center; gap: 10px; width: 100%; height: max(40px, var(--row)); margin-top: 6px; padding: 0 12px; border-radius: 10px; font-weight: 600; text-align: left; transition: background-color .15s; }
+.side-bar .to-all:is(:hover, [aria-current]) { background: var(--room); }
+.side-bar .to-all span { margin-left: auto; font-weight: 400; color: var(--muted); }
 /* The lesson they were in last comes first: carrying on is what most visits are for. */
 .last { position: relative; border-radius: 14px; background: #fff; box-shadow: 0 1px 3px #17132e1f; }
 .last > .go { display: block; width: 100%; padding: 14px; border-radius: 14px; text-align: left; }
@@ -406,6 +409,9 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
   .prep, .made-slide, .film-slide, .pageslide { flex-direction: column; justify-content: center; }
   .prep h1, .made-slide > h1, .side-note, .prep .side, .film-slide .screen, .film-slide blockquote { flex: 0 0 auto; width: 100%; }
   .origin.web i { display: none; }
+  .live > header .head-end { flex: 0 1 auto; min-width: 0; }
+  .live > header .place { flex: none; }
+  .live > header .origin:not(.chip) { font-size: 14px; line-height: 1.25; text-wrap: balance; }
   .made-slide > .pic { flex: 1 1 0; width: 100%; }
   .side-note { gap: 10px; align-self: auto; }
   .side-note h1 { font-size: 30px; }
@@ -435,7 +441,7 @@ button.big { height: 44px; padding: 0 20px; border-radius: 22px; background: var
 @media (max-width: 600px) {
   /* The title is in the side bar, so the place and the source get the room. */
   .live > header div:first-child span:not(.place) { display: none; }
-  .live > header div:first-child { flex: none; }
+  .live > header > div:first-child { flex: none; }
 }
 
 /* The words the tutor opens with. */

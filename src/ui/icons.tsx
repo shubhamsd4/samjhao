@@ -36,3 +36,5 @@ export const Bubble = () => <svg {...base} width="22" height="22" strokeWidth="2
 /** The four corners of a picture, with something in it. */
 export const FrameIcon = () => <svg {...base} width="20" height="20" strokeWidth="2.2"><path d="M3 8V5.500A2.500 2.500 0 0 1 5.500 3H8M16 3H18.500A2.500 2.500 0 0 1 21 5.500V8M21 16V18.500A2.500 2.500 0 0 1 18.500 21H16M8 21H5.500A2.500 2.500 0 0 1 3 18.500V16M8 10H16M8 14H13" /></svg>;
 export const Sound = () => <svg {...base} width="22" height="18" strokeWidth="2.6"><path d="M3 10V14M8 7V17M13 4V20M18 8V16M22 11V13" /></svg>;
+export const Find = () => <svg {...base} width="20" height="20" strokeWidth="2.4"><path d="M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14M16.500 16.500L21 21" /></svg>;
+export const Grid = () => <svg {...base} width="18" height="18" strokeWidth="2.4"><path d="M4 4H10V10H4ZM14 4H20V10H14ZM4 14H10V20H4ZM14 14H20V20H14Z" /></svg>;

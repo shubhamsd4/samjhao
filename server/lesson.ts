@@ -1,3 +1,5 @@
+import { film } from './film.ts';
+import { BODIES, bodyFor, note, settle, sheet } from '../shared/play/bodies.ts';
 import { carryOver, pickup, toCome } from './pickup.ts';
 import { fits, wishesOf } from '../shared/types.ts';
 import type { Mode } from '../shared/modes.ts';
@@ -9,8 +11,9 @@ import { claude, drawDiagram, hasClaude, SKETCH } from './claude.ts';
 import { findPhoto } from './photos.ts';
 import { searchWeb } from './web.ts';
 import { forScreen, forVoice } from './words.ts';
-import { language, type Lang } from '../shared/languages.ts';
+import { language, strayed, type Lang } from '../shared/languages.ts';
 import { teacher, type TeacherId } from '../shared/teachers.ts';
+import { inLang } from './cues.ts';
 import { PITCH_GUIDE, PITCH_SCHEMA, pitchRules, readPitch } from './pitch.ts';
 import { LEVELS, type Level, type Pitch } from '../shared/level.ts';
 import type { Block, Cite, Learner, Lesson, Line, MadeSlide, Page, Progress, Quiz, Slide, Source, Step, Visual } from '../shared/types.ts';
@@ -77,7 +80,7 @@ export const manner = (l?: Pick<Lesson, 'wishes' | 'pitch' | 'mode'> | null) => 
 export function voiceRules(lang: Lang, who?: TeacherId): string {
   const l = language(lang), t = teacher(who);
   const script = l.script === 'Latin' ? '' : l.script === 'Devanagari'
-    ? ' Write Hindi or Marathi words in Devanagari and English words in Latin letters, like: "Light glass में जाते ही slow हो जाती है।" Never write Hindi words in Latin letters.' + (l.roman ? ' Write names of people and places in Latin letters with a capital, like "Gandhi ji" and "South Africa".' : '')
+    ? (lang === 'mr' ? ' Write Marathi words in Devanagari and English words in Latin letters, like: "Light glass मध्ये जाताच slow होतो." Every line is Marathi, never Hindi.' : ' Write Hindi words in Devanagari and English words in Latin letters, like: "Light glass में जाते ही slow हो जाती है।" Never write Hindi words in Latin letters. Every line is Hindi, never Marathi.') + (l.roman ? ' Write names of people and places in Latin letters with a capital, like "Gandhi ji" and "South Africa".' : '')
     : ` Write ${l.script} script; keep technical English words in Latin letters.`;
   return `Language: ${l.say}.${script}${lang === 'en' ? ' Every sentence you say is in English. Hindi examples in these instructions only show the kind of thing meant, and an Indian name says nothing about the language.' : ''}
 You are ${t.name}, ${t.man ? 'a man: use masculine verb forms for yourself' : 'a woman: use feminine verb forms for yourself'}. Your manner: ${t.manner} Keep this manner in everything you say, but facts, numbers and the asked format always come first.
@@ -85,13 +88,14 @@ You sit next to one learner. Short sentences, at most 18 words each, one idea pe
 }
 
 const VISUAL = obj({
-  type: { type: 'string', enum: ['points', 'compare', 'steps', 'chart', 'formula', 'diagram', 'photo'] },
+  type: { type: 'string', enum: ['points', 'compare', 'steps', 'chart', 'formula', 'diagram', 'scene', 'photo', 'model'] },
   items: list(str, 0, 6), values: list(num, 0, 12), values2: list(num, 0, 12), names: list(str, 0, 2), unit: str, formula: str, brief: str, search: str, shows: str,
 });
-type RawVisual = { type: Visual['type']; items: string[]; values: number[]; values2: number[]; names: string[]; unit: string; formula: string; brief: string; search?: string; shows?: string };
+type RawVisual = { type: Visual['type'] | 'scene'; items: string[]; values: number[]; values2: number[]; names: string[]; unit: string; formula: string; brief: string; search?: string; shows?: string };
 
 export const VISUAL_GUIDE = `Pick the one picture that explains the idea best. Fill the fields it needs and leave the others empty ([] or "").
-- "diagram": the usual choice. A drawn, moving scene of real things: a book on a table with two equal arrows, a trolley speeding up, coins piling up, a leaf taking in light. An abstract idea gets a concrete scene too. ONE simple scene with 1 to 3 objects, never several scenes side by side and never faint copies. brief = at most 50 words: which objects, where, what moves and which way, and what each spoken line adds; items = the 1 to 5 short labels on it (a formula such as "F = m a" can be one).
+- "scene": try this first. A small world painted like a film, with 1 to 3 real things in a real place, that you move while you talk: rain falls harder and a river rises over the fields, a plant wilts as its water goes, a loaded boat sinks lower, a ball flies further. Use it for every idea in which something real changes because of something else: more or less, faster, fuller, heavier, hotter, with and without. Choose what happens in the world, seen from the side, over a cutaway with arrows. Not for symbols, words, maps, a named person, small parts with names, or anything that needs exact lines or angles. brief = at most 50 words: the place, the things, and what changes in them at each spoken line; items = 1 to 3 short labels for the things.
+- "diagram": the usual choice when a scene does not fit. A drawn, moving scene of real things: a book on a table with two equal arrows, a trolley speeding up, coins piling up, a leaf taking in light. An abstract idea gets a concrete scene too. ONE simple scene with 1 to 3 objects, never several scenes side by side and never faint copies. brief = at most 50 words: which objects, where, what moves and which way, and what each spoken line adds; items = the 1 to 5 short labels on it (a formula such as "F = m a" can be one).
 - "photo": a real photo, when the learner should see what something real LOOKS like: a real person, place, building, monument, event, artwork, animal, plant, instrument or object. Always use it instead of a drawing when the idea is about who a real, named person is, or what they did at a real place or event. Never use it for how or why something works, where a drawing teaches better. search = 2 to 5 English words to find it in a photo library, starting with the exact name; shows = one sentence: exactly who or what must be in it. Also fill brief and items as for "diagram": the drawing to make if no photo is found. That drawing never shows the face of a real person.
 - "compare": 2 to 4 amounts of the same thing. items = labels, values = the true numbers, unit.
 - "chart": how something changes. items = numbers on the x axis as text, values = first line, values2 = second line or [], names = the lines' names, unit = y axis.
@@ -99,7 +103,16 @@ export const VISUAL_GUIDE = `Pick the one picture that explains the idea best. F
 - "formula": formula in plain symbols such as "A = P (1 + r)^t", items = what each symbol means, like "P: starting amount".
 - "points": 2 to 4 short facts, a last resort when nothing can be drawn. items at most 7 words each.`;
 
+/** The guide, with the 3D model of the ready lesson they chose, or else the one from the library that fits these words, if there is one. */
+export function guideFor(text: string, lang?: Lang, model?: string): string {
+  const b = (model && BODIES[model]) || bodyFor(text);
+  return VISUAL_GUIDE + (b ? `\n- "model": a real 3D model of the ${b.id} that you turn, open and light up while you talk. The best choice, before a diagram, for every idea it can show; a diagram only for what it cannot show. search = "${b.id}"; items = what the learner sees at each spoken line, one item for each line, in the same order: the id of the part that lights up (or "whole"), then the knobs that change, such as "${b.parts[0].id} open=100". hide=${b.parts[1].id} takes a part away, back=all brings all back. Knobs and hidden parts stay as they are until changed. Show the inside when the idea is inside, slow it down to show something quick. Also fill brief as for "diagram". Say only what it can show.\nTHE MODEL\n${sheet(b, lang)}` : '');
+}
+
 export function toVisual(v: RawVisual): Visual {
+  const body = v.type === 'model' && Object.hasOwn(BODIES, v.search?.trim() ?? '') ? BODIES[v.search!.trim()] : null;
+  if (body && v.items.length) return { type: 'model', body: body.id, shows: settle(body, v.items.slice(0, 6).map((x) => note(body, x))) };
+  if (v.type === 'model') v = { ...v, type: 'diagram', items: [] };
   const items = v.items.map((i) => i.trim()).filter(Boolean), n = items.length;
   const nums = v.values.filter(Number.isFinite), nums2 = v.values2.filter(Number.isFinite);
   if (v.type === 'compare' && n >= 2 && nums.length === n && nums.every((x) => x >= 0) && Math.max(...nums) > 0) return { type: 'compare', unit: v.unit, items: items.map((label, i) => ({ label, value: nums[i], display: nums[i].toLocaleString('en-IN') })) };
@@ -113,7 +126,7 @@ export function toVisual(v: RawVisual): Visual {
   }
   if (v.type === 'formula' && v.formula.trim()) return { type: 'formula', formula: v.formula.trim(), parts: items };
   if (v.type === 'photo' && v.search?.trim() && v.brief.trim()) return { type: 'photo', search: v.search.trim().slice(0, 80), shows: (v.shows || v.search).trim(), brief: v.brief.trim(), labels: items.slice(0, 5) };
-  if ((v.type === 'diagram' || v.type === 'photo') && v.brief.trim()) return { type: 'diagram', brief: v.brief.trim(), labels: items.slice(0, 5) };
+  if ((v.type === 'diagram' || v.type === 'scene' || v.type === 'photo') && v.brief.trim()) return { type: 'diagram', brief: v.brief.trim(), labels: items.slice(0, 5), ...(v.type === 'scene' ? { film: true } : {}) };
   if (v.type === 'steps' && n >= 2) return { type: 'steps', items: items.slice(0, 5) };
   return { type: 'points', items: n ? items.slice(0, 4) : [v.brief || v.formula].filter(Boolean) };
 }
@@ -126,9 +139,9 @@ export const MADE_SCHEMA = MADE;
 /** For a slide the tutor makes, focus is the number of the item being talked about. */
 export function toMade(raw: RawMade, id = randomUUID().slice(0, 8)): MadeSlide {
   const visual = toVisual(raw.visual);
-  const count = visual.type === 'formula' ? visual.parts.length : visual.type === 'chart' ? visual.series.length : visual.type === 'diagram' || visual.type === 'photo' ? raw.lines.length : visual.items.length;
+  const count = visual.type === 'formula' ? visual.parts.length : visual.type === 'chart' ? visual.series.length : visual.type === 'diagram' || visual.type === 'photo' || visual.type === 'model' ? raw.lines.length : visual.items.length;
   const lines = raw.lines.map((l, i): Line => {
-    if (visual.type === 'diagram' || visual.type === 'photo') return { say: l.say, caption: l.say, focus: [String(i + 1)] };
+    if (visual.type === 'diagram' || visual.type === 'photo' || visual.type === 'model') return { say: l.say, caption: l.say, focus: [String(i + 1)] };
     const focus = l.focus.map((f) => f.replace(/\D/g, '')).filter((f) => f && +f >= 1 && +f <= count);
     return { say: l.say, caption: l.say, focus: focus.length ? focus : i < count && raw.lines.length <= count ? [String(i + 1)] : [] };
   });
@@ -184,12 +197,12 @@ const justSlide = (s: { properties: Record<string, unknown> }) => obj({ slide: s
 const GUESS = obj({ before: num, ask: str });
 const STEP = obj({
   slide: MADE,
-  quiz: obj({ ask: str, right_option: str, wrong_options: list(str, 2, 2), why_right: str, why_wrong: str, picture: obj({ brief: str, labels: list(str, 0, 3) }) }),
+  quiz: obj({ ask: str, right_option: str, wrong_options: list(str, 2, 2), why_right: str, why_wrong: str, picture: obj({ brief: str, labels: list(str, 0, 3), real: { type: 'boolean' }, shows: list(str, 0, 2) }) }),
   explain: obj({ ask: str, must_say: list(str, 1, 3) }),
   again: MADE,
 });
 type Guess = { before: number; ask: string };
-interface RawStep { slide: RawMade & { guess?: Guess }; quiz: { ask: string; right_option: string; wrong_options: string[]; why_right: string; why_wrong: string; picture: { brief: string; labels: string[] } }; explain: { ask: string; must_say: string[] }; again: RawMade }
+interface RawStep { slide: RawMade & { guess?: Guess }; quiz: { ask: string; right_option: string; wrong_options: string[]; why_right: string; why_wrong: string; picture: { brief: string; labels: string[]; real?: boolean; shows?: string[] } }; explain: { ask: string; must_say: string[] }; again: RawMade }
 
 /** The guess comes before the lines, so the teaching never runs past the place where it has to stop. */
 const STEP_WITH_GUESS = { ...STEP, properties: { ...STEP.properties, slide: obj({ title: str, visual: VISUAL, guess: GUESS, lines: list(LINE, 2, 4) }) } };
@@ -197,16 +210,16 @@ const GUESS_RULES = `slide.guess: most people guess wrong about this idea, so st
 - before = the number of the line that first shows the outcome, 2 or 3. The lines before it only set the scene. That line and the ones after it show what really happens, and why.
 - ask = one short question, at most 14 words, about what will happen in the picture. It can be answered in a few words, or by drawing on the picture: which way, where to, how far, which one, how high. Do not hint at the answer, and do not say that it is surprising.
 - The title, the lines before the outcome and the labels must not give the outcome away.
-- The visual must be a "diagram". Its brief says what is there before the outcome, and what is added by the line that shows it.
+- The visual must be a "diagram" or a "scene", or the "model" if there is one. The brief says what is there before the outcome, and what is added by the line that shows it.
 - If the outcome cannot be seen in one picture, use before = 0 and ask = "".
 `;
 
-function stepPrompt(lang: Lang, who: TeacherId, kind: Lesson['kind'], guess = false, check = true, pitch?: Pitch) {
+function stepPrompt(lang: Lang, who: TeacherId, kind: Lesson['kind'], guess = false, check = true, pitch?: Pitch, about = '', model?: string) {
   const from = { pdf: 'The learner sees your drawing, not the page. ', video: 'The learner has just watched the clip; your drawing now makes it clear. ', voice: '', topic: '' }[kind];
   return `You are the best teacher this learner has ever had, teaching ONE idea of a live lesson. Your aim: the most understanding in the least time.
 ${voiceRules(lang, who)}
 ${pitchRules(pitch)}
-slide: one picture that is drawn while you talk. ${from}${VISUAL_GUIDE}
+slide: one picture that is drawn while you talk. ${from}${guideFor(about, lang, model)}
 slide.title: at most 5 words. slide.lines: 3 or 4 sentences, at most 14 words each, that talk ABOUT the picture as it appears.
 How to explain:
 - Line 1 starts from something real that this learner deals with or already knows, and names what is on the picture. No definition first.
@@ -219,7 +232,7 @@ focus = the number of the item each sentence is about (1, 2, 3).
 ${guess ? GUESS_RULES : ''}
 ${!check ? 'Write only the slide. Do not ask the learner anything.\n' : `quiz: one real situation in which the learner has to USE the takeaway to decide, work out or predict something. Speak to them as "you", in a situation that this very person could truly be in, as hard as their level calls for. ask: at most 28 words, with every fact needed to work it out.
 Test before you write it: someone who only remembers the lesson's story must not be able to answer, and someone who understood the principle must. Never retell what was taught with another person, place or object in it, never "X does what Y did, so what does X do?", never ask for a name, date or amount. right_option is clearly and only correct. The two wrong_options are mistakes real learners make, and are clearly wrong. Options: at most 7 words each, similar length, no "all of these". why_right: one sentence about what the picture then shows. why_wrong: one sentence that gently names the likely mix-up, without giving a lecture.
-quiz.picture: brief = the situation in the question as a scene to draw, without any hint of the answer, and then what to add to it that shows why the right answer is right. labels = at most 3 short ones, none of which gives the answer away. If a picture could not help, brief = "".
+quiz.picture: brief = the situation in the question as a scene to draw, without any hint of the answer, and then what to add to it that shows why the right answer is right. labels = at most 3 short ones, none of which gives the answer away. If a picture could not help, brief = "". real = true when it shows a place, people's things, nature or anything else that could be photographed: it is then painted like a film still, first as the situation and later with the answer. real = false only when it needs exact shapes, arrows, forces, angles, a circuit, a graph or numbers.${model || bodyFor(about) ? ' When slide.visual is the "model", the quiz shows that same model again, so ask something it can help to work out, and write quiz.picture.shows in place of the brief: exactly 2 notes, written like the items of the model. The first is how it stands while they think, with nothing lit or opened that gives the answer away. The second lights up what shows why the right answer is right. Then brief = "" and labels = [].' : ''} Without the model, shows = [].
 
 explain: ask the learner to explain the idea back in their own words (one short question). must_say = the 1 to 3 key points a correct answer needs, in English, each one short and checkable. Do not demand words the question doesn't ask for.
 
@@ -235,7 +248,7 @@ const spread = (options: string[], seed: number) => { const at = seed % options.
  * Writes one idea's slide, quiz and second explanation. The slide's lines come first in the reply,
  * so `onSlide` can hand them over while the rest is still being written.
  */
-export async function writeStep(ideas: Idea[], i: number, sources: Source[], lang: Lang, who: TeacherId, kind: Lesson['kind'], topic: string, onSlide?: (s: Slide, more: boolean, clip?: Step['clip']) => void, fit = '', pitch?: Pitch): Promise<Step> {
+export async function writeStep(ideas: Idea[], i: number, sources: Source[], lang: Lang, who: TeacherId, kind: Lesson['kind'], topic: string, onSlide?: (s: Slide, more: boolean, clip?: Step['clip']) => void, fit = '', pitch?: Pitch, model?: string, /** Nobody tries again after this one, so it is taken as it comes. */ last = false): Promise<Step> {
   const idea = ideas[i], before = ideas.slice(0, i).map((x) => x.title).join('; ');
   let shown = '', cite: Cite | undefined, clip: Step['clip'];
   if (kind === 'pdf') {
@@ -259,18 +272,22 @@ export async function writeStep(ideas: Idea[], i: number, sources: Source[], lan
   }
   const guess = !!idea.guess_first, check = idea.check !== false;
   const conflict = sources.length > 1 ? `\n\nTHE OTHER DOCUMENTS (mention one only if it disagrees or adds a memorable trick; name it when you do)\n${sources.map((s) => `${s.name}: ${s.pages.flatMap((p) => p.blocks.map((b) => b.text)).join(' ').slice(0, 5000)}`).join('\n')}` : '';
-  const user = `${topic ? `The learner asked for: ${topic}\n` : ''}Idea ${i + 1}: ${idea.title}\nWhat to understand: ${idea.about}\n${idea.takeaway ? `TAKEAWAY: ${idea.takeaway}\n` : ''}Already taught: ${before || 'nothing yet'}\n${fit}\n${shown}${conflict}`;
+  const user = `${topic ? `The learner asked for: ${topic}\n` : ''}Idea ${i + 1}: ${idea.title}\nWhat to understand: ${idea.about}\n${idea.takeaway ? `TAKEAWAY: ${idea.takeaway}\n` : ''}Already taught: ${before || 'nothing yet'}\n${fit}\n${shown}${conflict}\n\n${inLang(lang)}`;
   let given = 0, whole = false;
   const show = (r: RawStep['slide'], more: boolean) => { const s: MadeSlide = { ...toMade(r, `s${i + 1}`), ...(cite ? { cite } : {}) }; const g = toGuess(r.guess, s); if (g) s.guess = g; polishSlide(s, lang); onSlide?.(s, more, clip); return s; };
-  const raw = await write<RawStep>({ label: 'step', system: stepPrompt(lang, who, kind, guess, check, pitch), user, schema: check ? (guess ? STEP_WITH_GUESS : STEP) : justSlide(guess ? STEP_WITH_GUESS : STEP), maxTokens: 3500 }, (soFar) => {
+  const raw = await write<RawStep>({ label: 'step', system: stepPrompt(lang, who, kind, guess, check, pitch, `${topic} ${idea.title} ${idea.about}`, model), user, schema: check ? (guess ? STEP_WITH_GUESS : STEP) : justSlide(guess ? STEP_WITH_GUESS : STEP), maxTokens: 3500 }, (soFar) => {
     // Each sentence is handed over as soon as it is complete, so the teaching starts with the first one.
     if (whole) return;
     const at = inside(soFar, 'slide'), lines = finishedItems<RawMade['lines'][0]>(at, 'lines'), title = finished<string>(at, 'title'), visual = finished<RawVisual>(at, 'visual'), stop = finished<Guess>(at, 'guess');
     whole = !!finished(at, 'lines');
     if (lines.length <= given && !whole) return;
+    // A slide in the wrong language is written again before anyone hears it.
+    if (!last && lines.some((x) => strayed(x.say, lang))) return;
     given = lines.length;
     if (title && visual && lines.length) show({ title, visual, lines, guess: stop }, !whole);
   });
+  const off = last ? undefined : [raw.slide, ...(check ? [raw.again] : [])].flatMap((x) => x.lines.map((y) => y.say)).concat(check ? [raw.quiz.ask, raw.quiz.why_right, raw.quiz.why_wrong, raw.explain.ask] : []).find((x) => strayed(x, lang));
+  if (off) throw new Error(`written in another language than ${lang}: ${off.slice(0, 60)}`);
   if (!check) {
     if (raw.slide.lines.length < 2) throw new Error('the lesson step came back incomplete');
     const told: Step = { ...blank(i, idea, where(sources, idea.refs)), state: 'full', ...(clip ? { clip } : {}) };
@@ -281,18 +298,26 @@ export async function writeStep(ideas: Idea[], i: number, sources: Source[], lan
   const { options, answer } = spread([raw.quiz.right_option, ...raw.quiz.wrong_options.slice(0, 2)], i * 2 + 1);
   const line = (say: string): Line => ({ say, caption: say, focus: [] });
   const quiz: Quiz = { ask: raw.quiz.ask, say: raw.quiz.ask, options, answer, right: line(raw.quiz.why_right), wrong: line(raw.quiz.why_wrong) };
-  const pic = raw.quiz.picture;
-  if (pic.brief.trim()) quiz.picture = { id: `q${i + 1}`, kind: 'made', title: quiz.ask, visual: { type: 'diagram', brief: `${pic.brief.trim()} The right answer is: ${raw.quiz.right_option}`, labels: pic.labels.map((x) => x.trim()).filter(Boolean).slice(0, 3) }, lines: [line(quiz.ask), line(raw.quiz.why_right)] };
+  const pic = raw.quiz.picture, taught = toVisual(raw.slide.visual);
+  // The model they have just learned from is there at once. A new drawing would keep them waiting.
+  if (taught.type === 'model') quiz.picture = { id: `q${i + 1}`, kind: 'made', title: quiz.ask, visual: quizModel(taught, pic.shows), lines: [line(quiz.ask), line(raw.quiz.why_right)] };
+  else if (pic.brief.trim()) quiz.picture = { id: `q${i + 1}`, kind: 'made', title: quiz.ask, visual: { type: 'diagram', ...(pic.real ? { film: true } : {}), brief: `${pic.brief.trim()} The right answer is: ${raw.quiz.right_option}`, labels: pic.labels.map((x) => x.trim()).filter(Boolean).slice(0, 3) }, lines: [line(quiz.ask), line(raw.quiz.why_right)] };
   const step: Step = { ...blank(i, idea, where(sources, idea.refs)), state: 'full', ...(clip ? { clip } : {}), quiz, again: toMade(raw.again, `a${i + 1}`), explain: { ask: line(raw.explain.ask), mustSay: raw.explain.must_say } };
   polishRest(step, lang);
   step.slide = show(raw.slide, false);
   return step;
 }
 
+/** The slide's own model for its quiz: first with nothing lit, because a name could give the answer away, then with what shows the answer. */
+export function quizModel(v: Extract<Visual, { type: 'model' }>, shows: string[] = []): Visual {
+  const b = BODIES[v.body], [first, then] = settle(b, [{ ...note(b, shows[0] ?? 'whole'), part: '' }, note(b, shows[1] ?? '')]);
+  return { type: 'model', body: v.body, shows: [first, shows[1]?.trim() ? then : v.shows.at(-1)!] };
+}
+
 /** The place to stop and let the learner guess, if there is a picture that can wait. */
 function toGuess(g: Guess | undefined, s: MadeSlide): MadeSlide['guess'] {
   const before = Math.round(g?.before ?? 0);
-  return g?.ask.trim() && before >= 2 && before <= 4 && s.visual.type === 'diagram' ? { before, ask: { say: g.ask.trim(), caption: g.ask.trim(), focus: [] } } : undefined;
+  return g?.ask.trim() && before >= 2 && before <= 4 && (s.visual.type === 'diagram' || s.visual.type === 'model') ? { before, ask: { say: g.ask.trim(), caption: g.ask.trim(), focus: [] } } : undefined;
 }
 
 /** A step before anything is written for it. */
@@ -320,6 +345,7 @@ export function madeTexts(s: MadeSlide): { lines: Line[]; screen: Slot[] } {
   if (v.type === 'compare') v.items.forEach((x) => screen.push(slot(x, 'label')));
   else if (v.type === 'formula') v.parts.forEach((_, i) => screen.push(slot(v.parts, i)));
   else if (v.type === 'diagram' || v.type === 'photo') v.labels.forEach((_, i) => screen.push(slot(v.labels, i)));
+  else if (v.type === 'model') { /* The names of its parts are in the library. */ }
   else if (v.type === 'chart') v.series.forEach((x) => screen.push(slot(x, 'name')));
   else v.items.forEach((_, i) => screen.push(slot(v.items, i)));
   return { lines: s.lines, screen };
@@ -396,7 +422,7 @@ async function fill(lesson: Lesson, i: number, tell: (p: Progress) => void, fit 
         if (owner !== n || !here()) return;
         steps[i] = { ...steps[i], slide: named(slide), ...(clip ? { clip } : {}), state: 'slide', more };
         tell({ type: 'step', index: i, step: steps[i] });
-      }, [lesson.web && !basic ? webFacts(lesson) : '', fit, !i && lesson.intro.length ? `You have just opened the lesson aloud with: "${lesson.intro.map((x) => x.caption).join(' ')}" Carry straight on from there: do not repeat it or its example, and settle its puzzle if this idea answers it.` : ''].filter(Boolean).join('\n'), lesson.pitch);
+      }, [lesson.web && !basic ? webFacts(lesson) : '', fit, !i && lesson.intro.length ? `You have just opened the lesson aloud with: "${lesson.intro.map((x) => x.caption).join(' ')}" Carry straight on from there: do not repeat it or its example, and settle its puzzle if this idea answers it.` : ''].filter(Boolean).join('\n'), lesson.pitch, lesson.model, n > 1);
       if (!here()) return;
       steps[i] = { ...s, ...keep, slide: owner === n ? named(s.slide) : steps[i].slide, again: { ...s.again, id: `a-${tag}` } };
       if (steps[i].quiz.picture) steps[i].quiz.picture!.id = `q-${tag}`;
@@ -642,6 +668,11 @@ export async function draw(s: MadeSlide, onPart?: (svg: string) => void, used: s
   const v = s.visual;
   if (v.type !== 'diagram' || v.svg || v.failed) return !!(v.type === 'diagram' && v.svg);
   if (!hasClaude()) { v.failed = true; return false; }
+  if (v.film) {
+    const rows = await film({ title: s.title, brief: v.brief, labels: v.labels, lines: s.lines.map((l) => l.caption), quiz: /^q/.test(s.id), guess: s.guess?.before }, onPart).catch((e) => { if (e.name === 'BudgetError') throw e; console.error('scene:', e.message); return null; });
+    if (rows) { v.svg = rows; return true; }
+    delete v.film;
+  }
   try { const svg = await drawDiagram({ title: s.title, brief: v.brief, labels: v.labels, lines: s.lines.map((l) => l.caption), quiz: /^q/.test(s.id), guess: s.guess?.before }, onPart); if (svg) v.svg = svg; else v.failed = true; }
   catch (e) { console.error('diagram failed:', (e as Error).message); v.failed = true; }
   return !!v.svg;

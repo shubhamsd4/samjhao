@@ -5,7 +5,7 @@
 import { claude, hasClaude, SKETCH } from './claude.ts';
 import { lines } from './sarvam.ts';
 import { env } from './env.ts';
-import { cues } from './cues.ts';
+import { cues, inLang } from './cues.ts';
 import { deepTeach } from './deep.ts';
 import { learnNow } from './student.ts';
 import { askedNow, slipped, forFast } from './context.ts';
@@ -109,7 +109,7 @@ export async function teach(l: Lesson, m: Moment, heard: string, tell: (p: Reply
         const slow = wishes.some((w) => w.name === 'deep' || toolOf(w.name)?.speed === 'slow'), most = quiz || wishes.some((w) => w.name === 'just_talk') ? 2 : slow ? 1 : 3;
         if (mute || !/[\p{L}\p{M}\p{N}]{2}/u.test(r.value) || held.length >= most) return;
         const say = forVoice(r.value.replace(/\p{Extended_Pictographic}|\u200d|\ufe0f/gu, '').trim(), l.lang), line: Line = { say, caption: forScreen(say, l.lang), focus: cite?.blocks ?? [] };
-        if (!held.length && n < 2 && !m.history.some((x) => slipped(x.heard, l)) && slipped(line.say, l, heard)) { dodged = true; extra = '\n\nThis lesson is in English. Your last reply was not. Write it in English.'; return; }
+        if (!held.length && n < 2 && !m.history.some((x) => slipped(x.heard, l)) && slipped(line.say, l, heard)) { dodged = true; extra = `\n\nYour last reply was not in the language of this lesson. ${inLang(l.lang)}`; return; }
         // One reaction is enough before the lesson: they are waiting for it.
         if (m.meeting && held.length && !/\?/.test(heard) && wishes.every((w) => w.name === 'just_talk' || w.name === 'next')) return;
         if (!held.length && n < 2 && !asked && !slow && dodges(`${line.caption} ${r.value}`)) { dodged = true; return; }

@@ -1,23 +1,31 @@
 import { Fragment, useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import { lazy, Suspense } from 'react';
+import { isFilm } from '../../shared/play/scene.ts';
+import type { Lang } from '../../shared/languages.ts';
 import { realColours } from '../../shared/colours.ts';
 import type { MadeSlide as Made, Photo, Visual } from '../../shared/types.ts';
 
+const Film = lazy(() => import('./Film.tsx').catch((e) => { console.error('scene:', e); return { default: () => <></> }; }));
+const Model = lazy(() => import('./Model.tsx').catch((e) => { console.error('model:', e); return { default: () => <></> }; }));
+
 /** A slide the tutor made. Its picture builds up as each sentence is spoken. */
-export function MadeSlide({ slide, focus, reached, svg, photo, head, note, over, wait, book }: { /** Shown while the picture is being drawn. */ wait: string; slide: Made; focus: string[]; reached: number; svg?: string; photo?: Photo; /** Shown instead of the title. */ head?: string; note?: ReactNode; /** Lies over the picture. */ over?: ReactNode; /** Where it comes from, shown quietly beside it. */ book?: ReactNode }) {
+export function MadeSlide({ slide, focus, reached, svg, photo, head, note, over, wait, book, lang }: { lang: Lang; /** Shown while the picture is being drawn. */ wait: string; slide: Made; focus: string[]; reached: number; svg?: string; photo?: Photo; /** Shown instead of the title. */ head?: string; note?: ReactNode; /** Lies over the picture. */ over?: ReactNode; /** Where it comes from, shown quietly beside it. */ book?: ReactNode }) {
   const title = <h1>{head ?? slide.title}</h1>;
-  return <div className={book ? 'made-slide sourced' : 'made-slide'}>{note ? <div className="side-note">{title}{note}</div> : title}<div className="pic"><Picture visual={slide.visual} focus={focus} reached={reached} svg={svg} photo={photo} title={slide.title} wait={wait} fit={!!book && !slide.guess && slide.lines.length} />{over}</div>{book}</div>;
+  return <div className={book ? 'made-slide sourced' : 'made-slide'}>{note ? <div className="side-note">{title}{note}</div> : title}<div className="pic"><Picture visual={slide.visual} focus={focus} reached={reached} svg={svg} photo={photo} title={slide.title} wait={wait} lang={lang} fit={!!book && !slide.guess && slide.lines.length} />{over}</div>{book}</div>;
 }
 
-export function Picture({ visual: v, focus, reached, svg, photo, title, wait, fit }: { wait: string; visual: Visual; focus: string[]; reached: number; svg?: string; photo?: Photo; title: string; /** Parts the finished drawing has, to cut away the empty edges around it. */ fit?: number | false }) {
+export function Picture({ visual: v, focus, reached, svg, photo, title, wait, fit, lang = 'en' }: { /** What a 3D model calls its parts in. */ lang?: Lang; wait: string; visual: Visual; focus: string[]; reached: number; svg?: string; photo?: Photo; title: string; /** Parts the finished drawing has, to cut away the empty edges around it. */ fit?: number | false }) {
   const look = (i: number) => `${i < Math.max(reached, 1) ? 'in' : ''}${focus.includes(String(i + 1)) ? ' lit' : ''}`;
   if (v.type === 'points' || v.type === 'steps') return <ol className="list">{v.items.map((x, i) => <li key={i} className={look(i)}>{v.type === 'steps' && <em>{i + 1}</em>}{x}</li>)}</ol>;
   if (v.type === 'compare') { const top = Math.max(...v.items.map((x) => x.value)); return <ul className="bars">{v.items.map((x, i) => <li key={i} className={look(i)}><b>{x.display}</b><span>{v.unit} {x.label}</span><i style={{ width: `${Math.max(1, (x.value / top) * 100)}%` }} /></li>)}</ul>; }
   if (v.type === 'formula') return <><div className="formula">{formula(v.formula)}</div><ul className="list">{v.parts.map((x, i) => <li key={i} className={look(i)}>{x}</li>)}</ul></>;
   if (v.type === 'chart') return <Chart v={v} title={title} />;
+  if (v.type === 'model') return <Suspense fallback={<Sketching text={wait} />}><Model body={v.body} show={v.shows[Math.min(v.shows.length, Math.max(1, Number(focus[0]) || reached)) - 1]} title={title} lang={lang} /></Suspense>;
   const real = photo ?? (v.type === 'photo' ? v.photo : undefined);
   if (real) return <Real photo={real} />;
   const art = svg || (v.type === 'diagram' ? v.svg : ''), failed = v.type === 'diagram' && v.failed;
   if (!art && !failed && svg !== '') return <Sketching text={wait} />;
+  if (isFilm(art)) return <Suspense fallback={<Sketching text={wait} />}><Film rows={art!} line={Number(focus[0]) || Math.max(1, reached)} title={title} /></Suspense>;
   if (art) return <Art svg={art} reached={reached} title={title} fit={fit} />;
   return <ul className={failed ? 'list' : 'list waiting'}>{v.labels.map((x, i) => <li key={i} className={look(i)}>{x}</li>)}</ul>;
 }
@@ -26,7 +34,7 @@ export function Picture({ visual: v, focus, reached, svg, photo, title, wait, fi
 function Sketching({ text }: { text: string }) {
   return (
     <div className="sketching" role="status">
-      <svg viewBox="0 0 860 640" aria-hidden>
+      <svg viewBox="0 0 860 640" preserveAspectRatio="xMidYMax meet" aria-hidden>
         <rect className="sheet" x="6" y="6" width="848" height="628" rx="28" />
         {SKETCH.map((d, i) => <path key={i} className="line" d={d} pathLength={1} style={{ '--i': i } as CSSProperties} />)}
         {SKETCH.map((d, i) => <g key={i} className="pencil" style={{ '--i': i, offsetPath: `path("${d}")` } as CSSProperties}><path d="M0 0 9 -27 62 -80 80 -62 27 -9Z" /><path d="M9 -27 27 -9" /></g>)}

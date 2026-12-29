@@ -1,0 +1,57 @@
+# What adding models has taught us
+
+One line each: what happened, then what to do.
+
+- The heart's pulmonary valve was cut away just when the teacher lit it, and its name pointed at another valve. Run `see <id>`; give such a part a `best` view.
+- Two light parts look alike when lit. Judge the picture, not the check: the lit part must be clearly orange.
+- Shapes with a common middle (the Earth's layers) are laid in a row by APART and show as flat rings when cut. Nothing to do.
+- A chain of equal links sent each link back to its start, so it flew through the engine in one frame. In `record`, give each frame the place of the next equal link.
+- The .js files of old three.js versions cannot go to our exporter as they are. `join` copies their shapes.
+- Thousands of small shapes or hundreds of moving pieces make a file large and slow. Join by material, record 24 to 72 frames, and leave out movement nobody sees.
+- A body with 2,234 parts had no lungs, only the pipes inside them. Look for every organ before planning; another file of the same source had them, and shared ribs gave the fit.
+- A skin that bends needs its points measured in the pose, not at rest. The viewer does that; pick the angle from which most of the part shows.
+- Heavy file: `make` rounds and packs (engine 8.5 MB to 1.6 MB, same picture) and smooths hard edges when it must. Do not remake `heart.glb`: `heart3d.ts` cannot read packed files.
+- Two faces at the same depth flicker as dots. Move one by a hair in the `from/` module. For nested layers, cut and close the shapes there (`halve`, `cut`, `face`) instead of using the viewer's cut.
+- Shapes that no part owns move as one lump when pulled apart. Give every big shape a part.
+- Depth without shadows looks flat. Darken the ground with vertex colours where things stand (`ground` in cells.ts).
+- Small moving things of many colours: `paint` in record.ts makes them one mesh.
+- One repo held seven CC BY models and one that forbids changes. Judge licences file by file, in the file's own data and on its page.
+- Insects are frightening close up. Give their parts a `best` zoom of 60 to 90.
+- Common words catch the wrong lesson: "cell" is also a battery. Use `not`, words that must come together ("life butterfly"), and put general cards last in BODIES. Test both sides.
+- A name tag must not cover its part. The screen handles it, but look at the phone picture in Malayalam or Tamil.
+- After a merge git had every method of model3d.ts twice, with no conflict mark, and the tests passed. Run `tsc`.
+- Parts that travel, such as planets, left the picture as soon as they were lit, because a part's middle was measured once. `follow: true` in the card makes the camera go along. Then take pictures of a small part while it moves: others pass in front of it, so list them in `clears`.
+- Something flat and wide looked tiny, because the ball around it had to fit. With `follow` the outer circle is fitted instead.
+- "ग्रह" as a stem also catches "ग्रहण" (eclipse), so short words go into `words`, which must match whole.
+- Shapes that a school book draws with a ruler (atom, circuit) are quicker and clearer made by code than searched for: `scripts/model/from/shapes.ts` has balls, sticks and tubes. No licence to follow either.
+- Look at each picture as a pupil would. In the first circuit electrons floated in the gap of the open switch, which teaches the opposite of what is meant; every check had passed.
+- `lamp` makes one part the only light. Its shadows are on only in movements with `shadows: true`: with the sizes of a drawing, the shadow of the Earth fell on every full moon.
+- A thing seen from another one (`seenFrom`, the Moon from the Earth) must have empty space between them: its orbit went through the Earth's axis in the picture, so `clears` takes that away.
+- "atom" and "molecule" are nearly the same word in Indian languages and swap places: अणु is a molecule in Hindi, अणू an atom in Marathi, అణువు a molecule in Telugu, அணு an atom in Tamil. Look up both words in each language.
+- உருளை is a cylinder and the beginning of a potato, 'फुल' of a butterfly in Marathi: test the words that only begin alike.
+- Parts that only exist in one movement (lava, a sea) are scaled to almost nothing at rest and held at full size in that movement; `best: { lava: { move: 1 } }` starts it when the part is lit. Leave them where they will be, so that the frame already has room for them.
+- `tests/split.test.ts` counts timer ticks and fails when pictures are taken at the same time: run it again alone before looking for a fault.
+- A part that goes round the middle, such as a planet, is followed by the view by itself, when the card has no `follow`. Choose one way: this one needs nothing in the card; `follow` is for a model with `lamp`, `seenFrom` or a movement `about` one part. `see` freezes movement, so look at such a model in `slide` too.
+- Orange light on blue turns purple. Keep `glow` near 0.06 for blue things.
+- Night on a planet: a see-through dark half ball beside it that no part owns (`night` in globe.ts). It does not catch taps.
+- Lines thinner than about 1.3 screen points show as dots.
+- Words in the air, such as 104.5°, get `userData.sign = true`, so that no name line points at them.
+- An opened model that spins can turn its cut away from the learner. Say in the card to stop it: speed=0 moment=0.
+- Check the science too: one source drew the force on a motor's coil the wrong way.
+- `slide --set` takes one list with commas: `--set open=100,speed=0`. Given twice, only one counts.
+- Two builders changed model3d.ts at once. `git merge-file` with the version both started from left four small places to join by hand; taking either file whole would have lost the other's work.
+- Five models were made twice on two branches. Look at the list of models on every branch first, not only on main. A clone may fetch only one branch: `git fetch origin play:refs/remotes/origin/play`.
+- Of two models of one thing, take pictures of both with `see` and lay them side by side, then keep one. The one that does something (DNA unzips, a cube unfolds) beat the one that only stands there. Join the `words`, `stems` and `not` of both cards: each knew words that the other had missed.
+- Two models that both know a word: decide which one it brings up, move the word to that card, and write the choice down as a test. "seasons" is seasons, day and night is daynight.
+- One-word forms need their own stem: "सूर्यग्रहण" and "সূর্যগ্রহণ" brought up nothing, because only the second half was in the card.
+- A card that names another model in its facts has to change when that model goes: search all cards for its id.
+- The view that follows a travelling part went after one electron of the atom and one particle of the gas, because a part of many balls was measured by its largest one. A part is followed only when all its shapes move together. After a change to the viewer, take the pictures of the older models that move as well.
+- Never give a group in the file the name of the model id: the root has that name, so the first kind swallows everything.
+- With several kinds, let one movement work in every kind (one animation holds the tracks of them all). Then no pair of kind and movement shows nothing.
+- `see` films movements only in the first kind. Run `npx tsx e2e/models.ts <folder> 1/1 <id>`: it opens every kind with every movement on a phone, and fails when something is empty or stands still.
+- A thin hollow wall (an air sac) cut with `halve` was closed right across, so the bubble looked solid, and every test passed. Cut a flat sheet along both skins with `split` instead, and look at the picture.
+- Light rays and pale things vanish on the yellow page: put a dark plate behind them. Name its material `one side`, or the model is hidden when it is turned round.
+- Record only the key moments of a movement, and use few travelling things, not many small ones: half of one file was descriptions of tracks.
+- The viewer fits a model into a ball, so wide flat scenes look small on a phone. Build compact.
+- Blue parts need a `glow` of about 0.1, or the orange light turns them purple. White parts need about 0.8.
+- After several builders finish, run every lesson question of every language through `bodyFor` with all cards together: each builder saw only their own.
