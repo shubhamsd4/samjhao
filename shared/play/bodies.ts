@@ -25,6 +25,7 @@ import { PHOTOSYNTHESIS } from './models/photosynthesis.ts';
 import { SEED } from './models/seed.ts';
 import { WATERCYCLE } from './models/watercycle.ts';
 import { RIVER } from './models/river.ts';
+import { CYCLONE } from './models/cyclone.ts';
 import { FLOWER } from './models/flower.ts';
 import { STATES } from './models/states.ts';
 import { ATOM } from './models/atom.ts';
@@ -42,6 +43,7 @@ export const BODIES: Record<string, Body> = {
   heart: HEART,
   body: BODY,
   brain: BRAIN,
+  cyclone: CYCLONE,
   eye: EYE,
   muscles: MUSCLE,
   daynight: DAYNIGHT,

@@ -117,6 +117,9 @@ test.each([
   ['How a frog hops', 'frog'], ['मेंढक', 'frog'], ['ব্যাঙের পা', 'frog'], ['ବେଙ୍ଗର ଗୋଡ଼', 'frog'], ['Frog life cycle', 'froglife'], ['metamorphosis in a frog', 'froglife'], ['मेंढक का जीवन चक्र', 'froglife'], ['தவளையின் வாழ்க்கை சுழற்சி', 'froglife'], ['દેડકાનું જીવનચક્ર', 'froglife'], ['tadpole', 'froglife'],
   ['Madhumakkhi shahad kaise banati hai', 'honeybee'], ['मधुमक्खियाँ', 'honeybee'], ['தேனீக்கள்', 'honeybee'], ['ਮਧੂ ਮੱਖੀਆਂ', 'honeybee'],
 ])('%s brings up %s', (x, id) => { expect(bodyFor(x)?.id).toBe(id); });
+test('plants, water and storms find their models, and the eye of a storm is not an eye', () => {
+  for (const [x, id] of [['How do plants make food?', 'photosynthesis'], ['Beej se paudha kaise banta hai?', 'seed'], ['बीज से पौधा कैसे बनता है?', 'seed'], ['बीज कहाँ बनते हैं?', 'flower'], ['Baarish kaise hoti hai?', 'watercycle'], ['बारिश कैसे होती है?', 'watercycle'], ['Why does a river bend?', 'river'], ['நதி', 'river'], ['What is the eye of a cyclone?', 'cyclone'], ['चक्रवात की आँख क्या होती है?', 'cyclone'], ['ঘূর্ণিঝড়ের চোখ কাকে বলে?', 'cyclone'], ['How does the eye see?', 'eye'], ['Where do seeds form?', 'flower'], ['Barf, paani aur bhaap mein kya farak hai?', 'states']]) expect(bodyFor(x)?.id, x).toBe(id);
+});
 test('the water cycle, a bank and Bengaluru bring up no animal', () => { expect(bodyFor('The water cycle')?.id).toBe('watercycle'); for (const x of ['जीवन क्या है', 'ব্যাঙ্ক কীভাবে কাজ করে', 'ବେଙ୍ଗାଲୁରୁ']) expect(bodyFor(x)).toBeNull(); });
 
 test.each(['Solar system ke grah', 'सौरमंडल के ग्रह', 'Which planet is the biggest?', 'What is a planet?', 'Life on Mars', 'সৌরজগৎ', 'சூரிய குடும்பம்', 'సౌర కుటుంబం', 'सूर्यमाला', 'સૌરમંડળ', 'ಸೌರವ್ಯೂಹ', 'സൗരയൂഥം', 'ਸੂਰਜੀ ਮੰਡਲ', 'ସୌରଜଗତ', 'Rings of Saturn'])('"%s" brings up the solar system', (x) => { expect(bodyFor(x)?.id).toBe('solarsystem'); });
