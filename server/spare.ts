@@ -1,5 +1,6 @@
-/** The spare: when Claude can't answer, the same request goes to a model of Sarvam's Token Factory. Nobody who asks has to know. */
+/** Sarvam's Token Factory: it answers when Claude can't, and can be asked first for the jobs that a setting names. Nobody who asks has to know. */
 import type Anthropic from '@anthropic-ai/sdk';
+import { env } from './env.ts';
 import { guard, record } from './budget.ts';
 import { call, json } from './sarvam.ts';
 import type { Ending } from './smith.ts';
@@ -13,6 +14,16 @@ const MODELS = { 'gemma4': [35, 10, 90], 'glm5.3': [126, 20, 390], 'glm5.3-flash
 export type Spare = keyof typeof MODELS;
 /** Of the four, one says its first word after 0.4 s and keeps to the form, and the other draws best (evals/spare.ts). */
 const QUICK: Spare = 'gemma4', DEEP: Spare = 'glm5.3';
+
+/**
+ * SAMJHAO_FIRST names the jobs that Token Factory does first, with Claude behind it: "fast,deep", or "fast=glm5.3" to name the model too.
+ * None by default. In real lessons Gemma 4 began to speak about twice as fast but handled 9 of 24 situations well, where Claude handled 15.
+ * GLM-5.3 did as well as Claude on 14 of them, but was slower to begin (evals/unusual.ts, fresh and real).
+ */
+export function goesFirst(label: string): { model?: Spare } | null {
+  const row = env('SAMJHAO_FIRST').split(',').map((x) => x.trim().split('=')).find(([x]) => !!x && x === label);
+  return row ? { model: row[1] && row[1] in MODELS ? row[1] as Spare : undefined } : null;
+}
 
 const sees = (turns: readonly Turn[]) => turns.some((t) => Array.isArray(t.content) && t.content.some((b: Block) => b.type === 'image'));
 export const spareFor = (turns: readonly Turn[], need: Need): Spare => need.model ?? (need.quick || sees(turns) ? QUICK : DEEP);

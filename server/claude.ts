@@ -1,9 +1,9 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { env } from './env.ts';
-import { guard, record } from './budget.ts';
+import { BudgetError, guard, record } from './budget.ts';
 import { net, unreached } from './net.ts';
 import { isPrivate, step, type Ending } from './smith.ts';
-import { instead, spareFor, type Answer, type Need, type Turn } from './spare.ts';
+import { goesFirst, instead, spareFor, type Answer, type Need, type Turn } from './spare.ts';
 import { cleanSvg, svgProblems } from './svg.ts';
 
 const MODEL = 'claude-opus-5-6';
@@ -46,6 +46,7 @@ function rest(label: string, e: unknown) {
 }
 /** How long the first sign of an answer may take, and how often it is asked again. */
 const patience = (quick?: boolean) => ({ timeout: quick ? 8000 : 20_000, maxRetries: 1 });
+const failed = (label: string, e: unknown) => console.warn(`Token Factory could not answer (${label}), Claude does: ${(e as Error).message.slice(0, 160)}`);
 const spare = (label: string, system: string, turns: Turn[], need: Need): Promise<Answer> =>
   step(label, { kind: 'llm', by: 'sarvam', model: spareFor(turns, need), in: { messages: [{ role: 'system', content: system }, ...turns.map((t) => ({ role: t.role, content: wordsOf(t.content) }))] } }, async (end) => {
     const a = await instead(label, system, turns, need, end);
@@ -55,10 +56,15 @@ const spare = (label: string, system: string, turns: Turn[], need: Need): Promis
 
 export async function ask(label: string, system: string, content: Content, opts: Opts = {}): Promise<{ text: string; blocks: Anthropic.Beta.BetaContentBlock[] }> {
   let begun = false;
-  const once = () => askOnce(label, system, content, opts.onText ? { ...opts, onText: (t) => { begun = true; opts.onText!(t); } } : opts);
-  const other = async () => ({ text: (await spare(label, system, [{ role: 'user', content }], { quick: opts.quick || opts.eyes, schema: opts.schema, onText: opts.onText })).text, blocks: [] });
+  const onText = opts.onText && ((t: string) => { begun = true; opts.onText!(t); });
+  const once = () => askOnce(label, system, content, { ...opts, onText });
+  const first = goesFirst(label), other = async (ms?: number) => ({ text: (await spare(label, system, [{ role: 'user', content }], { quick: opts.quick || opts.eyes, schema: opts.schema, onText, ms, model: first?.model })).text, blocks: [] });
   // The spare can't search the web.
   const has = !opts.web && !opts.alone;
+  if (has && first) {
+    try { return await other(patience(opts.quick).timeout); } catch (e) { if (begun || e instanceof BudgetError) throw e; failed(label, e); }
+    return once();
+  }
   if (Date.now() < restsUntil && !opts.web) { if (has) return other(); throw new Error('Claude is not answering just now.'); }
   try { return await once(); } catch (e) {
     let last = e;
@@ -153,7 +159,7 @@ export interface ToolUse { id: string; name: string; input: unknown }
  * `run` carries out one tool and says what happened. When it answers `stop`, no further call is made.
  */
 export async function loop(label: string, system: string, user: string, tools: LoopTool[], run: (t: ToolUse) => Promise<{ text: string; ok: boolean; stop?: boolean }>, opts: { rounds?: number; ms?: number; effort?: 'low' | 'medium' } = {}): Promise<{ rounds: number; tools: string[]; text: string; ended: 'done' | 'stopped' | 'rounds' | 'time' }> {
-  const model = SKETCH, until = Date.now() + (opts.ms ?? 45_000), used: string[] = [];
+  const model = SKETCH, until = Date.now() + (opts.ms ?? 45_000), used: string[] = [], first = goesFirst(label);
   const messages: Turn[] = [{ role: 'user', content: user }];
   let text = '';
   for (let n = 1; ; n++) {
@@ -172,10 +178,11 @@ export async function loop(label: string, system: string, user: string, tools: L
     });
     // The spare goes on from wherever Claude had come to.
     const bySpare = async () => {
-      const a = await spare(label, system, messages, { tools, ms: Math.max(1000, until - Date.now()) });
+      const a = await spare(label, system, messages, { tools, ms: Math.max(1000, until - Date.now()), model: first?.model });
       return { content: [...(a.text ? [{ type: 'text' as const, text: a.text }] : []), ...a.uses.map((u) => ({ type: 'tool_use' as const, ...u }))] as Anthropic.Beta.BetaContentBlockParam[], stop_reason: a.uses.length ? 'tool_use' : 'end_turn' };
     };
-    const res = Date.now() < restsUntil ? await bySpare() : await byClaude().catch((e) => { if (!isOut(e)) throw e; rest(label, e); return bySpare(); });
+    const claudes = () => byClaude().catch((e) => { if (!isOut(e)) throw e; rest(label, e); return bySpare(); });
+    const res = Date.now() < restsUntil ? await bySpare() : first ? await bySpare().catch((e) => { if (e instanceof BudgetError) throw e; failed(label, e); return claudes(); }) : await claudes();
     text = res.content.map((b) => (b.type === 'text' ? b.text : '')).join('').trim();
     if (res.stop_reason === 'end_turn') return { rounds: n, tools: used, text, ended: 'done' };
     if (res.stop_reason !== 'tool_use') throw new Error(`Claude stopped early: ${res.stop_reason}`);

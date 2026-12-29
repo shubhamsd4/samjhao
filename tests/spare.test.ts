@@ -6,7 +6,7 @@ import { afterAll, beforeEach, expect, it, vi } from 'vitest';
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'spare-')), real = globalThis.fetch;
 process.env.SAMJHAO_LEDGER = path.join(dir, 'spend.jsonl');
-process.env.ANTHROPIC_API_KEY ||= 'fake'; process.env.SARVAM_API_KEY ||= 'fake';
+process.env.SAMJHAO_FIRST = 'none'; process.env.ANTHROPIC_API_KEY ||= 'fake'; process.env.SARVAM_API_KEY ||= 'fake';
 
 const reply = (x: object, status = 200) => new Response(JSON.stringify(x), { status, headers: { 'content-type': 'application/json' } });
 const events = (rows: string[], breaks = false) => new Response(new ReadableStream({ start(c) { rows.forEach((r) => c.enqueue(new TextEncoder().encode(r))); if (breaks) setTimeout(() => c.error(new Error('ECONNRESET')), 60); else c.close(); } }), { headers: { 'content-type': 'text/event-stream' } });
@@ -75,4 +75,25 @@ it('goes on with the tools from where Claude had come to', async () => {
   const r = await c.loop('deep', 's', 'draw, then quiz', [{ name: 'draw', description: 'd', input_schema: {} }], async (t) => { did.push(t.name); return { text: `did ${t.name}`, ok: true }; });
   expect(did).toEqual(['draw', 'quiz']); expect(r).toMatchObject({ ended: 'done', text: 'Ho gaya.' });
   expect(by('spare')[0].body.messages.slice(2)).toEqual([{ role: 'assistant', content: null, tool_calls: [{ id: 't1', type: 'function', function: { name: 'draw', arguments: '{"text":"a boat"}' } }] }, { role: 'tool', tool_call_id: 't1', content: 'did draw' }]);
+});
+
+it('asks Token Factory first for the jobs that are named, and Claude for the others', async () => {
+  process.env.SAMJHAO_FIRST = 'fast, deep'; claudeSays = () => said([{ type: 'text', text: 'From Claude.' }]);
+  try {
+    expect(await c.claude('fast', 'rules', 'hello', { eyes: true, quick: true })).toBe('Theek hai.'); expect(by('claude')).toHaveLength(0);
+    expect(await c.claude('guard', 'rules', 'hello', { eyes: true, quick: true })).toBe('From Claude.'); expect(by('spare')).toHaveLength(1);
+  } finally { process.env.SAMJHAO_FIRST = 'none'; }
+});
+
+it('asks Claude when Token Factory goes first and fails, for one answer and for a request with tools', async () => {
+  process.env.SAMJHAO_FIRST = 'fast,deep'; claudeSays = () => said([{ type: 'text', text: 'From Claude.' }]); spareSays = () => reply({ error: { message: 'no' } }, 400);
+  try {
+    expect(await c.claude('fast', 'rules', 'hello', { eyes: true, quick: true })).toBe('From Claude.');
+    expect((await c.loop('deep', 'rules', 'hello', [], async () => ({ text: '', ok: true }))).text).toBe('From Claude.');
+  } finally { process.env.SAMJHAO_FIRST = 'none'; }
+});
+
+it('asks Claude first for everything when nothing is set, and can be told which model goes first', async () => {
+  delete process.env.SAMJHAO_FIRST;
+  try { const { goesFirst } = await import('../server/spare.ts'); for (const x of ['fast', 'deep', 'guard', '']) expect(goesFirst(x), x).toBeNull(); process.env.SAMJHAO_FIRST = 'fast=glm5.3'; expect(goesFirst('fast')).toEqual({ model: 'glm5.3' }); } finally { process.env.SAMJHAO_FIRST = 'none'; }
 });
