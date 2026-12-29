@@ -26,7 +26,7 @@ services:
         sync: false
       # US dollars: altogether, in one day, and by one visitor in one day.
       - key: SAMJHAO_BUDGET_USD
-        value: '40'
+        value: '75'
       - key: SAMJHAO_DAY_USD
         value: '10'
       - key: SAMJHAO_VISITOR_USD
