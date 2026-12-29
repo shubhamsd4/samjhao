@@ -42,7 +42,7 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as [str
   const box = await p.$eval('.box', (e) => { const r = e.getBoundingClientRect(); return [r.top, r.bottom]; });
   ok('the chat box is on the first screen', box[0] > 0 && box[1] < h, box);
   ok('and the cursor is in it', await p.evaluate(() => document.activeElement?.matches('.box input') ?? false));
-  ok('what comes next shows at the bottom', (await top(p, '.concept .card')) < h - 30 && (await top(p, '.concept .card')) > box[1]);
+  ok('the way to what comes next is on the first screen', await p.$eval('.how', (e) => e.getBoundingClientRect().bottom < innerHeight) && (await top(p, '.concept .card')) > box[1]);
   const order = await p.$$eval('.landing h2', (e) => e.map((x) => x.querySelector('i')?.textContent ?? 'card')); ok('the card comes first, then the journey from 1 to 8', order.join() === 'card,1,2,3,4,5,6,7,8', order);
   ok('no side bar for someone new, but a menu and a way to log in', !(await p.$('.side-bar')) && !!(await p.$('.top .menu')) && !!(await p.$('.top .enter')));
   ok('looking costs nothing', !asked.some((x) => /speech|hello|lessons/.test(x)), asked);
@@ -50,7 +50,7 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as [str
   ok('"Dekho kaise chalta hai" goes to the card with the whole idea', Math.abs(await top(p, '.concept .card') - 20) < 4, await top(p, '.concept .card'));
   await rest(3200);
   ok('nothing is heard before it is asked for', await p.$eval('.show audio', (a) => (a as HTMLAudioElement).paused && !(a as HTMLAudioElement).currentTime));
-  await shot('12-idea'); ok('and all of it is in view at once', await p.$eval('.concept .card', (e) => e.getBoundingClientRect().bottom <= innerHeight), await p.$eval('.concept .card', (e) => e.getBoundingClientRect().bottom));
+  await shot('12-idea'); ok('and its heading, play button and 3D model are in view at once', await p.$eval('.concept .turning', (e) => e.getBoundingClientRect().bottom <= innerHeight), await p.$eval('.concept .turning', (e) => e.getBoundingClientRect().bottom));
   {
     const sees = () => p.$eval('.show', (e) => ({ of: e.className, words: e.querySelector('.hear p')!.textContent!, tall: (e as HTMLElement).offsetHeight, at: [...['left', 'top', 'width'] as const].map((k) => Math.round(e.querySelector('.hear button')!.getBoundingClientRect()[k])).join() }));
     const before = await sees(), n = asked.length; await p.click('.hear button'); const all: Awaited<ReturnType<typeof sees>>[] = [];
@@ -111,7 +111,7 @@ await p.waitForFunction(() => document.querySelector('.landing')!.getAttribute('
     const off = await p.evaluate(() => {
       const out: string[] = []; if (document.documentElement.scrollWidth > innerWidth) out.push('page');
       for (const x of document.querySelectorAll('.faces .who, .options b, .plan li, .bring b, .lead b, .clips b, .lead h2, .clips h2, .clips .ask')) if (x.scrollWidth > x.clientWidth + 1 && getComputedStyle(x).display !== 'inline') out.push(x.className || x.textContent!);
-      const card = document.querySelector('.concept .card')!.getBoundingClientRect(); if (card.height > innerHeight) out.push(`card ${card.height}`);
+      const card = document.querySelector('.concept .card')!.getBoundingClientRect(), shown = document.querySelector('.concept .turning')!.getBoundingClientRect().bottom - card.top; if (shown > innerHeight) out.push(`card ${shown}`);
       const svg = document.querySelector('.stage .art svg')! as SVGSVGElement, v = svg.viewBox.baseVal; svg.querySelectorAll('text').forEach((x) => { const b = x.getBBox(); if (b.x < v.x || b.x + b.width > v.width) out.push(`label ${x.textContent}`); });
       return out;
     });
@@ -129,7 +129,7 @@ await p.waitForFunction(() => document.querySelector('.landing')!.getAttribute('
   for (const [a, b] of name === 'phone' ? [[390, 667], [360, 640]] : [[734, 736], [1024, 700]]) {
     await k.p.setViewport({ width: a, height: b }); await k.p.waitForFunction((x, y) => innerWidth === x && Math.abs(document.querySelector<HTMLElement>('.play')!.offsetHeight - y * 3.6) < 2, {}, a, b); await rest(300); const far = await k.p.$eval('.play', (e) => (e as HTMLElement).offsetHeight - innerHeight), off: string[] = [];
     for (const i of [0, 1, 4]) { await to(k.p, '.play', far * (i + 0.5) / 5); const x = await k.p.evaluate(() => [...document.querySelectorAll('.stage h2, .stage .say > p, .stage .on, .stage .lines li.now')].filter((e) => { const r = e.getBoundingClientRect(); return r.top < 0 || r.bottom > innerHeight; }).map((e) => e.className || e.tagName)); if (x.length) off.push(`${i}:${x}`); if (i !== 1) await k.p.screenshot({ path: `${out}/short-${a}-${i}.png` }); }
-    await to(k.p, '.concept .card', -12); await k.p.screenshot({ path: `${out}/short-${a}-idea.png` }); const tall = await k.p.$eval('.concept .card', (e) => (e as HTMLElement).offsetHeight); ok(`the card fits ${a} by ${b}`, tall <= b, tall);
+    await to(k.p, '.concept .card', -12); await k.p.screenshot({ path: `${out}/short-${a}-idea.png` }); const tall = await k.p.$eval('.concept .card', (e) => e.querySelector('.turning')!.getBoundingClientRect().bottom - e.getBoundingClientRect().top); ok(`the card's 3D model fits ${a} by ${b}`, tall <= b, tall);
     ok(`the lesson fits ${a} by ${b}`, !off.length, off);
   }
   const old = await tab(w, h, [{ id: 'aaa', title: 'Light', kind: 'topic', lang: 'hinglish', teacher: 'meera', at: 1, n: 2, of: 5, done: false, marks: {} }]); await old.p.screenshot({ path: `${out}/${name}-9-returning.png` });
