@@ -1,0 +1,47 @@
+/* The chapters: a path on the desk while the lesson is made, then the learner's place in the header. */
+.ahead { position: relative; padding: 4px var(--side) 8px; background: var(--top); }
+.ahead h2 { margin-bottom: 14px; font-size: 18px; line-height: 24px; font-weight: 500; color: var(--quiet); }
+.ahead ol { display: flex; counter-reset: chapter; }
+.ahead li { position: relative; flex: 1 1 0; min-width: 0; max-width: 270px; padding-right: 20px; counter-increment: chapter; animation: rise .4s ease-out both; }
+.ahead li::before { content: counter(chapter); box-sizing: border-box; display: grid; place-items: center; width: 36px; height: 36px; margin-bottom: 10px; border: 3px solid color-mix(in srgb, currentColor 48%, var(--top)); border-radius: 50%; font-size: 17px; font-weight: 700; }
+.ahead li:not(:last-child)::after { content: ''; position: absolute; left: 36px; right: 0; top: 17px; height: 3px; background: color-mix(in srgb, currentColor 34%, var(--top)); }
+.ahead b, .ahead span { display: block; }
+.ahead b { font-size: 18px; line-height: 24px; font-weight: 600; overflow-wrap: break-word; }
+.ahead span { font-size: 14px; line-height: 20px; color: var(--quiet); }
+.ahead.many li { padding-right: 14px; }
+.ahead.many b { font-size: 16px; line-height: 21px; }
+
+.along { flex: none; display: flex; align-items: center; gap: 6px; }
+.along li { display: flex; align-items: center; justify-content: center; min-width: 30px; height: 30px; border-radius: 15px; box-shadow: inset 0 0 0 2px color-mix(in srgb, currentColor 40%, transparent); font-size: 14px; font-weight: 600; }
+.along i { font-style: normal; }
+.along .past { background: color-mix(in srgb, currentColor 18%, transparent); box-shadow: none; }
+.along .here { height: 36px; padding: 0 14px 0 5px; gap: 9px; border-radius: 18px; background: var(--ink); color: #fff; box-shadow: none; }
+.along .here i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--gold); color: var(--ink); font-weight: 700; }
+.along .here b { max-width: 240px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 1101px) { .live > header .place { display: none; } }
+@media (max-width: 1300px) { .along .here b { display: none; } .along .here { padding-right: 5px; } }
+@media (max-width: 1100px) { .along { display: none; } }
+
+.say { display: flex; align-items: center; gap: 14px; font-size: clamp(18px, 1.6vw, 22px); line-height: 1.3; font-weight: 500; color: var(--you); opacity: 0; transition: opacity .3s; }
+.say.on { opacity: 1; }
+.say svg { flex: none; }
+
+/* The question has the page to itself. */
+.live .prep h1.opening:not(.long) { font-size: clamp(32px, 3.9vw, 56px); line-height: 1.12; }
+.live:has(.ahead) { --tall: min(54vh, 42vw, 600px); }
+
+@media (max-width: 860px) {
+  .live .prep h1.opening:not(.long) { font-size: clamp(24px, 8vw, 38px); }
+  .live:has(.ahead) { --tall: min(25vh, 62vw); }
+  .live:has(.ahead) .prep { justify-content: flex-start; gap: 12px; padding-top: 8px; }
+  .live:has(.ahead) .caption:empty { min-height: 0; }
+  .ahead { padding-top: 0; }
+  .ahead h2 { margin-bottom: 8px; font-size: 16px; line-height: 22px; }
+  .ahead ol { flex-direction: column; gap: 8px; max-height: 22vh; overflow-y: auto; }
+  .ahead.many ol { padding-bottom: 20px; mask-image: linear-gradient(#000 78%, transparent); }
+  .ahead li { flex: none; max-width: none; padding: 0; display: flex; align-items: center; gap: 12px; }
+  .ahead li::before { flex: none; width: 30px; height: 30px; margin: 0; font-size: 15px; }
+  .ahead li:not(:last-child)::after { left: 13.5px; right: auto; top: 30px; width: 3px; height: calc(100% - 22px); }
+  .ahead b { flex: 1; min-width: 0; font-size: 17px; line-height: 22px; }
+}
+@media (max-width: 860px) and (max-height: 720px) { .live:has(.ahead) { --tall: 20vh; } .ahead ol { gap: 4px; max-height: 24vh; } .ahead li::before { width: 26px; height: 26px; } .ahead li:not(:last-child)::after { left: 11.5px; top: 26px; } }

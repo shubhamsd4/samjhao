@@ -29,6 +29,8 @@ export function words(lang: string) {
     reading: (n: number) => (n > 1 ? t.readingMany : t.readingOne),
     /** The teacher's name, written in this language. */
     named: (id: TeacherId) => ({ meera: t.nameMeera, kabir: t.nameKabir, zoya: t.nameZoya, rao: t.nameRao, dadi: t.nameDadi })[id],
+    /** What the row of chapters is called while the lesson is being made. */
+    ahead: (n: number) => (n > 1 ? fill(t.chapters, { n }) : t.chapterOne),
     nth: (n: number, of: number) => fill(t.place, { n, of }),
     /** "page 41" or "notes, page 41", as the server says it. A time stays as it is. */
     where: (at: string) => { const [, name, n] = at.match(/^(?:(.+), )?page (\S+)$/i) ?? []; return !n ? at : name ? fill(t.pageOf, { name, n }) : fill(t.onPage, { n }); },

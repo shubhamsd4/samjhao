@@ -234,11 +234,6 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .prep { display: flex; align-items: center; gap: 40px 72px; }
 .prep h1 { flex: 1 1 0; font-size: clamp(48px, 6.6vw, 104px); line-height: .94; font-weight: 600; letter-spacing: -.045em; text-wrap: balance; }
 .prep .side { flex: 1.5 1 0; min-width: 0; max-height: 100%; }
-.ideas { display: flex; flex-direction: column; gap: 4px; }
-.ideas li { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; padding: 8px 16px; border-radius: 10px; animation: rise .4s ease-out both; }
-.ideas li.now { background: var(--gold); }
-.ideas b { font-size: clamp(22px, 2.3vw, 32px); line-height: 1.15; font-weight: 600; letter-spacing: -.025em; }
-.ideas span { flex: none; font-size: 14px; color: var(--muted); }
 .sheets { display: flex; justify-content: center; align-items: center; height: 100%; }
 .sheets > * { width: min(300px, 32%); margin-left: -9%; box-shadow: 0 2px 26px #17132e2e; background: #fff; animation: rise .5s ease-out both; transform: rotate(var(--turn)); }
 .sheets > *:first-child { margin-left: 0; }
@@ -451,6 +446,6 @@ button.big { height: 44px; padding: 0 20px; border-radius: 22px; background: var
 
 /* Indian scripts have marks above and below the letters, so big text is set looser. */
 :is(.start, .teachers) :is(h1, b):not(:lang(en), :lang(hi-Latn)) { letter-spacing: 0; line-height: 1.4; }
-.live :is(h1, .turn p, .end li, .ideas b, .options b, .try-slide p, .try-slide li, .list li, blockquote):not(:lang(en), :lang(hi-Latn)) { letter-spacing: 0; line-height: 1.25; }
+.live :is(h1, .turn p, .end li, .ahead b, .options b, .try-slide p, .try-slide li, .list li, blockquote):not(:lang(en), :lang(hi-Latn)) { letter-spacing: 0; line-height: 1.25; }
 .live :is(.caption, .big, .guess, .hint):not(:lang(en), :lang(hi-Latn)) { letter-spacing: 0; }
 .turn h1:not(:lang(en), :lang(hi-Latn)) { font-size: clamp(44px, 7vw, 104px); }

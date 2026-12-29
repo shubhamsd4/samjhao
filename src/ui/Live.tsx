@@ -24,6 +24,7 @@ import { HomeTry } from './Home.tsx';
 import { Helplines } from './Helplines.tsx';
 import { Face } from './Face.tsx';
 import { Board, GuessNote } from './Guess.tsx';
+import { Ahead, Along, Say } from './Path.tsx';
 
 export function Live({ session, home, menu, self }: { session: Session; home: () => void; menu: () => void; /** They go on by themselves, with the same PDF or video. */ self: (l: Lesson, at?: number) => void }) {
   const { tutor, files, loud } = session, s = useSyncExternalStore(tutor.subscribe, tutor.snapshot);
@@ -79,14 +80,14 @@ export function Live({ session, home, menu, self }: { session: Session; home: ()
   // The desk is the learner's colour while they speak, and light only under a light slide.
   const desk = look === 'you' || (look === 'quiz' && !listening) ? 'ink' : listening || look === 'film' || v.kind === 'prep' || v.kind === 'soon' ? 'blue' : 'gold';
   const opening = v.kind === 'prep' || v.kind === 'soon' ? ' opening-up' : '';
-  const step = 'step' in v ? v.step : -1, total = s.lesson?.steps.filter((x) => x && x.state !== 'dropped').length ?? 0;
-  const place = step >= 0 && !s.own ? t.nth(s.lesson!.steps.slice(0, step + 1).filter((x) => x.state !== 'dropped').length, total) : '';
+  const step = 'step' in v ? v.step : -1, chapters = s.lesson?.steps.filter((x) => x && x.state !== 'dropped') ?? [];
+  const at = step >= 0 && !s.own ? s.lesson!.steps.slice(0, step + 1).filter((x) => x.state !== 'dropped').length : 0, place = at ? t.nth(at, chapters.length) : '';
 
   return (
     <div ref={page} className={`live ${look}${opening}`} lang={langTag(lang)}>
       <header>
         <div><button className="menu" aria-label={t.menu} title={t.menu} onClick={menu}><Menu /></button><span>{s.lesson?.title || 'Samjhao'}</span><span className="place">{place}</span></div>
-        <div className="head-end">{s.lesson && !s.building && (s.lesson.kind === 'pdf' || s.lesson.kind === 'video') && <button className="myself" lang="en" onClick={() => self(s.lesson!, tutor.spotNow)}>{s.lesson.kind === 'video' ? 'Watch it myself' : 'Read it myself'}</button>}
+        <div className="head-end">{at > 0 && <Along chapters={chapters} at={at} place={place} />}{s.lesson && !s.building && (s.lesson.kind === 'pdf' || s.lesson.kind === 'video') && <button className="myself" lang="en" onClick={() => self(s.lesson!, tutor.spotNow)}>{s.lesson.kind === 'video' ? 'Watch it myself' : 'Read it myself'}</button>}
         {s.lesson && !s.building && !s.own && v.kind !== 'prep' && v.kind !== 'done' && <Switch lang={lang} mode={s.lesson.mode} pick={(m) => void tutor.setMode(m)} />}
         <Origin s={s} t={t} open={open} toggle={() => setOpened(open ? '' : here)} /></div>
       </header>
@@ -94,6 +95,7 @@ export function Live({ session, home, menu, self }: { session: Session; home: ()
       <div className={`desk ${desk}`}>
       <Face mouth={session.mouth} name={t.named(s.lesson?.teacher ?? session.who)} id={s.lesson?.teacher ?? session.who} mood={moodOf(s)} said={s.caption} talking={s.paused ? !!s.care?.aloud : s.mode === 'speak' && !watching} at={watching || (s.mode === 'speak' && v.kind === 'slide' && !s.own) ? 'slide' : 'learner'} />
       <button ref={wave} className="wave" aria-label={s.paused ? t.carryOn : t.pauseSpeak} tabIndex={-1} onClick={() => tutor.tap()}><Edge still={s.paused} /></button>
+      {v.kind === 'prep' && chapters.length > 0 && <Ahead chapters={chapters} t={t} />}
       <div className="floor">
         <div className="words">
           {typing || noMic ? (
@@ -175,13 +177,13 @@ function Stage({ s, session: { files, tutor, names, text, voice }, home, open: r
   // The idea they chose is being written.
   if (v.kind === 'soon' && l) return <div className="prep"><h1 aria-live="polite">{l.steps[v.step].idea}</h1></div>;
   if (v.kind === 'prep' || !l) {
-    const ideas = l?.steps.filter((x) => x && x.state !== 'dropped') ?? [];
     // What the tutor opens with is the first thing to look at, too.
     const open = !s.paused && s.caption;
     return (
       <div className="prep">
-        <h1 className={open ? 'opening' : ''} key={open || 'wait'} aria-live="polite">{open || l?.title || (voice ? t.hearing : names.length ? t.reading(names.length) : /youtu/.test(text) ? t.watching : t.planning)}</h1>
-        <div className="side">{ideas.length || !names.length ? <ol className="ideas">{ideas.map((x, i) => <li key={x.id} className={i === ideas.length - 1 && !l?.title ? 'now' : ''}><b>{x.idea}</b><span>{t.where(x.where)}</span></li>)}</ol> : <Sheets files={files} count={names.length} />}</div>
+        <h1 className={open ? `opening${open.length > 100 ? ' long' : ''}` : ''} key={open || 'wait'} aria-live="polite">{open || l?.title || (voice ? t.hearing : names.length ? t.reading(names.length) : /youtu/.test(text) ? t.watching : t.planning)}</h1>
+        {open && <Say on={/[?？]["”’)]*\s*$/.test(open) && s.mode !== 'speak' && s.mode !== 'think' && s.mic === 'on' && !s.muted}>{t.justSay}</Say>}
+        {!l?.steps.some(Boolean) && names.length > 0 && <div className="side"><Sheets files={files} count={names.length} /></div>}
       </div>
     );
   }
