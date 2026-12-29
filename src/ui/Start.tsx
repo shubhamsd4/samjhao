@@ -9,7 +9,7 @@ import { useHello } from './hello.ts';
 import { getReady } from '../lib/begin.ts';
 import { teacher, type TeacherId } from '../../shared/teachers.ts';
 import { Recorder } from './Recorder.tsx';
-import { isAudio, toWav, wavSeconds } from '../lib/note.ts';
+import { isAudio, LONGEST, SAID, toWav, wavSeconds, written } from '../lib/note.ts';
 import { clockOf, fill, langTag, words } from '../lib/words.ts';
 import { Language } from './Language.tsx';
 import { Landing } from './Landing.tsx';
@@ -40,10 +40,19 @@ export function Start({ begin, all, problem, said, first, back }: { begin: (a: A
   const ready = !!voice || files.length > 0 || text.trim().length > 1, soon = ready || text.length > 0;
   useEffect(() => { if (soon) getReady(lang, who); }, [soon, lang, who]);
 
-  const add = (list: FileList | File[]) => {
+  /** What they said goes in the box, after anything that is there already. A long recording is a voice note, so that somebody's own words can be taught. */
+  const heard = async (f: File, seconds: number) => {
+    if (seconds > SAID + 1) return add([f]);
+    try {
+      const w = await written(f, lang);
+      setText((had) => [had.trim(), w].filter(Boolean).join(' ').slice(0, 500));
+      field.current?.focus();
+    } catch (e) { setNote(e instanceof TypeError || (e as Error).name === 'TimeoutError' ? t.again : (e as Error).message); }
+  };
+  const add = async (list: FileList | File[]) => {
     const all = [...list], sound = all.find(isAudio);
     // The text box asks for the speaker's name next, so a topic typed before is cleared.
-    if (sound) { setNote(''); toWav(sound).then((w) => { setVoice(w); setFiles([]); setText(''); }, (e: Error) => setNote(e.message)); return; }
+    if (sound) { setNote(''); await toWav(sound).then((w) => { setVoice(w); setFiles([]); setText(''); }, (e: Error) => setNote(e.message)); return; }
     const pdfs = all.filter((f) => f.type === 'application/pdf' || /\.pdf$/i.test(f.name));
     const fresh = pdfs.filter((f) => !files.some((x) => x.name === f.name && x.size === f.size));
     const big = fresh.find((f) => f.size > 25 * 1024 * 1024);
@@ -100,7 +109,7 @@ export function Start({ begin, all, problem, said, first, back }: { begin: (a: A
                 <Choose who={who} lang={lang} hello={hello} pick={pickTeacher} />
                 <Language value={lang} pick={pickLang} />
               </div>
-              {!ready && <Recorder t={t} done={(f) => add([f])} fail={setNote} />}
+              {!voice && <Recorder t={t} longest={ready ? SAID : LONGEST - 2} done={heard} fail={setNote} />}
               {ready && <button type="submit" className="round go" aria-label={t.start} title={t.start}><Arrow /></button>}
             </div>
           </div>

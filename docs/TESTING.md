@@ -28,6 +28,8 @@ npx tsx e2e/look.ts <url> <lesson> out # pictures of slide, drawing, quiz and an
 npx tsx e2e/sidebar.ts <url> <out>    # the side bar, addresses, keyboard and phone layout, free
 npx tsx e2e/clip.ts <url> <video lesson> <out> # the video clip fills its space at four sizes, free
 npx tsx evals/note.ts en              # a Marathi voice note taught in English, nothing added (paid, about $0.25, ffmpeg)
+npx tsx evals/dictate.ts               # a question with a correction, said in all 12 languages (paid, about ₹3)
+npx tsx e2e/dictate.ts <url> <out> <speech.wav>   # speaking to the chat box: slow net, failures, silence, free
 npx tsx e2e/note.ts <url> <out>       # records, names, sends and opens the link in Chrome, free (add `real` for a paid run)
 npx tsx evals/judge.ts                # marking explanations (paid)
 npx tsx evals/voice.ts                # speaking and hearing in 12 languages (paid, app running, ffmpeg)

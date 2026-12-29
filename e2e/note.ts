@@ -43,8 +43,8 @@ async function tab(w: number, h: number, blocked = false) {
     p.on('request', async (r) => {
       const u = new URL(r.url()), json = (x: unknown) => r.respond({ status: 200, contentType: 'application/json', body: JSON.stringify(x) });
       if (!u.pathname.startsWith('/api/')) return r.continue();
-    if (u.pathname.endsWith('/cues')) return json({});
-      if (u.pathname === '/api/net') return r.respond({ status: 200, contentType: 'text/event-stream', body: 'data: ok\n\n' });
+      if (u.pathname === '/api/net') return r.continue();
+      if (u.pathname.endsWith('/cues')) return json({});
       if (u.pathname === '/api/speech') return r.respond({ status: 200, contentType: 'audio/wav', body: quiet });
       if (u.pathname === '/api/lessons') {
         const body = (await r.fetchPostData().catch(() => '')) ?? '', again = body.includes('name="from"');
@@ -71,7 +71,7 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['phone', 390, 844]] as [str
   await p.goto(url); await p.waitForSelector('.recorder button'); await shot(p, '1-start');
   await p.click('.recorder button'); await p.waitForSelector('.recorder.on'); await rest(3000); await shot(p, '2-recording');
   ok('the time runs', /0:0[2-5]/.test(await text(p, '.recorder')), await text(p, '.recorder')); ok('fits while recording', await fits(p)); ok('the microphone is on', (await live(p)) === 1);
-  await rest(real ? 77_000 : 4000);
+  await rest(real ? 77_000 : 27_000); // anything shorter is written into the chat box (e2e/dictate.ts)
   await p.click('.recorder button'); await p.waitForSelector('.files');
   ok('the microphone is let go', (await live(p)) === 0, await live(p));
   ok('shows its length', /Voice note, \d:\d\d/.test(await text(p, '.files')), await text(p, '.files'));

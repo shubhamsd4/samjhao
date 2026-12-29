@@ -53,6 +53,11 @@ export const api = {
   },
   /** Asked before someone is sent to log in. Calls `each` only when they may be in danger. */
   care: async (text: string, lang: string, teacher: TeacherId, each: (p: Care) => void) => read<Care>(await fetch('/api/care', post({ text, lang, teacher })), each),
+  /** What was said to the chat box, written down. */
+  async dictate(clip: Blob, lang: string) {
+    const form = new FormData(); form.append('lang', lang); form.append('clip', clip);
+    return ((await (await check(await fetch('/api/dictate', { method: 'POST', headers: me(), body: form, signal: AbortSignal.timeout(45_000) }))).json()) as { text: string }).text;
+  },
   lesson: async (id: string) => (await check(await fetch(`/api/lessons/${id}`))).json() as Promise<Lesson>,
   /** How a teacher would greet someone, before there is a lesson. */
   begin: async (lang: string, teacher: TeacherId, first: boolean, fresh: boolean) => ((await (await check(await fetch('/api/begin', post({ lang, teacher, first, fresh })))).json()) as { line: Line | null }).line,

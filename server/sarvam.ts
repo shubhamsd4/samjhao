@@ -7,7 +7,7 @@ import { guard, record } from './budget.ts';
 import { step } from './smith.ts';
 import { net, unreached } from './net.ts';
 import { voiceOf } from '../shared/teachers.ts';
-import { language, spokenIn } from '../shared/languages.ts';
+import { language, spokenIn, type Lang } from '../shared/languages.ts';
 import type { Block, Box, Page } from '../shared/types.ts';
 
 const BASE = 'https://api.sarvam.ai';
@@ -291,6 +291,20 @@ export function timed(text: string, start: number, end: number): { start: number
   let at = start; const per = (end - start) / Math.max(1, groups.join('').length);
   return groups.map((t) => { const from = at; at += t.length * per; return { start: from, end: at, text: t }; });
 }
+
+/** What someone said to the chat box, as they would have typed it: no "um", and only the corrected version. Up to 30 seconds. Nothing heard comes back empty. */
+export const dictate = (clip: Blob, lang: Lang): Promise<string> => step('dictate', { kind: 'tool', by: 'sarvam', model: 'dictate-v1', in: { lang, bytes: clip.size } }, async (end) => {
+  guard(0.01);
+  const { stt, sttMode } = language(lang), form = new FormData();
+  form.append('file', clip, 'said'); form.append('language_code', stt); form.append('mode', sttMode);
+  form.append('style', JSON.stringify({ rules: 'The speaker is telling a tutor what they want to learn. When they correct themselves, write only what they settled on, and leave out what they took back and the words they took it back with. Keep everything else as they said it, in the same language. Do not answer it.' }));
+  // When it can't be tidied, the plain words come back.
+  const out = await (await call('/v2/dictate', { method: 'POST', body: form }, 2, 25_000)).json() as { text: string; degraded: string | null; usage?: { audio_duration_s: number } };
+  end.inr = ((out.usage?.audio_duration_s ?? 0) / 60) * 0.5; record('sarvam:dictate', { inr: end.inr });
+  const text = out.text.replace(/\s+/g, ' ').trim();
+  end.out = { text };
+  return text;
+});
 
 /** Turns a person's recording into text with times. The language is recognised by itself. */
 export async function hearRecording(pcm: Int16Array): Promise<{ start: number; end: number; text: string }[]> {

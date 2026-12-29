@@ -82,6 +82,7 @@ flowchart LR
 |---|---|
 | Reading PDFs | Sarvam Document AI |
 | Listening, 12 languages | Sarvam Saaras v4 realtime |
+| Speaking to the chat box, written down without the "um"s and corrections | Sarvam Dictate |
 | Hearing voice notes | Sarvam Saaras v4 |
 | Speaking | Sarvam Bulbul v4 flash |
 | Understanding what you want | Sarvam Prism |

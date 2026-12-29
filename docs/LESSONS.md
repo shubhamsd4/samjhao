@@ -12,7 +12,9 @@
 
 A lesson is as long as it needs to be, from one idea to eight. There are three ways to learn: **Full** goes step by step, **Quick** is one or two slides, and **Exam** is like a test. With a PDF you can also read it yourself. The ready lessons follow the way you picked, and you can change it during the lesson. Or just say it: "make it shorter", "go deeper", "only the formula and one example".
 
-Anyone can teach: record or add a voice note of up to 10 minutes, in any of the languages, and say whose voice it is. It becomes a lesson that teaches only what that person said and names them. Open its link to be taught in another language. Their voice is not copied.
+Speak to the chat box instead of typing: up to 28 seconds is written down as you meant it, with no "um" and only the corrected version, in the script of the chosen language. You can change it before you send it.
+
+Anyone can teach: record (more than 28 seconds) or add a voice note of up to 10 minutes, in any of the languages, and say whose voice it is. It becomes a lesson that teaches only what that person said and names them. Open its link to be taught in another language. Their voice is not copied.
 
 The teacher stands beside the lesson: they point at the picture, listen when you speak, think, are glad about a right answer and kind about a wrong one. Their lips follow the voice itself, in the browser, in any language and at no cost.
 
