@@ -2,7 +2,7 @@ import { OPEN, TURNS, ZOOM, type Body } from '../card.ts';
 
 export const BODY: Body = {
   id: 'body',
-  words: ['internal organs', 'organ systems', 'human organs', 'skeleton', 'skeletal', 'ribcage', 'digestion', 'digestive', 'stomach', 'intestine', 'intestines', 'liver', 'pancreas', 'diaphragm', 'oesophagus', 'esophagus', 'artery', 'arteries', 'pachan', 'paachan', 'kankal', 'kankaal', 'aant', 'aanten', 'aanton', 'amashay', 'आंत', 'आंतें', 'आंतों', 'ਪਿੰਜਰ',
+  words: ['kidney kahan', 'gurde kahan', 'kidney where', 'kidneys where', 'गुर्दे कहाँ', 'किडनी कहाँ', 'internal organs', 'organ systems', 'human organs', 'skeleton', 'skeletal', 'ribcage', 'digestion', 'digestive', 'stomach', 'intestine', 'intestines', 'liver', 'pancreas', 'diaphragm', 'oesophagus', 'esophagus', 'artery', 'arteries', 'pachan', 'paachan', 'kankal', 'kankaal', 'aant', 'aanten', 'aanton', 'amashay', 'आंत', 'आंतें', 'आंतों', 'ਪਿੰਜਰ',
     // Breathing by itself belongs to the lungs; where the air goes is about the whole body.
     'breathe air', 'saans hawa', 'साँस हवा', 'सांस हवा', 'শ্বাস হাওয়া', 'শ্বাস বাতাস', 'ਸਾਹ ਹਵਾ', 'श्वास हवा', 'શ્વાસ હવા', 'ନିଶ୍ୱାସ ପବନ', 'மூச்சு காத்து', 'மூச்சு காற்று', 'ఊపిరి గాలి', 'ಉಸಿರು ಗಾಳಿ'],
   stems: ['पाचन', 'आमाशय', 'यकृत', 'लिवर', 'कंकाल', 'आँत', 'पचन', 'जठर', 'सांगाड', 'आतड', 'পরিপাক', 'পাচন', 'হজম', 'যকৃ', 'লিভার', 'পাকস্থলী', 'কঙ্কাল', 'অন্ত্র', 'செரிமான', 'கல்லீரல', 'இரைப்பை', 'எலும்புக்கூ', 'குடல', 'జీర్ణ', 'కాలేయ', 'అస్థిపంజర', 'పేగు', 'પાચન', 'યકૃત', 'જઠર', 'હાડપિંજર', 'આંતરડ', 'ಜೀರ್ಣ', 'ಯಕೃತ್', 'ಅಸ್ಥಿಪಂಜರ', 'ಕರುಳ', 'ദഹന', 'കരൾ', 'കരളി', 'അസ്ഥികൂട', 'കുടൽ', 'ആമാശയ', 'ਪਾਚਨ', 'ਜਿਗਰ', 'ਮਿਹਦ', 'ਅੰਤੜ', 'ହଜମ', 'ପାଚନ', 'ଯକୃତ', 'କଙ୍କାଳ', 'ପାକସ୍ଥଳୀ', 'ଅନ୍ତନଳୀ', 'ശ്വാസ വായു'],

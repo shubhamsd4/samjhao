@@ -13,7 +13,7 @@ export const EAR: Body = {
   id: 'ear',
   words: ['ear', 'ears', 'eardrum', 'eardrums', 'cochlea', 'hearing', 'earwax', 'dizzy', 'dizziness', 'semicircular canals', 'kaan', 'kaano', 'kaanon', 'chakkar ghoomne', 'chakkar ghumne', 'path sound', 'raasta awaaz', 'rasta awaz', 'कान', 'कानों', 'कानाला', 'कानाचा', 'कानाच्या', 'कानात', 'कर्णपटह', 'चक्कर घूमने', 'चक्कर फिरल्यावर', 'रास्ता आवाज़', 'मार्ग आवाजाचा', 'কান', 'কানের', 'কানে', 'মাথা ঘোরে', 'পথটা শব্দের', 'પડદો કાનનો', 'કાન', 'કાનનો', 'કાનની', 'કાનમાં', 'ચક્કર ફર્યા', 'રસ્તો અવાજનો', 'ਕੰਨ', 'ਕੰਨਾਂ', 'ਚੱਕਰ ਘੁੰਮਣ', 'ਰਾਹ ਆਵਾਜ਼', 'କାନ', 'କାନର', 'କାନରେ', 'ମୁଣ୍ଡ ବୁଲାଏ', 'ବାଟ ଶବ୍ଦର', 'தலை சுத்துது', 'பாதையை சத்தம்', 'కళ్లు తిరుగుతాయి', 'దారి శబ్దం', 'ತಲೆ ಸುತ್ತುತ್ತೆ', 'ದಾರಿ ಶಬ್ದ', 'തല ചുറ്റുന്നത്', 'വഴി ശബ്ദം'],
   stems: ['காது', 'செவி', 'చెవి', 'కర్ణభేరి', 'ಕಿವಿ', 'ചെവി', 'കർണപട', 'കർണ്ണപട'],
-  not: ['elephant', 'hathi', 'हाथी', 'frog', 'corn'],
+  not: ['elephant', 'hathi', 'हाथी', 'frog', 'frogs', 'mendhak', 'medhak', 'मेंढक', 'बेडूक', 'ব্যাঙ', 'ব্যাঙের', 'தவளை', 'కప్ప', 'દેડકો', 'ಕಪ್ಪೆ', 'തവള', 'ਡੱਡੂ', 'ବେଙ୍ଗ', 'corn'],
   inside: [], near: 0.4,
   glow: { eardrum: 0.5, sound: 0.3, fluid: 0.25, nerve: 0.35, anvil: 0.5, hammer: 0.8, haircells: 0.4 },
   best: { outer: { turn: -38, tilt: 6 }, canal: { turn: 0, tilt: 6 }, eardrum: { turn: -14, tilt: 6 }, hammer: { turn: 4, tilt: 6 }, anvil: { turn: 4, tilt: 6 }, stirrup: { turn: 8, tilt: 6 }, cochlea: { turn: 4, tilt: 6 }, haircells: { turn: 0, tilt: 6 }, rings: { turn: 4, tilt: 6 }, nerve: { turn: 8, tilt: 6 }, tube: { turn: 0, tilt: 6 }, bone: { turn: 4, tilt: 6 }, sound: { turn: 0, tilt: 6, move: 1 }, fluid: { turn: 0, tilt: 6 }, flap: { turn: 0, tilt: 6 }, head: { turn: 0, tilt: 6 } },
