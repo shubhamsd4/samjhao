@@ -96,12 +96,12 @@ export function Live({ session, home, menu, self }: { session: Session; home: ()
         <div className="words">
           {typing || noMic ? (
             <form onSubmit={(e) => { e.preventDefault(); const f = field.current!; if (f.value.trim()) tutor.type(f.value); f.value = ''; setTyping(false); }}>
-              {noMic && s.captions && <div className="caption" aria-live="polite">{caption}</div>}
+              {noMic && (s.captions || s.noVoice) && <div className="caption" aria-live="polite">{caption}</div>}
               <input ref={field} className="typing" onInput={() => session.tutor.typing()} aria-label={t.typeLabel} placeholder={t.typeHere} onBlur={() => setTyping(false)} onKeyDown={(e) => { if (e.key === 'Escape') setTyping(false); }} />
             </form>
-          ) : (s.captions || listening) && <div className="caption" aria-live="polite">{caption}</div>}
+          ) : (s.captions || listening || s.noVoice) && <div className="caption" aria-live="polite">{caption}</div>}
           {s.help && <Helplines who={s.help} />}
-          <div className={s.net === 'ok' || s.paused ? 'hint' : 'hint net'} role="status">{s.net !== 'ok' && !s.paused ? (s.net === 'down' ? t.netDown : t.netSlow) : t.told(s.error || s.notice) || hint(s, t, noMic)}</div>
+          <div className={s.net === 'ok' || s.paused ? 'hint' : 'hint net'} role="status">{s.net !== 'ok' && !s.paused ? (s.net === 'down' ? t.netDown : t.netSlow) : t.told(s.error || s.notice) || (s.noVoice && !s.paused && !listening ? t.noVoice : hint(s, t, noMic))}</div>
         </div>
         <SelfView tutor={tutor} t={t} />
         <div className="controls">
@@ -196,10 +196,10 @@ function Stage({ s, session: { files, tutor, names, text, voice }, home, open: r
     return <MadeSlide key={x.id} wait={t.drawing} lang={l.lang} slide={x} focus={s.focus} reached={s.reached} svg={s.pictures[x.id]} photo={s.photos[x.id]} book={from && x.kind === 'made' && <Book lesson={l} cite={from} files={files} t={t} hidden={!!g?.open || (!!x.guess && s.reached < x.guess.before)} open={() => turn(true)} />} head={g?.open ? g.ask.caption : undefined} note={g && <GuessNote guess={g} tutor={tutor} t={t} />} over={g && svgOn(s) && (g.open || g.marks.length > 0) && <Board guess={g} svg={svgOn(s)} tutor={tutor} label={g.open ? g.ask.caption : t.yourGuess} />} />;
   }
   if (v.kind === 'quiz') {
-    const q = l.steps[v.step].quiz, done = v.pick !== undefined, p = q.picture, art = p && p.visual.type === 'diagram' && !p.visual.failed && s.pictures[p.id] !== '';
+    const q = l.steps[v.step].quiz, done = v.pick !== undefined, p = q.picture, art = p && (p.visual.type === 'model' || (p.visual.type === 'diagram' && !p.visual.failed && s.pictures[p.id] !== ''));
     return (
       <div className={`quiz-slide${art ? ' drawn' : ''}`}><h1>{q.ask}</h1>
-        {art && <div className="pic"><Picture visual={p.visual} wait={t.drawing} focus={[]} reached={done ? 2 : 1} svg={s.pictures[p.id]} title={q.ask} /></div>}
+        {art && <div className="pic"><Picture visual={p.visual} wait={t.drawing} focus={[]} reached={done ? 2 : 1} svg={s.pictures[p.id]} title={q.ask} lang={l.lang} /></div>}
         <div className="options">{q.options.map((o, i) => (
           <button key={i} disabled={done} className={done ? (i === q.answer ? 'right' : i === v.pick ? 'mine' : 'off') : ''} onClick={() => tutor.pick(i)}><b>{o}</b><span>{'ABC'[i]}{done && i === q.answer && <Tick size={52} />}</span></button>
         ))}</div>

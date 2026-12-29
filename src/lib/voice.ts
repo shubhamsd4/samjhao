@@ -17,6 +17,8 @@ export class Voice {
   /** What each line is sped up by, once its length is known. */
   private even = new Map<string, number>();
   private pace = 1;
+  /** What the line that is playing is sped up by. It is settled when the line starts, so the speed never jumps in the middle of a sentence. */
+  private by = 1;
   private lips = new Mouth();
   private sounding = false;
   constructor(private lang: string, private teacher: string) { this.audio.preservesPitch = true; }
@@ -44,7 +46,6 @@ export class Voice {
   }
   private async keep(text: string, b: Blob) {
     this.even.set(text, evened(text, lasts(new Uint8Array(await b.slice(0, 4).arrayBuffer()), b.size), this.teacher));
-    if (this.now === text) this.speed(this.pace);
     return URL.createObjectURL(b);
   }
   private pump() { while (this.running < 3 && this.queue.length) this.go(); }
@@ -58,11 +59,12 @@ export class Voice {
   /** The shape of the speaker's lips. Shut until there is something to hear. */
   get mouth(): Lips { return this.stopNow && this.sounding && !this.audio.paused ? this.lips.shape() : SHUT; }
 
-  /** `onStart` is called when the line is first heard, not when it is asked for. */
+  /** `onStart` is called when the line is first heard, not when it is asked for. It fails when nothing could be heard at all, so that nobody goes on as if it had been said. */
   async play(text: string, speed: number, onStart: () => void): Promise<'ended' | 'stopped'> {
     this.stop();
-    let done!: (how: 'ended' | 'stopped') => void;
-    const result = new Promise<'ended' | 'stopped'>((r) => { done = r; });
+    let done!: (how: 'ended' | 'stopped') => void, mute!: (e: Error) => void;
+    const result = new Promise<'ended' | 'stopped'>((r, no) => { done = r; mute = no; });
+    result.catch(() => {});
     const mine = this.stopNow = () => { if (this.stopNow === mine) this.stopNow = null; this.audio.pause(); done('stopped'); };
     // What has to be said now is fetched before anything that was only being prepared, and it starts before the whole of it is there.
     const get = () => { const c = this.clip(text), k = this.queue.findIndex((x) => x.text === text); if (k >= 0) { this.queue.unshift(...this.queue.splice(k, 1)); this.go(); } return Promise.race([c.whole, c.live]); };
@@ -71,15 +73,17 @@ export class Voice {
     if (this.stopNow !== mine) return result;
     this.audio.volume = 1;
     this.now = text;
+    this.by = this.even.get(text) ?? 1;
     this.sounding = false;
     let begun = false;
     const start = () => { if (!begun && this.stopNow === mine) { begun = true; onStart(); } };
     this.audio.onplaying = () => { if (this.stopNow !== mine) return; this.sounding = true; this.lips.follow(this.audio); start(); };
     this.audio.src = url;
     this.speed(speed);
-    const over = () => { start(); if (this.stopNow === mine) { this.stopNow = null; done('ended'); } };
+    const over = () => { if (this.stopNow !== mine) return; this.stopNow = null; if (this.sounding) done('ended'); else mute(new Error('No sound came.')); };
     this.audio.onended = this.audio.onerror = over;
-    const begin = () => this.audio.play().catch(() => { if (this.stopNow === mine) mine(); });
+    // A browser that wants a tap first is not a broken clip.
+    const begin = () => this.audio.play().catch((e) => { if (this.stopNow === mine) { if (e?.name === 'NotAllowedError') mine(); else over(); } });
     if (url.startsWith('blob:')) await begin();
     else {
       // If playing it early doesn't work, the finished clip is played instead.
@@ -99,7 +103,7 @@ export class Voice {
   async ready(text: string) { const c = this.clip(text); await Promise.race([c.live, c.whole]); }
   /** Near-silence the moment someone starts to speak, before it's known whether they really did. */
   duck(on: boolean) { this.audio.volume = on ? 0.06 : 1; }
-  speed(x: number) { this.pace = x; this.audio.playbackRate = this.audio.defaultPlaybackRate = x * (this.even.get(this.now) ?? 1); }
+  speed(x: number) { this.pace = x; this.audio.playbackRate = this.audio.defaultPlaybackRate = x * this.by; }
   close() { this.stop(); this.queue = []; for (const c of this.clips.values()) c.whole.then(URL.revokeObjectURL, () => {}); this.clips.clear(); }
 }
 const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';

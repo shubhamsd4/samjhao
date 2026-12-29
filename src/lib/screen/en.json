@@ -58,6 +58,7 @@
  "offline": "Listening again in a moment. You can type instead.",
  "netDown": "No internet. The lesson carries on by itself when it’s back.",
  "netSlow": "Slow internet. This may take a moment.",
+ "noVoice": "The voice isn’t working right now. You can read along.",
  "typeHere": "Type a question or an answer",
  "typeLabel": "Type to the tutor",
  "need": "You need",

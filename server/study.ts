@@ -7,10 +7,11 @@ import { BudgetError } from './budget.ts';
 import { hasClaude, claude } from './claude.ts';
 import { ABUSE, alarm, CALL, named, steady, type Alarm } from './guard.ts';
 import { image } from './look.ts';
-import { aboutThem, SAFETY } from './context.ts';
+import { aboutThem, SAFETY, slipped } from './context.ts';
+import { inLang } from './cues.ts';
 import { begin, readRow, whoAnswers } from './fast.ts';
 import { alike, embed, translate, type Vector } from './indic.ts';
-import { bareId, blockLine, clock, manner, sourceText, voiceRules } from './lesson.ts';
+import { bareId, blockLine, clock, manner, quizModel, sourceText, voiceRules } from './lesson.ts';
 import { memory } from './memory.ts';
 import { chat, prism } from './sarvam.ts';
 import { setLevel } from './learner.ts';
@@ -21,7 +22,8 @@ import { runTool, type Hand } from './tools.ts';
 import { citeFor } from './tutor.ts';
 import { forScreen, forVoice, isExactQuote } from './words.ts';
 import { write } from './write.ts';
-import type { Lang } from '../shared/languages.ts';
+import { strayed, type Lang } from '../shared/languages.ts';
+import { BODIES, bodyFor, note, rest, settle, sheet, type Body, type View } from '../shared/play/bodies.ts';
 import { teacher, type TeacherId } from '../shared/teachers.ts';
 import { FACT_TYPES } from '../shared/student.ts';
 import { ACTS, ENGLISH, SAY, SCOPES, written, type Act, type AskPart, type Item, type Marked, type PracticeAsk, type Say, type Scope, type Spot, type Turn } from '../shared/study.ts';
@@ -105,6 +107,27 @@ const placeText = (l: Lesson, at: Spot) => {
   return s?.kind === 'pdf' ? `They are reading page ${s ? pageOnScreen(l.sources, s.id, at.page ?? 1) : at.page} of "${s.name}".` : `They are watching "${s?.name}" and stopped it at ${clock(at.time ?? 0)}. Just said in it: "${(s?.moments ?? []).filter((m) => m.start <= (at.time ?? 0)).slice(-4).map((m) => m.text).join(' ')}"`;
 };
 
+// ---------- 3D models ----------
+
+/** The model that most of a text is about. One word in passing is not enough. */
+export function mostly(text: string): Body | null {
+  const votes = new Map<Body, number>(); let all = 0;
+  for (const row of text.split(/\n|(?<=[.!?।])\s+/).filter((x) => x.trim().split(/\s+/).length > 3).slice(0, 200)) { all++; const b = bodyFor(row); if (b) votes.set(b, (votes.get(b) ?? 0) + 1); }
+  const [b, n] = [...votes].sort((x, y) => y[1] - x[1])[0] ?? [null, 0];
+  return b && n >= 2 && n >= all / 5 ? b : null;
+}
+/** How each learner's model was left, so "a little faster" starts from there. */
+const left = new Map<string, { body: string; view: View }>();
+const MODEL = (b: Body, l: Lesson, now: View) => `
+
+A 3D MODEL
+There is a real 3D model of the ${b.id}. It is on their screen at once, and you turn it, open it and light up its parts while you speak. One more thing you can write under DO:
+- model | one note for each SHOW line, with ; between them. A note is the id of the part that lights up (or "whole"), then the knobs that change, such as "${b.parts[0].id} open=100". hide=${b.parts[1].id} takes a part away, back=all brings all back. Knobs and hidden parts stay as they are until changed.
+Use model instead of draw whenever it can show what you explain, or when they ask to see or change something on it. Never both. What it cannot show is drawn as usual, and what needs no picture gets none.
+With model, write the DO line before anything else you say, then 1 SAY line with the answer itself, then 1 to 4 SHOW lines that explain it part by part, one for each note. No MORE lines: they do not have to wait. Say only what it can show.
+NOW: ${JSON.stringify(now.at)}${now.part ? `, lit up: ${now.part}` : ''}${now.hide.length ? `, hidden: ${now.hide.join(', ')}` : ''}
+${sheet(b, l.lang)}`;
+
 // ---------- Answering ----------
 
 const FORM = `REPLY IN EXACTLY THIS FORM, one thing on each line, with nothing before or after it:
@@ -150,6 +173,10 @@ const BRIEF = `HOW YOU HELP
 const SILENT = ['ignore', ...ACTS];
 export async function ask(l: Lesson, heard: string, at: Spot, history: Turn[], typed: boolean, tell: (p: AskPart) => void, s: Session): Promise<void> {
   const turn = newTurn(), t0 = Date.now(), text = await material(l, at, heard);
+  const key = `${l.id} ${s.student}`, had = history.length ? left.get(key) : undefined;
+  // What they ask or point at counts first, then the page they are on, then what is still on the screen. A picture in their own video explains itself.
+  const b = at.seen ? null : bodyFor(`${heard} ${at.line ?? ''}`) ?? mostly(chosen(l, 'page', at)) ?? (had ? BODIES[had.body] : null) ?? bodyFor(`${l.title} ${l.topic ?? ''}`);
+  const now: View = b && had?.body === b.id ? had.view : { part: '', at: b ? rest(b) : {}, hide: [] };
   const system = `You are ${teacher(l.teacher).name}, a teacher who sits next to a learner while they ${l.kind === 'pdf' ? 'read a PDF' : 'watch a video'}. They have just ${typed ? 'typed' : 'spoken'} to you.${typed ? '' : ' Speech recognition may have small mistakes: use the material to work out what they meant.'}
 
 ${SAFETY}
@@ -159,7 +186,7 @@ ${BRIEF}
 ${voiceRules(l.lang, l.teacher)}
 ${manner(l)}${l.lang === 'ta' ? '\nNever write "yaar" in Tamil letters: there it means "who".' : ''}
 
-${FORM}${at.sees && !at.seen ? UNSEEN : ''}
+${FORM}${at.sees && !at.seen ? UNSEEN : ''}${b ? MODEL(b, l, now) : ''}
 
 MATERIAL
 ${text}`;
@@ -172,11 +199,14 @@ LAST FEW TURNS
 ${history.map((h) => `Learner: ${h.heard}\nYou: ${h.said}`).join('\n') || 'nothing yet'}
 
 THE LEARNER SAYS: "${heard}"`;
-  let extra = '', model = whoAnswers(heard), said: Line[] = [], showing: Line[] = [], forgot = false, acted = false, private_ = false;
+  let looked = false, extra = '', model = whoAnswers(heard), said: Line[] = [], showing: Line[] = [], forgot = false, acted = false, private_ = false;
   for (let n = 0; n < 3; n++) {
-    let source = '', cite: Cite | undefined, mute = false, drawing = '', spare = 0, sent = false, look: { name: string; input: string } | null = null;
+    let source = '', cite: Cite | undefined, mute = false, wrong = false, drawing = '', model3d: View[] = [], spare = 0, sent = false, look: { name: string; input: string } | null = null;
     // Drawing begins as soon as it is known what will be said about the picture.
     const picture = () => {
+      if (sent) return;
+      // A model needs no drawing, so it is there from the first word.
+      if (b && model3d.length) { sent = true; left.set(key, { body: b.id, view: model3d.at(-1)! }); if (left.size > 300) left.delete(left.keys().next().value!); return tell({ part: 'slide', slide: { id: randomUUID().slice(0, 8), kind: 'made', title: heard.slice(0, 80), visual: { type: 'model', body: b.id, shows: model3d }, lines: [], ...(cite ? { cite } : {}) } }); }
       if (sent || !drawing || !(showing.length || said.length > 1)) return;
       sent = true;
       tell({ part: 'slide', slide: { id: randomUUID().slice(0, 8), kind: 'made', title: (!at.seen && at.line?.slice(0, 80)) || heard.slice(0, 80), visual: { type: 'diagram', brief: drawing, labels: [] }, lines: showing.length ? showing : said, ...(cite ? { cite } : {}) } });
@@ -188,6 +218,12 @@ THE LEARNER SAYS: "${heard}"`;
       if (bad) return await withCare(l, bad, heard, history, tell, s, turn);
       await rows.each((row) => {
         const late = row.match(/^\W*(SHOW|MORE)\W*?:[\s*_]*(.*)$/i);
+        if (late && model3d.length && said.length) {
+          const words = late[2].trim().replace(/^["“](.*)["”]$/, '$1');
+          if (mute || late[1].toUpperCase() === 'MORE' || showing.length >= 4 || !/[\p{L}\p{M}\p{N}]{2}/u.test(words)) return;
+          const line = lineOf(words, l.lang, [String(showing.length + 1)]); showing.push(line); tell({ part: 'line', line, when: 'show' });
+          return;
+        }
         if (late && drawing) {
           const more = late[1].toUpperCase() === 'MORE', words = late[2].trim().replace(/^["“](.*)["”]$/, '$1');
           if (mute || !said.length || !/[\p{L}\p{M}\p{N}]{2}/u.test(words)) return;
@@ -206,8 +242,9 @@ THE LEARNER SAYS: "${heard}"`;
         }
         if (r.tag === 'DO') {
           const { name, input } = r.wish;
-          if (name === 'draw') { drawing = input; return; }
-          if (name === 'forget' || name === 'what_you_know') { if (!extra) { look = { name, input }; mute = true; } return; }
+          if (name === 'model') { if (b && !drawing && !said.length) model3d = settle(b, (input || 'whole').split(';').slice(0, 5).map((x) => note(b, x)), now); return; }
+          if (name === 'draw') { if (!model3d.length) drawing = input; return; }
+          if (name === 'forget' || name === 'what_you_know') { if (!looked) { look = { name, input }; mute = true; } return; }
           if (name === 'remember') { const kept = keepFact(s, input, heard); private_ = true; if (kept) tell({ part: 'saved', ...kept }); return; }
           if (name === 'level') { const [a, b] = input.toLowerCase().split('|').map((x) => x.trim()), level = LEVELS.find((x) => x === a); if (level) setLevel(l, s.student, level, b === 'said'); return; }
           // Asked for again although the picture is there: that would go round in circles.
@@ -218,10 +255,14 @@ THE LEARNER SAYS: "${heard}"`;
         }
         if (mute || said.length >= 4 || !/[\p{L}\p{M}\p{N}]{2}/u.test(r.value)) return;
         const line = lineOf(r.value, l.lang, [String(said.length + 1)]);
-        said.push(line); tell({ part: 'line', line });
+        // An answer in the wrong language is written again before a word of it is heard, unless something was already saved: that must not happen twice.
+        if (!said.length && !private_ && n < 2 && !history.some((h) => slipped(h.heard, l)) && slipped(line.say, l, heard)) { wrong = mute = true; return; }
+        said.push(line); if (model3d.length) picture(); tell({ part: 'line', line });
       });
     } catch (e) { if ((e as Error).name === 'BudgetError') throw e; console.error('study:', (e as Error).message); if (said.length) break; }
+    if (wrong) { extra += `\n\nYour last reply was not in the language of this lesson. ${inLang(l.lang)}`; continue; }
     if (look) {
+      looked = true;
       const { name, input } = look as { name: string; input: string };
       // The same tools as in a lesson, so what is forgotten here is forgotten everywhere.
       const h: Hand = { turn, l, m: { step: 0, stage: 'teach', line: '', history }, heard, s, tell: () => {}, lines: [], slides: [], after: {} };
@@ -283,8 +324,8 @@ export const inTheirs = async (l: Lesson, line: string): Promise<Line> => lineOf
 // ---------- Quiz and flashcards ----------
 
 const str = { type: 'string' }, obj = (properties: Record<string, unknown>) => ({ type: 'object', additionalProperties: false, required: Object.keys(properties), properties });
-interface RawItem { source: string; quote: string; ask: string; options: string[]; answer: number; back: string; idea?: string }
-const SCHEMA = obj({ items: { type: 'array', items: obj({ source: str, quote: str, ask: str, options: { type: 'array', items: str }, answer: { type: 'integer' }, back: str, idea: str }) } });
+interface RawItem { source: string; quote: string; ask: string; options: string[]; answer: number; back: string; idea?: string; shows?: string[] }
+const SCHEMA = obj({ items: { type: 'array', items: obj({ source: str, quote: str, ask: str, options: { type: 'array', items: str }, answer: { type: 'integer' }, back: str, idea: str, shows: { type: 'array', items: str } }) } });
 
 /** The part of the source the questions may come from. */
 export function chosen(l: Lesson, scope: Scope, at: Spot): string {
@@ -299,7 +340,7 @@ export function chosen(l: Lesson, scope: Scope, at: Spot): string {
   return here.map((p) => `${p.head}\n${p.text}`).join('\n\n') || (at.text ?? '');
 }
 /** Keeps only questions that are whole, and whose answer really stands in the source. Exported for the tests. */
-export function sound(l: Lesson, kind: PracticeAsk['kind'], raw: RawItem[], at: Spot, onLine: boolean): Item[] {
+export function sound(l: Lesson, kind: PracticeAsk['kind'], raw: RawItem[], at: Spot, onLine: boolean, b: Body | null = null): Item[] {
   // Pages after the server's limit have no pieces with an id, only the words the browser found on them.
   const seen = new Set<string>(), unread = !!at.text && !parts(l.sources).some((p) => isHere(p, at));
   return raw.flatMap((r, i): Item[] => {
@@ -307,7 +348,9 @@ export function sound(l: Lesson, kind: PracticeAsk['kind'], raw: RawItem[], at: 
     if (!cite || !ask || !r.back?.trim() || seen.has(key)) return [];
     if (kind === 'quiz' && (options.length !== 3 || new Set(options.map((o) => o.toLowerCase())).size !== 3 || !(r.answer >= 0 && r.answer < 3))) return [];
     seen.add(key);
-    return [{ id: `${kind}${i}-${Math.random().toString(36).slice(2, 7)}`, ask: lineOf(ask, l.lang), options: kind === 'quiz' ? options.map((o) => lineOf(o, l.lang).caption) : [], answer: kind === 'quiz' ? r.answer : 0, back: lineOf(r.back, l.lang), cite, ...(r.idea?.trim() ? { idea: r.idea.replace(/\s+/g, ' ').trim().slice(0, 80) } : {}) }];
+    // Only a model that has something to show for the answer is worth its place.
+    const last = b && kind === 'quiz' && r.shows?.length === 2 ? note(b, r.shows[1]) : null, visual = b && last && (last.part || last.set.length) ? quizModel({ type: 'model', body: b.id, shows: [{ part: '', at: rest(b) }] }, r.shows) : undefined;
+    return [{ id: `${kind}${i}-${Math.random().toString(36).slice(2, 7)}`, ask: lineOf(ask, l.lang), options: kind === 'quiz' ? options.map((o) => lineOf(o, l.lang).caption) : [], answer: kind === 'quiz' ? r.answer : 0, back: lineOf(r.back, l.lang), cite, ...(r.idea?.trim() ? { idea: r.idea.replace(/\s+/g, ' ').trim().slice(0, 80) } : {}), ...(visual ? { visual } : {}) }];
   });
 }
 /** Models like to put the right option first, so the places are shuffled here. */
@@ -315,6 +358,7 @@ export const mixed = (x: Item, r = Math.random): Item => { if (!x.options.length
 export async function practice(l: Lesson, a: PracticeAsk, /** How hard they should be. */ level = ''): Promise<Item[]> {
   const onLine = a.scope === 'line' && !!a.spot.line, text = chosen(l, onLine ? 'page' : a.scope, a.spot).slice(0, 60_000);
   if (!text) return [];
+  const b = a.kind !== 'quiz' || a.spot.seen ? null : (onLine ? bodyFor(a.spot.line!) : null) ?? mostly(text) ?? bodyFor(`${l.title} ${l.topic ?? ''}`);
   const system = `You write ${a.kind === 'quiz' ? 'quiz questions' : 'flashcards'} for one learner about what they are ${l.kind === 'pdf' ? 'reading' : 'watching'}.
 ${voiceRules(l.lang, l.teacher)}
 ${manner(l)}
@@ -323,11 +367,14 @@ ${manner(l)}
 - ask: one question of at most 16 words that can be understood without looking at the page. Ask what something means, why it is so or what would happen, not for page numbers, names of chapters or wording.
 ${a.kind === 'quiz' ? '- options: exactly 3, each at most 9 words, alike in length, only one of them right, the wrong ones being mistakes people really make. Never "all of these". answer: the number of the right one, from 0. back: one sentence that says why it is right.' : '- options: []. answer: 0. back: the answer in at most 14 words.'}
 - idea: what the question is about, in 2 to 6 plain English words.
+- shows: ${b ? `there is a real 3D model of the ${b.id} that can stand next to a question. When it helps to work out this very question, exactly 2 notes. Otherwise []. A note is the id of a part that lights up (or "whole"), then the knobs that change, such as "${b.parts[0].id} open=100". The first is how it stands while they think, with nothing in it that gives the answer away. The second shows why the right answer is right.\nTHE MODEL\n${sheet(b, l.lang)}` : '[]'}
 - Everything has to be true according to the MATERIAL, and nothing in the question may give the answer away.
 ${level}`;
-  const user = `${onLine ? `THE CHOSEN PART${a.spot.seen ? ', which is what a picture in the video shows' : ''}: "${a.spot.line}"\n\n` : ''}${a.had.length ? `THEY HAD THESE ALREADY, so ask something else:\n${a.had.map((x) => `- ${x}`).join('\n')}\n\n` : ''}MATERIAL\n${text}`;
-  const r = await write<{ items: RawItem[] }>({ label: a.kind, system, user, schema: SCHEMA, maxTokens: 3000 });
-  return sound(l, a.kind, r.items ?? [], a.spot, onLine).slice(0, a.n).map((x) => mixed(x));
+  const user = `${onLine ? `THE CHOSEN PART${a.spot.seen ? ', which is what a picture in the video shows' : ''}: "${a.spot.line}"\n\n` : ''}${a.had.length ? `THEY HAD THESE ALREADY, so ask something else:\n${a.had.map((x) => `- ${x}`).join('\n')}\n\n` : ''}MATERIAL\n${text}\n\n${inLang(l.lang)} The quote stays in the language of the MATERIAL.`;
+  const get = () => write<{ items: RawItem[] }>({ label: a.kind, system, user, schema: SCHEMA, maxTokens: 3000 }), off = (x: RawItem) => [x.ask, x.back, (x.options ?? []).join(' ')].some((t) => strayed(t ?? '', l.lang));
+  let r = await get();
+  if (r.items?.some(off)) { console.error(`practice: written in another language than ${l.lang}`); r = await get(); }
+  return sound(l, a.kind, r.items ?? [], a.spot, onLine, b).slice(0, a.n).map((x) => mixed(x));
 }
 
 /** Whether what they said is what stands on the back of the card. */

@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { Scope } from '../../shared/study.ts';
 import type { Practice as State, Study, StudyState } from '../lib/study.ts';
 import { clockOf } from '../lib/words.ts';
+import { language } from '../../shared/languages.ts';
+import { Picture } from './MadeSlide.tsx';
 import { Dots, Making } from './Waiting.tsx';
 import { Close, Down, Next, Tick } from './icons.tsx';
 
@@ -40,8 +42,9 @@ export function Practice({ study, s, p }: { study: Study; s: StudyState; p: Stat
         <button className="round" aria-label="Close" onClick={() => study.clear()}><Close /></button></header>
       {p.at === 'loading' && <Making key={p.kind + p.scope} cards={cards} from={(p.scope === 'line' && s.line?.text) || (study.video ? (s.lesson?.sources[0]?.moments ?? []).filter((m) => m.end > s.time - 20).slice(0, 4).map((m) => m.text).join(' ') : study.textOf(s.page))} />}
       {p.at === 'empty' && <div className="middle"><h3>{s.caption || 'No questions came from this part.'}</h3><div className="next-row"><button className="ink" onClick={() => study.again()}>Try again</button></div></div>}
-      {item && !cards && (p.at === 'ask' || shown) && <div className="q" key={item.id}>
+      {item && !cards && (p.at === 'ask' || shown) && <div className={item.visual ? 'q seen' : 'q'} key={item.id}>
         <h3>{item.ask.caption}</h3>
+        {item.visual && <div className="model-box"><Picture visual={item.visual} focus={[]} reached={shown ? 2 : 1} title={item.ask.caption} wait="Loading" lang={language(s.lesson?.lang ?? 'en').id} /></div>}
         <ol>{item.options.map((o, i) => { const good = shown && i === item.answer, mine = shown && i === p.picks[p.i] && !good; return <li key={i}><button disabled={shown} className={good ? 'right' : mine ? 'mine' : shown ? 'off' : ''} onClick={() => study.pick(i)}><b>{'ABC'[i]}</b><span>{o}</span>{good && <em><Tick size={24} color="#17132e" />Correct</em>}{mine && <em>Your answer</em>}</button></li>; })}</ol>
         {shown && <><p className="why">{item.back.caption}</p><div className="next-row">{source}<button className="ink" autoFocus onClick={() => study.next()}>{p.i + 1 < p.items.length ? 'Next' : 'See result'}</button></div></>}
       </div>}
