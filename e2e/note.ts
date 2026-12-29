@@ -44,6 +44,7 @@ async function tab(w: number, h: number, blocked = false) {
       const u = new URL(r.url()), json = (x: unknown) => r.respond({ status: 200, contentType: 'application/json', body: JSON.stringify(x) });
       if (!u.pathname.startsWith('/api/')) return r.continue();
     if (u.pathname.endsWith('/cues')) return json({});
+      if (u.pathname === '/api/net') return r.respond({ status: 200, contentType: 'text/event-stream', body: 'data: ok\n\n' });
       if (u.pathname === '/api/speech') return r.respond({ status: 200, contentType: 'audio/wav', body: quiet });
       if (u.pathname === '/api/lessons') {
         const body = (await r.fetchPostData().catch(() => '')) ?? '', again = body.includes('name="from"');
