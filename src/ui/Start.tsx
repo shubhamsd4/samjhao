@@ -108,7 +108,7 @@ export function Start({ begin, all, problem, said, first, back }: { begin: (a: A
             {said.line && <p>{said.line.caption}</p>}
             {said.help && <Helplines who={said.help} />}
           </div>}
-          {(note || problem) && <p className="problem" role="alert">{note || problem}</p>}
+          {(note || problem) && <p className="problem" role="alert">{note || t.told(problem)}</p>}
           {back && ready && !note && !problem && <p className="back" role="status">{t.loggedIn}</p>}
         </form>
         <section className="ways" aria-labelledby="ways">

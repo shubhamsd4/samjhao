@@ -6,16 +6,18 @@ vi.mock('../src/lib/api.ts', () => ({ api: { speech: async () => ({ live: '/api/
 import { Voice } from '../src/lib/voice.ts';
 import { lessonOf, start, tick, upTo } from './fake.ts';
 
-/** What the browser does with a clip: it plays, it is broken, or it wants a tap first. */
-let does: 'plays' | 'broken' | 'tap' = 'plays';
+/** What the browser does with a clip: it plays, it is broken, it wants a tap first, or it is paused by the browser as it starts. */
+let does: 'plays' | 'broken' | 'tap' | 'paused' = 'plays';
 class FakeAudio {
   src = ''; volume = 1; paused = true; duration = NaN; currentTime = 0; playbackRate = 1; defaultPlaybackRate = 1; preservesPitch = true;
-  onplaying: (() => void) | null = null; onended: (() => void) | null = null; onerror: (() => void) | null = null;
+  onplaying: (() => void) | null = null; onended: (() => void) | null = null; onerror: (() => void) | null = null; onpause: (() => void) | null = null; ended = false;
   pause() { this.paused = true; }
   async play() {
     if (does === 'tap') throw Object.assign(new Error('tap'), { name: 'NotAllowedError' });
     if (does === 'broken') { queueMicrotask(() => this.onerror?.()); throw Object.assign(new Error('no source'), { name: 'NotSupportedError' }); }
-    this.paused = false; this.onplaying?.(); setTimeout(() => this.onended?.(), 5);
+    this.paused = false; this.onplaying?.();
+    if (does === 'paused') { does = 'plays'; this.paused = true; setTimeout(() => this.onpause?.(), 5); return; }
+    setTimeout(() => this.onended?.(), 5);
   }
 }
 beforeEach(() => { does = 'plays'; vi.stubGlobal('Audio', FakeAudio); speech.whole = async () => new Blob([new Uint8Array(400)]); });
@@ -23,6 +25,7 @@ afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 describe('the player', () => {
   it('says when a line was heard to its end', async () => { const on = vi.fn(); expect(await new Voice('en', 'meera').play('Hello there.', 1, on)).toBe('ended'); expect(on).toHaveBeenCalledOnce(); });
+  it('goes on with a line that the browser paused as it started, and shows it once', async () => { does = 'paused'; const on = vi.fn(); expect(await new Voice('en', 'meera').play('Hello there.', 1, on)).toBe('ended'); expect(on).toHaveBeenCalledOnce(); });
   it('never calls a line said when no sound came: an empty clip', async () => { does = 'broken'; speech.whole = async () => new Blob([]); await expect(new Voice('en', 'meera').play('Hello there.', 1, () => {})).rejects.toThrow('No sound'); });
   it('nor when the clip breaks off before it begins', async () => { does = 'broken'; speech.whole = async () => { throw new TypeError('terminated'); }; await expect(new Voice('en', 'meera').play('Hello there.', 1, () => {})).rejects.toThrow(); });
   it('does not take a browser that wants a tap for a broken voice', async () => { does = 'tap'; expect(await new Voice('en', 'meera').play('Hello there.', 1, () => {})).toBe('stopped'); });

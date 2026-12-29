@@ -82,6 +82,9 @@ export class Voice {
     this.speed(speed);
     const over = () => { if (this.stopNow !== mine) return; this.stopNow = null; if (this.sounding) done('ended'); else mute(new Error('No sound came.')); };
     this.audio.onended = this.audio.onerror = over;
+    // The browser itself can pause a line just as it starts, for example when the microphone opens. It never ends then, and the teacher would wait for it for ever.
+    let tries = 3;
+    this.audio.onpause = () => { if (this.stopNow === mine && this.audio.paused && !this.audio.ended && this.audio.currentTime < 0.5 && tries-- > 0) this.audio.play().catch(() => {}); };
     // A browser that wants a tap first is not a broken clip.
     const begin = () => this.audio.play().catch((e) => { if (this.stopNow === mine) { if (e?.name === 'NotAllowedError') mine(); else over(); } });
     if (url.startsWith('blob:')) await begin();

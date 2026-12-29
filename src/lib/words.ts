@@ -32,7 +32,7 @@ export function words(lang: string) {
     nth: (n: number, of: number) => fill(t.place, { n, of }),
     /** "page 41" or "notes, page 41", as the server says it. A time stays as it is. */
     where: (at: string) => { const [, name, n] = at.match(/^(?:(.+), )?page (\S+)$/i) ?? []; return !n ? at : name ? fill(t.pageOf, { name, n }) : fill(t.onPage, { n }); },
-    /** The tutor's own two messages. Any other is shown as it came. */
-    told: (message: string) => (message === en.stopped ? t.stopped : message === en.again ? t.again : message),
+    /** The tutor's own messages, and that a lesson failed. Any other is shown as it came. */
+    told: (message: string) => (message === en.stopped ? t.stopped : message === en.again || /^(The lesson could not be (made|written)|Something went wrong)\. Please try again\.$/.test(message) ? t.again : message),
   };
 }
