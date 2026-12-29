@@ -37,7 +37,7 @@ export function begin(system: string, user: string, by: FastModel, warmth = 0.2)
   const run = by === 'sarvam' ? lines({ label: 'fast', system, user, temperature: warmth, maxTokens: 500 }, add) : (async () => {
     let read = 0;
     const take = (t: string, all: boolean) => { const x = t.split('\n'), end = all ? x.length : x.length - 1; for (; read < end; read++) add(x[read]); };
-    take(await claude('fast', system, user, { ...(by === 'haiku' ? { eyes: true, quick: true } : { model: SKETCH }), keep: true, onText: (t) => take(t, false) }), true);
+    take(await claude('fast', system, user, { ...(by === 'haiku' ? { eyes: true, quick: true } : { model: SKETCH, quick: true }), keep: true, onText: (t) => take(t, false) }), true);
   })();
   run.catch((e) => { failed = e; }).finally(() => { over = true; wake(); });
   return { async each(f) { for (let k = 0; ;) { while (k < rows.length) f(rows[k++]); if (failed) throw failed; if (over) return; await new Promise<void>((r) => waiting.add(r)); } } };

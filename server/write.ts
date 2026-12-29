@@ -8,7 +8,7 @@ export const loosen = (s: any): any => Array.isArray(s) ? s.map(loosen)
 /** Lesson writing: Claude first because accuracy matters most here, Sarvam 105B when Claude can't be reached. */
 export async function write<T>(a: Ask, onText?: (soFar: string) => void): Promise<T> {
   if (hasClaude() && process.env.SAMJHAO_WRITER !== 'sarvam') {
-    try { return JSON.parse(await claude(a.label ?? 'write', a.system, a.user, { effort: 'low', schema: loosen(a.schema), onText })) as T; }
+    try { return JSON.parse(await claude(a.label ?? 'write', a.system, a.user, { effort: 'low', schema: loosen(a.schema), onText, alone: true })) as T; }
     catch (e) { if ((e as Error).name === 'BudgetError') throw e; console.error('Claude failed, using Sarvam:', (e as Error).message.slice(0, 200)); }
   }
   return chat<T>(a);

@@ -324,8 +324,8 @@ Then start straight with the explanation: do not announce it again and do not sa
         let read = 0;
         const rows = (t: string, all: boolean) => { const x = t.split('\n'), end = all ? x.length : x.length - 1; for (; read < end; read++) each(x[read]); };
         // The quick model picks comparisons that sound right and are wrong. This one is slower, but it starts while the learner hears what will change.
-        rows(await claude('redo', system(lang), user + again, { model: SKETCH, onText: (t) => rows(t, false) }), true);
-      } else if (n === 2) { if (quiz || !hasClaude() || !['ask', 'steer'].includes(await wanted) || (!how && (await wanted) === 'steer')) break; (await claude('reply', system(lang), user + again, { model: SKETCH })).split('\n').forEach(each); }
+        rows(await claude('redo', system(lang), user + again, { model: SKETCH, quick: true, onText: (t) => rows(t, false) }), true);
+      } else if (n === 2) { if (quiz || !hasClaude() || !['ask', 'steer'].includes(await wanted) || (!how && (await wanted) === 'steer')) break; (await claude('reply', system(lang), user + again, { model: SKETCH, quick: true })).split('\n').forEach(each); }
       else await lines({ label: 'reply', system: system(lang), user: user + again, temperature: 0.2 + n * 0.3 }, each);
       if (!said.length) continue;
       if (quiz && (revealsAnswer(said.map((x) => x.caption).join(' '), quiz.options, quiz.answer) || worksOut(said.map((x) => x.caption).join(' '), quiz.options) || await givesAway(said.map((x) => x.caption).join(' '), quiz, true))) { leaked = true; continue; }

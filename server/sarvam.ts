@@ -15,7 +15,7 @@ export const sarvamKey = () => env('SARVAM_API_KEY');
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** `patience` is how long to wait for a reply to start. Live answers use a short one and try again. */
-async function call(url: string, init: RequestInit, tries = 4, patience = 90_000): Promise<Response> {
+export async function call(url: string, init: RequestInit, tries = 4, patience = 90_000): Promise<Response> {
   let waited = false;
   for (let n = 1; ; n++) {
     let res: Response | undefined, failure: unknown;
@@ -36,7 +36,7 @@ async function call(url: string, init: RequestInit, tries = 4, patience = 90_000
   }
 }
 
-const json = (body: unknown): RequestInit => ({ method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+export const json = (body: unknown): RequestInit => ({ method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 
 export interface Ask { system: string; user: string; schema: object; maxTokens?: number; model?: string; label?: string; temperature?: number }
 
