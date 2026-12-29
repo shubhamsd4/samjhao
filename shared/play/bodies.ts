@@ -25,6 +25,11 @@ import { ANIMALCELL } from './models/animalcell.ts';
 import { BACTERIUM } from './models/bacterium.ts';
 import { PLANTCELL } from './models/plantcell.ts';
 import { MUSCLE } from './models/muscles.ts';
+import { PHOTOSYNTHESIS } from './models/photosynthesis.ts';
+import { SEED } from './models/seed.ts';
+import { WATERCYCLE } from './models/watercycle.ts';
+import { RIVER } from './models/river.ts';
+import { CYCLONE } from './models/cyclone.ts';
 import { FLOWER } from './models/flower.ts';
 import { STATES } from './models/states.ts';
 import { ATOM } from './models/atom.ts';
@@ -63,6 +68,7 @@ export const BODIES: Record<string, Body> = {
   ear: EAR,
   body: BODY,
   brain: BRAIN,
+  cyclone: CYCLONE,
   eye: EYE,
   muscles: MUSCLE,
   daynight: DAYNIGHT,
@@ -91,12 +97,16 @@ export const BODIES: Record<string, Body> = {
   froglife: FROGLIFE,
   frog: FROG,
   honeybee: HONEYBEE,
+  photosynthesis: PHOTOSYNTHESIS,
   flower: FLOWER,
   lens: LENS,
   sound: SOUND,
   gravity: GRAVITY,
   pulley: PULLEY,
+  seed: SEED,
   states: STATES,
+  river: RIVER,
+  watercycle: WATERCYCLE,
   atom: ATOM,
   twocircuits: TWOCIRCUITS,
   circuit: CIRCUIT,

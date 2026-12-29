@@ -8,7 +8,7 @@ const CLIPS: Clip[] = [
 
 export const STATES: Body = {
   id: 'states', near: 1, glow: 0.25, inside: [], view: [0.35, 0.22, 1],
-  words: ['solid liquid', 'solids liquids', 'states matter', 'state matter', 'thos drav', 'thos taral', 'thos dravya', 'padarth avastha', 'padarth avasthayen', 'padarth avasthaen', 'matter particles'],
+  words: ['ice water steam', 'barf paani bhaap', 'barf pani bhaap', 'बर्फ पानी भाप', 'solid liquid', 'solids liquids', 'states matter', 'state matter', 'thos drav', 'thos taral', 'thos dravya', 'padarth avastha', 'padarth avasthayen', 'padarth avasthaen', 'matter particles'],
   stems: ['ठोस द्रव', 'ठोस तरल', 'पदार्थ अवस्था', 'কঠিন তরল', 'পদার্থ অবস্থা', 'பருப்பொரு நிலை', 'திண்ம திரவ', 'திட திரவ', 'திண்ம நீர்ம', 'ఘన ద్రవ', 'పదార్థ స్థితి', 'स्थायू द्रव', 'ઘન પ્રવાહી', 'પદાર્થ અવસ્થા', 'ಘನ ದ್ರವ', 'ವಸ್ತು ಸ್ಥಿತಿ', 'ഖര ദ്രാവക', 'ദ്രവ്യ അവസ്ഥ', 'ਠੋਸ ਤਰਲ', 'ਠੋਸ ਦ੍ਰਵ', 'ਪਦਾਰਥ ਅਵਸਥਾ', 'କଠିନ ତରଳ', 'ପଦାର୍ଥ ଅବସ୍ଥା'],
   not: ['waste'],
   name: 'Thos, drav, gas', ask: 'Barf, paani aur bhaap mein kya farak hai?', file: '/models/states.glb',
