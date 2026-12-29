@@ -5,7 +5,7 @@
 **A teacher you can talk to.**<br>
 Give it a PDF, a YouTube link or any question. It teaches aloud, shows you, and stops the moment you speak.
 
-30 3D models · 12 languages · 5 teachers
+55 3D models · 12 languages · 5 teachers
 
 ### [Try it now](https://samjhao-yzrt.onrender.com)
 
@@ -24,7 +24,7 @@ The teacher works the 3D model while talking: opens it, turns it, slows it down,
 |:---:|:---:|
 | ![A car engine floats apart into its pieces while Meera explains](docs/media/engine.gif) | ![Rao sir turns a 3D motor in slow motion and shows where the push is](docs/media/motor.gif) |
 
-Every model has its part names in all 12 languages. Here are 12 of the 30:
+Every model has its part names in all 12 languages. Here are 12 of the 55:
 
 ![Twelve 3D models: heart, honeybee, Earth, eye, electric motor, bacterium, molecules, solar system, muscles, plant cell, computer and DNA](docs/media/models.jpg)
 
@@ -45,7 +45,7 @@ Click a picture to play the film, about a minute each. The cartoon student has a
 </tr>
 <tr>
 <td valign="top"><a href="https://cdn.jsdelivr.net/gh/shubhamsd4/samjhao@7f00bc6/docs/media/memory.mp4"><img src="docs/media/memory.jpg" alt="Play: the teachers remember what you like"></a><br><b>They remember you</b><br>Tell Dadi you love cricket. Next time, Kabir teaches projectile motion with a six.</td>
-<td valign="top"><a href="https://samjhao-yzrt.onrender.com"><img src="docs/media/lessons.jpg" alt="The page with the ready lessons"></a><br><b>Or start with a ready lesson</b><br>30 of them, sorted by subject and class.</td>
+<td valign="top"><a href="https://samjhao-yzrt.onrender.com"><img src="docs/media/lessons.jpg" alt="The page with the ready lessons"></a><br><b>Or start with a ready lesson</b><br>55 of them, sorted by subject and class.</td>
 </tr>
 </table>
 
