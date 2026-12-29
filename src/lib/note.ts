@@ -1,7 +1,11 @@
+import { api } from './api.ts';
 import { fill, type Screen } from './words.ts';
 import type { Source } from '../../shared/types.ts';
 
 export const RATE = 16000, SHORTEST = 5, LONGEST = 10 * 60;
+/** Up to this many seconds are taken as something said to the chat box, and written down. Anything longer is a voice note. */
+export const SAID = 28;
+const NOTHING = 'Nothing can be heard in that recording. Check your microphone and try again.';
 const MAX_BYTES = 150 * 1024 * 1024;
 export const isAudio = (f: File) => /^audio\//.test(f.type) || /\.(m4a|mp3|wav|ogg|opus|aac|webm|flac)$/i.test(f.name);
 
@@ -33,18 +37,32 @@ const writtenLength = (f: File) => new Promise<number>((done) => {
   a.preload = 'metadata'; a.onloadedmetadata = () => end(a.duration); a.onerror = () => end(NaN); a.src = url;
 });
 
+/** The sound in a file, unless there is nothing to hear in it. */
+async function unpack(f: File, wrong: (seconds: number) => string): Promise<[Float32Array[], number]> {
+  let sound: AudioBuffer;
+  // Decoding in a 16 kHz context also changes the sound to 16 kHz.
+  try { sound = await new OfflineAudioContext(1, 1, RATE).decodeAudioData(await f.arrayBuffer()); } catch { throw new Error('That recording can’t be read. Try an MP3, M4A or WAV file.'); }
+  const why = wrong(sound.duration);
+  if (why) throw new Error(why);
+  const channels = Array.from({ length: sound.numberOfChannels }, (_, i) => sound.getChannelData(i));
+  if (isSilent(channels)) throw new Error(NOTHING);
+  return [channels, sound.sampleRate];
+}
+
 /** Turns any audio file the browser can play into 16 kHz mono 16-bit WAV, which is what the server takes. */
 export async function toWav(f: File): Promise<Blob> {
   const written = await writtenLength(f);
   if (f.size > MAX_BYTES || (Number.isFinite(written) && written > LONGEST)) throw new Error(lengthProblem(Infinity));
-  let sound: AudioBuffer;
-  // Decoding in a 16 kHz context also changes the sound to 16 kHz.
-  try { sound = await new OfflineAudioContext(1, 1, RATE).decodeAudioData(await f.arrayBuffer()); } catch { throw new Error('That recording can’t be read. Try an MP3, M4A or WAV file.'); }
-  const wrong = lengthProblem(sound.duration);
-  if (wrong) throw new Error(wrong);
-  const channels = Array.from({ length: sound.numberOfChannels }, (_, i) => sound.getChannelData(i));
-  if (isSilent(channels)) throw new Error('Nothing can be heard in that recording. Check your microphone and try again.');
-  return new Blob([wavFile(channels, sound.sampleRate)], { type: 'audio/wav' });
+  return new Blob([wavFile(...await unpack(f, lengthProblem))], { type: 'audio/wav' });
+}
+
+/** What was said to the chat box, as text. It is sent as it was recorded, which is small enough for slow internet. Silence isn't sent, because words are sometimes made up for it. */
+export async function written(f: File, lang: string): Promise<string> {
+  if (!f.size) throw new Error(NOTHING);
+  await unpack(f, () => '');
+  const text = await api.dictate(f, lang).catch((e) => { if (e instanceof TypeError || e.name === 'TimeoutError') return api.dictate(f, lang); throw e; });
+  if (!text) throw new Error(NOTHING);
+  return text;
 }
 
 /** "Nani’s 5-minute voice note". The invisible mark keeps "5-minute" on one line. */

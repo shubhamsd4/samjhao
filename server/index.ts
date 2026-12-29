@@ -12,7 +12,7 @@ import { carryOn, going, heard as noted, inLesson, request, told as noteTold, tr
 import { LIMIT, payFor, spent } from './budget.ts';
 import { addressOf } from './address.ts';
 import { free, inviting, left, LOG_IN, take } from './free.ts';
-import { hearRecording, readPdf, readSpeech, startSpeech, sarvamKey } from './sarvam.ts';
+import { dictate, hearRecording, readPdf, readSpeech, startSpeech, sarvamKey } from './sarvam.ts';
 import { readVideo, videoId } from './youtube.ts';
 import { activity } from './home.ts';
 import { describe, isFrame, look, readWork } from './look.ts';
@@ -643,6 +643,13 @@ app.post('/api/lessons/:id/home', async (c) => {
   const l = load(c.req.param('id'));
   if (l.home === undefined) { l.home = null; try { l.home = await activity(l, 0); } catch (e) { l.home = undefined; throw e; } save(l); }
   return c.json(l.home ?? null);
+});
+
+/** Something said to the chat box comes back as text. The sound is not kept. */
+app.post('/api/dictate', bodyLimit({ maxSize: 3_000_000 }), async (c) => {
+  const form = await c.req.formData(), clip = form.get('clip');
+  if (!(clip instanceof File) || !clip.size) throw new Oops('That recording could not be read.');
+  return c.json({ text: await dictate(clip, language(String(form.get('lang') ?? '')).id) });
 });
 
 app.post('/api/speech', async (c) => {

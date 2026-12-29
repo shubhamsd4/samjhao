@@ -21,13 +21,16 @@
 .hero .box:focus-within { border-color: transparent; box-shadow: 0 0 0 2px var(--you), 0 16px 40px rgba(23, 19, 46, .24); }
 .box textarea { display: block; width: 100%; height: 64px; padding: 10px 12px 0; border: 0; outline: 0; background: none; resize: none; font: inherit; font-size: 20px; line-height: 1.35; letter-spacing: -.01em; color: var(--ink); }
 .box textarea::placeholder { color: #65617d; opacity: 1; }
-.box:has(.recorder.on) textarea { visibility: hidden; }
+.box:has(.recorder.on) textarea { pointer-events: none; }
+.box:has(.recorder.on) textarea::placeholder { color: transparent; }
+.box .recorder:has(+ .go) { margin-left: auto; }
+.hero .box .row .recorder + .go { margin-left: 0; }
 .hero .row { gap: 4px; }
 .hero .row > :last-child { margin-left: auto; }
 .hero .box .round { width: 44px; height: 44px; }
 .hero .box :is(.go, .recorder .round) { width: 46px; height: 46px; }
 .hero .box :is(.go, .recorder .round) svg { width: 21px; height: 21px; }
-.hero .recorder:not(.on) .round, .hero .recorder:not(.on) .round:hover { background: var(--you); color: #fff; }
+.hero .recorder:not(.on, :has(+ .go)) .round, .hero .recorder:not(.on, :has(+ .go)) .round:hover { background: var(--you); color: #fff; }
 .hero .with { margin: 0; flex-wrap: nowrap; gap: 0 4px; min-width: 0; }
 .hero :is(.by, select):hover, .hero .by[aria-expanded=true] { background: var(--soft); }
 .hero :is(.by, .with select) { height: 44px; font-size: 15px; }

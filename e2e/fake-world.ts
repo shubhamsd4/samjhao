@@ -110,6 +110,7 @@ globalThis.fetch = (async (input: any, init: any = {}) => {
   if (to.endsWith('/chat/completions')) return sarvam(body);
   if (to.endsWith('/systemone')) return decide(body);
   if (to.endsWith('/text-to-speech/stream')) return new Response(sound);
+  if (to.endsWith('/v2/dictate')) return json({ text: init.body.get('language_code') === 'hi-IN' ? 'Mujhe friction samjhao.' : 'Teach me about friction.', transcript: '', degraded: null, usage: { audio_duration_s: 3 } });
   if (to.endsWith('/translate')) return json({ request_id: 'r', source_language_code: 'en-IN', translated_text: `[${body.target_language_code} ${body.mode}] ${body.input}` });
   if (to.endsWith('/embeddings')) return json({ data: body.input.map((t: string, index: number) => ({ index, embedding: vector(t.replace(/^.*?(query|text): /, '')) })) });
   if (to.endsWith('/job/parse')) return parse(init.body);
