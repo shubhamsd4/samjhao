@@ -319,6 +319,8 @@ export class Tutor {
         // Never between an idea that was only told and the next one, and never after a miss.
         if (this.stepAt(i)?.check !== false && (how === 'first' || how === 'second') && this.stepAt(i + 1)) await this.part(() => this.wonder(how === 'first' ? 'right' : 'confused'));
       }
+      // Not one idea could be written: that is a failure and not the end of a lesson.
+      if (this.state.lesson!.steps.length && this.state.lesson!.steps.every((s) => s?.state === 'dropped')) return this.set({ error: 'The lesson could not be made. Please try again.', mode: 'wait', caption: '' });
       await this.finish();
       return;
     } catch (e) {
