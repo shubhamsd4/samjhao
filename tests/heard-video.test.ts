@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { pieces } from '../server/heard-video.ts';
+import { hearVideo, pieces } from '../server/heard-video.ts';
 import { readVideo } from '../server/youtube.ts';
 
 const key = vi.hoisted(() => ({ value: '' }));
@@ -50,4 +50,15 @@ describe('a video YouTube will not give a server', () => {
     expect(used).toEqual(['gemini-3.5', 'gemini-3.1']);
   });
   it('gets at most six pieces', () => { expect(pieces(60)).toEqual([[0, 60]]); expect(pieces(7200)).toHaveLength(6); expect(pieces(7200).at(-1)![1]).toBe(7200); });
+
+  it('keeps the title when the words take longer than the title may', async () => {
+    key.value = 'k'; const about = Response.json({ title: 'Light' });
+    globalThis.fetch = (async (url: string) => {
+      if (String(url).includes('oembed')) return about;
+      if (String(url).includes('countTokens')) return Response.json({ promptTokensDetails: [{ modality: 'AUDIO', tokenCount: 32 * 60 }] });
+      if (!about.bodyUsed) await about.body!.cancel(); // what its time limit does to an answer nobody has read
+      return Response.json({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: '[{"at":"00:01","text":"Light bends."}]' }] } }] });
+    }) as typeof fetch;
+    expect((await hearVideo('aircAruvnKk')).title).toBe('Light');
+  });
 });
