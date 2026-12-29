@@ -78,4 +78,7 @@
   .own { padding-right: 120px; }
   .own svg { right: -112px; }
 }
-@container (max-width: 370px) { .hero .by > i { display: none; } .hero .with { gap: 0; } .ways .modes button { padding-right: 36px; padding-left: 10px; } .ways .modes svg { right: 6px; bottom: 13px; width: 28px; height: 28px; } }
+/* No room for a long name beside its picture: the picture goes above it. In Telugu and Punjabi the names are longer. */
+@container (max-width: 480px) { .ways .modes:is(:lang(te), :lang(pa)) button { min-height: 66px; padding: 36px 4px 6px; text-align: center; } .ways .modes:is(:lang(te), :lang(pa)) svg { right: calc(50% - 13px); top: 7px; bottom: auto; width: 26px; height: 26px; } }
+@container (max-width: 370px) { .ways .modes button { min-height: 66px; padding: 36px 4px 6px; text-align: center; } .ways .modes svg { right: calc(50% - 13px); top: 7px; bottom: auto; width: 26px; height: 26px; } }
+@container (max-width: 370px) { .hero .by > i { display: none; } .hero .with { gap: 0; } }

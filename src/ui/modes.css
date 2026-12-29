@@ -23,7 +23,7 @@
 .modes.small svg { right: 8px; bottom: 14px; width: 32px; height: 32px; }
 .modes.small small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-.switch { position: relative; }
+.switch { position: relative; flex: none; }
 .switch > button { height: 44px; padding: 0 12px 0 16px; display: flex; align-items: center; gap: 6px; border-radius: 22px; background: color-mix(in srgb, currentColor 9%, transparent); font-size: 15px; font-weight: 600; white-space: nowrap; }
 .switch > button svg { width: 16px; height: 16px; }
 .switch-panel { position: absolute; z-index: 20; right: 0; top: calc(100% + 10px); width: min(420px, 100vw - 24px); padding: 16px; border-radius: 32px; background: #fff; color: var(--ink); box-shadow: 0 24px 64px rgba(23, 19, 46, .24); animation: show .15s; }
@@ -31,3 +31,15 @@
 .switch-panel .mode-means { margin: 14px 8px 0; font-size: 16px; }
 .switch-panel .or-say { margin: 2px 8px 4px; font-size: 15px; line-height: 22px; color: var(--muted); }
 .switch-panel :focus-visible { outline-color: var(--you); }
+/* On a phone the button isn't at the edge, so the panel keeps to the screen and not to the button. */
+@media (max-width: 600px) { .switch-panel { position: fixed; left: 12px; right: 12px; top: 64px; width: auto; } }
+/* No room for a long name beside its picture: the picture goes above it. In Telugu and Punjabi the names are longer. */
+@media (max-width: 370px) {
+  .modes.small button { min-height: 74px; padding: 40px 4px 8px; text-align: center; }
+  .modes.small svg { right: calc(50% - 14px); top: 9px; bottom: auto; width: 28px; height: 28px; }
+  .live > header, .live > header .head-end { gap: 10px; }
+}
+@media (max-width: 480px) {
+  .modes.small:is(:lang(te), :lang(pa)) button { min-height: 74px; padding: 40px 4px 8px; text-align: center; }
+  .modes.small:is(:lang(te), :lang(pa)) svg { right: calc(50% - 14px); top: 9px; bottom: auto; width: 28px; height: 28px; }
+}

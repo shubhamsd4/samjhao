@@ -192,7 +192,7 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .live.film { --bg: var(--ink); --fg: #fff; --quiet: #c9c5df; }
 .live.page { --bg: #dfe1f2; }
 .live > header { flex: none; min-height: 56px; padding: 8px var(--side); display: flex; justify-content: space-between; align-items: center; gap: 24px; font-size: 14px; line-height: 20px; }
-.live > header div:first-child { align-items: center; display: flex; gap: 12px; font-weight: 500; min-width: 0; }
+.live > header > div:first-child { align-items: center; display: flex; gap: 12px; font-weight: 500; min-width: 0; }
 .live > header .menu { width: 40px; height: 40px; margin-left: -8px; background: none; }
 .live > header .menu:hover { background: color-mix(in srgb, currentColor 9%, transparent); }
 .live > header .menu svg { width: 22px; height: 22px; }
@@ -200,7 +200,7 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 .live > header .head-end { flex: none; display: flex; align-items: center; gap: 16px; }
 .live > header .myself { height: 44px; padding: 0 12px; border-radius: 22px; font-size: 14px; font-weight: 600; white-space: nowrap; }
 .live > header .myself:hover { background: color-mix(in srgb, currentColor 9%, transparent); }
-.live > header div:first-child span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.live > header > div:first-child span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .origin span { white-space: nowrap; }
 .origin { display: flex; align-items: center; gap: 8px; text-align: right; }
 .origin svg { flex: none; width: 17px; height: 22px; }
@@ -440,7 +440,7 @@ button.big { height: 44px; padding: 0 20px; border-radius: 22px; background: var
 .live > header .place { flex: none; }
 @media (max-width: 600px) {
   /* The title is in the side bar, so the place and the source get the room. */
-  .live > header div:first-child span:not(.place) { display: none; }
+  .live > header > div:first-child span:not(.place) { display: none; }
   .live > header > div:first-child { flex: none; }
 }
 

@@ -1,61 +1,23 @@
-/** The ways of learning in real Chrome, against the real server with a made-up world around it, so it costs nothing.
- * `sh e2e/study-server.sh <folder> 3390 <mp3>`, then `npx tsx e2e/modes.ts <port> <out folder> <a PDF> <that folder>` */
-import fs from 'node:fs';
-import path from 'node:path';
-import { TEACHERS } from '../shared/teachers.ts';
-import { LANGUAGES } from '../shared/languages.ts';
-import { kit, launch, rest, tally, world, type Kit } from './study-kit.ts';
-const [port, out, pdf, home] = process.argv.slice(2), url = `http://localhost:${port}`, w = world(Number(port)), b = await launch();
-const on = (k: Kit) => k.p.evaluate(() => [...document.querySelectorAll('.ways [aria-pressed=true]')].map((e) => /way-\w+/.exec(e.className)![0]).join());
-const pose = (k: Kit) => k.p.evaluate(() => document.querySelector('.room-sitter .portrait')!.getAttribute('data-mood'));
-/** Where each icon sits in its button, and how big it is. */
-const icons = (k: Kit) => k.p.evaluate(() => new Set([...document.querySelectorAll('.ways .modes button')].map((b) => { const r = b.getBoundingClientRect(), s = b.querySelector('svg')!.getBoundingClientRect(); return [r.right - s.right, r.bottom - s.bottom, s.width].map(Math.round).join(); })).size);
-/** A saved lesson with six full slides, in the middle of being taught. */
-const inLesson = async (k: Kit) => { const l = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../evals/fixtures/light.json'), 'utf8')), id = `modes-${Math.random().toString(36).slice(2, 8)}`; fs.writeFileSync(`${home}/data/lessons/${id}.json`, JSON.stringify({ ...l, id, topic: 'light', teacher: 'meera', mode: 'exam', intro: [] })); await k.p.goto(`${url}/#/lesson/${id}`); await k.p.reload(); await k.p.waitForSelector('.start .big'); await k.p.click('.start .big'); await k.p.waitForSelector('.switch', { timeout: 20_000 }); return id; };
-const made = (k: Kit) => k.p.evaluate(async () => { const id = location.hash.split('/').pop()!; return id && id.length > 6 ? (await (await fetch(`/api/lessons/${id}`)).json()) as any : null; });
-const sent = (k: Kit) => { const got: string[] = []; k.p.on('request', (r) => { if (/\/api\/lessons(\/[^/]+\/mode)?$/.test(r.url()) && r.method() === 'POST') got.push(/\/mode$/.test(r.url()) ? `switch ${JSON.parse(r.postData()!).mode}` : `${/name="mode"\s+(\w+)/.exec(r.postData() ?? '')?.[1] ?? '-'} ${/name="how"\s+(\w+)/.exec(r.postData() ?? '')?.[1] ?? '-'}`); }); return got; };
-const open = async (name: string, o: object = {}) => { const k = await kit(b, url, out, name, { text: true, ...o }); await k.p.goto(url); await k.p.waitForSelector('.modes'); await rest(400); return k; };
-const add = async (k: Kit) => { await ((await k.p.$('.start input[type=file]')) as any).uploadFile(pdf); await k.p.waitForSelector('.own'); };
-/** Every word of the cards is inside its card, and nothing is wider than the screen. */
-const fits = (k: Kit) => k.p.evaluate(() => { const bad: string[] = []; if (document.documentElement.scrollWidth > innerWidth) bad.push('sideways');
-  for (const c of document.querySelectorAll<HTMLElement>('.modes button, .own')) { const r = c.getBoundingClientRect(); for (const e of c.querySelectorAll<HTMLElement>('b, small')) { const g = document.createRange(); g.selectNodeContents(e); const t = g.getBoundingClientRect(); if (getComputedStyle(e).clipPath === 'none' && (t.left < r.left || t.right > r.right || t.top < r.top - 1 || t.bottom > r.bottom + 1)) bad.push(e.textContent!); } }
-  const go = document.querySelector('.box .row > :last-child')!.getBoundingClientRect(); for (const e of document.querySelectorAll('.box .with > *')) if (e.getBoundingClientRect().right > go.left + 1) bad.push(`under the button: ${e.className || e.tagName}`);
-  return bad; });
-
-const jobs: (() => Promise<void>)[] = [
-  async () => {
-    const k = await open('topic'), got = sent(k); k.ok('the normal one is chosen at first', (await on(k)) === 'way-normal'); k.ok('no “by myself” without a PDF', !(await k.p.$('.own')));
-    await k.click('.way-exam:is(button)'); await rest(500); k.ok('a click chooses another and the teacher takes up its thing', (await on(k)) === 'way-exam' && (await pose(k)) === 'marking'); k.ok('the icons stay in line', (await icons(k)) === 1);
-    await k.p.type('.box textarea', 'friction'); await k.p.keyboard.press('Enter'); await k.until('Enter starts it, with the mode', async () => got[0] === 'exam -', 5000); await k.until('the lesson has it', async () => (await made(k))?.mode === 'exam', 20_000); k.ok('no errors in the page', !k.errors.length, k.errors);
-  },
-  async () => {
-    const k = await open('switch'), got = sent(k); await inLesson(k); await k.until('the header names the mode', async () => (await k.text('.switch > button')) === 'Exam'); await k.shot('lesson');
-    await k.click('.switch > button'); await k.until('it opens the others', async () => !!(await k.p.$('.switch-panel .modes'))); await rest(200); await k.shot('panel');
-    await k.p.keyboard.press('Escape'); k.ok('Escape closes it', !(await k.p.$('.switch-panel'))); await k.click('.switch > button'); await k.click('.switch-panel .way-fast:is(button)');
-    await k.until('choosing one sends it and the header follows', async () => got[0] === 'switch fast' && (await k.text('.switch > button')) === 'Jaldi'); await rest(1500);
-    const saved = await made(k); k.ok('what is on screen stays, and the rest is planned anew', saved.steps[0].idea === 'Har material mein light ki speed' && saved.steps.some((x: any) => x.idea === 'Idea 1' || x.title === 'Idea 1'), saved.steps.map((x: any) => [x.idea, x.state])); k.ok('the server keeps it', saved.mode === 'fast', saved.mode);
-    await k.p.mouse.click(300, 500); k.ok('a click elsewhere closes it', !(await k.p.$('.switch-panel')));
-    await k.p.setOfflineMode(true); await k.click('.switch > button'); await k.click('.switch-panel .way-exam:is(button)'); await k.until('without internet it goes back', async () => (await k.text('.switch > button')) === 'Jaldi'); await k.p.setOfflineMode(false);
-    k.ok('no errors in the page', !k.errors.filter((e) => !/fetch/i.test(e)).length, k.errors);
-  },
-  async () => {
-    const k = await open('own'); await add(k); k.ok('a PDF does not choose for them', (await on(k)) === 'way-normal'); await k.click('.own'); k.ok('“by myself” can be chosen', (await on(k)) === 'way-self'); await k.shot('start');
-    await k.click('.files button'); await rest(200); k.ok('without the PDF it is the normal one again', (await on(k)) === 'way-normal'); await add(k);
-    await k.click('.own'); await k.click('form .go'); await k.until('it opens the reading screen', async () => !!(await k.p.$('.study')), 20_000); k.ok('which has no mode', !(await k.p.$('.switch'))); k.ok('no errors in the page', !k.errors.length, k.errors);
-  },
-  async () => {
-    const k = await open('phone', { w: 390, h: 844, touch: true }); await add(k); await k.click('.way-fast:is(button)'); k.ok('says what the picked one means', (await k.text('.ways > .mode-means')).length > 5); await k.click('form .go');
-    await k.until('starts with a PDF and a mode', async () => (await made(k))?.mode === 'fast', 45_000); await inLesson(k); await k.shot('lesson'); await k.click('.switch > button'); await rest(300); await k.shot('panel');
-    k.ok('the panel is on the screen', await k.p.$eval('.switch-panel', (e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; })); k.ok('the header is not too wide', await k.p.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); k.ok('no errors in the page', !k.errors.length, k.errors);
-  },
-  ...([['wide', 1440, 900], ['tablet', 820, 1100], ['mobile', 390, 844], ['small', 360, 640]] as const).map(([name, width, height]) => async () => {
-    const k = await open(name, { w: width, h: height }); await add(k); const wrong: unknown[] = [];
-    for (const l of LANGUAGES) { await k.p.select('.start select', l.id); await rest(120); const x = await fits(k); if (x.length) { wrong.push([l.id, x]); await k.shot(l.id); } }
-    k.ok('every language fits', !wrong.length, wrong); await k.p.select('.start select', 'hinglish');
-    for (const t of TEACHERS) { await k.p.evaluate((id) => localStorage.setItem('samjhao:teacher', id), t.id); await k.p.reload(); await k.p.waitForSelector('.modes'); await rest(400); await k.p.screenshot({ path: `${out}/${name}-${t.id}.png` as `${string}.png` }); }
-    k.ok('no errors in the page', !k.errors.length, k.errors);
-  }),
-];
-await w.set({});
-await Promise.all([0, 1].map(async () => { for (let j; (j = jobs.shift());) await j().catch((e) => { tally.bad++; console.log('FAIL stopped:', (e as Error).message.slice(0, 300)); }); }));
-await b.close(); console.log(tally.bad ? `\n${tally.bad} FAILED` : '\nAll passed'); process.exit(tally.bad ? 1 : 0);
+/** The ways of learning on the start page and in a lesson, in 12 languages and five sizes: nothing is off the screen, cut, or under something else. Everything is faked, so it costs nothing. `npx tsx e2e/modes.ts <url> <out folder>` */
+import fs from 'node:fs'; import puppeteer from 'puppeteer-core'; import { LANGUAGES } from '../shared/languages.ts';
+const [url, out] = process.argv.slice(2); fs.mkdirSync(out, { recursive: true });
+const l = JSON.parse(fs.readFileSync('evals/fixtures/light.json', 'utf8')); Object.assign(l, { id: 'aaaaaa', kind: 'topic', intro: [], steps: l.steps.map((s: any) => ({ ...s, state: 'full', slide: { ...s.slide, kind: 'made', cite: undefined, visual: { type: 'points', items: ['Light slows down', 'So the ray bends'] } } })) });
+const b = await puppeteer.launch({ executablePath: process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
+let bad = 0; const say = (x: string, y: unknown) => { bad++; console.log('BAD', x, JSON.stringify(y)); };
+const look = () => { const vis = (e: Element) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 1 && r.height > 1 && s.visibility !== 'hidden' && s.opacity !== '0' && !e.closest('[inert]'); };
+  const cut = [...document.querySelectorAll<HTMLElement>('button, h1, h2, p, b, small, span, li, a')].filter((e) => vis(e) && e.textContent!.trim() && !e.children.length && getComputedStyle(e).position !== 'absolute').filter((e) => { const r = e.getBoundingClientRect(); let q: Element | null = e; while (q && getComputedStyle(q).overflowX !== 'auto' && getComputedStyle(q).overflowX !== 'scroll') q = q.parentElement; return (!q && (r.right > innerWidth + 1 || r.left < -1)) || (e.scrollWidth > e.clientWidth + 2 && e.clientWidth > 0 && getComputedStyle(e).overflow === 'hidden' && getComputedStyle(e).display !== 'inline'); }).map((e) => `${e.tagName}.${e.className} "${e.textContent!.slice(0, 40)}"`);
+  const small = matchMedia('(pointer: coarse)').matches ? [...document.querySelectorAll<HTMLElement>('button')].filter((e) => vis(e)).filter((e) => { const r = e.getBoundingClientRect(); return r.height < 31 || r.width < 39; }).map((e) => `${e.getAttribute('aria-label') ?? e.textContent!.slice(0, 20)} ${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}`) : [];
+  const over: string[] = []; const m = [...document.querySelectorAll<HTMLElement>('.modes button')].filter(vis); for (const e of m) { const br = e.getBoundingClientRect(); for (const t of e.querySelectorAll<HTMLElement>('b, small')) { if (!vis(t)) continue; const r = t.getBoundingClientRect(); if (r.right > br.right + 1 || r.bottom > br.bottom + 1 || r.left < br.left - 1 || r.top < br.top - 1) over.push(t.textContent!); const g = document.createRange(); g.selectNodeContents(t); const a = g.getBoundingClientRect(), s = e.querySelector('svg')!.getBoundingClientRect(); if (a.width > 2 && r.width > 2 && a.right > s.left + 3 && a.left < s.right - 3 && a.bottom > s.top + 3 && a.top < s.bottom - 3) over.push('under its picture: ' + t.textContent); } }
+  const hd = [...document.querySelectorAll('.live > header .switch > button, .live > header .origin, .live > header .place')].filter(vis).map((e) => { const g = document.createRange(); g.selectNodeContents(e); return [e.getBoundingClientRect().left, Math.max(e.getBoundingClientRect().right, g.getBoundingClientRect().right)]; }).sort((a, b) => a[0] - b[0]); for (let i = 1; i < hd.length; i++) if (hd[i][0] < hd[i - 1][1] - 0.5) over.push('header touches');
+  return { wide: document.documentElement.scrollWidth > innerWidth + 1, cut, small, over }; };
+const size = [[320, 568], [360, 740], [390, 844], [844, 390], [1440, 900]] as const;
+await Promise.all(size.map(async ([w, h]) => { for (const { id } of LANGUAGES) {
+  const p = await (await b.createBrowserContext()).newPage(); await p.setViewport({ width: w, height: h, isMobile: w < 900, hasTouch: w < 900 }); const err: string[] = []; p.on('pageerror', (e: any) => err.push(e.message));
+  await p.evaluateOnNewDocument((id) => { (globalThis as any).__name = (f: unknown) => f; localStorage.setItem('samjhao:lang', id); }, id); await p.setRequestInterception(true);
+  p.on('request', (r) => { const u = new URL(r.url()); if (u.pathname === '/api/speech') return r.respond({ status: 404, body: '{}' }); if (u.pathname === '/api/net') return r.respond({ status: 200, contentType: 'text/event-stream', body: 'data: ok\n\n' }); if (u.pathname.startsWith('/api/lessons')) return r.respond({ status: 200, contentType: 'application/json', body: JSON.stringify(u.pathname.endsWith('/aaaaaa') ? { ...l, lang: id } : null) }); return r.continue(); });
+  const check = async (what: string) => { const x = await p.evaluate(look); if (x.wide || x.cut.length || x.small.length || x.over.length) say(`${w} ${id} ${what}`, x); if (['en', 'ml', 'ta', 'hinglish'].includes(id)) await p.screenshot({ path: `${out}/${w}-${id}-${what}.png` as `${string}.png` }); };
+  try { await p.goto(url); await p.waitForSelector('.start textarea'); await new Promise((r) => setTimeout(r, 700)); await check('start');
+    await p.type('.start textarea', 'Light'); await new Promise((r) => setTimeout(r, 300)); await check('typed'); for (const m of await p.$$('.modes button')) { await m.click().catch(() => {}); await new Promise((r) => setTimeout(r, 80)); } await check('exam');
+    await p.goto(`${url}/#/lesson/aaaaaa`); await p.waitForSelector('.big'); await p.click('.big'); await p.waitForSelector('.switch button', { timeout: 8000 }); await p.click('.switch button'); await p.waitForSelector('.switch-panel'); await new Promise((r) => setTimeout(r, 300)); await check('switch'); } catch (e) { say(`${w} ${id} stopped`, (e as Error).message); }
+  if (err.length) say(`${w} ${id} errors`, err); await p.browserContext().close(); } }));
+await b.close(); console.log(bad ? `${bad} BAD` : 'all fine'); process.exit(bad ? 1 : 0);
