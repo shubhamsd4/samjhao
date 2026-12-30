@@ -12,9 +12,9 @@ const said = Object.fromEntries(SAY.map((k) => [k, line(`<${k}>`)])) as Record<S
 interface Over extends Partial<StudyApi> { text?: boolean; video?: boolean; kept?: Kept; pages?: number; camera?: boolean; hold?: boolean }
 function make(over: Over = {}) {
   vi.useFakeTimers();
-  const voice = new FakeVoice(), asked: { heard: string; spot: any; typed: boolean }[] = [], went: [string, boolean][] = [], had: string[][] = [], mem = { it: over.kept ?? null as Kept | null };
+  const voice = new FakeVoice(), asked: { heard: string; spot: any; typed: boolean }[] = [], went: [string, boolean][] = [], did: string[] = [], had: string[][] = [], mem = { it: over.kept ?? null as Kept | null };
   const api: StudyApi = {
-    sayings: async () => said, practised: (_i, x, r) => { went.push([x.id, r]); }, draw: async (_i, _s, each) => { each('<svg/>'); }, translate: async (_i, l) => line(`T:${l}`), asksLevel: async () => false, saysLevel: async () => true, frame: async () => 'Three cards: Prompt, Context, Harness.',
+    sayings: async () => said, practised: (_i, x, r) => { went.push([x.id, r]); }, did: (_i, x) => { did.push(x); }, draw: async (_i, _s, each) => { each('<svg/>'); }, translate: async (_i, l) => line(`T:${l}`), asksLevel: async () => false, saysLevel: async () => true, frame: async () => 'Three cards: Prompt, Context, Harness.',
     ask: async (_i, heard, spot, _h, typed, each) => { asked.push({ heard, spot, typed }); await new Promise((r) => setTimeout(r, 300)); each({ part: 'cite', cite }); each({ part: 'line', line: line(`ANSWER ${heard}`) }); each({ part: 'line', line: line('second') }); each({ part: 'end' }); },
     practice: async (_i, a) => { had.push(a.had); await new Promise((r) => setTimeout(r, 500)); return Array.from({ length: a.n }, (_, i) => item(i, a.kind === 'quiz')); }, mark: async (_i, _x, h) => { await new Promise((r) => setTimeout(r, 200)); return { right: h === 'good', line: line(h === 'good' ? '<right>' : '<wrong>') }; }, ...over,
   };
@@ -25,7 +25,7 @@ function make(over: Over = {}) {
   if (!over.hold) s.open(lesson(over.video ? 'video' : 'pdf'));
   const say = async (t: string) => { s.onStart(); s.onPartial(t); await tick(100); s.onFinal(t); await tick(0); };
   const watch = async (sec: number, on = true) => { s.watches(sec, 600, on); playing = on; await tick(0); };
-  return { s, voice, asked, went, had, player, say, watch, mem, isPlaying: () => playing };
+  return { s, voice, asked, went, did, had, player, say, watch, mem, isPlaying: () => playing };
 }
 const pick = (n = 1) => ({ page: 2, text: `line ${n}`, from: n, to: n, boxes: [] });
 afterEach(() => { vi.useRealTimers(); });
@@ -69,6 +69,19 @@ describe('reading by oneself', () => {
     await tick(500); s.type('Tamil mein samjhao'); await tick(1000); expect(s.state.lesson?.lang).toBe('ta'); expect(s.sayOf('wrong')?.say).toBe('<தவறு>'); expect(n).toBe(2);
   });
   it('shows what was saved', async () => { const { s } = make({ text: true, ask: async (_i, _h, _s, _k, _t, each) => { each({ part: 'saved', id: 1, fact: 'Exam on Friday' }); each({ part: 'line', line: line('ok') }); each({ part: 'end' }); } }); await tick(500); s.type('yaad rakhna'); await tick(100); expect(s.state.saved).toBe('Exam on Friday'); s.type('thanks a lot for that'); expect(s.state.saved).toBe(''); });
+});
+
+describe('what is kept for the owner', () => {
+  it('keeps the teacher’s own offers and a yes to one, but not a yes to something else', async () => {
+    const { s, say, did } = make(); await tick(3000); s.choose(pick()); await tick(2500); await say('haan'); await tick(3000); expect(did).toEqual([]);
+    s.clear(); await tick(PATIENCE.stuck * 1000 + 3000); expect(did).toEqual(['stuck']); await say('haan'); await tick(500); expect(did).toEqual(['stuck', 'yes']);
+  });
+  it('keeps no yes when the offer is not taken', async () => { const { s, say, did } = make(); await tick(3000 + PATIENCE.stuck * 1000 + 2000); expect(did).toEqual(['stuck']); await say('nahi'); await tick(500); s.sees(2); expect(did).toEqual(['stuck']); });
+  it('keeps a quiz, cards and a translation once they are there', async () => {
+    const { s, did } = make({ text: true }); await tick(500); s.start('quiz'); expect(did).toEqual([]); await tick(1000); s.start('cards'); await tick(1000); s.clear(); s.choose(pick()); s.suggest('translate', 'Translate'); await tick(500);
+    expect(did).toEqual(['quiz', 'cards', 'translate']);
+  });
+  it('keeps no quiz that could not be made', async () => { const { s, did } = make({ text: true, practice: async () => [] }); await tick(500); s.start('quiz'); await tick(1000); expect(did).toEqual([]); });
 });
 
 describe('the quiz and the cards', () => {

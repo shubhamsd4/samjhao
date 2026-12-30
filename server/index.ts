@@ -303,6 +303,7 @@ app.post('/api/lessons', bodyLimit({ maxSize: MAX_ALL + 100_000, onError: (c) =>
       // It was made anew for what they said about themselves. That one is sent to them where they said it.
       if (lesson.steps !== plan) return;
       save(lesson);
+      if (old?.self) jot(old.id, '(study)', 'teach');
       tell({ type: 'ready', lesson });
     } catch (e) {
       const err = e as Error;

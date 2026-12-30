@@ -10,6 +10,7 @@ import { userOf } from './login.ts';
 import { memory } from './memory.ts';
 import type { Dash, End, How, Person, Said, Taken } from '../shared/dash.ts';
 import type { Outcome } from '../shared/student.ts';
+import type { Did } from '../shared/study.ts';
 import type { Lesson } from '../shared/types.ts';
 
 const list = (name: string) => env(name).toLowerCase().split(',').map((x) => x.trim()).filter(Boolean);
@@ -31,7 +32,9 @@ export function talk(turns: Turn[]): Turn[] {
 }
 const byThem = (t: Turn) => !t.heard.startsWith('(');
 const NOTES: Record<string, string> = { answering: 'Got no full reply', failed: 'The reply failed', next: 'Moved on to the next idea', 'carry on': 'Carried on', pause: 'Paused', resume: 'Carried on', repeat: 'Heard it again', filler: 'The teacher kept listening', 'kept talking': 'The teacher kept talking', stop: 'Stopped' };
+const STUDY: Record<Did, string> = { quiz: 'Started a quiz', cards: 'Started flashcards', translate: 'Had a line translated', stuck: 'The teacher offered to explain a line', fast: 'The teacher offered a quiz', yes: 'They said yes', teach: 'Let the teacher take over' };
 export const conversation = (turns: Turn[]): Said[] => talk(turns).flatMap((t): Said[] => {
+  if (t.heard === '(study)') return STUDY[t.did as Did] ? [{ at: t.at, who: 'note', text: STUDY[t.did as Did] }] : [];
   // The camera's note starts with how they seemed, which is only a guess.
   if (!byThem(t)) { const said = t.heard === '(camera)' ? t.did.replace(/^[^:]*:\s*/, '') : t.did; return said ? [{ at: t.at, who: 'teacher', text: said }] : []; }
   const answer = t.did.match(/^answered:\s*([\s\S]+)/)?.[1];
@@ -111,8 +114,9 @@ export async function dash(): Promise<Dash> {
     const last = l.steps.findLastIndex((s) => outcome.has(s.id)), n = Math.max(v?.n ?? 0, row?.n ?? 0), of = v?.of ?? row?.of, got = Math.max(n, last + 1, minutes > 0 ? 1 : 0);
     const ideas = l.self ? mine.map((i) => ({ text: i.idea, how: i.outcome as How })) : l.steps.map((s, i) => ({ text: s.idea, how: outcome.get(s.id) ?? (s.known ? 'known' as const : i < got ? 'asked' as const : 'later' as const) }));
     const spoke = said.filter(byThem).length, end = said.at(-1), done = !!v?.done || !!row?.done || (l.self ? !!of && n >= of : l.steps.length > 0 && last === l.steps.length - 1);
-    const how: End = done ? 'end' : !minutes && !said.length ? 'none' : l.self ? 'part' : !end || !byThem(end) ? 'quiet' : ['answering', 'failed'].includes(end.did) ? 'cut' : 'talk';
-    return { id: l.id, who: who(l).slice(0, 40), at, last: Math.max(at, v?.last ?? 0, ...times), minutes, title: l.title, ...(l.topic && l.topic !== l.title ? { typed: l.topic } : {}), kind: l.kind, ...(l.self ? { self: true as const } : {}), lang: l.lang, teacher: l.teacher, level: l.pitch?.level, age: l.pitch?.age, spoke, end: how, ideas, ...(l.self && n && of ? { n, of } : {}) };
+    const did = (...x: Did[]) => said.filter((t) => t.heard === '(study)' && x.includes(t.did as Did)).length;
+    const how: End = done ? 'end' : l.self && did('teach') ? 'taught' : !minutes && !said.length ? 'none' : l.self ? 'part' : !end || !byThem(end) ? 'quiet' : ['answering', 'failed'].includes(end.did) ? 'cut' : 'talk';
+    return { id: l.id, who: who(l).slice(0, 40), at, last: Math.max(at, v?.last ?? 0, ...times), minutes, title: l.title, ...(l.topic && l.topic !== l.title ? { typed: l.topic } : {}), kind: l.kind, ...(l.self ? { self: true as const } : {}), lang: l.lang, teacher: l.teacher, level: l.pitch?.level, age: l.pitch?.age, spoke, end: how, ideas, ...(l.self && n && of ? { n, of } : {}), ...(l.self ? { study: { offered: did('stuck', 'fast'), took: did('yes'), quizzes: did('quiz'), cards: did('cards'), translated: did('translate') } } : {}) };
   });
 
   // The owner, and whoever they name: an email, or one lesson of a guest.

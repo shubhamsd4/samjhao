@@ -3,7 +3,7 @@ import type { Cue, CueAsk } from '../../shared/cues.ts';
 import type { TeacherId } from '../../shared/teachers.ts';
 import { snapshots, type Guessed } from './sketch.ts';
 import { student, type Known } from './student.ts';
-import type { AskPart, Item, Marked, PracticeAsk, Say, Spot, Turn } from '../../shared/study.ts';
+import type { Did, AskPart, Item, Marked, PracticeAsk, Say, Spot, Turn } from '../../shared/study.ts';
 import type { Level, Skill } from '../../shared/level.ts';
 import type { AskAt, FactType, Note, Outcome, Tried } from '../../shared/student.ts';
 import type { Activity, Care, CheckPart, Glance, GlanceAsk, Judged, Learner, Lesson, Line, Look, LookAsk, Photo, Progress, ReplyPart } from '../../shared/types.ts';
@@ -71,6 +71,7 @@ export const api = {
   practice: async (id: string, a: PracticeAsk, signal: AbortSignal) => ((await (await check(await fetch(`/api/lessons/${id}/practice`, { ...post(a), signal }))).json()) as { items: Item[] }).items,
   mark: async (id: string, i: Item, heard: string) => (await check(await fetch(`/api/lessons/${id}/mark`, post({ heard, ask: i.ask.caption, back: i.back.caption, quote: i.cite.quote })))).json() as Promise<Marked>,
   practised: (id: string, i: Item, right: boolean) => { fetch(`/api/lessons/${id}/practised`, post({ ask: i.ask.caption, idea: i.idea, right })).catch(() => {}); },
+  did: (id: string, what: Did) => { fetch(`/api/lessons/${id}/did`, post({ what })).catch(() => {}); },
   asksLevel: async (id: string) => ((await (await check(await fetch(`/api/lessons/${id}/level`, { headers: me() }))).json()) as { ask: boolean }).ask,
   saysLevel: async (id: string, x: { level: Level } | { asked: string; heard: string }) => ((await (await check(await fetch(`/api/lessons/${id}/level`, post(x)))).json()) as { told: boolean }).told,
   frame: async (id: string, frame: string) => ((await (await check(await fetch(`/api/lessons/${id}/frame`, post({ frame })))).json()) as { text: string }).text,

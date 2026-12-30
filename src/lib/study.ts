@@ -1,5 +1,5 @@
 import type { Box, Cite, Lesson, Line, Look, MadeSlide, Photo, Why } from '../../shared/types.ts';
-import type { AskPart, Item, Kind, Marked, PracticeAsk, Say, Scope, Spot, Turn } from '../../shared/study.ts';
+import type { AskPart, Did, Item, Kind, Marked, PracticeAsk, Say, Scope, Spot, Turn } from '../../shared/study.ts';
 import type { HelpFor } from '../../shared/help.ts';
 import type { Lang } from '../../shared/languages.ts';
 import type { Level } from '../../shared/level.ts';
@@ -52,6 +52,8 @@ export interface StudyApi {
   practice(id: string, a: PracticeAsk, signal: AbortSignal): Promise<Item[]>;
   mark(id: string, i: Item, heard: string): Promise<Marked>;
   practised(id: string, i: Item, right: boolean): void;
+  /** Keeps that this happened. */
+  did(id: string, what: Did): void;
   translate(id: string, line: string): Promise<Line>;
   /** Whether she should ask how much they know. */
   asksLevel(id: string): Promise<boolean>;
@@ -288,6 +290,7 @@ export class Study {
   private quietly() { this.set({ mode: 'quiet', heard: '', caption: '' }); this.rested(); }
   private accept(offer: Offer, said: string) {
     this.set({ offer: null });
+    if (offer === 'stuck' || offer === 'fast') this.api.did(this.id, 'yes');
     if (offer === 'camera') { this.onCamera(); return this.quietly(); }
     if (offer === 'fast') return this.start('quiz', 'page');
     void this.ask(offer === 'stuck' ? PROMPTS.stuck : PROMPTS.line, false, said);
@@ -345,6 +348,7 @@ export class Study {
     try {
       const l = await this.api.translate(this.id, line.text);
       if (this.asking !== mine) return;
+      this.api.did(this.id, 'translate');
       this.asking = null; this.answerLine(l); this.remember(label || 'Translate this line.', [l]);
       if (this.state.text) this.finish();
     } catch { if (this.asking === mine) { this.asking = null; this.failed(); } }
@@ -478,6 +482,7 @@ export class Study {
       this.asking = null;
       const items = [...old, ...fresh];
       if (!items.length) { this.set({ practice: { ...p, at: 'empty' } }); return this.words('none'); }
+      this.api.did(this.id, kind);
       this.had = [...this.had, ...fresh.map((x) => x.ask.caption)];
       this.set({ practice: { ...p, items, at: 'ask', picks: items.map(() => null), right: items.map(() => undefined) } });
       this.question();
@@ -574,7 +579,7 @@ export class Study {
   private hadCamera = false;
   /** What she offered by herself is over when they turn the page or say nothing to it. A "yes" much later means something else. */
   private expire(turned = false) { const o = this.state.offer; if ((o === 'stuck' || o === 'fast' || o === 'camera' || o === 'level') && (turned || (this.state.mode === 'quiet' && this.now() - this.offeredAt > 40))) { if (turned) this.hush(); this.set({ offer: null, caption: '', ...(this.state.mode === 'speak' ? { mode: 'quiet' as const } : {}) }); } }
-  private nudge(k: Say, offer: Offer | null = null) { this.lastNudge = this.now(); this.words(k, offer); }
+  private nudge(k: Say, offer: Offer | null = null) { this.lastNudge = this.now(); if (this.say_[k] && (k === 'stuck' || k === 'fast')) this.api.did(this.id, k); this.words(k, offer); }
 
   /** What the camera told her. False when this isn't the moment for it. */
   noticed(why: Why, look?: Look): boolean {

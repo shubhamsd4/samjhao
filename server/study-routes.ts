@@ -13,7 +13,7 @@ import { ask, inTheirs, mark, practice, sayings, readFrame } from './study.ts';
 import { isFrame } from './look.ts';
 import { heard as noted, told } from './smith.ts';
 import { jot } from './jot.ts';
-import { LONGEST, SCOPES, type AskPart, type Spot } from '../shared/study.ts';
+import { DID, LONGEST, SCOPES, type AskPart, type Spot } from '../shared/study.ts';
 import { LEVELS } from '../shared/level.ts';
 import type { Lesson, MadeSlide } from '../shared/types.ts';
 
@@ -90,6 +90,12 @@ export function studyRoutes(app: Hono, { load, save, studentOf, show, oops }: Se
     const l = lesson(c), b = await c.req.json<any>(), who = studentOf(c), idea = text(b.ask, 200);
     if (idea && !who.startsWith('nobody-')) memory().went(who, { lesson: l.id, step: createHash('sha256').update(idea).digest('hex').slice(0, 10), title: l.title, idea, outcome: b.right === true ? 'first' : 'missed' });
     if (idea) answered(l, who, text(b.idea, 80), b.right === true);
+    return c.json({ ok: true });
+  });
+  /** A quiz, an offer and the like, for the owner's page. The teacher taking over is noted where that lesson is made. */
+  app.post('/api/lessons/:id/did', async (c) => {
+    const l = lesson(c), b = await c.req.json<any>().catch(() => null), what = DID.find((x) => x === b?.what && x !== 'teach');
+    if (what) jot(l.id, '(study)', what);
     return c.json({ ok: true });
   });
   app.post('/api/lessons/:id/translate', async (c) => {

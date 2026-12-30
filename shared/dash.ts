@@ -3,17 +3,18 @@ import type { TeacherId } from './teachers.ts';
 import type { Outcome } from './student.ts';
 
 /** How a lesson ended. */
-export const ENDS = { none: 'Never got going', quiet: 'Teacher asked, no reply', cut: 'Got no full reply', talk: 'Left mid-conversation', part: 'Stopped partway', end: 'Reached the end' } as const;
+export const ENDS = { none: 'Never got going', quiet: 'Teacher asked, no reply', cut: 'Got no full reply', talk: 'Left mid-conversation', part: 'Stopped partway', taught: 'Let the teacher take over', end: 'Reached the end' } as const;
 export type End = keyof typeof ENDS;
 /** `asked`: it was taught, and no answer came. `later`: they never got to it. */
 export type How = Outcome | 'asked' | 'later';
 export interface Taken {
   id: string; /** Whose it was, as a fingerprint. */ who: string;
   at: number; last: number; minutes: number;
-  title: string; /** What they typed. */ typed?: string; kind: 'pdf' | 'video' | 'topic' | 'voice'; /** They read or watched by themselves. */ self?: true;
+  title: string; /** What they typed. */ typed?: string; kind: 'pdf' | 'video' | 'topic' | 'voice'; /** They chose Study with me: they read or watched, and the teacher helped. */ self?: true;
   lang: string; teacher: TeacherId; level?: Level; age?: Age;
   spoke: number; end: End; ideas: { text: string; how: How }[];
-  /** Pages, or minutes of the video, when they read or watched by themselves. */ n?: number; of?: number;
+  /** Pages, or minutes of the video, in Study with me. */ n?: number; of?: number;
+  /** In Study with me: help the teacher offered by itself, how often they took it, and what they started. */ study?: { offered: number; took: number; quizzes: number; cards: number; translated: number };
 }
 export interface Person {
   id: string; /** From Google. Null for a guest. */ name: string | null; email: string; /** When they first logged in. */ signed: number | null;

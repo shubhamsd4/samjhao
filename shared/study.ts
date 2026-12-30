@@ -15,6 +15,10 @@ export type Act = (typeof ACTS)[number];
 export const SCOPES = ['line', 'page', 'read', 'all'] as const;
 export type Scope = (typeof SCOPES)[number];
 
+/** What happened besides questions, for the owner's page. `stuck` and `fast` are what the teacher offered without being asked, `yes` is that they took it, and `teach` is that the teacher took over. */
+export const DID = ['quiz', 'cards', 'translate', 'stuck', 'fast', 'yes', 'teach'] as const;
+export type Did = (typeof DID)[number];
+
 /** Sent while an answer is being written. */
 export type AskPart =
   /** Something else matters more now, so the video stays where it is. `help` is who to call. */

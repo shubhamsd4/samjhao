@@ -12,7 +12,7 @@ const { accounts, keyOf } = await import('../server/accounts.ts');
 const { memory } = await import('../server/memory.ts');
 const { login } = await import('../server/login.ts');
 const { conversation, minutesOf, owner, talk } = await import('../server/owner.ts');
-const { again, dayOf, retention } = await import('../src/lib/dash.ts');
+const { again, dayOf, inWay, retention, studied } = await import('../src/lib/dash.ts');
 
 const app = new Hono(); login(app); owner(app); app.all('/api/*', (c) => c.json({ error: 'Not found.' }, 404));
 const get = (url: string, cookie = '') => app.request(`http://localhost${url}`, { headers: { host: 'localhost', cookie } });
@@ -97,6 +97,18 @@ describe('the numbers', () => {
     expect(l.minutes).toBeCloseTo(2.5); expect(l).toMatchObject({ n: 3, of: 9, end: 'part' });
     accounts().here('self-one', GUEST, { done: true }, NOW + 9_006_000); expect((await read()).lessons.find((x) => x.id === 'self-one')!.end).toBe('end');
   });
+  it('counts what happened in Study with me, and who let the teacher take over', async () => {
+    lesson('self-two', { self: true, steps: [], kind: 'pdf', sources: [{ id: 's1', kind: 'pdf', name: 'A book' }] }); accounts().visit('self-two', asha.student, NOW - 10 * MIN); accounts().here('self-two', asha.student, { n: 4, of: 8 }, NOW - 9 * MIN);
+    line('turns.jsonl', { at: at(9), lesson: 'self-two', heard: 'what is this', did: 'answered: A cell.' });
+    for (const did of ['stuck', 'yes', 'fast', 'quiz', 'cards', 'translate']) line('turns.jsonl', { at: at(8), lesson: 'self-two', heard: '(study)', did });
+    const find = async () => (await read()).lessons, l = (await find()).find((x) => x.id === 'self-two')!;
+    expect(l).toMatchObject({ spoke: 1, end: 'part', n: 4, of: 8, study: { offered: 2, took: 1, quizzes: 1, cards: 1, translated: 1 } });
+    line('turns.jsonl', { at: at(7), lesson: 'self-two', heard: '(study)', did: 'teach' }); const all = await find(), study = all.filter((x) => inWay(x, 'study'));
+    expect(all.find((x) => x.id === 'self-two')!.end).toBe('taught'); expect(all.find((x) => x.id === 'asha-one')!.study).toBeUndefined();
+    expect(study.map((x) => x.id).sort()).toEqual(['self-one', 'self-two']); expect(all.filter((x) => inWay(x, 'teach')).length + study.length).toBe(all.length);
+    expect(studied([l])).toEqual({ far: 0.5, known: 1, asked: 1, questions: 1, offered: 2, took: 1 }); expect(studied([])).toMatchObject({ far: null, offered: 0 });
+    fs.rmSync(path.join(dir, 'lessons', 'self-two.json'));
+  });
   it('forgets whose lessons they were when an account is deleted', () => {
     const x = accounts().enter('g-x', 'X', 'x@example.com'); accounts().visit('x-one', x.student); accounts().remove(x.id);
     expect(accounts().all().visits.map((v) => v.lesson)).not.toContain('x-one');
@@ -110,6 +122,7 @@ describe('what was said', () => {
     expect(talk(all)).toHaveLength(5);
     expect(conversation(all).map((x) => [x.who, x.text])).toEqual([['them', 'hello'], ['teacher', 'Hi there: ok'], ['teacher', 'Still there?'], ['teacher', 'Shall we stop?'], ['them', 'next'], ['note', 'Moved on to the next idea'], ['them', 'hello'], ['note', 'The reply failed']]);
   });
+  it('says in words what happened in Study with me', () => { expect(conversation([t('(study)', 'stuck'), t('(study)', 'yes'), t('(study)', 'nonsense'), t('(study)', 'teach')]).map((x) => [x.who, x.text])).toEqual([['note', 'The teacher offered to explain a line'], ['note', 'They said yes'], ['note', 'Let the teacher take over']]); });
   it('leaves out the time they were away', () => { expect(minutesOf([0, 60_000, 120_000, 3_600_000, 3_660_000])).toBe(3); expect(minutesOf([])).toBe(0); });
 });
 

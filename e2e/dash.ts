@@ -46,6 +46,18 @@ for (const [name, days] of PEOPLE) {
     line('trace.jsonl', { at: iso(at), lesson: id, who: 'fast', what: 'haiku: words', ms: 900 + Math.round(rnd() * 500) });
   });
 }
+// Study with me: they read or watch, and the teacher helps.
+const STUDIES: [string | null, number, string, 'pdf' | 'video', number, number, string[]][] = [
+  ['Asha Rao', 1, 'Cell structure', 'pdf', 9, 12, ['what does this word mean', 'stuck', 'yes', 'quiz', 'translate']], ['Imran Shaikh', 5, 'How vaccines work', 'video', 14, 14, ['why twice', 'quiz', 'cards']],
+  ['Kavya N', 0, 'Photosynthesis', 'pdf', 3, 20, ['explain this simply', 'stuck', 'teach']], ['Asha Rao', 0, 'The French Revolution', 'pdf', 2, 31, ['fast']], [null, 2, 'Compound interest', 'video', 6, 18, []], ['Joseph D’Souza', 1, 'Newton’s laws', 'pdf', 7, 10, ['what is inertia', 'give an example', 'stuck', 'yes']],
+];
+for (const [name, ago, title, kind, n, of, did] of STUDIES) {
+  const student = name ? a.enter(`g-${name}`, name, `${name.toLowerCase().replace(/[^a-z]+/g, '.')}@example.com`).student : 'guest-00000000000000009999', id = `study-${++count}-made-up`, at = Math.min(now - 30 * MIN, today - ago * DAY + (17 + rnd() * 2) * 60 * MIN);
+  fs.writeFileSync(path.join(dir, 'lessons', `${id}.json`), JSON.stringify({ id, title, self: true, kind, lang: 'hinglish', teacher: any(['meera', 'kabir', 'rao']), sources: [{ id: 's1', kind, name: title }], keyterms: [], steps: [] }));
+  a.visit(id, student, at); for (let s = 0; s <= n * 45; s += 15) a.here(id, student, { n, of }, at + s * 1000);
+  did.forEach((x, i) => { const own = ['stuck', 'fast', 'yes', 'quiz', 'cards', 'translate', 'teach'].includes(x); line('turns.jsonl', { at: iso(at + (i + 1) * MIN), lesson: id, heard: own ? '(study)' : x, did: own ? x : `answered: ${any(TELL)}` }); });
+  if (did.includes('quiz')) ['What a membrane does', 'Where energy is made', 'Why cells divide'].forEach((idea, k) => m.went(student, { lesson: id, step: `q${k}`, title, idea, outcome: k === 1 ? 'missed' : 'first' }));
+}
 // Someone from before visitors were kept, and the owner's own lesson, which must not be counted.
 for (const [id, title] of [['lesson-from-before', 'Why do cats purr?'], ['lesson-of-the-owner', 'The owner’s own lesson']]) fs.writeFileSync(path.join(dir, 'lessons', `${id}.json`), JSON.stringify({ id, title, kind: 'topic', lang: 'en', teacher: 'rao', sources: [], keyterms: [], steps: [] }));
 a.visit('lesson-of-the-owner', owner.student);
@@ -86,9 +98,13 @@ if (check) {
     const n = Number(t.match(/in (\d+) lessons/)?.[1]), shown = await p.$$eval('.dash-lr', (x) => x.length); ok('every lesson is in the list', n === shown, [n, shown]);
     const chips = await p.$$eval('.dash-chips b', (x) => x.map((e) => Number(e.textContent))); ok('the endings add up', chips[0] === chips.slice(1).reduce((x, y) => x + y, 0), chips);
     const talked = await p.$$eval('.dash-lr', (x) => x.findIndex((e) => Number((e.children[4] as HTMLElement).innerText) > 2)); await (await p.$$('.dash-lr'))[talked].click(); await p.waitForSelector('.dash-said li'); ok('a lesson opens with what was said', /What was said/.test(await text()) && (await p.$$('.dash-said .them')).length > 0); await fits('open');
+    await press('Study with me'); const st = await text(), rows = await p.$$eval('.dash-lr small', (x) => x.map((e) => (e as HTMLElement).innerText));
+    ok('Study with me shows its own numbers and only its own lessons', rows.length === 6 && rows.every((r) => r.endsWith('Study with me')) && ['Got through', 'Asked for help', 'Took an offer of help', 'Quiz answers right'].every((x) => st.includes(x)) && /of 4 the teacher made/.test(st) && /Let the teacher take over/.test(st), [rows, st.slice(0, 900)]);
+    await p.evaluate(() => [...document.querySelectorAll<HTMLElement>('.dash-lr')].find((e) => /Cell structure/.test(e.innerText))!.click()); await p.waitForSelector('.dash-said .note'); ok('its details say what happened', /offered help 1 time\. They took it 1 time/.test(await text()) && /They said yes/.test(await text()) && /page 9 of 12/.test(await text())); await fits('study');
+    await press('Teach me'); ok('Teach me leaves them out', !/Study with me/.test(await p.$eval('.dash-lessons', (e) => (e as HTMLElement).innerText)) && /Reached the end/.test(await text())); await press('Both');
     await press('By week'); ok('coming back can be counted by week', /Week 0/.test(await text())); await press('Guests'); ok('guests only', !/Asha/.test(await p.$eval('.dash-lessons', (e) => (e as HTMLElement).innerText))); await press('Today'); await press('Signed in'); await fits('today');
     await press('People'); await p.waitForSelector('.dash-people'); ok('people have names and emails', /Asha Rao/.test(await text()) && /asha\.rao@example\.com/.test(await text())); await fits('people');
-    await press('Asha Rao'); await p.waitForSelector('.dash-select'); const one = await text(); ok('a name opens that person', one.includes('asha.rao@example.com') && /5 lessons/.test(one) && /days later/.test(one), one.slice(0, 300)); await fits('person');
+    await press('Asha Rao'); await p.waitForSelector('.dash-select'); const one = await text(); ok('a name opens that person', one.includes('asha.rao@example.com') && /7 lessons/.test(one) && /days later/.test(one), one.slice(0, 300)); await fits('person');
     const other = await p.$$eval('.dash-select option', (x) => (x.find((o) => /Kavya/.test(o.textContent!)) as HTMLOptionElement).value); await p.select('.dash-select select', other); await rest(300); ok('the list changes the person', /Kavya N/.test(await p.$eval('h1', (e) => e.textContent!)));
     await p.goBack(); await rest(300); ok('back goes to the one before', /Asha Rao/.test(await p.$eval('h1', (e) => e.textContent!)));
     await p.goto('about:blank'); await p.goto(`${url}/#/dashboard`); await p.waitForSelector('.dash-lr'); await press('See this').catch(() => {}); await (await p.$$('.dash-lr'))[2].click(); await rest(300); const whose = await p.$$eval('.dash-lr', (x) => (x[2].children[1] as HTMLElement).innerText); await press('See this person'); ok('See this person opens the right one', (await p.$eval('h1', (e) => e.textContent)) === whose, whose);

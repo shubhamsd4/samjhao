@@ -1,7 +1,7 @@
 /** The owner's page: who used Samjhao, for what, and how it went. The server answers only the owner. */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { enter } from '../lib/account.ts';
-import { about, again, checked, dayName, dayOf, endings, inGroup, inPeriod, levelOf, middle, mins, nameOf, retention, some, sum, usd, when, type Cell, type Group, type Period, type View } from '../lib/dash.ts';
+import { about, again, checked, dayName, dayOf, endings, inGroup, inPeriod, inWay, levelOf, middle, mins, nameOf, retention, some, studied, sum, usd, when, type Cell, type Group, type Period, type View, type Way } from '../lib/dash.ts';
 import { ENDS, type Dash as All, type End, type How, type Person, type Said, type Taken } from '../../shared/dash.ts';
 import { TEACHERS, teacher } from '../../shared/teachers.ts';
 import { Google } from './icons.tsx';
@@ -53,25 +53,22 @@ function Door({ state, again }: { state: 'loading' | 'closed' | 'failed'; again:
 /** What is shown of the lessons, and what changing it starts anew. */
 const PERIODS: [Period, string][] = [['all', 'All time'], ['week', '7 days'], ['today', 'Today']];
 const GROUPS: [Group, string][] = [['all', 'Everyone'], ['in', 'Signed in'], ['guest', 'Guests']];
+const WAYS: [Way, string][] = [['all', 'Both'], ['teach', 'Teach me'], ['study', 'Study with me']];
 function Pick<T extends string>({ label, of, value, pick }: { label: string; of: [T, string][]; value: T; pick: (x: T) => void }) {
   return <div className="dash-seg" role="group" aria-label={label}>{of.map(([id, name]) => <button key={id} aria-pressed={id === value} onClick={() => pick(id)}>{name}</button>)}</div>;
 }
 
 function Overview({ all }: { all: All }) {
-  const [period, setPeriod] = useState<Period>('all'), [group, setGroup] = useState<Group>('all');
+  const [period, setPeriod] = useState<Period>('all'), [group, setGroup] = useState<Group>('all'), [way, setWay] = useState<Way>('all');
   const by = useMemo(() => new Map(all.people.map((p) => [p.id, p])), [all]);
-  const ls = all.lessons.filter((l) => inPeriod(l.at, period, all.now) && inGroup(by.get(l.who), group));
-  const people = new Set(ls.map((l) => l.who)).size, q = checked(ls), n = ls.length;
+  const ls = all.lessons.filter((l) => inPeriod(l.at, period, all.now) && inGroup(by.get(l.who), group) && inWay(l, way));
+  const people = new Set(ls.map((l) => l.who)).size;
   return <>
-    <div className="dash-head"><h1>How people use Samjhao</h1><Pick label="When" of={PERIODS} value={period} pick={setPeriod} /><Pick label="Who" of={GROUPS} value={group} pick={setGroup} /></div>
-    <Hero key={period + group} ls={ls} all={all} by={by} />
-    <Facts of={[
-      ['People', people, 'You and family left out'], ['Typical lesson', n ? mins(middle(ls.map((l) => l.minutes))) : 'None', 'Half are shorter than this'],
-      ['Left in 30 seconds', ls.filter((l) => l.minutes < 0.5).length, `of ${some(n, 'lesson')}`], ['Right first time', q.first, q.all ? `of ${some(q.all, 'idea')} checked` : 'None checked yet'],
-      ['Reached the end', ls.filter((l) => l.end === 'end').length, `of ${some(n, 'lesson')}`],
-    ]} />
-    <Lessons key={`l${period}${group}`} ls={ls} all={all} by={by} />
-    <Back all={all} period={period} group={group} />
+    <div className="dash-head"><h1>How people use Samjhao</h1><Pick label="How" of={WAYS} value={way} pick={setWay} /><Pick label="When" of={PERIODS} value={period} pick={setPeriod} /><Pick label="Who" of={GROUPS} value={group} pick={setGroup} /></div>
+    <Hero key={period + group + way} ls={ls} all={all} by={by} />
+    <Facts of={[['People', people, 'You and family left out'], ...numbers(ls, way)]} />
+    <Lessons key={`l${period}${group}${way}`} ls={ls} all={all} by={by} />
+    <Back all={all} period={period} group={group} way={way} />
     <Teachers ls={ls} everyone />
     <p className="dash-note">${all.spent.toFixed(2)} of the ${all.limit} limit spent, your own lessons included.{all.reply !== null && ` The teacher writes a typical reply in ${(all.reply / 1000).toFixed(1)} seconds.`}</p>
   </>;
@@ -91,6 +88,16 @@ function Hero({ ls, all, by }: { ls: Taken[]; all: All; by: Map<string, Person> 
       </div>
     </section>
   );
+}
+
+/** The numbers beside the first one. Reading or watching with the teacher near is about other things than a lesson is. */
+function numbers(ls: Taken[], way: Way): [string, ReactNode, string][] {
+  const n = ls.length, q = checked(ls), long = ls.map((l) => l.minutes), of = `of ${some(n, 'lesson')}`;
+  const typical: [string, ReactNode, string] = [n === 1 ? 'Lesson length' : 'Typical lesson', n ? mins(middle(long)) : 'None', n > 1 ? 'Half are shorter than this' : n ? 'The only lesson here' : 'No lesson in this time'];
+  if (way !== 'study') return [typical, ['Left in 30 seconds', long.filter((m) => m < 0.5).length, of], ['Right first time', q.first, q.all ? `of ${some(q.all, 'idea')} checked` : 'None checked yet'], ['Reached the end', ls.filter((l) => l.end === 'end').length, of]];
+  const s = studied(ls);
+  return [typical, ['Got through', s.far === null ? 'Unknown' : `${Math.round(100 * s.far)}%`, s.far === null ? 'No pages or minutes kept yet' : 'Of the PDF or video, typically'], ['Asked for help', s.asked, `${of}, ${some(s.questions, 'question')}`],
+    ['Took an offer of help', s.took, s.offered ? `of ${s.offered} the teacher made` : 'None noted yet'], ['Quiz answers right', q.first, q.all ? `of ${q.all}` : 'No quiz answered yet']];
 }
 
 function Facts({ of }: { of: [string, ReactNode, string][] }) {
@@ -138,6 +145,7 @@ function Detail({ l, now, person }: { l: Taken; now: number; person: boolean }) 
         <h3>{title}</h3>
         <ul>{l.ideas.map((i, k) => <li key={k} className={i.how}><i /><span>{i.text}</span><span>{HOW[i.how]}</span></li>)}</ul>
         {l.typed && <p>They typed: {l.typed}</p>}
+        {!!l.study?.offered && <p>The teacher offered help {some(l.study.offered, 'time')}. They took it {some(l.study.took, 'time')}.</p>}
         {l.n && l.of && <p>Got to {l.kind === 'video' ? 'minute' : 'page'} {l.n} of {l.of}.</p>}
         <p>{levelOf(l)}</p>
         {person && <a href={link(l.who)}>See this person</a>}
@@ -153,7 +161,8 @@ function Detail({ l, now, person }: { l: Taken; now: number; person: boolean }) 
 const shade = (p: number) => (p >= 0.6 ? 's5' : p >= 0.38 ? 's4' : p >= 0.25 ? 's3' : p >= 0.1 ? 's2' : 's1');
 const pct = (c: Cell) => `${Math.round(100 * c.share)}%`;
 
-function Back({ all, period, group }: { all: All; period: Period; group: Group }) {
+function Back({ all: every, period, group, way }: { all: All; period: Period; group: Group; way: Way }) {
+  const all = useMemo(() => ({ ...every, lessons: every.lessons.filter((l) => inWay(l, way)) }), [every, way]);
   const [view, setView] = useState<View>('day'), next = view === 'week' ? 'week' : 'day';
   const k = useMemo(() => {
     const first = new Map<string, number>(); for (const l of all.lessons) if (!first.has(l.who)) first.set(l.who, l.at);
@@ -164,7 +173,7 @@ function Back({ all, period, group }: { all: All; period: Period; group: Group }
   const people = (n: number) => some(n, 'person', 'people');
   return (
     <section className="dash-part">
-      <div className="dash-head"><div><h2>Do they come back?</h2><p>People who started another lesson {view === 'week' ? 'in that week' : 'on that day'}, or later</p></div><Pick label="Count by" of={[['day', 'By day'], ['week', 'By week']]} value={view} pick={setView} /></div>
+      <div className="dash-head"><div><h2>Do they come back?</h2><p>People who started another lesson{way === 'study' ? ' this way' : ''} {view === 'week' ? 'in that week' : 'on that day'}, or later</p></div><Pick label="Count by" of={[['day', 'By day'], ['week', 'By week']]} value={view} pick={setView} /></div>
       {k.rows.length ? <div className="dash-back">
         <div>
           <div className="dash-big">{there ? pct(key) : 'Not yet'}</div><b>{there ? `came back the next ${next} or later` : k.ready ? `the first number is ready on ${k.ready}` : 'these guests can’t be matched to a later visit'}</b>
@@ -224,27 +233,24 @@ function People({ all }: { all: All }) {
 }
 
 function One({ all, id }: { all: All; id: string }) {
-  const [period, setPeriod] = useState<Period>('all'), title = useRef<HTMLHeadingElement>(null), p = all.people.find((x) => x.id === id);
+  const [period, setPeriod] = useState<Period>('all'), [way, setWay] = useState<Way>('all'), title = useRef<HTMLHeadingElement>(null), p = all.people.find((x) => x.id === id);
   useEffect(() => { title.current?.focus({ preventScroll: true }); }, []);
   const low = (at: number) => when(at, all.now).replace(/^(Today|Yesterday)/, (x) => x.toLowerCase());
   const back = <a className="dash-all" href="#/dashboard/people">All people</a>;
   if (!p) return <div className="dash-head"><div>{back}<h1>This person was not found</h1><p>They may have deleted their account.</p></div></div>;
-  const every = all.lessons.filter((l) => l.who === id), ls = every.filter((l) => inPeriod(l.at, period, all.now)), n = ls.length, q = checked(ls), came = again(every), by = new Map([[id, p]]);
+  const every = all.lessons.filter((l) => l.who === id), ls = every.filter((l) => inPeriod(l.at, period, all.now) && inWay(l, way)), came = again(every), by = new Map([[id, p]]);
   const last = every.length ? Math.max(...every.map((l) => l.last)) : 0, first = every[0];
   const [big, more] = !first ? ['No lesson yet', 'They logged in and have not started one.'] : came.days ? [`Yes, ${came.days === 1 ? 'the next day' : `${came.days} days later`}`, `Their last lesson was on ${dayName(dayOf(every.at(-1)!.at))}.`] : came.same ? ['Yes, the same day', 'They left and started another lesson later that day.'] : !p.known ? ['Unknown', 'This guest was not saved, so a return can’t be matched.'] : ['Not yet', every.length > 1 ? `All ${every.length} lessons were in one visit.` : 'They have taken one lesson.'];
   return <>
     <div className="dash-head">
       <div>{back}<h1 ref={title} tabIndex={-1}>{nameOf(p, all.lessons)}</h1><p>{p.signed ? `${p.email ? `${p.email}. ` : ''}Signed in ${low(p.signed)}` : 'Never signed in, so there is no name or email'}</p></div>
+      {every.some((l) => l.self) && <Pick label="How" of={WAYS} value={way} pick={setWay} />}
       <Pick label="When" of={PERIODS} value={period} pick={setPeriod} />
       <span className="dash-select"><select aria-label="Person" value={id} onChange={(e) => { location.hash = link(e.target.value); }}>{all.people.map((x) => <option key={x.id} value={x.id}>{nameOf(x, all.lessons)}</option>)}</select><Down /></span>
     </div>
-    <Hero key={period} ls={ls} all={all} by={by} />
-    <Facts of={[
-      [n === 1 ? 'Lesson length' : 'Typical lesson', n ? mins(middle(ls.map((l) => l.minutes))) : 'None', n > 1 ? 'Half are shorter than this' : n ? 'Their only lesson here' : 'No lesson in this time'],
-      ['Left in 30 seconds', ls.filter((l) => l.minutes < 0.5).length, `of ${some(n, 'lesson')}`], ['Right first time', q.first, q.all ? `of ${some(q.all, 'idea')} checked` : 'None checked yet'],
-      ['Reached the end', ls.filter((l) => l.end === 'end').length, `of ${some(n, 'lesson')}`], ['Cost, all time', usd(p.usd), p.usd === null ? 'It was not kept' : every.length ? `${usd(p.usd / every.length)} a lesson` : 'No lesson yet'],
-    ]} />
-    <Lessons key={`l${period}`} ls={ls} all={all} />
+    <Hero key={period + way} ls={ls} all={all} by={by} />
+    <Facts of={[...numbers(ls, way), ['Cost, all time', usd(p.usd), p.usd === null ? 'It was not kept' : every.length ? `${usd(p.usd / every.length)} a lesson` : 'No lesson yet']]} />
+    <Lessons key={`l${period}${way}`} ls={ls} all={all} />
     <section className="dash-part"><h2>Did they come back?</h2><div><div className="dash-big">{big}</div>{first && <b>First lesson {low(first.at)}. Last here {low(last)}.</b>}<p>{more}</p></div></section>
     <Teachers ls={ls} />
   </>;
