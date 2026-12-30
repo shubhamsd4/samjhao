@@ -1,7 +1,7 @@
 /** Another language in the middle of a lesson, because they asked for it. The models are stood in for. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-const ai = vi.hoisted(() => ({ rows: [] as string[][], systems: [] as string[], claude: (_l: string, _s: string, _u: string): string | Promise<string> => '{}' }));
-vi.mock('../server/sarvam.ts', async (real) => ({ ...(await real() as object), startSpeech: () => '', chat: async () => { throw new Error('no other writer'); },
+const ai = vi.hoisted(() => ({ rows: [] as string[][], systems: [] as string[], sarvam: (_a: { label: string; user: string }): unknown => { throw new Error('no other writer'); }, claude: (_l: string, _s: string, _u: string): string | Promise<string> => '{}' }));
+vi.mock('../server/sarvam.ts', async (real) => ({ ...(await real() as object), startSpeech: () => '', chat: async (a: { label: string; user: string }) => ai.sarvam(a),
   prism: async (_s: string, q: Record<string, any>) => Object.fromEntries(Object.keys(q).map((k) => [k, { noul: 0 }])),
   lines: async (a: { system: string }, on: (r: string) => void) => { ai.systems.push(a.system); for (const x of ai.rows.shift() ?? []) on(x); } }));
 vi.mock('../server/claude.ts', async (real) => ({ ...(await real() as object), hasClaude: () => true,
@@ -22,7 +22,7 @@ import { lessonOf, start, tick, upTo } from './fake.ts';
 const inTamil = (user: string) => JSON.stringify({ texts: user.split('\n').map((_, i) => `தமிழ் வரி ${'அஆஇஈஉஊஎஏஐஒ'[i % 10]}${'கசடதபற'[Math.floor(i / 10) % 6]}`) });
 const TAMIL = /[\u0b80-\u0bff]/;
 const lesson = (n = 3): Lesson => { const l = lessonOf(n); l.lang = 'hinglish'; l.id = `sw${Math.random()}`; l.title = 'Light'; delete l.first; l.wishes = []; l.steps.forEach((s) => { s.wished = wishesOf(l); }); return l; };
-beforeEach(() => { ai.rows = []; ai.systems = []; ai.claude = (label, _s, u) => (label === 'tongue' ? inTamil(u) : '{}'); vi.spyOn(console, 'error').mockImplementation(() => {}); });
+beforeEach(() => { ai.sarvam = () => { throw new Error('no other writer'); }; ai.rows = []; ai.systems = []; ai.claude = (label, _s, u) => (label === 'tongue' ? inTamil(u) : '{}'); vi.spyOn(console, 'error').mockImplementation(() => {}); });
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
 describe('what was written before', () => {
@@ -48,8 +48,27 @@ describe('what was written before', () => {
     const l = lesson(), was = structuredClone(l.steps); ai.claude = (_l, _s, u) => says(u); changeTo(l, 'ta'); expect(await retell(l, 0)).toBe(false); expect(l.steps).toEqual(was); expect(l.lang).toBe('ta');
   });
   it('drops a translation when they asked for yet another language meanwhile', async () => {
-    const l = lesson(), was = structuredClone(l.steps); let go = () => {}; ai.claude = (_l, _s, u) => new Promise((r) => { go = () => r(inTamil(u)); });
-    changeTo(l, 'ta'); const r = retell(l, 0); await Promise.resolve(); changeTo(l, 'en'); go(); expect(await r).toBe(false); expect(l.steps).toEqual(was);
+    const l = lesson(), was = structuredClone(l.steps); const held: (() => void)[] = []; ai.claude = (_l, _s, u) => new Promise((r) => { held.push(() => r(inTamil(u))); });
+    changeTo(l, 'ta'); const r = retell(l, 0); await vi.waitFor(() => expect(held).toHaveLength(3)); changeTo(l, 'en'); held.forEach((f) => f()); expect(await r).toBe(false); expect(l.steps).toEqual(was);
+  });
+  it('never takes the quiz from the quick model, and asks Claude again for what that one left in the old language', async () => {
+    const l = lesson(), seen: string[] = []; l.steps[0].slide.lines[0].say = 'yeh line purani bhasha mein hai';
+    ai.sarvam = (a) => { seen.push(a.user); return { texts: a.user.split('\n').map((x) => x.replace(/^\d+\. /, '')) }; };
+    changeTo(l, 'ta'); expect(await retell(l, 0)).toBe(true); expect(l.steps[0].slide.lines[0].say).toMatch(TAMIL); expect(l.steps[0].quiz.ask).toMatch(TAMIL);
+    expect(seen.length).toBeGreaterThan(0); expect(seen.join()).not.toContain('i1 quiz');
+  });
+  it('never keeps the number that was only for counting', async () => {
+    const l = lesson(); ai.claude = (_l, _s, u) => JSON.stringify({ texts: JSON.parse(inTamil(u)).texts.map((t: string, i: number) => `${i + 1}. ${t}`) });
+    changeTo(l, 'ta'); expect(await retell(l, 0)).toBe(true); expect(JSON.stringify([l.title, l.steps.map((s) => s.idea), l.steps[0].slide.lines, l.steps[0].quiz])).not.toMatch(/\d\. /);
+  });
+  it('says what was wrong when it asks again', async () => {
+    const l = lesson(), asked: string[] = []; l.steps[0].quiz.options = ['yeh sabse pehle seedha jaega', 'yeh thoda sa mud jaega', 'yeh wahin par ruk jaega'];
+    ai.claude = (_l, _s, u) => { const out = inTamil(u.split('\n\nYou did')[0]); if (!u.includes('sabse pehle')) return out; asked.push(u); if (asked.length > 1) return out; const t = JSON.parse(out).texts; t[t.length - 1] = 'yeh wahin par ruk jaega'; return JSON.stringify({ texts: t }); };
+    changeTo(l, 'ta'); expect(await retell(l, 0)).toBe(true); expect(asked).toHaveLength(2); expect(asked[1]).toContain('still in the old language'); expect(l.steps[0].quiz.options[2]).toMatch(TAMIL);
+  });
+  it('keeps the quiz when its numbers did not survive', async () => {
+    const l = lesson(); l.steps[0].quiz.options = ['30 degree', '45 degree', '60 degree']; ai.claude = (_l, _s, u) => inTamil(u);
+    changeTo(l, 'ta'); expect(await retell(l, 0)).toBe(false); expect(l.steps[0].quiz.options[0]).toBe('30 degree');
   });
   it('follows when it was on screen but not finished yet', async () => {
     const l = lesson(), whole = structuredClone(l.steps[0]); l.steps[0].state = 'slide'; changeTo(l, 'ta'); await retell(l, 0);
@@ -70,6 +89,10 @@ describe('asking for it in a lesson', () => {
   it('only this once leaves the lesson in its language', async () => {
     const l = lesson(); ai.claude = (label) => (label === 'steer' ? steer({ lasts: false }) : '{}');
     await TOOLS.find((t) => t.name === 'change_plan')!.run(hand(l, []), { text: 'say this in Tamil once' } as never); expect(l.lang).toBe('hinglish'); expect(l.first).toBeUndefined();
+  });
+  it('is decided from their own words, not only from the note the teacher made of them', async () => {
+    const l = lesson(); let asked = ''; ai.claude = (label, _s, u) => { if (label === 'steer') asked = u; return label === 'steer' ? steer({ lasts: false }) : '{}'; };
+    await TOOLS.find((t) => t.name === 'change_plan')!.run({ ...hand(l, []), heard: 'just this once, say it in Tamil' } as Hand, { text: 'speak Tamil' } as never); expect(asked).toContain('just this once, say it in Tamil'); expect(asked).toContain('speak Tamil');
   });
   it('takes only our languages', () => { expect(langIn(' TA ')).toBe('ta'); expect(langIn('french')).toBeNull(); });
   it('knows the name of a language in each of ours, so an answer in it is not called a slip', () => {
@@ -99,6 +122,13 @@ describe('the screen', () => {
     await upTo(() => x.voice.said.includes('i1 line 1'), 'the slide'); await x.say('ab Tamil mein samjhao please'); await tick(1500);
     expect(x.t.state.lesson).toMatchObject({ lang: 'ta', first: 'hinglish', title: told.title }); expect(x.t.state.lesson!.steps[0].idea).toMatch(TAMIL);
     await x.waits('quiz'); expect(x.voice.said).toContain(told.steps[0].quiz.say); expect(x.voice.said).not.toContain('i1 quiz');
+  });
+  it('says the sentence it was interrupted in again in the new language, and nothing more in the old one', async () => {
+    const l = lesson(2), told = structuredClone(l), langs: string[] = []; changeTo(told, 'ta'); await retell(told, 0);
+    const x = start(l, { cues: (async (_l: string, keys: string[]) => { langs.push(`${keys} ${x.t.state.lesson!.lang}`); const lang = x.t.state.lesson!.lang; return Object.fromEntries(keys.map((k) => [k, { say: `${k} ${lang}`, caption: `${k} ${lang}`, focus: [] }])); }) as never,
+      reply: async (_i, heard, _a, each) => { each({ part: 'line', line: { say: 'சரி', caption: 'சரி', focus: [] } }); each({ part: 'steer', wishes: [], steps: structuredClone(told.steps), lang: 'ta', title: told.title }); each({ part: 'end', reply: { do: 'answer', heard, lines: [], slides: [], from: 'made' } }); } });
+    await upTo(() => x.voice.said.includes('i1 line 1'), 'the slide'); const n = x.voice.said.length; await x.say('ab Tamil mein samjhao please'); await tick(20_000);
+    const after = x.voice.said.slice(n); expect(after).toContain(told.steps[0].slide.lines[0].say); expect(after.filter((y) => /^i1 |hinglish/.test(y))).toEqual([]); expect(after).toContain('back ta');
   });
   it('has every language to turn to', () => { for (const { id } of LANGUAGES) { const l = lesson(); l.lang = id === 'en' ? 'hi' : 'en'; expect(changeTo(l, id as Lang)).toBe(true); expect(fits({ ...l.steps[1], wished: '' }, l)).toBe(false); } });
 });

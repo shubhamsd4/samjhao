@@ -48,7 +48,7 @@ steps: what the app does for it, in order, at most ${MOST_STEPS}. Cover every pa
 - draw: makes a new picture. text = what it should show.
 - home: finds something safe to try with their hands. text = what they asked.
 - search: looks up a fact that changes, such as news, prices or scores. text = the question.
-- style: changes how you teach from now on: language, examples, level, length. text = the wish in one English sentence. Also when they want one thing, such as a picture, in another language: use style for the language and draw for the picture.
+- style: changes how you teach, for good or only this once: language, examples, level, length. text = the wish in one English sentence, with "only this once" in it if that is what they said. Also when they want one thing, such as a picture, in another language: use style for the language and draw for the picture.
 - slower, faster: how fast you speak.
 - page: shows the page of the book.${l.kind === 'video' ? ' clip: plays the video clip.' : ''}
 - plan_next: makes a later idea the next one, after this one. leave_out: skips a later idea. idea = its number.

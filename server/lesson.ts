@@ -425,7 +425,8 @@ async function fill(lesson: Lesson, i: number, tell: (p: Progress) => void, fit 
         tell({ type: 'step', index: i, step: steps[i] });
       }, [lesson.web && !basic ? webFacts(lesson) : '', fit, !i && lesson.intro.length ? `You have just opened the lesson aloud with: "${lesson.intro.map((x) => x.caption).join(' ')}" Carry straight on from there: do not repeat it or its example, and settle its puzzle if this idea answers it.` : ''].filter(Boolean).join('\n'), lesson.pitch, lesson.model, n > 1);
       if (!here()) return;
-      steps[i] = { ...s, ...keep, slide: owner === n ? named(s.slide) : steps[i].slide, again: { ...s.again, id: `a-${tag}` } };
+      // Its name may have been put into another language while it was being written.
+      steps[i] = { ...s, ...keep, idea: steps[i].idea, slide: owner === n ? named(s.slide) : steps[i].slide, again: { ...s.again, id: `a-${tag}` } };
       if (steps[i].quiz.picture) steps[i].quiz.picture!.id = `q-${tag}`;
       if (lesson.lang !== lang) { const s = await finish(lesson, steps[i], lang); if (!here()) return; steps[i] = { ...s, idea: steps[i].idea }; }
       break;

@@ -3,7 +3,7 @@ import { prism } from './sarvam.ts';
 import { voiceRules, manner } from './lesson.ts';
 import { forScreen, forVoice } from './words.ts';
 import { revealsAnswer, worksOut } from './tutor.ts';
-import { language, type Lang } from '../shared/languages.ts';
+import { language, namesLanguage, type Lang } from '../shared/languages.ts';
 import type { Moment } from './tutor.ts';
 import type { Cue, CueAsk } from '../shared/cues.ts';
 import type { Lesson, Line } from '../shared/types.ts';
@@ -18,7 +18,7 @@ const JOB: Record<Cue, string> = {
   begin: '',
   hello: 'Your first words to a learner you have not met: your name and, in your own manner, a light welcome to THIS topic. At most 14 words. Do not start teaching. If there is no topic, say what learning with you is like.',
   noted: 'They spoke before the lesson was ready. Show that you took in exactly what they said, and that the lesson is about to begin. At most 12 words. Do not answer it yet.',
-  moment: 'The first few words of a person who has just heard a QUESTION or a REQUEST and needs a second: turn to that very thing by naming it. The real answer follows by itself. At most 6 words. For someone who is lost or tired: a few kind words. For anything else (a question about what you know or remember of them, asking you to forget something, a remark about you, teasing, an insult, praise, thanks, a complaint, a cut-off bit): leave this empty, "". Never answer, never rate the question, never say what you did or will do, and never tell them to calm down, wait, listen or speak differently. If they want something done, only name the thing, without a verb of your own, and say nothing about whether it can be done. It must sound finished by itself: never end on a joining word such as "but" or "so".',
+  moment: 'The first few words of a person who has just heard a QUESTION or a REQUEST and needs a second: turn to that very thing by naming it. The real answer follows by itself. At most 6 words. For someone who is lost or tired: a few kind words. For anything else (a question about what you know or remember of them, asking you to forget something, a wish for another language, a remark about you, teasing, an insult, praise, thanks, a complaint, a cut-off bit): leave this empty, "". Never answer, never rate the question, never say what you did or will do, and never tell them to calm down, wait, listen or speak differently. If they want something done, only name the thing, without a verb of your own, and say nothing about whether it can be done. It must sound finished by itself: never end on a joining word such as "but" or "so".',
   still: 'It is taking some seconds longer than expected. Say honestly and lightly that you are still on it, naming the thing. At most 9 words. No reason, no apology, and no promise such as "one second".',
   back: 'What they brought up has been dealt with. A short bridge back to what YOU WERE SAYING. At most 9 words. Do not begin explaining and do not mention their words again.',
   next: 'You have finished this idea. Lead into THE NEXT IDEA by its subject, while it is made ready. At most 12 words. Teach nothing yet.',
@@ -77,7 +77,7 @@ export const unfit = (t: string) => /(^|[^\p{L}\p{M}])(nahi|nahin|नहीं|�
 /** Writes what the teacher says at these moments. A line that can't be made, or that would give an answer away, is left out: then nothing is said. */
 export async function cues(l: Lesson | null, keys: Cue[], a: CueAsk, voice: { lang: Lesson['lang']; teacher?: Lesson['teacher'] } = l!, again = false): Promise<Partial<Record<Cue, Line>>> {
   // The line that fills a wait knows nothing of what is remembered, so it stays out of talk about that.
-  if (/(mere|mujhe|apne) (baare|bare)|about me|yaad|bhool|bhul|forget|remember|मेरे बारे|याद|भूल/i.test(a.heard ?? '')) keys = keys.filter((k) => k !== 'moment');
+  if (/(mere|mujhe|apne) (baare|bare)|about me|yaad|bhool|bhul|forget|remember|मेरे बारे|याद|भूल/i.test(a.heard ?? '') || namesLanguage(a.heard ?? '')) keys = keys.filter((k) => k !== 'moment');
   if (!keys.length) return {};
   const s = l?.steps[a.step], next = l?.steps[a.next ?? -1], quiz = s?.quiz?.options?.length ? s.quiz : null, inQuiz = quiz && keys.some((k) => /^(quiz|opt|hold|hint)/.test(k));
   const str = { type: 'string' };

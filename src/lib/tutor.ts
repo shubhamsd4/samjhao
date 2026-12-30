@@ -129,6 +129,12 @@ export function pieces(line: Line): Line[] {
 }
 
 
+/** Everything an idea has to say, always in the same order. */
+const spokenLines = (s: Step): (Line | undefined)[] => {
+  const q = s.quiz as Step['quiz'] | undefined, made = s.slide?.kind === 'made' ? s.slide : null;
+  return [made?.guess?.ask, q && { say: q.say, caption: q.ask, focus: [] }, q?.right, q?.wrong, (s.explain as Step['explain'] | undefined)?.ask, ...(s.slide?.lines ?? []), ...(s.again?.lines ?? [])];
+};
+
 export class Tutor {
   state: State = {
     lesson: null, building: true, view: { kind: 'prep' }, mode: 'wait', caption: '', heard: '', focus: [], reached: 0, own: false,
@@ -514,7 +520,7 @@ export class Tutor {
     if (took >= 8 && !w.prompts) this.helped.push({ way: 'time', ok: right, n: Math.round(took) });
     // Drawn only when it is needed, while the tutor says what went wrong.
     if (!right) { this.drawSoon(this.stepAt(i)!.again); missed(); }
-    this.note({ quiz: right ? 'right' : 'wrong', picked: q.options[pick] });
+    this.note({ quiz: right ? 'right' : 'wrong', picked: this.stepAt(i)!.quiz.options[pick] });
     this.askNext(i);
     await this.sayFrom(react, `opt${pick}` as Cue);
     await this.say(right ? q.right : q.wrong);
@@ -731,17 +737,23 @@ export class Tutor {
   }
 
   /** Says a line, a few sentences at a time when it is long, so its caption always fits on the screen. */
-  private async say(line: Line) {
+  private async say(line: Line): Promise<void> {
     const all = pieces(line);
     if (all.length > 1) this.voice.prepare(all.map((x) => x.say));
-    for (const x of all) if (!await this.sayPiece(x)) return;
+    for (const x of all) {
+      const on = await this.sayPiece(x, line);
+      if (typeof on === 'object') return this.say(on);
+      if (!on) return;
+    }
   }
-  /** If the learner interrupts, it waits for that to be dealt with, then says the same piece again. False when the rest should be left out. */
-  private async sayPiece(line: Line): Promise<boolean> {
+  /** If the learner interrupts, it waits for that to be dealt with, then says the same piece again. False when the rest should be left out, or the line to say instead when it is in another language by now. */
+  private async sayPiece(line: Line, whole: Line): Promise<boolean | Line> {
     this.skipLine = false;
     for (let tries = 0; ;) {
       await this.clear();
       if (this.skipLine) { this.skipLine = false; return false; }
+      const now = this.newer(whole);
+      if (now !== whole) return now;
       this.saying = line.say;
       this.set({ caption: line.caption, mode: 'speak' });
       const how = await this.voice.play(line.say, this.state.speed, () => this.heardLine(line)).catch(() => 'silent' as const);
@@ -751,6 +763,9 @@ export class Tutor {
       if (this.enough) { this.enough = false; return false; }
     }
   }
+  /** What was put into another language, by how it was said before. */
+  private renewed = new Map<string, Line>();
+  private newer(line: Line): Line { for (let n = 0; n < 12; n++) { const x = this.renewed.get(line.say); if (!x || x.say === line.say) break; line = x; } return line; }
   private look(line: Line) {
     const n = Math.max(0, ...line.focus.filter((f) => /^\d+$/.test(f)).map(Number));
     this.set({ focus: line.focus, reached: Math.max(this.state.reached, n) });
@@ -858,7 +873,15 @@ export class Tutor {
 
   private lately: string[] = [];
   /** Has the teacher's words for these moments written. It never fails: what couldn't be written is missing, and then nothing is said. */
-  private async write(keys: Cue[], more: Partial<CueAsk> = {}): Promise<Said> {
+  private write(keys: Cue[], more: Partial<CueAsk> = {}): Promise<Said> {
+    const words = this.written(keys, more);
+    this.wrote.set(words, { lang: this.state.lesson?.lang, more });
+    return words;
+  }
+  private wrote = new WeakMap<Promise<Said>, { lang?: string; more: Partial<CueAsk> }>();
+  /** Words that were written before the lesson changed its language are written again. */
+  private fresh(words: Promise<Said>, key: Cue): Promise<Said> { const w = this.wrote.get(words); return w && w.lang !== this.state.lesson?.lang ? this.write([key], w.more) : words; }
+  private async written(keys: Cue[], more: Partial<CueAsk>): Promise<Said> {
     const l = this.state.lesson;
     if (!l || !this.api.cues) return {};
     const v = this.resumeView?.view ?? this.state.view;
@@ -867,14 +890,14 @@ export class Tutor {
   /** Says one of them once it is written, unless it takes too long or isn't needed any more. */
   private async sayFrom(words: Promise<Said>, key: Cue, needless: () => boolean = () => false) {
     let got: Line | null | undefined;
-    void words.then((x) => { got = x[key] ?? null; this.set({}); });
+    void this.fresh(words, key).then((x) => { got = x[key] ?? null; this.set({}); });
     await this.soon(() => got !== undefined || needless(), this.time.cue);
     if (got && !needless()) { this.keepLately(got as Line); await this.say(got); }
   }
   private cue(key: Cue, more: Partial<CueAsk> = {}, needless?: () => boolean) { return this.sayFrom(this.write([key], more), key, needless); }
   /** The same inside an answer. */
   private async sayNowFrom(words: Promise<Said>, key: Cue, mine: number) {
-    const line = await Promise.race([words.then((x) => x[key]), this.rest(this.time.cue).then(() => undefined)]);
+    const line = await Promise.race([this.fresh(words, key).then((x) => x[key]), this.rest(this.time.cue).then(() => undefined)]);
     if (mine !== this.turn || this.closed) throw new Stale();
     if (line) { this.keepLately(line); await this.sayNowLine(line, mine); }
   }
@@ -1291,6 +1314,12 @@ export class Tutor {
     // The idea being taught stays as it is on screen, unless its words were put into another language.
     const here = (s: Step, i: number) => { const own = l.steps[i]; return i > this.current || !own || (own.id === s.id && s.told && s.told !== own.told) ? s : { ...own, ...(own.id === s.id ? { idea: s.idea } : {}) }; };
     const steps = p.steps.map(here);
+    // A sentence that was interrupted, or is kept for later, goes on in the new language.
+    for (const s of steps) { const own = l.steps.find((x) => x?.id === s.id); if (own && s.told && s.told !== own.told) { const now = spokenLines(s); spokenLines(own).forEach((x, k) => { if (x?.say && now[k]?.say) { this.renewed.delete(now[k]!.say); this.renewed.set(x.say, now[k]!); } }); } }
+    if (p.lang !== l.lang && this.resumeView) this.resumeView.caption = '';
+    // Its new words come a moment after the new language.
+    const g = this.state.guess;
+    if (g && this.newer(g.ask) !== g.ask) this.set({ guess: { ...g, ask: this.newer(g.ask) } });
     // What they answered is kept by the name of the idea, and that may be another one now.
     for (const a of this.learner.answers) { const was = l.steps.find((s) => s?.idea === a.idea), now = steps.find((s) => s.id === was?.id); if (now) a.idea = now.idea; }
     this.reorder(steps, { wishes: p.wishes, lang: p.lang, ...(p.title ? { title: p.title } : {}), ...(p.lang !== l.lang && !l.first ? { first: l.lang } : {}) });
