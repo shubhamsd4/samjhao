@@ -1,5 +1,6 @@
 import { teacher } from './teachers.ts';
 import type { HelpFor } from './help.ts';
+import type { Lang } from './languages.ts';
 import type { Cite, Line, MadeSlide, Visual } from './types.ts';
 
 /** Where the learner is in what they read or watch by themselves. `text` is what stands on that page, for a page that was not read by the server. */
@@ -23,6 +24,8 @@ export type AskPart =
   | { part: 'line'; line: Line; when?: 'show' | 'more' }
   | { part: 'slide'; slide: MadeSlide }
   | { part: 'do'; act: Act; n?: number; scope?: Scope }
+  /** They asked for another language. Everything after this is in it. */
+  | { part: 'lang'; lang: Lang }
   /** Something about them was kept, because they asked for it. */
   | { part: 'saved'; id: number; fact: string }
   | { part: 'end'; asks?: boolean }

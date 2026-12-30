@@ -21,6 +21,9 @@ export function spokenIn(text: string, lang: Lang): Lang {
   if (other) return other.script === 'Devanagari' ? 'hi' : other.id;
   return own !== 'Latin' && /^[^\p{L}]*([a-z'’-]+[^\p{L}]+){3}/iu.test(text) && !/[^\u0000-\u024F\u2000-\u206F\u20B9]/u.test(text) ? 'en' : lang;
 }
+/** Someone names a language, in any of ours: then an answer in another one is what they want. */
+const NAMED = /\b(hindi|english|angre[zj]i|marathi|bengali|bangla|tamil|telugu|kannada|gujarati|malayalam|punjabi|odia|oriya|hinglish|language)\b|हिंदी|हिन्दी|अंग्रेज|अंग्रेज|इंग्लिश|इंग्रजी|मराठी|बंगाली|बांग्ला|तमिल|तेलुगु|तेलुगू|कन्नड|गुजराती|मलयालम|पंजाबी|ओडिया|उड़िया|भाषा|হিন্দি|ইংরেজি|ইংলিশ|বাংলা|ভাষা|ஹிந்தி|இந்தி|ஆங்கில|இங்கிலீஷ்|தமிழ|மொழி|హిందీ|ఇంగ్లీష్|ఆంగ్ల|తెలుగు|భాష|હિન્દી|હિંદી|અંગ્રેજી|ઇંગ્લિશ|ગુજરાતી|ભાષા|ಹಿಂದಿ|ಇಂಗ್ಲಿಷ್|ಇಂಗ್ಲೀಷ್|ಕನ್ನಡ|ಭಾಷೆ|ഹിന്ദി|ഇംഗ്ലീഷ്|മലയാള|ഭാഷ|ਹਿੰਦੀ|ਅੰਗਰੇਜ਼ੀ|ਇੰਗਲਿਸ਼|ਪੰਜਾਬੀ|ਭਾਸ਼ਾ|ହିନ୍ଦୀ|ଇଂରାଜୀ|ଓଡ଼ିଆ|ଭାଷା/i;
+export const namesLanguage = (heard: string) => NAMED.test(heard);
 export const language = (id: string) => LANGUAGES.find((l) => l.id === id) ?? LANGUAGES[0];
 
 const MARATHI = new Set('आहे आहेत आणि म्हणजे म्हणून नाही नाहीत पण मध्ये काय कसा कशी कसे आपण आपला आपली आपले तुम्ही तुला तुझा तुझी तुझे मला त्याचा त्याची त्याचे त्यांच्या त्यांच्यात त्याच्या तिथे इथे खूप फक्त झाला झाली झाले होतो होता येतो येते जाते करतो करते असतो असते असतात साठी सुद्धा चला बघा'.split(' '));

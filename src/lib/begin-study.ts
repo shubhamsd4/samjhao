@@ -24,13 +24,15 @@ export function beginStudy(n: number, lang: string, who: TeacherId, ask: Ask | n
   if (ask?.from) files.lesson = ask.from;
   const study = new Study(voice, api, video, text, undefined, undefined, () => { if (!CAMERA || localStorage.getItem(ASKED) || !navigator.mediaDevices?.getUserMedia) return false; localStorage.setItem(ASKED, '1'); return true; });
   const loud = { set: (_: number) => {} };
-  let mic: Mic | null = null, words: string[] = [], over = false;
+  let mic: Mic | null = null, words: string[] = [], over = false, spoken = lang;
   const hearing = () => {
     const s = study.state;
     if (over) return;
     if (s.text !== (localStorage.getItem(TEXT) === '1')) { if (s.text) localStorage.setItem(TEXT, '1'); else localStorage.removeItem(TEXT); }
+    const to = s.lesson?.lang;
+    if (to && to !== spoken) { spoken = to; voice.speak(to); mic?.speak(to); }
     if (!s.text && !mic) {
-      const mine = mic = new Mic(lang, { start: () => study.onStart(), partial: (t) => study.onPartial(t), final: (t) => study.onFinal(t), level: (p) => loud.set(p), lost: (why) => { if (mic === mine) study.setMic(why); }, back: () => { if (mic === mine) study.setMic('on'); } });
+      const mine = mic = new Mic(spoken, { start: () => study.onStart(), partial: (t) => study.onPartial(t), final: (t) => study.onFinal(t), level: (p) => loud.set(p), lost: (why) => { if (mic === mine) study.setMic(why); }, back: () => { if (mic === mine) study.setMic('on'); } });
       mine.muted = s.muted;
       study.setMic('asking');
       void mine.open().then((ok) => { if (ok) mine.terms(words); });

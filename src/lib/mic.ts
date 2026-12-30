@@ -57,12 +57,14 @@ export class Mic {
   /** The lesson's own words, so names like "Snell" are heard correctly. Our server changes over without missing anything. */
   terms(words: string[]) { this.words = words; if (words.length && this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(words)); }
   private words: string[] = [];
+  /** They asked for another language, so that is what is listened for from now on. */
+  speak(lang: string) { if (lang === this.lang) return; this.lang = lang; if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify({ lang })); }
 
   private connect() {
     // The lesson can be left while the microphone is still starting.
     if (this.closed) return;
-    const ws = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/api/listen?${new URLSearchParams({ lang: this.lang, terms: JSON.stringify(this.words) })}`), had = this.words;
-    ws.onopen = () => { if (this.words !== had) this.terms(this.words); this.early.splice(0).forEach((b) => ws.send(b)); };
+    const ws = new WebSocket(`${location.origin.replace(/^http/, 'ws')}/api/listen?${new URLSearchParams({ lang: this.lang, terms: JSON.stringify(this.words) })}`), had = this.words, spoke = this.lang;
+    ws.onopen = () => { if (this.lang !== spoke) ws.send(JSON.stringify({ lang: this.lang })); if (this.words !== had) this.terms(this.words); this.early.splice(0).forEach((b) => ws.send(b)); };
     ws.onmessage = (e) => {
       const m = JSON.parse(e.data);
       if (m.event === 'session.begin') { this.fails = 0; this.ears.back(); }

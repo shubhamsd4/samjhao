@@ -1288,8 +1288,15 @@ export class Tutor {
   /** The learner asked to be taught another way: the rest of the lesson follows it. */
   private steered(p: Extract<ReplyPart, { part: 'steer' }>) {
     const l = this.state.lesson!;
-    // The idea being taught stays as it is on screen.
-    this.reorder(p.steps.map((s, i) => (i <= this.current ? l.steps[i] ?? s : s)), { wishes: p.wishes, lang: p.lang });
+    // The idea being taught stays as it is on screen, unless its words were put into another language.
+    const here = (s: Step, i: number) => { const own = l.steps[i]; return i > this.current || !own || (own.id === s.id && s.told && s.told !== own.told) ? s : { ...own, ...(own.id === s.id ? { idea: s.idea } : {}) }; };
+    const steps = p.steps.map(here);
+    // What they answered is kept by the name of the idea, and that may be another one now.
+    for (const a of this.learner.answers) { const was = l.steps.find((s) => s?.idea === a.idea), now = steps.find((s) => s.id === was?.id); if (now) a.idea = now.idea; }
+    this.reorder(steps, { wishes: p.wishes, lang: p.lang, ...(p.title ? { title: p.title } : {}), ...(p.lang !== l.lang && !l.first ? { first: l.lang } : {}) });
+    const now = (v: View): View => { const s = v.kind === 'slide' && steps.find((x) => x.slide?.id === v.slide.id); return s ? { ...v, slide: s.slide } as View : v; };
+    if (this.resumeView) this.resumeView.view = now(this.resumeView.view);
+    this.set({ view: now(this.state.view) });
     if (this.outcomeOf(this.current)) this.askNext(this.current);
   }
   /** They picked another way of learning. What is on screen goes on, and the rest follows the new one. */

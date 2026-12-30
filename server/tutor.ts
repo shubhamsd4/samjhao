@@ -12,6 +12,7 @@ import { finished, finishedItems } from './partial.ts';
 import { loosen, write } from './write.ts';
 import { forScreen, forVoice, isExactQuote, numbers } from './words.ts';
 import { bodyFor } from '../shared/play/bodies.ts';
+import { turnTo } from './tongue.ts';
 import { COMPARE, guideFor, MADE_SCHEMA, bareId, blockLine, clock, findBlock, madeTexts, polishTexts, sourceText, toMade, voiceRules, manner, replan, type RawMade } from './lesson.ts';
 import type { Cite, Command, Judged, Lesson, MadeSlide, Line, Reply, ReplyPart, Step } from '../shared/types.ts';
 
@@ -359,7 +360,7 @@ Then start straight with the explanation: do not announce it again and do not sa
     const r = await act(l, m, heard, tell, acting, {
       usual: (w, text, web = false) => reply(l, alone, text, tell, sees, { both: Promise.resolve({ want: w, web, fresh: false, brief: false, odd: false }) }),
       redo: (how) => reply(l, { ...alone, redo: how }, heard, tell, sees),
-      style: async (wish) => { const s = await steer(l, alone, wish, () => {}); if (!s.about_teaching || !s.clear) return false; l.wishes = s.wishes.map((w) => w.trim().slice(0, 200)).filter(Boolean).slice(-6); if (s.language !== 'same') l.lang = s.language; tell({ part: 'steer', wishes: l.wishes, steps: l.steps, lang: l.lang }); return true; },
+      style: async (wish) => { const s = await steer(l, alone, wish, () => {}); if (!s.about_teaching || !s.clear) return false; l.wishes = s.wishes.map((w) => w.trim().slice(0, 200)).filter(Boolean).slice(-6); const now = () => tell({ part: 'steer', wishes: l.wishes ?? [], steps: l.steps, lang: l.lang, title: l.title }); if (s.lasts && s.language !== 'same' && s.language !== l.lang) await turnTo(l, m.step, s.language, now); else now(); return true; },
       order: (sooner, out) => { rearrange(l.steps, m.step, sooner, out); tell({ part: 'steer', wishes: l.wishes ?? [], steps: l.steps, lang: l.lang }); },
       tells: async (t) => !!quiz && givesAway(t, quiz, true),
       brief: async (k) => (await cues(l, [k], { step: m.step, heard, line: m.line }))[k] ?? null,
@@ -389,15 +390,17 @@ Then start straight with the explanation: do not announce it again and do not sa
     if (s?.about_teaching && s.clear && s.say.trim()) {
       const lang = s.language === 'same' ? l.lang : s.language;
       const line = told ?? speak(s.say, lang);
-      if (s.lasts) { l.wishes = s.wishes.map((w) => w.trim().slice(0, 200)).filter(Boolean).slice(-6); l.lang = lang; }
+      let turned: Promise<void> = Promise.resolve();
+      if (s.lasts) { l.wishes = s.wishes.map((w) => w.trim().slice(0, 200)).filter(Boolean).slice(-6); turned = turnTo(l, m.step, lang, () => tell({ part: 'steer', wishes: l.wishes ?? [], steps: l.steps, lang: l.lang, title: l.title })); }
       const anew = await reshape(l, m, s);
       if (anew || s.lasts || s.order.length || s.leave_out.length) tell({ part: 'steer', wishes: l.wishes ?? [], steps: l.steps, lang: l.lang });
       // The change is made without a word when the words would give the quiz away.
-      if (quiz && revealsAnswer(s.say, quiz.options, quiz.answer)) return { do: 'command', command: 'go' };
+      if (quiz && revealsAnswer(s.say, quiz.options, quiz.answer)) { await turned; return { do: 'command', command: 'go' }; }
       if (!told) tell({ part: 'line', line });
       const said = [line];
       // A change they asked for is heard at once, not only from the next idea on.
       if ((s.now === 'explain' || (s.lasts && s.now === 'nothing' && !anew)) && !quiz && !guessing && step) { const redo = compose(lang, s.how || `Teach it again, the way they asked: "${heard}"`); redo.open(); said.push(...((await redo.done)?.said ?? [])); }
+      await turned;
       return { do: 'answer', heard, lines: said, slides: [], from: 'made', ...(s.now === 'move' ? { then: 'next' as const } : {}) };
     }
   }

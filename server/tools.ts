@@ -21,6 +21,8 @@ import { skillText } from './pitch.ts';
 import { reshape, reply, makeSlides, steer, tellsAnswer, givesAway, type Moment } from './tutor.ts';
 import { forScreen, forVoice } from './words.ts';
 import { voiceRules, manner } from './lesson.ts';
+import { turnTo } from './tongue.ts';
+import { language, type Lang } from '../shared/languages.ts';
 import { noteText } from './notes.ts';
 import { forgetSessions, trace, type Session } from './session.ts';
 import { step } from './smith.ts';
@@ -70,7 +72,7 @@ export async function speak(h: Hand, text: string): Promise<boolean> {
   return true;
 }
 const took = (h: Hand, r: Reply): Result => { if (r.do !== 'answer' || !(r.lines.length || r.slides.length)) return no('It did not work out.'); h.lines.push(...r.lines); h.slides.push(...r.slides); return ok(`Shown and said: ${[...r.lines.map((x) => x.caption), ...r.slides.map((s) => s.title)].join(' ').slice(0, 500)}`); };
-const steered = (h: Hand) => h.tell({ part: 'steer', wishes: h.l.wishes ?? [], steps: h.l.steps, lang: h.l.lang });
+const steered = (h: Hand) => h.tell({ part: 'steer', wishes: h.l.wishes ?? [], steps: h.l.steps, lang: h.l.lang, title: h.l.title });
 async function draw(h: Hand, ask: string): Promise<Result> {
   const q = h.m.stage === 'quiz' ? h.l.steps[h.m.step]?.quiz : null;
   h.tell({ part: 'making' });
@@ -202,10 +204,19 @@ ${voiceRules(h.l.lang, h.l.teacher)}${manner(h.l)}`, `THE QUESTION: ${i.text}`, 
 }
 
 async function change(h: Hand, i: { text: string }): Promise<Result> {
+  let turned: Promise<void> = Promise.resolve();
+  try { return await changed(h, i, (lang) => { turned = turnTo(h.l, h.m.step, lang, () => steered(h)); }); }
+  // The quiz on screen follows before the lesson goes on with it.
+  finally { await turned; }
+}
+async function changed(h: Hand, i: { text: string }, turn: (lang: Lang) => void): Promise<Result> {
   const { l, m } = h, alone: Moment = { ...m, paused: undefined, doing: undefined }, s = await steer(l, alone, i.text, () => {});
   if (!s.about_teaching || !s.clear) return no('It is not clear what should change.');
   if (s.lasts) l.wishes = s.wishes.map((w) => w.trim().slice(0, 200)).filter(Boolean).slice(-6);
-  if (s.language !== 'same') l.lang = s.language;
+  const other = s.language !== 'same' && s.language !== l.lang ? s.language : null;
+  // Only this once: the lesson itself keeps its language.
+  if (other && !s.lasts) return l.steps[m.step] && !waitingFor(m) && !m.doing && m.stage !== 'done' ? took(h, await reply({ ...l, lang: other }, { ...alone, redo: s.how || i.text }, h.heard, h.tell)) : no(`Say it yourself, this once, in this language: ${language(other).say}.`);
+  if (other) turn(other);
   const later = () => l.steps.filter((x, n) => n > m.step && !['dropped', 'known'].includes(x.state)), old = later();
   const planning = reshape(l, m, s, (x) => h.s.went.has(x.id)).then((anew) => { if (anew) steered(h); return anew; });
   planning.catch((e) => console.error('replan:', e.message));

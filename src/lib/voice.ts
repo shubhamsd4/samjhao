@@ -22,6 +22,8 @@ export class Voice {
   private lips = new Mouth();
   private sounding = false;
   constructor(private lang: string, private teacher: string) { this.audio.preservesPitch = true; }
+  /** Another language from the next line on. What was made ready before is still in the old one. */
+  speak(lang: string) { this.lang = lang; }
 
   /** Browsers allow sound only after a tap, so this has to run inside one. */
   unlock() { this.audio.src = SILENCE; this.audio.play().catch(() => {}); }
@@ -31,7 +33,8 @@ export class Voice {
     if (!c) {
       let live!: (x: string) => void, whole!: (x: string) => void, no1!: (e: unknown) => void, no2!: (e: unknown) => void;
       c = { live: new Promise((y, n) => { live = y; no1 = n; }), whole: new Promise((y, n) => { whole = y; no2 = n; }) };
-      this.queue.push({ text, run: async () => { try { const s = await api.speech(text, this.lang, this.teacher); live(s.live); whole(await this.keep(text, await s.whole)); } catch (e) { this.clips.delete(text); no1(e); no2(e); } } });
+      const lang = this.lang;
+      this.queue.push({ text, run: async () => { try { const s = await api.speech(text, lang, this.teacher); live(s.live); whole(await this.keep(text, await s.whole)); } catch (e) { this.clips.delete(text); no1(e); no2(e); } } });
       c.live.catch(() => {}); c.whole.catch(() => {});
       this.clips.set(text, c);
       this.pump();

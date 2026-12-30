@@ -3,7 +3,7 @@ import { WebSocket, WebSocketServer } from 'ws';
 import { sarvamKey } from './sarvam.ts';
 import { guard, payer, payFor, record } from './budget.ts';
 import { addressOf } from './address.ts';
-import { language } from '../shared/languages.ts';
+import { LANGUAGES, language } from '../shared/languages.ts';
 
 export function listenUrl(lang: string, terms: string[]): string {
   const l = language(lang);
@@ -67,6 +67,8 @@ export class Ear {
   }
   /** The lesson's own words are known now. The old connection goes on hearing until the new one is there. */
   learn(terms: string[]) { this.terms = terms; this.connect(true); }
+  /** They speak another language from now on. */
+  speak(lang: string) { if (lang === this.lang) return; this.lang = lang; this.connect(true); }
   close() {
     this.over = true; clearInterval(this.beat); clearTimeout(this.next);
     for (const w of [...this.trying, ...(this.live ? [this.live] : [])]) this.drop(w);
@@ -76,7 +78,7 @@ export class Ear {
   private connect(fresh = false) {
     if (this.over || this.trying.size >= LINK.tries) return;
     clearTimeout(this.next);
-    const w = this.dial(this.lang, this.terms), terms = this.terms;
+    const w = this.dial(this.lang, this.terms), terms = this.terms, lang = this.lang;
     this.trying.add(w);
     this.next = setTimeout(() => this.connect(fresh), LINK.again);
     const lost = () => {
@@ -90,16 +92,16 @@ export class Ear {
     w.on('pong', () => { if (this.live === w) this.alive(); });
     w.on('message', (d) => {
       let m: any; try { m = JSON.parse(d.toString()); } catch { return; }
-      if (m.event === 'session.begin' && this.live !== w && this.trying.has(w)) return this.take(w, terms);
+      if (m.event === 'session.begin' && this.live !== w && this.trying.has(w)) return this.take(w, terms, lang);
       if (this.live !== w) return;
       this.alive();
       if (m.event === 'transcript.final') { this.open = false; this.trim(); }
       if (m.event !== 'pong') this.tell(m);
     });
   }
-  private take(w: WebSocket, terms: string[]) {
+  private take(w: WebSocket, terms: string[], lang: string) {
     // Words for this lesson came in while it was connecting, so it is already out of date.
-    if (terms !== this.terms && this.live) { this.trying.delete(w); this.drop(w); return; }
+    if ((terms !== this.terms || lang !== this.lang) && this.live) { this.trying.delete(w); this.drop(w); return; }
     const old = this.live, mid = this.open || !old;
     clearTimeout(this.next); this.trying.delete(w); this.trying.forEach((x) => this.drop(x)); this.trying.clear();
     if (old) this.drop(old);
@@ -124,11 +126,12 @@ function bridge(browser: WebSocket, url: URL, dial?: Dial) {
   const tell = (m: object) => { if (browser.readyState === WebSocket.OPEN) browser.send(JSON.stringify(m)); };
   try { guard(0.02); } catch (e) { tell({ event: 'error', message: (e as Error).message, fatal: true }); browser.close(); return; }
   const words = (x: unknown) => { try { const t = JSON.parse(String(x || '[]')); return Array.isArray(t) ? t.map((w) => String(w).slice(0, 60)) : []; } catch { return []; } };
+  const tongue = (x: string) => { try { const id = JSON.parse(x)?.lang; return LANGUAGES.find((l) => l.id === id)?.id; } catch { return undefined; } };
   const ear = new Ear(url.searchParams.get('lang') ?? '', words(url.searchParams.get('terms')), tell, dial);
   const from = payer();
   let billed = false;
   const end = () => { ear.close(); if (!billed) { billed = true; record('sarvam:listen', { inr: (ear.sent / SECOND / 60) * 0.49 }, from); } browser.close(); };
-  browser.on('message', (data, binary) => { if (binary) ear.hear(data as Buffer); else { const t = words(data.toString()); if (t.length) ear.learn(t); } });
+  browser.on('message', (data, binary) => { if (binary) ear.hear(data as Buffer); else { const to = tongue(data.toString()); if (to) return ear.speak(to); const t = words(data.toString()); if (t.length) ear.learn(t); } });
   browser.on('close', end);
   browser.on('error', end);
 }

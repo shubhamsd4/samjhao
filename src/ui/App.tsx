@@ -121,6 +121,8 @@ export function App() {
       level: (p) => { loud.set(p); tutor.onLevel(p); }, lost: (why) => tutor.setMic(why), back: () => tutor.setMic('on'),
     });
     tutor.subscribe(() => { if (mic.muted !== tutor.state.muted) mic.mute(tutor.state.muted); });
+    let spoken = lang;
+    tutor.subscribe(() => { const to = tutor.state.lesson?.lang; if (to && to !== spoken) { spoken = to; voice.speak(to); mic.speak(to); } });
     tutor.onMenu = () => menu.current();
     const abort = new AbortController();
     const quiet = api.net((n) => tutor.setNet(n));

@@ -14,6 +14,7 @@ import { forScreen, forVoice } from './words.ts';
 import { language, strayed, type Lang } from '../shared/languages.ts';
 import { teacher, type TeacherId } from '../shared/teachers.ts';
 import { inLang } from './cues.ts';
+import { finish } from './tongue.ts';
 import { PITCH_GUIDE, PITCH_SCHEMA, pitchRules, readPitch } from './pitch.ts';
 import { LEVELS, type Level, type Pitch } from '../shared/level.ts';
 import type { Block, Cite, Learner, Lesson, Line, MadeSlide, Page, Progress, Quiz, Slide, Source, Step, Visual } from '../shared/types.ts';
@@ -337,8 +338,8 @@ export function shortQuote(text: string, about = ''): string {
 
 // ---------- Text for the voice and for the screen ----------
 
-type Slot = { get: () => string; set: (v: string) => void };
-const slot = <T extends object, K extends keyof T>(o: T, k: K): Slot => ({ get: () => o[k] as string, set: (v) => { o[k] = v as T[K]; } });
+export type Slot = { get: () => string; set: (v: string) => void };
+export const slot = <T extends object, K extends keyof T>(o: T, k: K): Slot => ({ get: () => o[k] as string, set: (v) => { o[k] = v as T[K]; } });
 
 export function madeTexts(s: MadeSlide): { lines: Line[]; screen: Slot[] } {
   const v = s.visual, screen: Slot[] = [slot(s, 'title')];
@@ -426,6 +427,7 @@ async function fill(lesson: Lesson, i: number, tell: (p: Progress) => void, fit 
       if (!here()) return;
       steps[i] = { ...s, ...keep, slide: owner === n ? named(s.slide) : steps[i].slide, again: { ...s.again, id: `a-${tag}` } };
       if (steps[i].quiz.picture) steps[i].quiz.picture!.id = `q-${tag}`;
+      if (lesson.lang !== lang) { const s = await finish(lesson, steps[i], lang); if (!here()) return; steps[i] = { ...s, idea: steps[i].idea }; }
       break;
     } catch (e) {
       if (!here()) return;

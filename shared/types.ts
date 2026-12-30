@@ -70,6 +70,8 @@ export interface Step {
   helped?: boolean;
   /** The learner's wishes this was written for, so it can be written again when they change. */
   wished?: string;
+  /** The language its words were put into after it was written. */
+  told?: Lang;
   /** Goes up each time the idea is written again, so an old picture is never shown for a new slide. */
   rev?: number;
   /** A short version for a learner who is doing well: no explaining back. */
@@ -95,6 +97,8 @@ export interface Lesson {
   id: string;
   title: string;
   lang: Lang;
+  /** The language it began in, once they asked for another one. */
+  first?: Lang;
   teacher: TeacherId;
   kind: 'pdf' | 'video' | 'topic' | 'voice';
   /** They read or watch it by themselves, and the teacher helps when asked. It has no steps. */
@@ -128,9 +132,10 @@ export interface Lesson {
 /** One small, safe thing to do with what is at home. `result` is what should happen: for the teacher, never shown. `step` is the id of the idea it belongs to. */
 export interface Activity { step: string; title: string; need: string[]; todo: string[]; result: string; lines: Line[] }
 
-const wishesOf = (l: Pick<Lesson, 'wishes' | 'mode'>) => [...(l.mode && l.mode !== 'normal' ? [l.mode] : []), ...(l.wishes ?? [])].join('\n');
+type Asked = Pick<Lesson, 'wishes' | 'mode'> & Partial<Pick<Lesson, 'lang' | 'first'>>;
+const wishesOf = (l: Asked) => [...(l.first && l.lang !== l.first ? [`in ${l.lang}`] : []), ...(l.mode && l.mode !== 'normal' ? [l.mode] : []), ...(l.wishes ?? [])].join('\n');
 /** False when the learner has asked for another way of teaching since this idea was written. */
-export const fits = (s: Step, l: Pick<Lesson, 'wishes' | 'mode'>) => ['planned', 'dropped', 'known'].includes(s.state) || (s.wished ?? '') === wishesOf(l);
+export const fits = (s: Step, l: Asked) => ['planned', 'dropped', 'known'].includes(s.state) || (s.wished ?? '') === wishesOf(l);
 export { wishesOf };
 
 /** Sent while a lesson is being made, so each part can be used as soon as it exists. */
@@ -152,7 +157,7 @@ export type Progress =
   | { type: 'error'; message: string };
 
 /** Sent while an answer is being written. */
-export type ReplyPart = /** Who to call, on screen before the teacher has finished speaking. */ { part: 'help'; help: HelpFor[] } | { part: 'cite'; cite: Cite } | { part: 'line'; line: Line } | { part: 'making' } | { part: 'web'; sites: Site[] } | { part: 'steer'; wishes: string[]; steps: Step[]; lang: Lang } | { part: 'slide'; slide: MadeSlide } | { part: 'home'; activity: Activity } | { /** Something the lesson does in between, asked for together with other things. */ part: 'do'; act: 'slower' | 'faster' | 'page' | 'clip' } | { part: 'end'; reply: Reply };
+export type ReplyPart = /** Who to call, on screen before the teacher has finished speaking. */ { part: 'help'; help: HelpFor[] } | { part: 'cite'; cite: Cite } | { part: 'line'; line: Line } | { part: 'making' } | { part: 'web'; sites: Site[] } | { part: 'steer'; wishes: string[]; steps: Step[]; lang: Lang; title?: string } | { part: 'slide'; slide: MadeSlide } | { part: 'home'; activity: Activity } | { /** Something the lesson does in between, asked for together with other things. */ part: 'do'; act: 'slower' | 'faster' | 'page' | 'clip' } | { part: 'end'; reply: Reply };
 
 /** What the learner's words mean, decided by the server when the browser can't tell on its own. */
 export type Reply =

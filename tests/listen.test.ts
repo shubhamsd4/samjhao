@@ -34,3 +34,8 @@ it('does not hear a finished sentence twice', async () => {
 it('goes on hearing while it learns the words of the lesson', async () => {
   lines[0].begin(); ear.learn(['Snell']); await say(Array(10).fill(4000)); expect(lines[0].got).toHaveLength(10); lines[1].begin(); expect(lines[1].got).toHaveLength(10); expect(lines[0].gone).toBe(true);
 });
+it('goes on hearing while it turns to another language, and does so only once', async () => {
+  const asked: string[] = []; ear.close(); lines = []; ear = new Ear('hinglish', ['Snell'], (m) => told.push(m), ((lang: string) => { asked.push(lang); const l = new Line(); lines.push(l); return l; }) as never);
+  lines[0].begin(); ear.speak('ta'); ear.speak('ta'); await say(Array(10).fill(4000)); expect(lines[0].got).toHaveLength(10);
+  lines.at(-1)!.begin(); expect(lines.at(-1)!.got).toHaveLength(10); expect(lines[0].gone).toBe(true); expect(asked).toEqual(['hinglish', 'ta']);
+});

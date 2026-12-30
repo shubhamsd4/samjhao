@@ -1,6 +1,7 @@
 import type { Box, Cite, Lesson, Line, Look, MadeSlide, Photo, Why } from '../../shared/types.ts';
 import type { AskPart, Item, Kind, Marked, PracticeAsk, Say, Scope, Spot, Turn } from '../../shared/study.ts';
 import type { HelpFor } from '../../shared/help.ts';
+import type { Lang } from '../../shared/languages.ts';
 import type { Level } from '../../shared/level.ts';
 import { isFiller, isNod, isUnderstood, spokenOption } from '../../shared/commands.ts';
 import { roman } from '../../shared/roman.ts';
@@ -311,6 +312,13 @@ export class Study {
     this.resume = false;
   }
   /** One of the lines that are always there, for whoever goes on from here. */
+  /** They asked for another language: what she says of her own accord follows too. */
+  private speaks(lang: Lang) {
+    const l = this.state.lesson;
+    if (!l || l.lang === lang) return;
+    this.set({ lesson: { ...l, lang } });
+    void this.api.sayings(l.id).then((s) => { if (!this.closed && this.state.lesson?.lang === lang) this.say_ = s; }, (e: Error) => console.warn('sayings:', e.message));
+  }
   sayOf(k: Say): Line | undefined { return this.say_[k]; }
   clear() { this.interrupt(); this.hush(); this.set({ help: null, practice: null, answer: null, line: null, offer: null, mode: 'quiet', heard: '', caption: '' }); this.rested(); }
 
@@ -399,6 +407,7 @@ export class Study {
         else if (x.part === 'cite') this.source(x.cite);
         else if (x.part === 'slide') { this.answered({ slide: x.slide }); this.picture(x.slide); }
         else if (x.part === 'do') acted = { act: x.act, ...(x.n !== undefined ? { n: x.n } : {}), ...(x.scope ? { scope: x.scope } : {}) };
+        else if (x.part === 'lang') this.speaks(x.lang);
         else if (x.part === 'saved') this.set({ saved: x.fact });
         else if (x.part === 'end') asks = !!x.asks;
         else if (x.part === 'error') throw new Error(x.message ?? '');

@@ -64,6 +64,10 @@ describe('reading by oneself', () => {
     await say('agla page'); expect(s.state.page).toBe(2); await say('page 5'); expect(s.state.page).toBe(5); await say('next page'); expect(s.state.page).toBe(5); await say('page 99'); expect(s.state.page).toBe(5); await say('pichla page'); expect(s.state.page).toBe(4); await say('page 0'); expect(s.state.page).toBe(4);
   });
   it('does what the answer says to do', async () => { const teach = vi.fn(), { s, say } = make({ ask: async (_i, h, _s, _h, _t, each) => { each({ part: 'do', act: h === 'you explain all of it' ? 'teach' : 'quiz', scope: 'page' } as AskPart); each({ part: 'end' }); } }); s.onTeach = teach; await tick(3000); await say('you explain all of it'); await tick(500); expect(teach).toHaveBeenCalledOnce(); await say('test my brain on this'); await tick(1000); expect(s.state.practice).toMatchObject({ kind: 'quiz', scope: 'page', at: 'ask' }); });
+  it('turns to another language, and what it says by itself follows', async () => {
+    let n = 0; const { s } = make({ text: true, sayings: async () => (n++ ? { ...said, wrong: line('<தவறு>') } : said), ask: async (_i, _h, _s, _k, _t, each) => { each({ part: 'lang', lang: 'ta' }); each({ part: 'line', line: line('சரி') }); each({ part: 'end' }); } });
+    await tick(500); s.type('Tamil mein samjhao'); await tick(1000); expect(s.state.lesson?.lang).toBe('ta'); expect(s.sayOf('wrong')?.say).toBe('<தவறு>'); expect(n).toBe(2);
+  });
   it('shows what was saved', async () => { const { s } = make({ text: true, ask: async (_i, _h, _s, _k, _t, each) => { each({ part: 'saved', id: 1, fact: 'Exam on Friday' }); each({ part: 'line', line: line('ok') }); each({ part: 'end' }); } }); await tick(500); s.type('yaad rakhna'); await tick(100); expect(s.state.saved).toBe('Exam on Friday'); s.type('thanks a lot for that'); expect(s.state.saved).toBe(''); });
 });
 

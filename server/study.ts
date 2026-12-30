@@ -22,12 +22,13 @@ import { runTool, type Hand } from './tools.ts';
 import { citeFor } from './tutor.ts';
 import { forScreen, forVoice, isExactQuote } from './words.ts';
 import { write } from './write.ts';
-import { strayed, type Lang } from '../shared/languages.ts';
+import { LANGUAGES, strayed, type Lang } from '../shared/languages.ts';
 import { BODIES, bodyFor, note, rest, settle, sheet, type Body, type View } from '../shared/play/bodies.ts';
 import { teacher, type TeacherId } from '../shared/teachers.ts';
 import { FACT_TYPES } from '../shared/student.ts';
 import { ACTS, ENGLISH, SAY, SCOPES, written, type Act, type AskPart, type Item, type Marked, type PracticeAsk, type Say, type Scope, type Spot, type Turn } from '../shared/study.ts';
 import type { Cite, Lesson, Line, Source } from '../shared/types.ts';
+import { changeTo, langIn } from './tongue.ts';
 
 const lineOf = (text: string, lang: Lang, focus: string[] = []): Line => { const say = forVoice(text.replace(/\p{Extended_Pictographic}|\u200d|\ufe0f/gu, '').replace(/\s+/g, ' ').trim(), lang); return { say, caption: forScreen(say, lang), focus }; };
 
@@ -149,12 +150,13 @@ DO lines are optional. Most answers need none or only draw. What you can write t
 - teach: they want you to take over and teach the whole thing from here on slides. Only when they plainly ask for that.
 - end: they say they are done for today and want to leave. Only when they plainly say so.
 - translate: they want the chosen line in their own language, word for word.
+- language | ${LANGUAGES.map((x) => x.id).join(', ')}: they ask you to speak another language from now on, or to explain in it. hinglish is Hindi mixed with English. Only when they ask for it, never because they happened to use another one.
 - remember | learning, goal, plan, interest or life: the fact in English in at most 15 words. Only when they ask you to remember something about them.
 - forget | what: they ask you to forget something about them.
 - what_you_know: they ask what you know or remember about them.
 - level | new, some or strong | said or shown: how much they know about this subject, only when it is plainly not what you were told under WHO THIS IS FOR. said: they tell you so, such as "I know this already" or "explain it like I am a beginner". shown: the way they ask leaves no doubt. Answer at that level at once, with your SAY lines as usual, and do not mention it.
 - ignore: they were plainly talking to somebody else.
-With quiz, cards, next, back, page, play, pause, rewind, teach, translate, end or ignore write no SAY line.`;
+With quiz, cards, next, back, page, play, pause, rewind, teach, translate, language, end or ignore write no SAY line.`;
 /** Only where the browser can show her the picture, and she hasn't seen it yet. */
 const UNSEEN = '\n- screen: they ask about something the video SHOWS right now, such as a slide, a chart, a formula, code or a thing in the picture, and the words said in it do not tell you what it is. You are then shown the picture and asked again. Write no SAY line with it.';
 
@@ -177,7 +179,7 @@ export async function ask(l: Lesson, heard: string, at: Spot, history: Turn[], t
   // What they ask or point at counts first, then the page they are on, then what is still on the screen. A picture in their own video explains itself.
   const b = at.seen ? null : bodyFor(`${heard} ${at.line ?? ''}`) ?? mostly(chosen(l, 'page', at)) ?? (had ? BODIES[had.body] : null) ?? bodyFor(`${l.title} ${l.topic ?? ''}`);
   const now: View = b && had?.body === b.id ? had.view : { part: '', at: b ? rest(b) : {}, hide: [] };
-  const system = `You are ${teacher(l.teacher).name}, a teacher who sits next to a learner while they ${l.kind === 'pdf' ? 'read a PDF' : 'watch a video'}. They have just ${typed ? 'typed' : 'spoken'} to you.${typed ? '' : ' Speech recognition may have small mistakes: use the material to work out what they meant.'}
+  const system = () => `You are ${teacher(l.teacher).name}, a teacher who sits next to a learner while they ${l.kind === 'pdf' ? 'read a PDF' : 'watch a video'}. They have just ${typed ? 'typed' : 'spoken'} to you.${typed ? '' : ' Speech recognition may have small mistakes: use the material to work out what they meant.'}
 
 ${SAFETY}
 
@@ -199,9 +201,9 @@ LAST FEW TURNS
 ${history.map((h) => `Learner: ${h.heard}\nYou: ${h.said}`).join('\n') || 'nothing yet'}
 
 THE LEARNER SAYS: "${heard}"`;
-  let looked = false, extra = '', model = whoAnswers(heard), said: Line[] = [], showing: Line[] = [], forgot = false, acted = false, private_ = false;
+  let looked = false, extra = '', model = whoAnswers(heard), said: Line[] = [], showing: Line[] = [], forgot = false, acted = false, private_ = false, turned = false;
   for (let n = 0; n < 3; n++) {
-    let source = '', cite: Cite | undefined, mute = false, wrong = false, drawing = '', model3d: View[] = [], spare = 0, sent = false, look: { name: string; input: string } | null = null;
+    let source = '', cite: Cite | undefined, mute = false, wrong = false, drawing = '', again = false, model3d: View[] = [], spare = 0, sent = false, look: { name: string; input: string } | null = null;
     // Drawing begins as soon as it is known what will be said about the picture.
     const picture = () => {
       if (sent) return;
@@ -212,7 +214,7 @@ THE LEARNER SAYS: "${heard}"`;
       tell({ part: 'slide', slide: { id: randomUUID().slice(0, 8), kind: 'made', title: (!at.seen && at.line?.slice(0, 80)) || heard.slice(0, 80), visual: { type: 'diagram', brief: drawing, labels: [] }, lines: showing.length ? showing : said, ...(cite ? { cite } : {}) } });
     };
     try {
-      const rows = begin(system, user + extra, model, 0.2 + n * 0.15);
+      const rows = begin(system(), user + extra, model, 0.2 + n * 0.15);
       // Looked at while the answer is already being written. Not a word of that answer is used before this is known.
       const bad = n ? null : await alarm(heard, history, at.line);
       if (bad) return await withCare(l, bad, heard, history, tell, s, turn);
@@ -246,6 +248,7 @@ THE LEARNER SAYS: "${heard}"`;
           if (name === 'draw') { if (!model3d.length) drawing = input; return; }
           if (name === 'forget' || name === 'what_you_know') { if (!looked) { look = { name, input }; mute = true; } return; }
           if (name === 'remember') { const kept = keepFact(s, input, heard); private_ = true; if (kept) tell({ part: 'saved', ...kept }); return; }
+          if (name === 'language') { const to = langIn(input); if (to && to !== l.lang && !said.length && !turned) { turned = again = mute = true; changeTo(l, to); tell({ part: 'lang', lang: to }); } return; }
           if (name === 'level') { const [a, b] = input.toLowerCase().split('|').map((x) => x.trim()), level = LEVELS.find((x) => x === a); if (level) setLevel(l, s.student, level, b === 'said'); return; }
           // Asked for again although the picture is there: that would go round in circles.
           if (!SILENT.includes(name) || (name === 'screen' && (at.seen || !at.sees))) return;
@@ -261,6 +264,7 @@ THE LEARNER SAYS: "${heard}"`;
       });
     } catch (e) { if ((e as Error).name === 'BudgetError') throw e; console.error('study:', (e as Error).message); if (said.length) break; }
     if (wrong) { extra += `\n\nYour last reply was not in the language of this lesson. ${inLang(l.lang)}`; continue; }
+    if (again) { extra = `\n\nTHE LANGUAGE HAS JUST BEEN CHANGED, because they asked for it. Do not write DO: language again. ${inLang(l.lang)} If they also asked something, answer that. If not, say your last answer again in the new language, shorter, or when there was none, say in one short sentence that you will speak it from now on.`; n--; continue; }
     if (look) {
       looked = true;
       const { name, input } = look as { name: string; input: string };
