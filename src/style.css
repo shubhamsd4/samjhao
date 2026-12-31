@@ -26,7 +26,7 @@ button { cursor: pointer; border: 0; background: none; padding: 0; }
 
 /* Start. Everything outside a lesson uses a few text sizes: 13 for small details, 14 for controls, 16 to read and type, 18 for names, 36 for the page title. Controls are 36 to 44 tall. */
 .shell { display: flex; min-height: 100%; font-size: 16px; line-height: 1.5; }
-.pane { flex: 1; min-width: 0; container-type: inline-size; }
+.pane { flex: 1; min-width: 0; container: page / inline-size; }
 .top { position: absolute; inset: 0 0 auto; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 8px 12px; }
 .menu { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: color-mix(in srgb, currentColor 9%, transparent); transition: background-color .15s; }
 .menu:hover { background: color-mix(in srgb, currentColor 16%, transparent); }

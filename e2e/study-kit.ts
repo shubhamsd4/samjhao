@@ -41,5 +41,5 @@ export async function kit(b: Awaited<ReturnType<typeof launch>>, url: string, ou
   return k;
 }
 /** From the start screen into the reading screen with a PDF. */
-export async function watch(k: Kit, url: string, id = 'WUvTyaaNkzM') { await k.p.goto(url); await k.p.waitForSelector('.start textarea'); await k.p.type('.start textarea', `https://www.youtube.com/watch?v=${id}`); await k.p.waitForSelector('.own'); await k.p.click('.own'); await k.p.click('form .go'); }
-export async function read(k: Kit, url: string, files: string[]) { await k.p.goto(url); await k.p.waitForSelector('.start input[type=file]'); await ((await k.p.$('.start input[type=file]')) as any).uploadFile(...files); await k.p.waitForSelector('.own'); await k.p.click('.own'); await k.p.click('form .go'); }
+export async function watch(k: Kit, url: string, id = 'WUvTyaaNkzM') { await k.p.goto(url); await k.p.waitForSelector('.start textarea'); await k.p.type('.start textarea', `https://www.youtube.com/watch?v=${id}`); await k.p.waitForSelector('.door-self'); await k.p.click('.door-self'); await k.p.click('form .go'); }
+export async function read(k: Kit, url: string, files: string[]) { await k.p.goto(url); await k.p.waitForSelector('.start input[type=file]'); await ((await k.p.$('.start input[type=file]')) as any).uploadFile(...files); await k.p.waitForSelector('.door-self'); await k.p.click('.door-self'); await k.p.click('form .go'); }

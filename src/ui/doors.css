@@ -1,0 +1,51 @@
+/* The two ways to learn, above the chat box. The picked one fills with the teacher's shirt, like everything else that is picked. */
+.doors { flex: 1000 1 0; min-height: 236px; max-height: 330px; width: 100%; max-width: 1000px; margin: 0 auto 30px; padding: 0 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.doors button { position: relative; min-width: 0; padding: 18px 24px 0; display: flex; flex-direction: column; overflow: hidden; border-radius: 32px; background: #fff; color: var(--ink); text-align: left; box-shadow: 0 12px 30px #17132e1f; transition: background-color .25s, color .25s, box-shadow .25s; }
+.doors [aria-pressed=false]:hover { box-shadow: 0 0 0 3px var(--shirt), 0 12px 30px #17132e1f; }
+.doors [aria-pressed=true] { background: var(--shirt); color: #fff; box-shadow: 0 0 0 4px #fff, 0 14px 32px 4px #17132e38; }
+.doors b { font-size: 29px; line-height: 34px; font-weight: 600; letter-spacing: -.035em; }
+.doors small { margin-top: 2px; font-size: 16px; line-height: 22px; text-wrap: pretty; }
+.door-scene { flex: 1 1 0; min-height: 0; margin: 12px -24px 0; position: relative; container-type: size; }
+.door-scene > * { position: absolute; }
+/* The shirt is the colour of a picked door, so the teacher sits in a round of their own room. */
+.door-scene::before { content: ''; position: absolute; height: 104cqh; aspect-ratio: 1; border-radius: 50%; left: 3%; top: 18cqh; background: var(--room); }
+.door-scene .portrait { height: 122cqh; width: auto; aspect-ratio: 640 / 600; max-width: none; top: 20cqh; left: calc(3% + 46cqh); translate: -42.2% 0; }
+.door-scene .door-board { right: 24px; top: 4cqh; width: min(126cqh, 54cqw); }
+.door-scene.mine::before { left: auto; right: 3%; }
+.door-scene.mine .portrait { left: auto; right: calc(3% + 52cqh); translate: 57.800% 0; }
+.door-scene .door-page { left: 30px; top: 0; height: 118cqh; rotate: -4deg; }
+.door-scene .door-film { top: 5cqh; height: 82cqh; }
+.door-scene .door-why { left: calc(30px + 104cqh); top: 0; height: 37cqh; }
+.door-scene .door-film ~ .door-why { left: calc(30px + 131cqh); }
+
+.open-pdf { position: relative; width: 100%; min-height: 66px; padding: 8px 70px 8px 16px; border-radius: 20px; background: #fffc; color: var(--ink); text-align: left; }
+.open-pdf:hover { background: #fff; }
+.open-pdf b, .open-pdf small { display: block; }
+.open-pdf b { font-size: 18px; line-height: 22px; font-weight: 600; letter-spacing: -.025em; }
+.open-pdf small { font-size: 14px; line-height: 18px; }
+.open-pdf svg { position: absolute; right: 18px; top: 50%; translate: 0 -50%; width: 32px; height: 32px; color: var(--you); }
+.open-pdf b:not(:lang(en), :lang(hi-Latn)) { letter-spacing: 0; }
+.ways:not(:has(button)) { margin-top: 0; }
+.lacks { margin-top: 12px; padding: 8px 8px 8px 18px; display: flex; align-items: center; gap: 12px; border-radius: 24px; background: #fff; font-size: 16px; line-height: 22px; font-weight: 500; animation: show .2s; }
+.lacks span { flex: 1; text-wrap: pretty; }
+.lacks button { flex: none; height: 44px; padding: 0 18px; border-radius: 22px; background: var(--you); color: #fff; font-weight: 600; }
+
+@media (max-height: 800px) { .doors { min-height: 216px; margin: -8px auto 24px; } }
+@container page (max-width: 700px) {
+  .doors { flex: none; height: auto; min-height: 0; max-height: none; margin: -6px auto 22px; padding: 0 16px; gap: 10px; }
+  .doors button { padding: 12px 14px 0; border-radius: 24px; }
+  .doors b { font-size: 20px; line-height: 25px; white-space: nowrap; }
+  .doors small { font-size: 14px; line-height: 19px; }
+  .door-scene, .door-scene.mine { flex: none; height: 116px; margin: auto -14px 0; }
+  .doors small { margin-bottom: 10px; }
+  .door-scene::before { left: -14px; height: 104px; top: 22px; }
+  .door-scene .portrait { left: 38px; top: 26px; height: 128px; }
+  .door-scene .door-board { right: 10px; top: 0; width: 109px; }
+  .door-scene.mine::before { right: -14px; height: 104px; top: 22px; }
+  .door-scene.mine .portrait { right: 38px; top: 30px; height: 120px; }
+  .door-scene .door-page { left: 12px; top: 8px; height: 122px; }
+  .door-scene .door-film { left: 10px; top: 26px; height: 62px; }
+  .door-scene .door-why, .door-scene .door-film ~ .door-why { left: 96px; top: -4px; height: 32px; }
+}
+@container page (max-width: 350px) { .doors b { font-size: 18px; } .doors { gap: 8px; padding: 0 12px; } }
+@media (prefers-reduced-motion: reduce) { .doors button { transition: none; } }

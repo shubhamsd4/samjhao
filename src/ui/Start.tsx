@@ -1,8 +1,9 @@
 import type { Line } from '../../shared/types.ts';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Arrow, Cross, Down, MicIcon, Paper, Plus } from './icons.tsx';
-import { paint, Sitter } from './Room.tsx';
-import { Meaning, Modes, Own, POSE } from './Modes.tsx';
+import { paint } from './Room.tsx';
+import { Meaning, Modes } from './Modes.tsx';
+import { Doors, STUDY, TEACH } from './Doors.tsx';
 import type { Mode } from '../../shared/modes.ts';
 import { Choose } from './Choose.tsx';
 import { useHello } from './hello.ts';
@@ -32,7 +33,7 @@ export function Start({ begin, all, problem, said, first, back }: { begin: (a: A
   const [voice, setVoice] = useState<Blob | null>(first?.voice ?? null), [card, setCard] = useState('');
   // A ready lesson that could not begin is still the same lesson when it is sent again.
   const model = first?.model && text.trim() === first.text ? first.model : undefined;
-  const [way, setWay] = useState<Mode | 'self'>(first?.how ?? first?.mode ?? 'normal');
+  const [mode, setMode] = useState<Mode>(first?.mode ?? 'normal'), [self, setSelf] = useState(first?.how === 'self'), [lacks, setLacks] = useState(false);
   const pick = useRef<HTMLInputElement>(null), field = useRef<HTMLTextAreaElement>(null);
   useLayoutEffect(() => paint(who), [who]);
   useEffect(() => { if (voice) field.current?.focus(); }, [voice]);
@@ -66,13 +67,15 @@ export function Start({ begin, all, problem, said, first, back }: { begin: (a: A
     return () => removeEventListener('paste', paste);
   });
 
-  // A PDF or a video can be taught, or they go through it themselves.
-  const film = !files.length && !voice && !!videoIn(text), choose = files.length > 0 || film, on = way === 'self' && !choose ? 'normal' : way;
+  // A PDF or a video can be taught, or they go through it themselves. A topic can only be taught.
+  const film = !files.length && !voice && !!videoIn(text), own = files.length > 0 || film;
+  useEffect(() => setLacks(false), [text, files, voice, self]);
   const go = () => {
     if (!ready) return;
     hello.hush();
+    if (self && !own) { setLacks(true); return; }
     if (voice && !text.trim()) { setNote(t.whose); field.current?.focus(); return; }
-    begin({ text: text.trim(), files, lang, teacher: who, ...(voice ? { voice } : {}), ...(on === 'self' ? { how: on } : { mode: on }), ...(model ? { model } : {}) });
+    begin({ text: text.trim(), files, lang, teacher: who, ...(voice ? { voice } : {}), ...(self ? { how: 'self' as const } : { mode }), ...(model ? { model } : {}) });
   };
   const pickTeacher = (t: TeacherId) => { setWho(t); localStorage.setItem('samjhao:teacher', t); }, pickLang = (l: string) => { setLang(l); localStorage.setItem('samjhao:lang', l); };
   /** Back up to the chat box, with a topic already in it or the file window open. */
@@ -89,7 +92,7 @@ export function Start({ begin, all, problem, said, first, back }: { begin: (a: A
       <main>
         <h1 lang={langTag(lang)}>{t.ask}</h1>
         <p className="what" lang={langTag(lang)}>{t.what}</p>
-        <Sitter who={who} mood={POSE[on]} hello={hello} />
+        <Doors who={who} lang={lang} mode={mode} self={self} film={film} hello={hello} pick={setSelf} />
         <div className="bench">
         <form lang={langTag(lang)} onSubmit={(e) => { e.preventDefault(); go(); }}>
           <div className={over ? 'box over' : 'box'}>
@@ -101,7 +104,7 @@ export function Start({ begin, all, problem, said, first, back }: { begin: (a: A
               </ul>
             )}
             {voice && <ul className="files"><li><div className="note-icon"><MicIcon off={false} /></div><span>{t.voiceNote}, {clockOf(wavSeconds(voice))}</span><button type="button" aria-label={t.removeNote} title={t.removeNote} onClick={() => { setVoice(null); setText(''); setNote(''); }}><Cross /></button></li></ul>}
-            <textarea ref={field} rows={1} autoFocus maxLength={voice ? 40 : 500} aria-label={voice ? t.whose : t.ask} placeholder={voice ? t.whose : files.length ? t.focus : t.topic} value={text} onChange={(e) => { setText(e.target.value.replace(/\n/g, ' ')); setNote(''); }} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); go(); } }} />
+            <textarea ref={field} rows={1} autoFocus maxLength={voice ? 40 : 500} aria-label={voice ? t.whose : t.ask} placeholder={voice ? t.whose : files.length ? t.focus : self ? t.link : t.topic} value={text} onChange={(e) => { setText(e.target.value.replace(/\n/g, ' ')); setNote(''); }} onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); go(); } }} />
             <div className="row">
               <button type="button" className="round" aria-label={t.add} title={t.add} onClick={() => pick.current!.click()}><Plus /></button>
               <input ref={pick} type="file" accept="application/pdf,.pdf,audio/*,.opus,.m4a" multiple hidden onChange={(e) => { add(e.target.files!); e.target.value = ''; }} />
@@ -117,21 +120,21 @@ export function Start({ begin, all, problem, said, first, back }: { begin: (a: A
             {said.line && <p>{said.line.caption}</p>}
             {said.help && <Helplines who={said.help} />}
           </div>}
+          {lacks && <p className="lacks" role="alert"><span>{fill(t.needsPdf, { name: t.named(who) })}</span><button type="button" lang="en" onClick={() => { setSelf(false); field.current?.focus(); }}>{TEACH}</button></p>}
           {(note || problem) && <p className="problem" role="alert">{note || t.told(problem)}</p>}
           {back && ready && !note && !problem && <p className="back" role="status">{t.loggedIn}</p>}
         </form>
         <section className="ways" aria-labelledby="ways">
-          <h2 id="ways" lang={langTag(lang)}>{t.howLearn}</h2>
-          <Modes lang={lang} on={on} pick={setWay} />
-          <Meaning lang={lang} on={on} />
-          {choose && <Own who={who} lang={lang} film={film} on={on === 'self'} pick={() => setWay('self')} />}
+          <h2 id="ways" lang="en">{self ? STUDY : TEACH}</h2>
+          {self ? !own && <button type="button" className="open-pdf" lang={langTag(lang)} onClick={() => pick.current!.click()}><span><b>{t.openPdf}</b><small>{t.openPdfMore}</small></span><Paper /></button>
+            : <><Modes lang={lang} on={mode} pick={setMode} /><Meaning lang={lang} on={mode} /></>}
         </section>
-        {!choose && !voice && <Front lang={lang} text={text} open={(id) => { hello.hush(); setCard(id); }} all={all} />}
+        {!own && !voice && <Front lang={lang} text={text} open={(id) => { hello.hush(); setCard(id); }} all={all} />}
         {how}
         </div>
       </main>
     </div>
-    {card && <Sheet id={card} lang={lang} who={who} pick={pickTeacher} begin={(a) => { hello.hush(); begin(on === 'self' ? a : { ...a, mode: on }); }} close={() => setCard('')} />}
+    {card && <Sheet id={card} lang={lang} who={who} pick={pickTeacher} begin={(a) => { hello.hush(); begin({ ...a, mode }); }} close={() => setCard('')} />}
     <Landing who={who} lang={lang} hello={hello} pickTeacher={pickTeacher} pickLang={pickLang} ask={ask} />
     </>
   );

@@ -1,14 +1,8 @@
-/* The start page: the teacher sits behind the chat box, and everything to choose lies on the desk in front of them. The page is in the teacher's colour. */
+/* The start page: two doors, and everything else to choose lies on the desk in front of them. The page is in the teacher's colour. */
 .start.hero { background: var(--room); transition: background-color .35s; }
 .hero main { flex: 1 0 auto; overflow-x: clip; width: 100%; max-width: none; padding: 48px 0 0; display: flex; flex-direction: column; }
 .hero h1 { margin: 0 24px; text-align: center; font-size: clamp(34px, 5cqi, 50px); line-height: 1.1; letter-spacing: -.045em; }
 .hero .what { max-width: none; margin: 6px 24px 0; text-align: center; font-size: 16px; line-height: 24px; color: var(--ink); text-wrap: balance; }
-
-.room-sitter { flex: 1000 1 0; min-height: 190px; max-height: 400px; margin-top: 16px; position: relative; pointer-events: none; container-type: size; }
-.room-sitter::before { content: ''; position: absolute; left: 50%; bottom: -30%; height: 142%; aspect-ratio: 1; translate: -50% 0; border-radius: 50%; background: #ffffff59; }
-/* The drawing goes on behind the box and the desk, so the shoulders are never cut off in the air. */
-.room-sitter .portrait { position: absolute; top: 0; left: 50%; translate: -42.2% 0; height: 140%; width: auto; aspect-ratio: 640 / 600; max-width: none; }
-.room-chalk { position: absolute; left: 50%; top: 4%; translate: -50% 0; width: min(100%, 900px, 235cqh); }
 
 .bench { flex: 1 0 auto; position: relative; z-index: 1; padding: 0 24px; display: flex; flex-direction: column; align-items: center; }
 .bench > * { position: relative; width: 100%; max-width: 640px; }
@@ -53,13 +47,11 @@
 .helplines a:hover { text-decoration: underline; }
 .hero h1:not(:lang(en), :lang(hi-Latn)) { letter-spacing: 0; line-height: 1.3; font-size: clamp(28px, 4cqi, 42px); }
 
-@media (max-height: 800px) { .hero main { padding-top: 24px; } .room-sitter { min-height: 160px; margin-top: 10px; } .ways { margin-top: 14px; } }
+@media (max-height: 800px) { .hero main { padding-top: 24px; } .ways { margin-top: 14px; } }
 @container (max-width: 700px) {
   .hero main { padding-top: 60px; }
   .hero h1 { margin-inline: 16px; }
   .hero .what { margin: 4px 16px 0; line-height: 22px; }
-  .room-sitter { min-height: 150px; margin-top: 10px; }
-  .room-chalk { display: none; }
   .bench { padding: 0 16px; }
   .hero .box { padding: 8px; border-radius: 26px; position: relative; }
   .box textarea { height: 54px; padding: 10px 10px 0; font-size: 18px; }
@@ -77,9 +69,6 @@
   .ways .modes small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .ways > .mode-means { display: block; margin: 12px 0 0 4px; min-height: 22px; }
   .ways > .mode-means:empty { display: none; }
-  /* Only the page or the video has room here. The speech bubble is past the edge. */
-  .own { padding-right: 120px; }
-  .own svg { right: -112px; }
 }
 /* No room for a long name beside its picture: the picture goes above it. In Telugu and Punjabi the names are longer. */
 @container (max-width: 480px) { .ways .modes:is(:lang(te), :lang(pa)) button { min-height: 66px; padding: 36px 4px 6px; text-align: center; } .ways .modes:is(:lang(te), :lang(pa)) svg { right: calc(50% - 13px); top: 7px; bottom: auto; width: 26px; height: 26px; } }
