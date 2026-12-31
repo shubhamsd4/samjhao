@@ -19,7 +19,7 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['wide', 1920, 1080], ['lapt
   await p.setRequestInterception(true);
   p.on('request', (r) => { const u = new URL(r.url()); if (!u.pathname.startsWith('/api/')) return r.continue(); asked.push(u.pathname); return r.respond({ status: 200, contentType: 'application/json', body: JSON.stringify(u.pathname === '/api/me' ? { user: null, google: false } : u.pathname === '/api/student' ? { facts: [{ id: 'a', fact: 'Cricket pasand hai', at: 1, kind: 'like' }], ideas: 0 } : {}) }); });
   const look = () => p.evaluate(() => {
-    const b = (s: string) => document.querySelector(s)?.getBoundingClientRect(), out: string[] = [], main = [...document.querySelectorAll('.hero h1, .hero .what, .hero .box, .modes, .four')].map((e) => e.getBoundingClientRect());
+    const b = (s: string) => document.querySelector(s)?.getBoundingClientRect(), out: string[] = [], main = [...document.querySelectorAll('.hero h1, .hero .what, .doors, .hero .box, .four')].map((e) => e.getBoundingClientRect());
     if (document.documentElement.scrollWidth > innerWidth) out.push('sideways');
     if (main.some((m, i) => main.slice(i + 1).some((n) => m.bottom > n.top + 1))) out.push('one thing over another');
     if (b('.box')!.bottom > innerHeight) out.push('box below the fold');
@@ -47,8 +47,8 @@ for (const [name, w, h] of [['desktop', 1440, 900], ['wide', 1920, 1080], ['lapt
   ok('choosing another teacher changes the room at once', (await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--room'))) === TEACHERS[2].bg);
   const before = asked.filter((x) => /lessons$/.test(x)).length; await p.evaluate(() => document.querySelector<HTMLElement>('.four li button')!.click()); await rest(200);
   ok('a card opens its lesson and waits', !!(await p.$('.one-lesson[open] .learn')) && asked.filter((x) => /lessons$/.test(x)).length === before);
-  await p.keyboard.press('Escape'); await p.waitForFunction(() => !document.querySelector('.one-lesson')); await p.click('.way-exam:is(button)'); await p.type('.box textarea', 'heart'); await rest(300);
-  ok('typing brings the lessons about it, and the ways of learning stay in sight', (await p.$eval('.four .shot', (e) => (e as HTMLImageElement).src)).endsWith('/heart.svg') && (await p.$$('.four li')).length === 4 && await p.$eval('.way-exam:is(button)', (e) => { const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }));
+  await p.keyboard.press('Escape'); await p.waitForFunction(() => !document.querySelector('.one-lesson')); await p.click('.way .by'); await p.click('.way-exam'); await p.type('.box textarea', 'heart'); await rest(300);
+  ok('typing brings the lessons about it, and the ways of learning stay in sight', (await p.$eval('.four .shot', (e) => (e as HTMLImageElement).src)).endsWith('/heart.svg') && (await p.$$('.four li')).length === 4 && await p.$eval('.way .by', (e) => { const r = e.getBoundingClientRect(); return e.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); }));
   await p.click('.four li button'); await p.waitForSelector('.one-lesson[open] .learn'); const sent = p.waitForRequest((r) => /\/api\/lessons$/.test(r.url()) && r.method() === 'POST', { timeout: 5000 }).then((r) => r.postData() ?? r.fetchPostData(), () => ''); await p.click('.one-lesson .learn'); const form = String(await sent);
   ok('it begins with its 3D model, in the way that was picked', /name="model"\s+heart/.test(form) && /name="mode"\s+exam/.test(form), form.slice(0, 300));
   ok('no errors in the page', !errors.length, errors); await p.close();

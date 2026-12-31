@@ -33,11 +33,6 @@
 .hero .by-name { display: none; }
 .hero .how:hover { background: #ffffff80; }
 
-.ways { margin-top: 18px; }
-/* The buttons say it themselves. The heading is for screen readers. */
-.ways h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.ways > .mode-means { display: none; }
-
 /* What the teacher answers to a hello, or to something that is not taught. */
 .hero .answer { margin-top: 12px; padding: 0 6px; animation: show .25s; }
 .hero .answer p { max-width: 34em; font-size: 18px; line-height: 26px; font-weight: 500; text-wrap: pretty; overflow-wrap: anywhere; }
@@ -47,7 +42,7 @@
 .helplines a:hover { text-decoration: underline; }
 .hero h1:not(:lang(en), :lang(hi-Latn)) { letter-spacing: 0; line-height: 1.3; font-size: clamp(28px, 4cqi, 42px); }
 
-@media (max-height: 800px) { .hero main { padding-top: 24px; } .ways { margin-top: 14px; } }
+@media (max-height: 800px) { .hero main { padding-top: 24px; } }
 @container (max-width: 700px) {
   .hero main { padding-top: 60px; }
   .hero h1 { margin-inline: 16px; }
@@ -59,18 +54,9 @@
   .hero .by-full { display: none; }
   /* The list starts at the edge of the box, so that it has the whole width. */
   .hero .choose { position: static; }
-  .hero .choose .pick { left: 0; bottom: 60px; }
+  .hero .choose .pick { left: 0; bottom: 104px; }
   .hero .by-name { display: inline; }
-  /* The buttons are narrow here, so what the picked one means is said underneath. */
-  .ways .modes { gap: 10px; }
-  .ways .modes button { min-height: 56px; padding: 6px 44px 6px 12px; }
-  .ways .modes b { font-size: 16px; line-height: 21px; }
-  .ways .modes svg { right: 7px; bottom: 9px; width: 36px; height: 36px; }
-  .ways .modes small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .ways > .mode-means { display: block; margin: 12px 0 0 4px; min-height: 22px; }
-  .ways > .mode-means:empty { display: none; }
+  /* The three choices have a line of their own: beside the round buttons there is no room for them. */
+  .hero .row { flex-wrap: wrap; }
+  .hero .with { order: -1; flex: 1 0 100%; }
 }
-/* No room for a long name beside its picture: the picture goes above it. In Telugu and Punjabi the names are longer. */
-@container (max-width: 480px) { .ways .modes:is(:lang(te), :lang(pa)) button { min-height: 66px; padding: 36px 4px 6px; text-align: center; } .ways .modes:is(:lang(te), :lang(pa)) svg { right: calc(50% - 13px); top: 7px; bottom: auto; width: 26px; height: 26px; } }
-@container (max-width: 370px) { .ways .modes button { min-height: 66px; padding: 36px 4px 6px; text-align: center; } .ways .modes svg { right: calc(50% - 13px); top: 7px; bottom: auto; width: 26px; height: 26px; } }
-@container (max-width: 370px) { .hero .by > i { display: none; } .hero .with { gap: 0; } }

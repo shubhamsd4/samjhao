@@ -1,22 +1,20 @@
-/* The ways of learning: small buttons under the chat box, and in a panel during the lesson. The picked one fills with the dark shade of the room, which is the teacher's shirt, like the round button. Its icon stays like the others. */
-.modes { display: flex; gap: 12px; }
-.modes button { position: relative; border-radius: 20px; background: #fffc; color: var(--ink); text-align: left; transition: background-color .25s, box-shadow .25s; }
-.modes button { flex: 1 1 0; min-width: 0; min-height: 66px; padding: 8px 62px 8px 16px; }
+/* The ways of learning: a list in the chat box, and three buttons in a panel during the lesson. The picked button fills with the dark shade of the room, which is the teacher's shirt, like the round button. Its icon stays like the others. */
+.way .by > svg:first-child { width: 22px; height: 22px; }
+.hero .way { margin-left: 6px; }
+.way .pick i { display: grid; place-items: center; background: var(--soft); }
+.way .pick i svg { width: 26px; height: 26px; }
+.way .pick button > span { padding-right: 6px; }
+/* On the smallest phones the names need the whole line. */
+@container page (max-width: 370px) { :is(.hero .with .by) > :is(i, svg:first-child) { display: none; } .hero .way { margin-left: 0; } }
+
+.modes { display: flex; gap: 8px; }
+.modes button { position: relative; flex: 1 1 0; min-width: 0; min-height: 60px; padding: 8px 42px 8px 11px; border-radius: 20px; background: #f1f0f6; color: var(--ink); text-align: left; transition: background-color .25s, box-shadow .25s; }
 .modes button:hover { background: #fff; }
-.modes b, .modes small { display: block; }
-.modes b { font-size: 18px; line-height: 22px; font-weight: 600; letter-spacing: -.025em; }
-.modes small { font-size: 14px; line-height: 18px; }
-.modes svg { position: absolute; right: 10px; bottom: 10px; width: 46px; height: 46px; }
+.modes b { display: block; font-size: 16px; line-height: 22px; font-weight: 600; letter-spacing: -.025em; white-space: nowrap; }
+.modes b:not(:lang(en), :lang(hi-Latn)) { letter-spacing: 0; }
+.modes svg { position: absolute; right: 8px; bottom: 14px; width: 32px; height: 32px; }
 .modes button[aria-pressed=true] { --edge: #fff; background: var(--shirt); color: #fff; box-shadow: 0 0 0 3px #fff, 0 10px 22px 2px #17132e3d; }
 .mode-means { font-size: 15px; line-height: 22px; font-weight: 500; }
-.modes b:not(:lang(en), :lang(hi-Latn)) { letter-spacing: 0; }
-
-.modes.small { gap: 8px; }
-.modes.small button { min-height: 60px; padding: 8px 42px 8px 11px; background: #f1f0f6; }
-.modes.small [aria-pressed=true] { background: var(--shirt); }
-.modes.small b { font-size: 16px; white-space: nowrap; }
-.modes.small svg { right: 8px; bottom: 14px; width: 32px; height: 32px; }
-.modes.small small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 .switch { position: relative; flex: none; }
 .switch > button { height: 44px; padding: 0 12px 0 16px; display: flex; align-items: center; gap: 6px; border-radius: 22px; background: color-mix(in srgb, currentColor 9%, transparent); font-size: 15px; font-weight: 600; white-space: nowrap; }
@@ -28,13 +26,13 @@
 .switch-panel :focus-visible { outline-color: var(--you); }
 /* On a phone the button isn't at the edge, so the panel keeps to the screen and not to the button. */
 @media (max-width: 600px) { .switch-panel { position: fixed; left: 12px; right: 12px; top: 64px; width: auto; } }
-/* No room for a long name beside its picture: the picture goes above it. In Telugu and Punjabi the names are longer. */
+/* No room for a long name beside its picture: the picture goes above it. In Bengali, Telugu and Punjabi the names are longer. */
 @media (max-width: 370px) {
-  .modes.small button { min-height: 74px; padding: 40px 4px 8px; text-align: center; }
-  .modes.small svg { right: calc(50% - 14px); top: 9px; bottom: auto; width: 28px; height: 28px; }
+  .modes button { min-height: 74px; padding: 40px 4px 8px; text-align: center; }
+  .modes svg { right: calc(50% - 14px); top: 9px; bottom: auto; width: 28px; height: 28px; }
   .live > header, .live > header .head-end { gap: 10px; }
 }
 @media (max-width: 480px) {
-  .modes.small:is(:lang(te), :lang(pa)) button { min-height: 74px; padding: 40px 4px 8px; text-align: center; }
-  .modes.small:is(:lang(te), :lang(pa)) svg { right: calc(50% - 14px); top: 9px; bottom: auto; width: 28px; height: 28px; }
+  .modes:is(:lang(bn), :lang(te), :lang(pa)) button { min-height: 74px; padding: 40px 4px 8px; text-align: center; }
+  .modes:is(:lang(bn), :lang(te), :lang(pa)) svg { right: calc(50% - 14px); top: 9px; bottom: auto; width: 28px; height: 28px; }
 }

@@ -2,8 +2,8 @@ import type { Line } from '../../shared/types.ts';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Arrow, Cross, Down, MicIcon, Paper, Plus } from './icons.tsx';
 import { paint } from './Room.tsx';
-import { Meaning, Modes } from './Modes.tsx';
-import { Doors, STUDY, TEACH } from './Doors.tsx';
+import { Way } from './Modes.tsx';
+import { Doors, TEACH } from './Doors.tsx';
 import type { Mode } from '../../shared/modes.ts';
 import { Choose } from './Choose.tsx';
 import { useHello } from './hello.ts';
@@ -111,6 +111,7 @@ export function Start({ begin, all, problem, said, first, back }: { begin: (a: A
               <div className="with">
                 <Choose who={who} lang={lang} hello={hello} pick={pickTeacher} />
                 <Language value={lang} pick={pickLang} />
+                {!self && <Way lang={lang} on={mode} pick={setMode} />}
               </div>
               {!voice && <Recorder t={t} longest={ready ? SAID : LONGEST - 2} done={heard} fail={setNote} />}
               {ready && <button type="submit" className="round go" aria-label={t.start} title={t.start}><Arrow /></button>}
@@ -124,11 +125,7 @@ export function Start({ begin, all, problem, said, first, back }: { begin: (a: A
           {(note || problem) && <p className="problem" role="alert">{note || t.told(problem)}</p>}
           {back && ready && !note && !problem && <p className="back" role="status">{t.loggedIn}</p>}
         </form>
-        <section className="ways" aria-labelledby="ways">
-          <h2 id="ways" lang="en">{self ? STUDY : TEACH}</h2>
-          {self ? !own && <button type="button" className="open-pdf" lang={langTag(lang)} onClick={() => pick.current!.click()}><span><b>{t.openPdf}</b><small>{t.openPdfMore}</small></span><Paper /></button>
-            : <><Modes lang={lang} on={mode} pick={setMode} /><Meaning lang={lang} on={mode} /></>}
-        </section>
+        {self && !own && <button type="button" className="open-pdf" lang={langTag(lang)} onClick={() => pick.current!.click()}><span><b>{t.openPdf}</b><small>{t.openPdfMore}</small></span><Paper /></button>}
         {!own && !voice && <Front lang={lang} text={text} open={(id) => { hello.hush(); setCard(id); }} all={all} />}
         {how}
         </div>

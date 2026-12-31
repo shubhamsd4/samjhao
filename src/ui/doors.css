@@ -15,17 +15,16 @@
 .door-scene.mine .portrait { left: auto; right: calc(3% + 52cqh); translate: 57.800% 0; }
 .door-scene .door-page { left: 30px; top: 0; height: 118cqh; rotate: -4deg; }
 .door-scene .door-film { top: 5cqh; height: 82cqh; }
-.door-scene .door-why { left: calc(30px + 104cqh); top: 0; height: 37cqh; }
-.door-scene .door-film ~ .door-why { left: calc(30px + 131cqh); }
+.door-scene .door-why { left: min(30px + 104cqh, 100cqw - 45cqh - 14px); top: 0; height: 37cqh; }
+.door-scene .door-film ~ .door-why { left: min(30px + 131cqh, 100cqw - 45cqh - 14px); }
 
-.open-pdf { position: relative; width: 100%; min-height: 66px; padding: 8px 70px 8px 16px; border-radius: 20px; background: #fffc; color: var(--ink); text-align: left; }
+.open-pdf { position: relative; width: 100%; margin-top: 18px; min-height: 66px; padding: 8px 70px 8px 16px; border-radius: 20px; background: #fffc; color: var(--ink); text-align: left; }
 .open-pdf:hover { background: #fff; }
 .open-pdf b, .open-pdf small { display: block; }
 .open-pdf b { font-size: 18px; line-height: 22px; font-weight: 600; letter-spacing: -.025em; }
 .open-pdf small { font-size: 14px; line-height: 18px; }
 .open-pdf svg { position: absolute; right: 18px; top: 50%; translate: 0 -50%; width: 32px; height: 32px; color: var(--you); }
 .open-pdf b:not(:lang(en), :lang(hi-Latn)) { letter-spacing: 0; }
-.ways:not(:has(button)) { margin-top: 0; }
 .lacks { margin-top: 12px; padding: 8px 8px 8px 18px; display: flex; align-items: center; gap: 12px; border-radius: 24px; background: #fff; font-size: 16px; line-height: 22px; font-weight: 500; animation: show .2s; }
 .lacks span { flex: 1; text-wrap: pretty; }
 .lacks button { flex: none; height: 44px; padding: 0 18px; border-radius: 22px; background: var(--you); color: #fff; font-weight: 600; }
