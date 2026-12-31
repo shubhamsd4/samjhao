@@ -15,6 +15,7 @@ import { MadeSlide, Picture } from './MadeSlide.tsx';
 import { Book, OpenPage } from './Book.tsx';
 import { pageOf, PageSlide, Sheets, WholePage } from './PageSlide.tsx';
 import { Edge } from './Wave.tsx';
+import { STUDY } from './Doors.tsx';
 import { Switch } from './Modes.tsx';
 import { moodOf } from './mood.ts';
 import { CameraButton, SelfView } from './Eyes.tsx';
@@ -87,7 +88,7 @@ export function Live({ session, home, menu, self }: { session: Session; home: ()
     <div ref={page} className={`live ${look}${opening}`} lang={langTag(lang)}>
       <header>
         <div><button className="menu" aria-label={t.menu} title={t.menu} onClick={menu}><Menu /></button><span>{s.lesson?.title || 'Samjhao'}</span><span className="place">{place}</span></div>
-        <div className="head-end">{at > 0 && <Along chapters={chapters} at={at} place={place} />}{s.lesson && !s.building && (s.lesson.kind === 'pdf' || s.lesson.kind === 'video') && <button className="myself" lang="en" onClick={() => self(s.lesson!, tutor.spotNow)}>{s.lesson.kind === 'video' ? 'Watch it myself' : 'Read it myself'}</button>}
+        <div className="head-end">{at > 0 && <Along chapters={chapters} at={at} place={place} />}{s.lesson && !s.building && (s.lesson.kind === 'pdf' || s.lesson.kind === 'video') && <button className="myself" lang="en" onClick={() => self(s.lesson!, tutor.spotNow)}>{STUDY}</button>}
         {s.lesson && !s.building && !s.own && v.kind !== 'prep' && v.kind !== 'done' && <Switch lang={lang} mode={s.lesson.mode} pick={(m) => void tutor.setMode(m)} />}
         <Origin s={s} t={t} open={open} toggle={() => setOpened(open ? '' : here)} /></div>
       </header>

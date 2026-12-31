@@ -9,6 +9,7 @@ import { Portrait } from './Face.tsx';
 import type { Hello } from './hello.ts';
 import { KindIcon, Next, Tick } from './icons.tsx';
 import { Picture } from './MadeSlide.tsx';
+import { STUDY, TEACH } from './Doors.tsx';
 import { Show, Turning } from './Show.tsx';
 import './landing.css';
 
@@ -51,8 +52,8 @@ function Lead({ who, page }: Part) {
       <div className="in">
         <Step n={3} id="l-lead">{page.how}</Step>
         <p>{page.howSub}</p>
-        <ul>{page.ways.map((x, i) => <li key={i}>{i ? <div className="way alone" aria-hidden><div><i /><Turning of="eye" /><mark><i /><i /></mark><i /><i /></div></div>
-          : <div className="way" aria-hidden><Portrait id={who} mood="calm" box="-190 -160 380 440" /><Turning of="brain" /></div>}<div><b>{x}</b><p>{page.waysMore[i]}</p></div></li>)}</ul>
+        <ul>{[TEACH, STUDY].map((x, i) => <li key={i}>{i ? <div className="way alone" aria-hidden><div><i /><Turning of="eye" /><mark><i /><i /></mark><i /><i /></div></div>
+          : <div className="way" aria-hidden><Portrait id={who} mood="calm" box="-190 -160 380 440" /><Turning of="brain" /></div>}<div><b lang="en">{x}</b><p>{page.waysMore[i]}</p></div></li>)}</ul>
       </div>
     </section>
   );

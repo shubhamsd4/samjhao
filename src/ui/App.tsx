@@ -20,6 +20,7 @@ import { Library } from './Library.tsx';
 import { Start, type Ask, type Said } from './Start.tsx';
 import { paint } from './Room.tsx';
 import { Language } from './Language.tsx';
+import { STUDY } from './Doors.tsx';
 import { fill, langTag, words } from '../lib/words.ts';
 import { Drawer, Side, useWide, type SideProps } from './Side.tsx';
 import { Menu } from './icons.tsx';
@@ -228,7 +229,7 @@ function Resume({ id, begin, problem }: { id: string; begin: (l: Lesson, lang: s
         {(lost || problem) && <p>{lost || problem}</p>}
         {lesson && <>
           <div className="choices">
-            <button className="big" onClick={() => begin(lesson, lang, who)}>{other && !lesson.self ? t.makeNew : lesson.self ? (lesson.kind === 'video' ? 'Watch it myself' : 'Read it myself') : entry && !entry.done && entry.n > 1 ? fill(t.carryFrom, { n: entry.n, of: entry.of }) : t.startShort}</button>
+            <button className="big" onClick={() => begin(lesson, lang, who)}>{other && !lesson.self ? t.makeNew : lesson.self ? STUDY : entry && !entry.done && entry.n > 1 ? fill(t.carryFrom, { n: entry.n, of: entry.of }) : t.startShort}</button>
             <button className="plain" onClick={() => setPicking(true)}>{fill(t.teacher, { name: t.named(who) })}</button>
             <Language value={lang} pick={setLang} />
           </div>
