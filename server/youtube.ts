@@ -32,28 +32,46 @@ const AGENT = 'com.google.android.youtube/20.10.38 (Linux; U; Android 11) gzip';
 
 const source = (id: string, sourceId: string, name: string, events: { start: number; end: number; text: string }[]): Source => {
   const moments = toMoments(events, sourceId);
-  if (moments.length < 3) throw new Error('This video has too little speech to teach from. Try another one.');
+  if (moments.length < 3) throw new Final('This video has too little speech to teach from. Try another one.');
   return { id: sourceId, kind: 'video', name, pages: [], moments, videoId: id };
 };
 const heard = async (id: string, sourceId: string) => { const v = await hearVideo(id); return source(id, sourceId, v.title, v.said); };
 
+const PRIVATE = 'This video is private or can’t be opened.';
+/** What YouTube says when it is the video, and not the server asking for it. The wording for servers changes, so everything else is taken for that. */
+const GONE = /\bprivate\b|removed|terminated|deleted|no longer available/i;
+
 export async function readVideo(id: string, sourceId: string): Promise<Source> {
+  let why: Error;
+  try { return await captions(id, sourceId); } catch (e) { why = e as Error; }
+  if (why instanceof Final) throw why;
+  console.error(`YouTube ${id}: ${why.message}`);
+  // Google's own model may open any public video, and says so when it is not public.
+  if (canHear()) return heard(id, sourceId);
+  throw why instanceof NoWords ? why : new Error('YouTube videos can’t be read here right now. Type the topic or add a PDF, and the lesson starts from that.');
+}
+/** True of the video itself, so there is no other way to read it. */
+class Final extends Error {}
+class NoWords extends Error {}
+
+async function captions(id: string, sourceId: string): Promise<Source> {
   const res = await fetch('https://www.youtube.com/youtubei/v1/player?prettyPrint=false', {
     method: 'POST', headers: { 'content-type': 'application/json', 'user-agent': AGENT }, signal: AbortSignal.timeout(20_000),
     body: JSON.stringify({ videoId: id, context: { client: { clientName: 'ANDROID', clientVersion: '20.10.38', androidSdkVersion: 30, hl: 'en' } } }),
   });
-  if (!res.ok) throw new Error('YouTube did not answer. Try again in a minute.');
-  const data = await res.json() as any;
-  // It asks servers, not learners, to prove they aren't a bot. That says nothing about the video.
-  if (/not a bot/i.test(data.playabilityStatus?.reason ?? '')) { if (canHear()) return heard(id, sourceId); throw new Error('YouTube videos can’t be read here right now. Type the topic or add a PDF, and the lesson starts from that.'); }
-  if (data.playabilityStatus?.status !== 'OK') throw new Error('This video is private or can’t be opened.');
+  if (!res.ok) throw new Error(`answered ${res.status}`);
+  const data = await res.json() as any, play = data.playabilityStatus;
+  if (play?.status !== 'OK') {
+    const reason = `${play?.reason ?? ''} ${play?.messages?.join(' ') ?? ''}`.trim();
+    if (GONE.test(reason)) throw new Final(PRIVATE);
+    throw new Error(`${play?.status ?? 'no status'}: ${reason || 'no reason'}`);
+  }
   const tracks: any[] = data.captions?.playerCaptionsTracklistRenderer?.captionTracks ?? [];
   // Best first: written captions in the language that was spoken, then automatic ones, then anything.
   const spoken = tracks.find((t) => t.kind === 'asr')?.languageCode?.split('-')[0];
   const rank = (t: any) => (t.kind === 'asr' ? 1 : 2) + (spoken && t.languageCode.startsWith(spoken) ? 4 : 0) + (/^en/.test(t.languageCode) ? 1.5 : /^hi/.test(t.languageCode) ? 1 : 0);
   const track = tracks.sort((a, b) => rank(b) - rank(a))[0];
-  if (!track && canHear()) return heard(id, sourceId);
-  if (!track) throw new Error('This video has no captions, so there is nothing to teach from. Try another one.');
+  if (!track) throw new NoWords('This video has no captions, so there is nothing to teach from. Try another one.');
   const url = new URL(track.baseUrl);
   if (!url.hostname.endsWith('.youtube.com')) throw new Error('This video’s captions can’t be read.');
   url.searchParams.set('fmt', 'json3');
@@ -63,5 +81,6 @@ export async function readVideo(id: string, sourceId: string): Promise<Source> {
   }));
   // Automatic captions overlap on screen; end each one where the next begins.
   events.forEach((e: any, i: number) => { if (events[i + 1]) e.end = Math.min(e.end, Math.max(e.start + 0.2, events[i + 1].start)); });
+  if (!events.length) throw new Error('its captions came back empty');
   return source(id, sourceId, data.videoDetails?.title ?? 'YouTube video', events);
 }

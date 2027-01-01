@@ -77,14 +77,15 @@ export async function hearVideo(id: string): Promise<{ title: string; said: Said
   const uri = `https://www.youtube.com/watch?v=${id}`;
   const [about, size] = await Promise.all([
     fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(uri)}`, { signal: AbortSignal.timeout(20_000) })
-      .then(async (r) => (r.ok ? ((await r.json()) as { title?: string }) : null)), // read at once: its time limit also ends an answer that is still waiting to be read
+      .then(async (r) => (r.ok ? ((await r.json()) as { title?: string }) : null)).catch(() => null), // read at once: its time limit also ends an answer that is still waiting to be read
     trying((m) => ask('countTokens', m, { contents: [{ parts: [{ fileData: { fileUri: uri } }] }] })),
   ]);
-  if (!about) throw new Error('This video is private or can’t be opened.');
+  // YouTube may refuse a server this too. Whether the video is public was just settled by Google's model, so only its name is missing.
+  if (!about) console.error(`YouTube ${id}: gave no title`);
   const length = Math.floor((size.promptTokensDetails?.find((d: any) => d.modality === 'AUDIO')?.tokenCount ?? 0) / HEARD_PER_SECOND);
   if (!length) throw new Error('This video has no sound, so there is nothing to teach from. Try another one.');
   if (length > MAX) throw new Error('This video is longer than 2 hours. Try a shorter one.');
   guard(0.01 + length * 0.00005);
   const said = await Promise.all(pieces(length).map(([a, b]) => trying((m) => piece(uri, a, b, m))));
-  return { title: about.title ?? 'YouTube video', said: said.flat() };
+  return { title: about?.title ?? 'YouTube video', said: said.flat() };
 }

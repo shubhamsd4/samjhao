@@ -19,6 +19,22 @@ describe('a video YouTube will not give a server', () => {
     answers(BOT); await expect(readVideo('jNQXAC9IVRw', 's1')).rejects.toThrow(/^YouTube videos can’t be read here/);
     answers('This is a private video'); await expect(readVideo('jNQXAC9IVRw', 's1')).rejects.toThrow(/^This video is private/);
   });
+  it.each(['LOGIN_REQUIRED Please sign in', 'ERROR This video is unavailable', 'UNPLAYABLE The page needs to be reloaded.', 'ERROR '])('is read through Gemini whatever YouTube says to a server: %s', async (x) => {
+    key.value = 'k'; vi.spyOn(console, 'error').mockImplementation(() => {});
+    const [status, ...reason] = x.split(' '), words = JSON.stringify([5, 20, 40].map((n) => ({ at: `0:${String(n).padStart(2, '0')}`, text: 'Light moves through the air and then it meets the water.' })));
+    for (const title of [true, false]) {
+      globalThis.fetch = (async (url: string) => (String(url).includes('youtubei') ? Response.json({ playabilityStatus: { status, reason: reason.join(' ') } })
+        : String(url).includes('oembed') ? (title ? Response.json({ title: 'Light' }) : new Response('', { status: 401 }))
+        : Response.json(String(url).includes('countTokens') ? { promptTokensDetails: [{ modality: 'AUDIO', tokenCount: 60 * 32 }] } : { candidates: [{ finishReason: 'STOP', content: { parts: [{ text: words }] } }] }))) as typeof fetch;
+      expect(await readVideo('jNQXAC9IVRw', 's1')).toMatchObject({ name: title ? 'Light' : 'YouTube video', kind: 'video' });
+    }
+  });
+  it('is read through Gemini when its captions come back empty', async () => {
+    key.value = 'k'; vi.spyOn(console, 'error').mockImplementation(() => {});
+    globalThis.fetch = (async (url: string) => (String(url).includes('youtubei') ? Response.json({ playabilityStatus: { status: 'OK' }, captions: { playerCaptionsTracklistRenderer: { captionTracks: [{ languageCode: 'en', baseUrl: 'https://www.youtube.com/api/timedtext?x=1' }] } } })
+      : String(url).includes('timedtext') ? new Response('') : String(url).includes('oembed') ? Response.json({ title: 'Light' }) : new Response('{}', { status: 403 }))) as typeof fetch;
+    await expect(readVideo('jNQXAC9IVRw', 's1')).rejects.toThrow(/has to be public/);
+  });
   it('is read through Gemini in pieces, in order', async () => {
     key.value = 'k'; const asked: string[] = [];
     answers(BOT, (url, body) => {
